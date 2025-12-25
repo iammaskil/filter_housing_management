@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "20869443991",
+    "project_id": "filter-2abf1",
+    "storage_bucket": "filter-2abf1.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:20869443991:android:5ba80eef9962af413ad4d2",
+        "android_client_info": {
+          "package_name": "com.example.filter_admin_v2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAxZ_q2ZNbax1o3rNtQt7aQoy07SJftQcA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:20869443991:android:fa4ffdc1b43566463ad4d2",
+        "android_client_info": {
+          "package_name": "com.example.filter_estate_management_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAxZ_q2ZNbax1o3rNtQt7aQoy07SJftQcA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:20869443991:android:b402502aab2e3a0e3ad4d2",
+        "android_client_info": {
+          "package_name": "com.example.filter_housing_management_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAxZ_q2ZNbax1o3rNtQt7aQoy07SJftQcA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

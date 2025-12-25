@@ -1,0 +1,175 @@
+import 'dart:io';
+import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/model/complaint.dart';
+import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
+import 'package:filter_housing_management_app/src/common/model/failure.dart';
+import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
+import 'package:filter_housing_management_app/src/common/providers.dart';
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/push_notifications/repository/push_notification_repository.dart';
+import 'package:filter_housing_management_app/src/routes/app_routes.dart';
+import 'package:filter_housing_management_app/src/utils/utils.dart' as read;
+import 'package:firebase_storage/firebase_storage.dart' as str;
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fpdart/fpdart.dart';
+
+final complaintRepositoryProvider = Provider(
+  (ref) => ComplaintRepository(
+    ref.read,
+    PushNotificationRepository(ref.read),
+  ),
+);
+
+class ComplaintRepository {
+  final read.Reader _reader;
+  final PushNotificationRepository _pushNotificationRepository;
+
+  ComplaintRepository(this._reader, this._pushNotificationRepository);
+
+  FirebaseFirestore get _db => _reader(Dependency.database);
+  str.FirebaseStorage get _storage => _reader(Dependency.storage);
+
+  Stream<QuerySnapshot> get getComplaints => _db
+      .collection('complaints')
+      .where('user_id', isEqualTo: _reader(userProvider).user.value!.uid)
+      .withConverter<Complaint>(
+        fromFirestore: (snapshot, _) => Complaint.fromMap(snapshot.data()!),
+        toFirestore: (data, _) => data.toMap(),
+      )
+      .snapshots();
+
+  Stream<QuerySnapshot> get getComplaintConversation => _db
+      .collection('complaint_conversations')
+      .withConverter<ComplaintConversation>(
+        fromFirestore: (snapshot, _) =>
+            ComplaintConversation.fromMap(snapshot.data()!),
+        toFirestore: (data, _) => data.toMap(),
+      )
+      .snapshots();
+
+  Stream<QuerySnapshot> getComplaintConversationById(String id) => _db
+      .collection('complaint_conversations')
+      .where('complaint_id', isEqualTo: id)
+      .withConverter<ComplaintConversation>(
+        fromFirestore: (snapshot, _) =>
+            ComplaintConversation.fromMap(snapshot.data()!),
+        toFirestore: (data, _) => data.toMap(),
+      )
+      .snapshots();
+
+  Future<Either<void, Failure>> createComplaint(Complaint complaint) async {
+    try {
+      final result = await _db
+          .collection('complaints')
+          .doc(complaint.complaintId)
+          .set(complaint.toMap());
+
+      return Left(result);
+    } on FirebaseException catch (e) {
+      return Right(
+        Failure(message: e.message!),
+      );
+    }
+  }
+
+  Future<Either<void, Failure>> updateComplaintDateTime(
+      {required DateTime updatedAt, required String id}) async {
+    FirebaseFirestore firestore = FirebaseFirestore.instance;
+    CollectionReference complaintsCollection =
+        firestore.collection('complaints');
+    try {
+      Map<String, dynamic> updateData = {
+        'updated_at': updatedAt,
+      };
+      final result = await complaintsCollection.doc(id).update(updateData);
+
+      return Left(result);
+    } on FirebaseException catch (e) {
+      return Right(Failure(message: e.message!));
+    }
+  }
+
+  Future<Either<void, Failure>> createComplaintConversation(
+      ComplaintConversation conversationConversation) async {
+    try {
+      final result = await _db
+          .collection('complaint_conversations')
+          .doc(conversationConversation.id)
+          .set(conversationConversation.toMap());
+
+      return Left(result);
+    } on FirebaseException catch (e) {
+      return Right(
+        Failure(message: e.message!),
+      );
+    }
+  }
+
+  Future<Either<void, Failure>> updateComplaintConversation(
+      ComplaintConversation complaintCoversation) async {
+    try {
+      final result = await _db
+          .collection('complaint_conversations')
+          .doc(complaintCoversation.id)
+          .update(complaintCoversation.toMap());
+
+      return Left(result);
+    } on FirebaseException catch (e) {
+      if (kDebugMode) {
+        print("${e.message}🔴");
+      }
+      return Right(Failure(message: e.message!));
+    }
+  }
+
+
+
+  Future<Either<String, Failure>> uploadImage(
+      File file, ComplaintConversation conversation) async {
+    try {
+      final snaphot = await _storage
+          .ref()
+          .child(
+              'complaints/${'${conversation.complaintId}/${Random().nextInt(99999)}'}')
+          .putFile(file);
+
+      final downloadUrl = await snaphot.ref.getDownloadURL();
+
+      return Left(downloadUrl);
+    } on str.FirebaseException catch (e) {
+      if (kDebugMode) {
+        print("${e.message}🔴");
+      }
+      return Right(
+        Failure(message: e.message!),
+      );
+    }
+  }
+
+  Future<void> createNotification(NotificationModel model) async {
+    try {
+      await _db.collection('notifications').doc(model.id).set(
+            model.toMap(),
+          );
+    } catch (e) {
+      print("👺 -- Error occured uploading meeting notification:  $e 👺 --");
+    }
+  }
+
+  Future<void> sendPushNotification(
+      String token, NotificationModel model) async {
+    try {
+      await _pushNotificationRepository.sendOneSignalNotification(
+        targetUids: [token],
+        title: model.title,
+        body: model.details,
+        route: AppRoutes.complaints,
+        notificationId: model.id
+      );
+    } catch (e) {
+
+    }
+  }
+}

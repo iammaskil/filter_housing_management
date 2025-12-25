@@ -1,0 +1,331 @@
+// ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/modules/notifications/views/widgets/notification_list.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:sizer/sizer.dart';
+
+import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/widgets/loading_tile_widget.dart';
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
+import 'package:filter_housing_management_app/src/utils/extentions.dart';
+
+import '../../../common/assets.dart';
+import '../../../common/colors.dart';
+
+class NotificationScreen extends ConsumerStatefulWidget {
+  final bool? goToNotice;
+
+  const NotificationScreen({
+    this.goToNotice,
+    super.key,
+  });
+
+  @override
+  ConsumerState<NotificationScreen> createState() => _NotificationScreenState();
+}
+
+class _NotificationScreenState extends ConsumerState<NotificationScreen>
+    with TickerProviderStateMixin {
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    _tabController = TabController(length: 4, vsync: this);
+
+    if (widget.goToNotice != null) {
+      _tabController.animateTo(1, duration: Duration.zero);
+    }
+    _tabController.addListener(() {
+      setState(() {});
+    });
+    super.initState();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final notificationProvider = ref.read(notificationControllerProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Notifications'),
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: notificationProvider.notificationStream,
+        builder:
+            ((BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
+          if (snapshot.hasData) {
+            List<NotificationModel> notifications = [];
+
+            for (var data in snapshot.data!.docs) {
+              data.data();
+              print(data.data());
+              final item = NotificationModel.fromMap(
+                  data.data() as Map<String, dynamic>);
+
+              final isUserNotification = item.targetUid
+                      .contains(ref.read(userProvider).user.value!.uid) ||
+                  item.notificationTarget == NotificationTarget.resident.name &&
+                      item.notificationTarget == NotificationTarget.all.name;
+
+              //            .where("notification_target", isEqualTo: "resident")
+              // .where("estate_id",
+              //     isEqualTo: _reader(userProvider).user.value!.estateId)
+
+              if (isUserNotification) {
+                notifications.add(item);
+              }
+            }
+            notifications.sort((a, b) => a.createdDate
+                .getTimeInAmAndPm()
+                .compareTo(b.createdDate.getTimeInAmAndPm()));
+
+            return notifications.isEmpty
+                ? Center(
+                    child: Text(
+                      'No notification found',
+                      style: AppTextStyles.cardTitle,
+                    ),
+                  )
+                : Column(
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 5.w),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: ColoredBox(
+                            color: AppColors.greyLight.withOpacity(0.5),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: SizedBox(
+                                height: 4.5.h,
+                                child: TabBar(
+                                  controller: _tabController,
+                                  labelColor: Colors.black,
+                                  unselectedLabelColor: Colors.black,
+                                  indicator: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(
+                                      10,
+                                    ),
+                                    color: Colors.white,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  labelPadding: EdgeInsets.zero,
+                                  unselectedLabelStyle:
+                                      AppTextStyles.cardTitle.copyWith(
+                                    // fontSize: 9.sp,
+                                    fontWeight: FontWeight.w400,
+                                    color: Colors.grey.shade500,
+                                  ),
+                                  labelStyle: AppTextStyles.cardTitle.copyWith(
+                                    // fontSize: 9.sp,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  tabs: const [
+                                    Tab(
+                                      text: 'All',
+                                    ),
+                                    Tab(
+                                      text: 'Notice',
+                                    ),
+                                    Tab(
+                                      text: 'Invites',
+                                    ),
+                                    Tab(
+                                      text: 'Complaint',
+                                    )
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      1.sH(),
+                      1.sH(),
+                      Expanded(
+                        child: TabBarView(
+                          controller: _tabController,
+                          children: [
+                            NotificationList(notifications: notifications),
+                            NotificationList(
+                              notifications: notifications
+                                  .where((element) =>
+                                      element.notificationType ==
+                                      NotificationType.notice.name)
+                                  .toList(),
+                            ),
+                            NotificationList(
+                              notifications: notifications
+                                  .where((element) =>
+                                      element.notificationType ==
+                                      NotificationType.invitation.name)
+                                  .toList(),
+                            ),
+                            NotificationList(
+                              notifications: notifications
+                                  .where((element) =>
+                                      element.notificationType ==
+                                      NotificationType.complaint.name)
+                                  .toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+          } else if (snapshot.hasError) {
+            return Text('ERROR ${snapshot.error}');
+          } else {
+            return const LoadingTileWidget();
+          }
+        }),
+      ),
+    );
+  }
+}
+
+NotificationType notificationTypeFromString(String type) {
+  if (type == NotificationType.notice.name) {
+    return NotificationType.notice;
+  } else if (type == NotificationType.complaint.name) {
+    return NotificationType.complaint;
+  } else if (type == NotificationType.poll.name) {
+    return NotificationType.poll;
+  } else if (type == NotificationType.meeting.name) {
+    return NotificationType.meeting;
+  } else if (type == NotificationType.admin.name) {
+    return NotificationType.admin;
+  } else {
+    return NotificationType.invitation;
+  }
+}
+
+Widget leadingNotification(NotificationType notificationType) {
+  Widget leading = const SizedBox();
+
+  switch (notificationType) {
+    case NotificationType.notice:
+      {
+        leading = Container(
+          height: 40,
+          width: 40,
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE4FFFC),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.primary,
+            ),
+          ),
+          child: SvgPicture.asset(
+            AppAssets.notification,
+            // ignore: deprecated_member_use
+            color: AppColors.primary,
+          ),
+        );
+      }
+    case NotificationType.invitation:
+      {
+        leading = Container(
+          height: 40,
+          width: 40,
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF4F4FF),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.purple,
+            ),
+          ),
+          child: SvgPicture.asset(
+            AppAssets.addEstate,
+            // ignore: deprecated_member_use
+            color: AppColors.purple,
+          ),
+        );
+      }
+    case NotificationType.meeting:
+      {
+        leading = Container(
+          height: 40,
+          width: 40,
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFDE3E3),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.error,
+            ),
+          ),
+          child: SvgPicture.asset(
+            AppAssets.residents,
+            // ignore: deprecated_member_use
+            color: AppColors.error,
+          ),
+        );
+      }
+    case NotificationType.poll:
+      {
+        leading = Container(
+          height: 40,
+          width: 40,
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFFF4F8FF),
+            border: Border.all(
+              color: Colors.blue.shade600,
+            ),
+          ),
+          child: SvgPicture.asset(
+            AppAssets.poll,
+
+            // ignore: deprecated_member_use
+            color: Colors.blue.shade600,
+          ),
+        );
+      }
+
+    case NotificationType.complaint:
+      leading = Container(
+        height: 40,
+        width: 40,
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFAFFF4),
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: const Color(0xFF34D719),
+          ),
+        ),
+        child: SvgPicture.asset(
+          AppAssets.complaints,
+          color: const Color(0xFF34D719),
+        ),
+      );
+    case NotificationType.admin:
+      {
+        leading = Container(
+          height: 40,
+          width: 40,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE4FFFC),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.greyLight,
+            ),
+          ),
+          child: Image.asset(
+            AppAssets.adminNotificationBell,
+            fit: BoxFit.cover,
+            // ignore: deprecated_member_use
+          ),
+        );
+      }
+  }
+  return leading;
+}

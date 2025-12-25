@@ -1,0 +1,138 @@
+import 'package:filter_housing_management_app/src/modules/complaints/view/add_complaint.dart';
+import 'package:filter_housing_management_app/src/modules/complaints/view/complaint_screen.dart';
+import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/dashboard_screen.dart';
+import 'package:filter_housing_management_app/src/modules/invitations/view/create_invitation_screen.dart';
+import 'package:filter_housing_management_app/src/modules/invitations/view/invitation_screen.dart';
+import 'package:filter_housing_management_app/src/modules/meetings/view/meeting_screen.dart';
+import 'package:filter_housing_management_app/src/modules/notifications/views/notification_screen.dart';
+import 'package:filter_housing_management_app/src/modules/onboarding/view/onboarding_screen.dart';
+import 'package:filter_housing_management_app/src/modules/polls/view/poll_screen.dart';
+import 'package:filter_housing_management_app/src/modules/settings/view/settings_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../modules/auth/view/login_screen.dart';
+
+const _login = '/login';
+const _dashboard = '/dashboard';
+const _estate = '/estate';
+const _editEstate = '/editEstate';
+const _addEstate = '/addEstate';
+const _uploadEstateImage = '/uploadEstateImage';
+const _ads = '/ads';
+const _resident = '/resident';
+const _addAds = '/addAds';
+const _editAds = '/editAds';
+const _notification = '/notification';
+const _addNotification = '/addNotification';
+const _meetings = '/meetings';
+const _security = '/security';
+const _settings = '/settings';
+const _notice = '/notice';
+const _createMeetings = '/createMeetings';
+const _invitations = '/invitations';
+const _createinvitation = '/createInvitations';
+const _poll = '/poll';
+const _createPoll = '/createPoll';
+const _onboarding = '/onboarding';
+const _complaints = '/complaints';
+const _addComplaints = '/addComplaints';
+
+abstract class AppRoutes {
+  static String get dashboard => _dashboard;
+  static String get uploadEstateImage => _uploadEstateImage;
+  static String get editEstate => _editEstate;
+  static String get addEstate => _addEstate;
+  static String get login => _login;
+  static String get estate => _estate;
+  static String get ads => _ads;
+  static String get resident => _resident;
+  static String get addAds => _addAds;
+  static String get editAds => _editAds;
+  static String get notifiaction => _notification;
+  static String get addNotidfication => _addNotification;
+  static String get meetings => _meetings;
+  static String get security => _security;
+  static String get settings => _settings;
+  static String get notice => _notice;
+  static String get createMeetings => _createMeetings;
+  static String get invitations => _invitations;
+  static String get poll => _poll;
+  static String get createPoll => _createPoll;
+  static String get onboarding => _onboarding;
+  static String get createInvitation => _createinvitation;
+  static String get complaints => _complaints;
+  static String get addComplaints => _addComplaints;
+}
+
+final router = GoRouter(
+  initialLocation: _onboarding,
+  routes: [
+    GoRoute(
+      path: _onboarding,
+      builder: (conetxt, state) => const OnboardingScreen(),
+      redirect: (BuildContext context, GoRouterState state) async {
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        bool? onboardindDone = prefs.getBool('onboarding_done');
+        if (onboardindDone == null || onboardindDone == false) {
+          return _onboarding;
+        } else {
+          return _login;
+        }
+      },
+    ),
+    GoRoute(
+      path: _login,
+      builder: (context, state) => const LoginScreen(),
+      redirect: (BuildContext context, GoRouterState state) {
+        if (FirebaseAuth.instance.currentUser != null) {
+          return _dashboard;
+        } else {
+          return _login;
+        }
+      },
+    ),
+    GoRoute(
+      path: _dashboard,
+      builder: (conetext, state) => const DashboardScreen(),
+    ),
+    GoRoute(
+        path: _notification,
+        builder: (conetext, state) {
+          bool? sample = state.extra as bool?;
+          return NotificationScreen(
+            goToNotice: sample,
+          );
+        }),
+    GoRoute(
+      path: _meetings,
+      builder: (context, state) => const MeetingScreen(),
+    ),
+    GoRoute(
+      path: _poll,
+      builder: (context, state) => const PollScreen(),
+    ),
+    GoRoute(
+      path: _invitations,
+      builder: (context, state) => const InvitationScreen(),
+    ),
+    GoRoute(
+      path: _createinvitation,
+      builder: (context, state) => const CreateInvitationScreen(),
+    ),
+    GoRoute(
+      path: _settings,
+      builder: (context, state) => const SettingsScreen(),
+    ),
+    GoRoute(
+      path: _complaints,
+      builder: (context, state) => const ComplaintScreen(),
+    ),
+    GoRoute(
+      path: _addComplaints,
+      builder: (context, state) => const AddComplaintScreen(),
+    ),
+  ],
+);

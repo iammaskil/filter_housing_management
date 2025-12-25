@@ -1,0 +1,205 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/model/estate.dart';
+import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/model/failure.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../common/providers.dart';
+import '../../../utils/utils.dart' as reader;
+
+final authRepositoryProvider =
+    Provider<AuthRepository>((ref) => AuthRepository(ref.read));
+
+class ResidentResult {
+  final Estate estate;
+  final EstateUser user;
+  final Failure? failure;
+  final String? email;
+  ResidentResult({required this.estate, required this.user, this.failure, this.email});
+}
+
+class AuthRepository {
+  const AuthRepository(this._reader);
+
+  static Provider<AuthRepository> get provider => authRepositoryProvider;
+
+  final reader.Reader _reader;
+
+  FirebaseAuth get _auth => _reader(Dependency.auth);
+  FirebaseFirestore get _db => _reader(Dependency.database);
+
+  Future<Either<Estate, Failure>> getEstate({required String estateId}) async {
+    try {
+      final docList = await _db.collection('estate').get();
+
+      final estateList =
+          docList.docs.map((estate) => Estate.fromMap(estate.data())).toList();
+
+      final estate = estateList.firstWhere(
+        (estate) => estate.estateId == estateId,
+      );
+      return Left(estate);
+    } catch (e) {
+      print(Failure(message: e.toString()));
+      return Right(Failure(message: e.toString()));
+    }
+  }
+
+  Future<List<Estate>?> getEstateList() async {
+    try {
+      final docList = await _db.collection('estate').get();
+
+      final estateList =
+          docList.docs.map((estate) => Estate.fromMap(estate.data())).toList();
+      return estateList;
+    } catch (e) {
+      print('ESTATE ERROR : $e');
+
+      return null;
+    }
+  }
+
+  Future<Either<List<EstateUser>, Failure>> getUsersList() async {
+    try {
+      final docList = await _db
+          .collection('users')
+          .where('user_type', isEqualTo: 'user')
+          .get();
+
+      final estateList =
+          docList.docs.map((user) => EstateUser.fromMap(user.data())).toList();
+      return Left(estateList);
+    } catch (e) {
+      print(Failure(message: e.toString()));
+      return Right(
+        Failure(
+          message: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<Either<ResidentResult, Failure>> validateUser({
+    required String phoneNumber,
+    required String password,
+  }) async {
+    try {
+      final estates = await getEstateList();
+
+      final userResult = await getUsersList();
+
+      if (estates != null) {
+        return userResult.fold((users) {
+          final user = users.firstWhere((user) =>
+              user.phoneNumber == phoneNumber && user.password == password);
+
+          final email = user.email;
+          if (email == null) {
+            return Right(Failure(message: 'Email not found for user'));
+          }
+
+          Estate estate = estates
+              .firstWhere((element) => element.estateId == user.estateId);
+
+          if (estate.activated) {
+            return Left(
+              ResidentResult(estate: estate, user: user, email: email, failure: null),
+            );
+          } else {
+            return Right(
+              Failure(message: 'Estate has been deactivated'),
+            );
+          }
+        }, (failure) {
+          return Right(Failure(message: 'An error occured'));
+        });
+      } else {
+        return Right(Failure(message: 'An error occured'));
+      }
+    } catch (e) {
+      return Right(Failure(message: e.toString()));
+    }
+  }
+
+  Future<Either<ResidentResult, Failure>> authenticate({
+    required String phoneNumber,
+    required String password,
+  }) async {
+    try {
+      final userResult =
+          await validateUser(phoneNumber: phoneNumber, password: password);
+
+      return userResult.fold((residentResult) async {
+        final email = residentResult.email!;
+        if (email == null) {
+          return Right(Failure(message: 'Manager email not found'));
+        }
+
+        try {
+          final credential = await _auth.signInWithEmailAndPassword(
+            email: email,
+            password: password,
+          );
+          final estateResult = await getEstate(estateId: 
+              residentResult.estate!.estateId);
+
+          if (credential.user != null) {
+            return Left(
+              ResidentResult(
+                estate: estateResult.fold(
+                  (estate) => estate,
+                  (failure) => throw Exception('Estate not found'),
+                ),
+                user: residentResult.user,
+                failure: null,
+              ),
+            );
+          }
+        } catch (e) {
+          return Right(Failure(message: 'Authentication failed'));
+        }
+
+        return Right(Failure(message: 'Authentication failed'));
+      }, (failure) {
+        return Right(Failure(message: failure.message));
+      });
+    } catch (e) {
+      return Right(Failure(message: e.toString()));
+    }
+  }
+
+  Future<void> saveToken(String estateId, String userId) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    prefs.setString('estate_id', estateId);
+    prefs.setString('user_id', userId);
+  }
+
+  Future<void> removeToken() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    prefs.remove('estate_id');
+    prefs.remove('user_id');
+  }
+
+  /// check the list of numbers if it's there
+  /// phone number available +
+  /// get the user type user
+  /// check the password if it mayches any estate password
+  /// if(phoneNumberExists && userType.isUser){
+  ///   if(passwordMatchAnEstate){
+  ///   authenticate as estate management admin
+  /// }
+  /// }else if {phoneNumberEcists && userType.isSecurity}}
+  /// {
+  /// if(passwordMatchAnUser){
+  /// authenticate as estateMan
+  /// }
+  /// }
+
+  Future<void> signOut() async {
+    await removeToken();
+    return _auth.signOut();
+  }
+}

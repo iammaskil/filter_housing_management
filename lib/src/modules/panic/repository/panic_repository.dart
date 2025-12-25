@@ -1,0 +1,101 @@
+import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/model/panic_model.dart';
+import 'package:filter_housing_management_app/src/common/model/token_model.dart';
+import 'package:filter_housing_management_app/src/common/providers.dart';
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/utils/utils.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+final panicRepositoryProvider = Provider((ref) => PanicRepository(ref.read));
+
+class PanicRepository {
+  final Reader _reader;
+
+  PanicRepository(this._reader);
+
+  FirebaseFirestore get _db => _reader(Dependency.database);
+
+  Future<void> createPanic(PanicModel panic) async {
+    try {
+      _db.collection('panics').doc(panic.panicId).set(panic.toMap());
+    } on FirebaseException catch (e) {
+      print('error occured $e');
+    }
+  }
+
+  Future<void> sendOneSignalNotification({
+    required List<String> targetUids,
+    required String title,
+    required String body,
+    required String route,
+  }) async {
+    final Map<String, dynamic> notification = {
+      "app_id": oneSignalAppId,
+      "contents": {
+        "en": body,
+      },
+      "headings": {
+        "en": title,
+      },
+      "android_channel_id": "6551689c-5752-47db-a6db-a4182a311c10",
+      "include_external_user_ids": targetUids,
+      "data": {
+        "route": route,
+      },
+    };
+
+    try {
+      final response = await http.post(
+        oneSignalUri,
+        headers: headers,
+        body: json.encode(notification),
+      );
+
+      if (response.statusCode == 200) {
+        print("Notification sent successfully");
+        print(response.body);
+      } else {
+        print("Failed to send notification: ${response.statusCode}");
+        print(response.body);
+      }
+    } catch (e) {
+      print("Error sending notification: $e");
+    }
+  }
+
+  Future<List<TokenModel>> getAllTokens() async {
+    List<TokenModel> allTokens = [];
+    try {
+      final tokenList = await _db.collection('tokens').get();
+
+      allTokens = [...tokenList.docs.map((e) => TokenModel.fromMap(e.data()))];
+    } catch (E) {
+      print(E);
+    }
+    print("${allTokens.length} -- Solo");
+    return allTokens;
+  }
+
+  Future<List<EstateUser>> getAllUsers() async {
+    List<EstateUser> estateUsers = [];
+
+    try {
+      final estateUserList = await _db
+          .collection("users")
+          .where("estate_id",
+              isEqualTo: _reader(userProvider).user.value!.estateId)
+          .get();
+
+      estateUsers = [
+        ...estateUserList.docs.map((e) => EstateUser.fromMap(e.data()))
+      ];
+    } catch (E) {
+      print(E);
+    }
+
+    return estateUsers;
+  }
+}

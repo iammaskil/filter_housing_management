@@ -1,0 +1,262 @@
+import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/model/complaint.dart';
+import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
+import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/model/failure.dart';
+import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
+import 'package:filter_housing_management_app/src/common/model/token_model.dart';
+import 'package:filter_housing_management_app/src/modules/complaints/repository/complaint_repository.dart';
+import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
+
+final complainrControllerProvider =
+    StateNotifierProvider.autoDispose<ComplaintController, ComplaintState>(
+  (ref) {
+    final repository = ref.read(complaintRepositoryProvider);
+    return ComplaintController(repository);
+  },
+);
+
+class ComplaintController extends StateNotifier<ComplaintState> {
+  final ComplaintRepository _repository;
+  ComplaintController(this._repository)
+      : super(
+          ComplaintState(
+            complaint: const AsyncLoading(),
+            loadingState: ComplaintLoadingState.idle,
+          ),
+        );
+
+  Stream<QuerySnapshot> get getComplaints => _repository.getComplaints;
+  Stream<QuerySnapshot> getComplaintConversationById(String id) =>
+      _repository.getComplaintConversationById(id);
+  Stream<QuerySnapshot> get getComplaintConversation =>
+      _repository.getComplaintConversation;
+
+  Future<void> createComplaint({
+    required Complaint complaint,
+    required BuildContext context,
+    required ComplaintConversation convesation,
+  }) async {
+    state = ComplaintState(
+      complaint: const AsyncLoading(),
+      file: state.file,
+      loadingState: ComplaintLoadingState.loading,
+    );
+
+    final result = await _repository.createComplaint(complaint);
+
+    final conversationResult =
+        await _repository.createComplaintConversation(convesation);
+
+    // Send push notification when complaint is created
+    final notificationModel = NotificationModel(
+        usersViewed: [],
+        estateId: complaint.estateId,
+        general: false,
+        targetUid: [complaint.estateId],
+        notificationTarget: NotificationTarget.manager.name,
+        id: const Uuid().v4(),
+        title: 'New Complaint',
+        details: complaint.subjectOfMatter,
+        notificationType: NotificationType.complaint.name,
+        createdDate: DateTime.now());
+
+    await sendNotification(model: notificationModel);
+    await sendPushNotification(notificationModel);
+
+    state = ComplaintState(
+      complaint: result.fold(
+        (_) {
+          conversationResult.fold((success) {
+            if (state.file != null) {
+              uploadImage(
+                isChatPage: false,
+                conversation: convesation,
+                context: context,
+              );
+            } else {
+              context.pop();
+            }
+          }, (failure) => null);
+
+          return AsyncData(complaint);
+        },
+        (failure) => AsyncError(failure.message, StackTrace.current),
+      ),
+      file: state.file,
+      loadingState: ComplaintLoadingState.loading,
+    );
+  }
+
+  Future<void> updateComplaintConversation(
+    bool isChatPage,
+    ComplaintConversation conversationConversation,
+    BuildContext context,
+  ) async {
+    final result =
+        await _repository.updateComplaintConversation(conversationConversation);
+    result.fold(
+      (l) {
+        if (!isChatPage) {
+          context.pop();
+        }
+      },
+      (failure) => Failure(message: 'Something went wrong'),
+    );
+  }
+
+  Future<void> createComplaintConversation(
+    ComplaintConversation conversationConversation,
+    Complaint complaint,
+    BuildContext context,
+  ) async {
+    final result =
+        await _repository.createComplaintConversation(conversationConversation);
+
+    await _repository.updateComplaintDateTime(
+        updatedAt: DateTime.now(), id: complaint.complaintId);
+
+    final notificationModel = NotificationModel(
+        usersViewed: [],
+        estateId: complaint.estateId,
+        general: false,
+        targetUid: [complaint.estateId],
+        notificationTarget: NotificationTarget.manager.name,
+        id: const Uuid().v4(),
+        title: 'Compliant Notification',
+        details: complaint.subjectOfMatter,
+        notificationType: NotificationType.complaint.name,
+        createdDate: DateTime.now());
+
+    await sendNotification(
+      model: notificationModel,
+    );
+    await sendPushNotification(notificationModel);
+
+    result.fold(
+      (l) {
+        if (state.file != null) {
+          uploadImage(
+            conversation: conversationConversation,
+            isChatPage: true,
+            context: context,
+          );
+        }
+      },
+      (failure) => Failure(message: 'Something went wrong'),
+    );
+  }
+
+  Future<File?> pickImage() async {
+    try {
+      final imageTemp = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 25,
+      );
+
+      final image = File(imageTemp!.path);
+
+      state = ComplaintState(
+        file: image,
+        complaint: const AsyncLoading(),
+        loadingState: ComplaintLoadingState.idle,
+      );
+
+      return image;
+    } catch (e) {
+      state = ComplaintState(
+        complaint: const AsyncLoading(),
+        loadingState: ComplaintLoadingState.idle,
+      );
+    }
+    return null;
+  }
+
+  Future<void> removeImage() async {
+    try {
+      state = ComplaintState(
+        file: null,
+        complaint: const AsyncLoading(),
+        loadingState: ComplaintLoadingState.idle,
+      );
+    } catch (e) {
+      state = ComplaintState(
+        complaint: const AsyncLoading(),
+        loadingState: ComplaintLoadingState.idle,
+      );
+    }
+  }
+
+  Future<void> uploadImage({
+    required ComplaintConversation conversation,
+    required bool isChatPage,
+    required BuildContext context,
+  }) async {
+    final result = await _repository.uploadImage(state.file!, conversation);
+
+    result.fold(
+      (downloadUrl) {
+        updateComplaintConversation(
+          isChatPage,
+          conversation.copyWith(imageUrl: downloadUrl),
+          context,
+        );
+      },
+      (failure) => AsyncValue.error(failure.message, StackTrace.current),
+    );
+  }
+
+  Future<void> sendNotification({
+    required NotificationModel model,
+  }) async {
+    try {
+      await _repository.createNotification(model);
+    } catch (e) {
+      print(e);
+    }
+  }
+
+  Future<void> sendPushNotification(NotificationModel model) async {
+    try {
+      String? token = await getTokenFromUid(model.targetUid.first);
+      if (token != null) {
+        await _repository.sendPushNotification(token, model);
+      }
+    } catch (E) {}
+  }
+
+  Future<String?> getTokenFromUid(String uid) async {
+    try {
+      final userDocs = await FirebaseFirestore.instance
+          .collection('users')
+          .where('user_type', isEqualTo: 'manager')
+          .where(
+            'estate_id',
+            isEqualTo: uid,
+          )
+          .get();
+
+      final user =
+          userDocs.docs.map((e) => EstateUser.fromMap(e.data())).toList().first;
+
+      final tokendocs =
+          await FirebaseFirestore.instance.collection('tokens').get();
+      final tokenList =
+          tokendocs.docs.map((e) => TokenModel.fromMap(e.data())).toList();
+
+      String token =
+          tokenList.firstWhere((element) => element.uid == user.uid).token;
+      print('token === $token');
+      return token;
+    } catch (e) {
+      print('token === $e');
+      return null;
+    }
+  }
+}
