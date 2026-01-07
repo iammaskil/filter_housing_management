@@ -32,10 +32,10 @@ String timeConvert(String timeStr) {
   }
 }
 
-void showToastMessage(String message, bool isError) {
+void showToastMessage(String message, bool isError, {int? duration}) {
   showToast(
     " $message ",
-    duration: const Duration(seconds: 2),
+    duration: Duration(seconds: duration ?? 2),
     position: ToastPosition.top,
     backgroundColor: isError ? AppColors.error : AppColors.primary,
     radius: 8,

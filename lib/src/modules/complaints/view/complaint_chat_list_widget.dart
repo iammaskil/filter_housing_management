@@ -12,8 +12,9 @@ import 'package:filter_housing_management_app/src/common/model/complaint_convers
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
+import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart'; // Add this import
 
-class ComplaintChatListWidget extends StatelessWidget {
+class ComplaintChatListWidget extends StatefulWidget {
   final List<EstateUser> users;
   final List<Complaint> complaints;
   final List<ComplaintConversation> complaintConversation;
@@ -25,13 +26,148 @@ class ComplaintChatListWidget extends StatelessWidget {
   });
 
   @override
+  State<ComplaintChatListWidget> createState() =>
+      _ComplaintChatListWidgetState();
+}
+
+class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
+  final Set<String> _expandedDates = {};
+
+  void _toggleDateExpansion(String date) {
+    setState(() {
+      if (_expandedDates.contains(date)) {
+        _expandedDates.remove(date);
+      } else {
+        _expandedDates.add(date);
+      }
+    });
+  }
+
+  List<Widget> _buildComplaintItems(List<Complaint> complaints) {
+    final List<Widget> children = [];
+
+    for (int i = 0; i < complaints.length; i++) {
+      final complaint = complaints[i];
+      final conversations = widget.complaintConversation
+          .where((e) => e.complaintId == complaint.complaintId)
+          .toList();
+
+      conversations.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      children.add(
+        InkWell(
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => ComplaintChatScreen(
+                  users: widget.users,
+                  complaint: complaint,
+                  complaintConversation: conversations,
+                ),
+              ),
+            );
+          },
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              vertical: 1.h,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Dot indicator (you can customize this if complaints have a viewed status)
+                Container(
+                  margin: EdgeInsets.only(
+                    right: 3.w,
+                    top: 1.h,
+                  ),
+                  height: 10,
+                  width: 10,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.transparent, // Change this if you add a viewed status
+                  ),
+                ),
+                // Complaint icon
+                Container(
+                  height: 45,
+                  width: 45,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  child: SvgPicture.asset(
+                    AppAssets.complaints,
+                    color: AppColors.primary,
+                  ),
+                ),
+                SizedBox(width: 3.w),
+                // Complaint content
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        complaint.subjectOfMatter,
+                        style: AppTextStyles.cardTitle,
+                      ),
+                      if (conversations.isNotEmpty) ...[
+                        SizedBox(height: 0.5.h),
+                        Text(
+                          conversations.first.message,
+                          maxLines: 2,
+                          style: AppTextStyles.estateInfoCardText.copyWith(
+                            color: AppColors.greyText,
+                          ),
+                        ),
+                      ],
+                      SizedBox(height: 0.5.h),
+                      Row(
+                        children: [
+                          Text(
+                            'Status - ',
+                            style: AppTextStyles.smallLabel,
+                          ),
+                          buildStatusWidget(complaint.status),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      if (i != complaints.length - 1) {
+        children.add(
+          FadingDivider(horizontalPadding: 3.w, verticalPadding: 0.8.h),
+        );
+      }
+    }
+
+    return children;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      itemCount: complaints.sortList().length,
+      itemCount: widget.complaints.sortList().length,
       itemBuilder: (context, index) {
-        final date = complaints.sortList()[index].keys.first;
-        final complaintsList = complaints.sortList()[index][date];
+        final date = widget.complaints.sortList()[index].keys.first;
+        final complaintsList = widget.complaints.sortList()[index][date];
+
+        final bool isExpanded = _expandedDates.contains(date);
+        final bool hasMoreThanFour = (complaintsList?.length ?? 0) > 4;
+        final complaintsToShow = isExpanded
+            ? complaintsList
+            : hasMoreThanFour
+                ? complaintsList!.sublist(0, 4)
+                : complaintsList;
 
         return Padding(
           padding: EdgeInsets.symmetric(
@@ -39,128 +175,70 @@ class ComplaintChatListWidget extends StatelessWidget {
           ),
           child: Container(
             decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(15),
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
-                    offset: const Offset(0, 6),
-                    blurRadius: 15,
-                  ),
-                ]),
-            margin: EdgeInsets.only(bottom: 1.5.h, top: 1.h),
+              borderRadius: BorderRadius.circular(15),
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.08),
+                  offset: const Offset(0, 2),
+                  blurRadius: 8,
+                ),
+              ],
+            ),
+            margin: EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
             padding: EdgeInsets.symmetric(
-              horizontal: 2.w,
+              horizontal: 3.w,
+              vertical: 1.h,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                2.sH(),
+                1.sH(),
                 Padding(
-                  padding: EdgeInsets.only(left: 4.w),
-                  child: Text(
-                    date,
-                    style: AppTextStyles.cardTitle.copyWith(
-                      color: AppColors.greyText,
-                    ),
+                  padding: EdgeInsets.only(
+                    left: 2.w,
+                    bottom: 1.2.h,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        date,
+                        style: AppTextStyles.cardTitle.copyWith(
+                          color: AppColors.greyText,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (hasMoreThanFour)
+                        InkWell(
+                          onTap: () => _toggleDateExpansion(date),
+                          child: Text(
+                            isExpanded ? 'See less' : 'See more',
+                            style: AppTextStyles.textButton,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 Column(
-                  children: complaintsList!.map(
-                    (complaint) {
-                      final conversations = complaintConversation
-                          .where((e) => e.complaintId == complaint.complaintId)
-                          .toList();
-
-                      conversations.sort(
-                        (a, b) => b.createdAt.compareTo(a.createdAt),
-                      );
-
-                      return Padding(
-                        padding: EdgeInsets.only(
-                          top: 1.h,
-                          left: 3.w,
-                          right: 2.w,
-                          bottom: 1.5.h,
-                        ),
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (context) => ComplaintChatScreen(
-                                  users: users,
-                                  complaint: complaint,
-                                  complaintConversation: conversations,
-                                ),
-                              ),
-                            );
-                          },
-                          child: Row(
-                            children: [
-                              Container(
-                                height: 45,
-                                width: 45,
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                                child: SvgPicture.asset(
-                                  AppAssets.complaints,
-                                  // ignore: deprecated_member_use
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                              3.sW(),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      complaint.subjectOfMatter,
-                                      style: AppTextStyles.cardTitle,
-                                    ),
-                                    conversations.isEmpty
-                                        ? const SizedBox.shrink()
-                                        : Text(
-                                            conversations.first.message,
-                                            maxLines: 2,
-                                            style: AppTextStyles
-                                                .estateInfoCardText
-                                                .copyWith(
-                                              // fontSize: 10.sp,
-                                              color: AppColors.greyText,
-                                            ),
-                                          ),
-                                    0.5.sH(),
-                                    Row(
-                                      children: [
-                                        Text(
-                                          'Status - ',
-                                          style: AppTextStyles
-                                              .estateInfoCardText
-                                              .copyWith(
-                                            fontSize: 9.sp,
-                                          ),
-                                        ),
-                                        buildStatusWidget(
-                                          complaint.status,
-                                        )
-                                      ],
-                                    )
-                                  ],
-                                ),
-                              )
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ).toList(),
+                  children: _buildComplaintItems(
+                    complaintsToShow ?? <Complaint>[],
+                  ),
                 ),
-                2.sH()
+                // show count when collapsed
+                if (!isExpanded && hasMoreThanFour)
+                  Padding(
+                    padding: EdgeInsets.only(top: 0.8.h),
+                    child: Center(
+                      child: Text(
+                        '+ ${complaintsList!.length - 4} more complaints',
+                        style: AppTextStyles.smallLabel.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

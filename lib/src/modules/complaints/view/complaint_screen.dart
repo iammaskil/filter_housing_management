@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/modules/complaints/controller/
 import 'package:filter_housing_management_app/src/modules/complaints/view/complaint_chat_list_widget.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/view/meeting_screen.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +30,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
     final complaintNotifier = ref.read(complainrControllerProvider.notifier);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Complaints'),
+        title: Text('Complaints', style: AppTextStyles.appBarTitle),
         actions: [
           Padding(
             padding: EdgeInsets.only(right: 3.w),
@@ -44,9 +45,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
           ),
         ],
       ),
-      body:
-      
-       StreamBuilder<QuerySnapshot>(
+      body: StreamBuilder<QuerySnapshot>(
         stream: complaintNotifier.getComplaints,
         builder: ((
           BuildContext context,
@@ -100,20 +99,28 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                         )
                                         .toList();
 
-                                        
-
-                                return complaints.isEmpty
-                                    ? Center(
-                                        child: Text(
-                                          'No complaints found',
-                                          style: AppTextStyles.cardTitle,
-                                        ),
-                                      )
-                                    : ComplaintChatListWidget(
-                                        users:users,
-                                        complaints: complaints,
-                                        complaintConversation: conversations,
-                                      );
+                                return Column(
+                                  children: [
+                                    const ScreenNote(
+                                        text:
+                                            'File and track complaints for your estate.'),
+                                    Expanded(
+                                      child: complaints.isEmpty
+                                          ? Center(
+                                              child: Text(
+                                                'No complaints found',
+                                                style: AppTextStyles.cardTitle,
+                                              ),
+                                            )
+                                          : ComplaintChatListWidget(
+                                              users: users,
+                                              complaints: complaints,
+                                              complaintConversation:
+                                                  conversations,
+                                            ),
+                                    )
+                                  ],
+                                );
                               } else {
                                 return const LoadingMeetingTile();
                               }

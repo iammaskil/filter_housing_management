@@ -34,8 +34,11 @@ class _FilterResidentAppState extends ConsumerState<FilterResidentApp> {
           // clamp textScaleFactor so system values < 1 don't shrink UI
           builder: (context, child) {
             final mq = MediaQuery.of(context);
-            final safeScale = mq.textScaleFactor < 1.0 ? 1.0 : mq.textScaleFactor;
-            return MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(safeScale)), child: child!);
+            final safeScale =
+                mq.textScaleFactor < 1.0 ? 1.0 : mq.textScaleFactor;
+            return MediaQuery(
+                data: mq.copyWith(textScaler: TextScaler.linear(safeScale)),
+                child: child!);
           },
           routerDelegate: router.routerDelegate,
           routeInformationParser: router.routeInformationParser,

@@ -51,7 +51,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text('Notifications', style: AppTextStyles.appBarTitle),
       ),
       body: StreamBuilder<QuerySnapshot>(
         stream: notificationProvider.notificationStream,
@@ -65,11 +65,19 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
               print(data.data());
               final item = NotificationModel.fromMap(
                   data.data() as Map<String, dynamic>);
-
-              final isUserNotification = item.targetUid
-                      .contains(ref.read(userProvider).user.value!.uid) ||
+              final currentUid = ref.read(userProvider).user.value!.uid;
+              final currentEstateId =
+                  ref.read(userProvider).user.value!.estateId;
+              final isForUser = item.targetUid.contains(currentUid);
+              final isGeneral = item.general == true;
+              final isForEstate = item.estateId == currentEstateId;
+              final isForAll =
+                  item.notificationTarget == NotificationTarget.all.name;
+              final isForResidents =
                   item.notificationTarget == NotificationTarget.resident.name &&
-                      item.notificationTarget == NotificationTarget.all.name;
+                      isForEstate;
+              final isUserNotification =
+                  (isForUser || isGeneral) && (isForAll ||   isForResidents);
 
               //            .where("notification_target", isEqualTo: "resident")
               // .where("estate_id",

@@ -3,7 +3,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
-import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/user_bubble.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/manager_bubble.dart';
@@ -15,6 +14,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
@@ -84,9 +84,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 children: [
                   Text(
                     estate.name,
-                    style: AppTextStyles.cardTitle.copyWith(
-                      fontSize: 14.sp,
-                    ),
+                    style: AppTextStyles.cardTitle,
                   ),
                   Text(estate.address, style: AppTextStyles.subHeadings)
                 ],
@@ -100,20 +98,22 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const ScreenNote(
+                text: 'Discuss complaint details with estate representatives.'),
             Divider(
               color: AppColors.greyStroke,
             ),
             Text(
               'Topic: ${widget.complaint.subjectOfMatter}',
-              style: AppTextStyles.cardTitle.copyWith(fontSize: 13.sp),
+              style: AppTextStyles.cardTitle,
             ),
             Row(
               children: [
                 Text(
                   "Status - ",
                   style: AppTextStyles.estateInfoCardText.copyWith(
-                    // fontSize: 9.sp,
-                  ),
+                      // fontSize: 9.sp,
+                      ),
                 ),
                 buildStatusWidget(widget.complaint.status)
               ],
@@ -303,32 +303,28 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                         onPressed: () async {
                           closeKeyboard(context);
                           if (formKey.currentState!.validate()) {
+                            // save the message and file in a variable
+                            final message = messageController.text;
+                            final file = complaintState.file;
+                            // clear the message controller and remove the file from state
+                            messageController.clear();
+                            complaintNotifier.removeImage();
+                            // create the complaint conversation
                             await complaintNotifier.createComplaintConversation(
                                 ComplaintConversation(
                                   id: const Uuid().v4(),
                                   complaintId: widget.complaint.complaintId,
                                   createdAt: DateTime.now(),
-                                  message: messageController.text,
+                                  message: message,
                                   imageUrl: '',
                                   isManger: false,
                                   uid: userState.user.value!.uid,
                                 ),
                                 widget.complaint,
                                 context);
-                            complaintNotifier.removeImage();
-                            messageController.clear();
                           }
                         },
-                        child: complaintState.loadingState ==
-                                ComplaintLoadingState.loading
-                            ? const SizedBox(
-                                height: 16,
-                                width: 16,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.send_rounded),
+                        child: const Icon(Icons.send_rounded),
                       ),
                     )
                   ],

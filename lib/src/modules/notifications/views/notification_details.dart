@@ -13,7 +13,7 @@ class NotificationDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Go back'),
+        title: Text('Go back', style: AppTextStyles.appBarTitle),
         centerTitle: false,
       ),
       body: Padding(
@@ -37,8 +37,8 @@ class NotificationDetails extends StatelessWidget {
             Text(
               model.title,
               style: AppTextStyles.cardTitle.copyWith(
-                // fontSize: 13.sp
-                ),
+                  // fontSize: 13.sp
+                  ),
             ),
             1.sH(),
             Expanded(

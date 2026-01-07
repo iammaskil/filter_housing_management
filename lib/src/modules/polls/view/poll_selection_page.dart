@@ -59,7 +59,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(title: const Text('Poll')),
+          appBar: AppBar(title: Text('Poll', style: AppTextStyles.appBarTitle)),
           body: Padding(
             padding: EdgeInsets.symmetric(horizontal: 5.w),
             child: Column(
@@ -104,7 +104,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                               2.sH(),
                               Expanded(
                                 child: SingleChildScrollView(
-                                   physics: const BouncingScrollPhysics(),
+                                  physics: const BouncingScrollPhysics(),
                                   child: Column(
                                     children: [
                                       Text(
@@ -268,7 +268,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                               2.sH(),
                               Expanded(
                                 child: SingleChildScrollView(
-                                   physics: const BouncingScrollPhysics(),
+                                  physics: const BouncingScrollPhysics(),
                                   child: Column(
                                     children: [
                                       Text(

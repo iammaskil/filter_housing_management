@@ -1,5 +1,6 @@
 import 'package:filter_housing_management_app/src/app.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/services/notification_service.dart';
+import 'package:filter_housing_management_app/src/utils/internet_snackbar.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +16,7 @@ void main() async {
 
   runApp(
     const ProviderScope(
-      child: FilterResidentApp(),
+      child: NetworkOverlayWidget(child: FilterResidentApp()),
     ),
   );
 }

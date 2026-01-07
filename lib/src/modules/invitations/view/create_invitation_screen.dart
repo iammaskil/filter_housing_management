@@ -36,7 +36,7 @@ class _CreateInvitationScreenState extends ConsumerState<CreateInvitationScreen>
       children: [
         Scaffold(
           appBar: AppBar(
-            title: const Text('Create invite'),
+            title: Text('Create invite', style: AppTextStyles.appBarTitle),
           ),
           body: Padding(
             padding: EdgeInsets.symmetric(horizontal: 5.w),

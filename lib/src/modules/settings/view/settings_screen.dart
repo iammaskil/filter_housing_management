@@ -33,7 +33,7 @@ class SettingsScreen extends ConsumerWidget {
       children: [
         Scaffold(
           appBar: AppBar(
-            title: const Text('Settings'),
+            title: Text('Settings', style: AppTextStyles.appBarTitle),
           ),
           body: Padding(
             padding: EdgeInsets.symmetric(horizontal: 10.w),
@@ -74,6 +74,14 @@ class SettingsScreen extends ConsumerWidget {
                             Text(
                               user.name,
                               style: AppTextStyles.cardTitle,
+                              textAlign: TextAlign.center,
+                            ),
+                            1.sH(),
+                            Text(
+                              ' ${user.address}',
+                              style: AppTextStyles.smallLabel.copyWith(
+                                color: Colors.grey.shade600,
+                              ),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -161,8 +169,8 @@ class SettingsScreen extends ConsumerWidget {
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (context) => ChangePasswordScreen(
-                                user: ref.read(userProvider).user.value!,
-                              ),
+                                  // user: ref.read(userProvider).user.value!,
+                                  ),
                             ),
                           );
                         },

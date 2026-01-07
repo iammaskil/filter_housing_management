@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/polls.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/polls/controller/poll_controller.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
@@ -19,7 +20,8 @@ class PollResultScreen extends ConsumerWidget {
     final pollNotifier = ref.read(pollControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Poll Result')),
+      appBar:
+          AppBar(title: Text('Poll Result', style: AppTextStyles.appBarTitle)),
       body: StreamBuilder(
         stream: pollNotifier.pollStream,
         builder: (context, snapshot) {
@@ -36,12 +38,14 @@ class PollResultScreen extends ConsumerWidget {
             );
 
             return SingleChildScrollView(
-               physics: const BouncingScrollPhysics(),
+              physics: const BouncingScrollPhysics(),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 5.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const ScreenNote(
+                        text: 'See poll results and option percentages.'),
                     Text(
                       'Closes ${poll.createdAt.formatDateExt()}',
                       style: AppTextStyles.hintText,

@@ -7,6 +7,7 @@ import 'package:filter_housing_management_app/src/modules/meetings/view/meeting_
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_screen.dart';
 import 'package:filter_housing_management_app/src/modules/onboarding/view/onboarding_screen.dart';
 import 'package:filter_housing_management_app/src/modules/polls/view/poll_screen.dart';
+import 'package:filter_housing_management_app/src/modules/settings/view/forget_password_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/settings_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -39,6 +40,7 @@ const _createPoll = '/createPoll';
 const _onboarding = '/onboarding';
 const _complaints = '/complaints';
 const _addComplaints = '/addComplaints';
+const _forgetPassword = '/forgetPassword';
 
 abstract class AppRoutes {
   static String get dashboard => _dashboard;
@@ -65,6 +67,7 @@ abstract class AppRoutes {
   static String get createInvitation => _createinvitation;
   static String get complaints => _complaints;
   static String get addComplaints => _addComplaints;
+  static String get forgetPassword => _forgetPassword;
 }
 
 final router = GoRouter(
@@ -133,6 +136,10 @@ final router = GoRouter(
     GoRoute(
       path: _addComplaints,
       builder: (context, state) => const AddComplaintScreen(),
+    ),
+    GoRoute(
+      path: _forgetPassword,
+      builder: (context, state) => const ForgotPasswordScreen(isLoginScreen: true,),
     ),
   ],
 );

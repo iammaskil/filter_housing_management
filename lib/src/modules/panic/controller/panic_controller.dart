@@ -8,6 +8,7 @@ import 'package:filter_housing_management_app/src/modules/panic/state/panic_stat
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oktoast/oktoast.dart';
 
 final panicControllerProvider =
     StateNotifierProvider<PanicController, PanicState>((ref) {
@@ -37,6 +38,7 @@ class PanicController extends StateNotifier<PanicState> {
       await sendPushNotification('Panic Alarm',
               '${user.name} from ${user.address} has initiated a panic alarm')
           .then((value) {
+        dismissAllToast();
         showToastMessage('Panic Sent ✔️', false);
       });
 

@@ -3,10 +3,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
+
+import '../../../common/theme/text_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/loading_image_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import '../controller/settings_controller.dart';
 
 class AccountInformationDetails extends ConsumerStatefulWidget {
@@ -53,14 +56,16 @@ class _AccountInformationDetailsState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Account information',
+          style: AppTextStyles.appBarTitle,
         ),
       ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const ScreenNote(text: 'View and edit your account details.'),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 8.0.w),
               child: Form(
@@ -114,6 +119,21 @@ class _AccountInformationDetailsState
                       validator: (value) {
                         if (value!.length != 11) {
                           return 'Enter a valid phone number';
+                        }
+                        return null;
+                      },
+                    ),
+                    2.sH(),
+                    // email field
+                    AppTextFormField(
+                      enabled: false,
+                      title: 'Email',
+                      hint: 'Input Resident Email Here',
+                      controller:
+                          TextEditingController(text: widget.user.email),
+                      validator: (value) {
+                        if (value!.isEmpty) {
+                          return 'Email can not be empty';
                         }
                         return null;
                       },

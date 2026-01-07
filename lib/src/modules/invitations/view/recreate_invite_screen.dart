@@ -56,7 +56,7 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
   late DateTime endTimeValue;
   RangeValues values = const RangeValues(0, 10);
   RangeLabels labels = const RangeLabels('0', "10");
-  RangeValues nopvalues = const  RangeValues(0, 1);
+  RangeValues nopvalues = const RangeValues(0, 1);
   RangeLabels noplabels = const RangeLabels('0', "10");
 
   late TextEditingController startDate;
@@ -110,7 +110,7 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
       children: [
         Scaffold(
             appBar: AppBar(
-              title: const Text('Recreate invite'),
+              title: Text('Recreate invite', style: AppTextStyles.appBarTitle),
             ),
             body: SingleChildScrollView(
               child: Padding(
@@ -195,9 +195,8 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                                     padding: const EdgeInsets.only(left: 16),
                                     child: Text(
                                       'Select a duration',
-                                      style: TextStyle(
-                                          color: Colors.red.shade900,
-                                          fontSize: 12),
+                                      style: AppTextStyles.error
+                                          .copyWith(fontSize: 12.sp),
                                     ),
                                   ),
                                 )
@@ -255,8 +254,7 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                                                 suffixIcon: const Icon(
                                                     Icons.calendar_month),
                                                 enabled: false,
-                                                errorStyle: TextStyle(
-                                                    color: Colors.red.shade900),
+                                                errorStyle: AppTextStyles.error,
                                                 errorMaxLines: 2,
                                                 filled: true,
                                                 enabledBorder:
@@ -351,8 +349,7 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                                                 suffixIcon: const Icon(
                                                     CupertinoIcons.clock),
                                                 enabled: false,
-                                                errorStyle: TextStyle(
-                                                    color: Colors.red.shade900),
+                                                errorStyle: AppTextStyles.error,
                                                 errorMaxLines: 2,
                                                 filled: true,
                                                 enabledBorder:
@@ -454,8 +451,7 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                                                 suffixIcon: const Icon(
                                                     Icons.calendar_month),
                                                 enabled: false,
-                                                errorStyle: TextStyle(
-                                                    color: Colors.red.shade900),
+                                                errorStyle: AppTextStyles.error,
                                                 errorMaxLines: 2,
                                                 filled: true,
                                                 enabledBorder:
@@ -553,8 +549,7 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                                                 suffixIcon: const Icon(
                                                     CupertinoIcons.clock),
                                                 enabled: false,
-                                                errorStyle: TextStyle(
-                                                    color: Colors.red.shade900),
+                                                errorStyle: AppTextStyles.error,
                                                 errorMaxLines: 2,
                                                 filled: true,
                                                 enabledBorder:
@@ -717,7 +712,7 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                                 endDateTime: addTimeToCurrent(duration),
                                 noteToGate: noteToGate.text,
                               );
-  
+
                               inviteNotifier.createInvitation(
                                 invite,
                                 context,

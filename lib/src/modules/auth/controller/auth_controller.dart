@@ -1,6 +1,7 @@
 // ignore_for_file: use_build_context_synchronously
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/token/controller/token_controller.dart';
+import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,7 +61,9 @@ class AuthController extends StateNotifier<AuthState> {
           context.go(AppRoutes.dashboard);
           return AsyncValue.data(result.estate);
         }, (failure) {
+          showToastMessage(failure.message, true);
           return AsyncValue.error(failure.message, StackTrace.current);
+
           // showErrorSnack(context: context, errorMessage: failure.message);
         }),
         AuthLoadingState.idle,

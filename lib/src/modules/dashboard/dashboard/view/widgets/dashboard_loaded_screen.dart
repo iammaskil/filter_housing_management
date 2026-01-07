@@ -7,6 +7,7 @@ import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/vi
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/services/one_signal_messaing_service.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,14 +31,31 @@ class DashboardLoadedScreen extends ConsumerStatefulWidget {
 class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
   @override
   void initState() {
-    // MessagingService().init(context, ref);
+    super.initState();
     OneSignalService().init(context, ref);
 
-    super.initState();
+    // Fetch estate data when widget initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchEstateData();
+    });
+  }
+
+  void _fetchEstateData() {
+    final userId = ref.read(userProvider).user.value;
+    if (userId != null && userId.estateId.isNotEmpty) {
+      ref.read(estateProvider.notifier).getEstateById(userId.estateId);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    // Watch the estate state to rebuild when it changes
+    final estateState = ref.watch(estateProvider);
+
+    // You might also want to watch user changes
+    final userState = ref.watch(userProvider);
+
+    // Handle activation guard
     ref
         .watch(activationControllerProvider)
         .takeAction(ref.read(authRepositoryProvider), context);
@@ -50,19 +68,36 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              ref.read(userProvider).user.value!.name,
+              userState.user.value?.name ?? 'User',
               style: AppTextStyles.appBarTitle.copyWith(
                 color: AppColors.textColor,
-                fontSize: 18.sp,
               ),
             ),
-            Text(
-              'Welcome Back!',
-              style: AppTextStyles.hintText.copyWith(
-                color: AppColors.textColor,
-                fontSize: 14.sp,
+            0.5.sH(),
+            // Properly handle AsyncValue with when() method
+            estateState.estate.when(
+              data: (estate) => Text(
+                estate.name,
+                style: AppTextStyles.hintText.copyWith(
+                  // color: AppColors.textColor,
+                  fontSize: 14.sp,
+                ),
               ),
-            )
+              loading: () => Text(
+                'Loading estate...',
+                style: AppTextStyles.hintText.copyWith(
+                  // color: AppColors.textColor,
+                  fontSize: 14.sp,
+                ),
+              ),
+              error: (error, stackTrace) => Text(
+                'Estate not found',
+                style: AppTextStyles.hintText.copyWith(
+                  // color: AppColors.textColor,
+                  fontSize: 14.sp,
+                ),
+              ),
+            ),
           ],
         ),
         actions: [
@@ -100,8 +135,10 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
               physics: const BouncingScrollPhysics(),
               child: Column(
                 children: [
+                  // const ScreenNote(
+                  //     text: 'Quick access to important features and updates.'),
                   const ImageCarousel(),
-                  2.sH(),
+                  // 2.sH(),
                   NoticeBoard(
                     notificationStream: notification.notificationStream,
                   ),
@@ -166,8 +203,10 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                             ),
                           ],
                         ),
+                        2.2.sH(),
                         DashboardNotificationList(
-                          notificationStream: notification.notificationStream,
+                          notificationListStream:
+                              notification.notificationListStreamForUser,
                         ),
                         15.sH(),
                       ],

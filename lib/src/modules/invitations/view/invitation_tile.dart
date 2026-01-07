@@ -28,7 +28,7 @@ class InvitationTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 1.h),
+      padding: EdgeInsets.only(bottom: 2.h),
       child: InkWell(
         onTap: () {
           Navigator.of(context).push(
@@ -61,11 +61,9 @@ class InvitationTile extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    invite.guestName,
-                    style: AppTextStyles.cardTitle
-                    // .copyWith(fontSize: 12.sp),
-                  ),
+                  Text(invite.guestName, style: AppTextStyles.cardTitle
+                      // .copyWith(fontSize: 12.sp),
+                      ),
                   Visibility(
                     visible: invite.noteToGate.isNotEmpty,
                     child: Column(
@@ -119,8 +117,8 @@ class InvitationTile extends ConsumerWidget {
                             ? 'One time'
                             : 'Multiple',
                         style: AppTextStyles.cardTitle.copyWith(
-                          // fontSize: 10.sp,
-                        ),
+                            // fontSize: 10.sp,
+                            ),
                       ),
                       3.sW(),
                       Container(

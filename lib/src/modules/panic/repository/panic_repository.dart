@@ -18,11 +18,46 @@ class PanicRepository {
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
-  Future<void> createPanic(PanicModel panic) async {
+  Future<void> createPanic(
+    PanicModel panic,
+  ) async {
     try {
-      _db.collection('panics').doc(panic.panicId).set(panic.toMap());
-    } on FirebaseException catch (e) {
-      print('error occured $e');
+      showToastMessage('Sending Panic Alert...', false, duration: 60);
+
+      // Get current user info
+      final currentUser = _reader(userProvider).user.value;
+      if (currentUser == null) {
+        throw Exception('User not logged in');
+      }
+
+      // Send to API (API will save to Firestore)
+      await sendPanicNotificationApi(panic);
+    } catch (e) {
+      print('Error creating panic: $e');
+      showToastMessage('Failed to send panic alert: ${e.toString()}', false,
+          duration: 5);
+      rethrow;
+    }
+  }
+
+  Future<String> sendPanicNotificationApi(PanicModel panic) async {
+    try {
+      final url = Uri.parse('https://panic-service.onrender.com/api/panic');
+
+      final body = panic.toMap();
+      final response = await http.post(url,
+          body: json.encode(body),
+          headers: {'Content-Type': 'application/json'});
+
+      if (response.statusCode == 201) {
+        final data = json.decode(response.body);
+        return data['panicId'];
+      } else {
+        throw Exception(
+            'Failed to send panic notification: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Error sending panic notification: $e');
     }
   }
 
@@ -97,5 +132,19 @@ class PanicRepository {
     }
 
     return estateUsers;
+  }
+}
+
+class PanicApiResponse {
+  final bool success;
+  final panicId;
+
+  PanicApiResponse({required this.success, required this.panicId});
+
+  factory PanicApiResponse.fromJson(Map<String, dynamic> json) {
+    return PanicApiResponse(
+      success: json['success'],
+      panicId: json['panicId'],
+    );
   }
 }

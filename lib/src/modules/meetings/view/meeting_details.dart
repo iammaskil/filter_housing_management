@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import '../../../common/model/meeting_model.dart';
 import '../../../common/theme/text_style.dart';
 
@@ -16,7 +17,7 @@ class MeetingDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Go back'),
+        title: Text('Go back', style: AppTextStyles.appBarTitle),
         centerTitle: false,
       ),
       body: SingleChildScrollView(
@@ -26,6 +27,7 @@ class MeetingDetails extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const ScreenNote(text: 'Meeting information and agenda.'),
               Text(
                 model.startDate.formatDateExt(),
                 style: AppTextStyles.hintText,
@@ -35,8 +37,8 @@ class MeetingDetails extends StatelessWidget {
                 child: Text(
                   model.topic,
                   style: AppTextStyles.cardTitle.copyWith(
-                    // fontSize: 13.sp
-                    ),
+                      // fontSize: 13.sp
+                      ),
                   textAlign: TextAlign.center,
                 ),
               ),

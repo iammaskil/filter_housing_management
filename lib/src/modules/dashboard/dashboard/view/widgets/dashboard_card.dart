@@ -55,7 +55,9 @@ class DashboardCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   subTitle,
-                  style: AppTextStyles.subHeadings,
+                  style: AppTextStyles.hintText.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               )
             ],

@@ -1,6 +1,7 @@
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import '../../../common/colors.dart';
 import '../../../common/theme/text_style.dart';
@@ -108,7 +109,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             return null;
                           },
                         ),
-                        4.sH(),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Padding(
+                            padding: EdgeInsets.only(top: 1.h),
+                            child: TextButton(
+                              onPressed: () {
+                                context.push('/forgetPassword');
+                              },
+                              child: Text(
+                                'Forgot Password?',
+                                style: AppTextStyles.textButton.copyWith(
+                                    // decoration: TextDecoration.underline,
+                                    ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        3.sH(),
                       ],
                     ),
                   ),

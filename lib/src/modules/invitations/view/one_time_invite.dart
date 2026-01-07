@@ -160,8 +160,8 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                                 padding: const EdgeInsets.only(left: 16),
                                 child: Text(
                                   'Select a duration',
-                                  style: TextStyle(
-                                      color: Colors.red.shade900, fontSize: 12),
+                                  style: AppTextStyles.error
+                                      .copyWith(fontSize: 12.sp),
                                 ),
                               ),
                             )
@@ -218,8 +218,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                                               suffixIcon: const Icon(
                                                   Icons.calendar_month),
                                               enabled: false,
-                                              errorStyle: TextStyle(
-                                                  color: Colors.red.shade900),
+                                              errorStyle: AppTextStyles.error,
                                               errorMaxLines: 2,
                                               filled: true,
                                               enabledBorder: OutlineInputBorder(
@@ -308,8 +307,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                                             suffixIcon: const Icon(
                                                 CupertinoIcons.clock),
                                             enabled: false,
-                                            errorStyle: TextStyle(
-                                                color: Colors.red.shade900),
+                                            errorStyle: AppTextStyles.error,
                                             errorMaxLines: 2,
                                             filled: true,
                                             enabledBorder: OutlineInputBorder(
@@ -405,8 +403,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                                             suffixIcon: const Icon(
                                                 Icons.calendar_month),
                                             enabled: false,
-                                            errorStyle: TextStyle(
-                                                color: Colors.red.shade900),
+                                            errorStyle: AppTextStyles.error,
                                             errorMaxLines: 2,
                                             filled: true,
                                             enabledBorder: OutlineInputBorder(
@@ -494,8 +491,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                                             suffixIcon: const Icon(
                                                 CupertinoIcons.clock),
                                             enabled: false,
-                                            errorStyle: TextStyle(
-                                                color: Colors.red.shade900),
+                                            errorStyle: AppTextStyles.error,
                                             errorMaxLines: 2,
                                             filled: true,
                                             enabledBorder: OutlineInputBorder(

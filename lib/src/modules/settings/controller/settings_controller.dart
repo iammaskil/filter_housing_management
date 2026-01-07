@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/modules/settings/state/seetings_state.dart';
+import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,10 @@ final settingsControllerProvider =
   final estateRepo = ref.read(settingRepositoryProvider);
   return SettingsController(estateRepo);
 });
+final passwordResetStateProvider =
+    StateNotifierProvider<PasswordResetController, PasswordResetState>(
+  (ref) => PasswordResetController(ref.read),
+);
 
 class SettingsController extends StateNotifier<SettingsState> {
   final SettingsRepository _repository;
@@ -42,12 +47,71 @@ class SettingsController extends StateNotifier<SettingsState> {
     );
   }
 
- 
-
   void updateResidentValue(EstateUser user) {
     state = SettingsState(
       AsyncValue.data(user),
       SettingsLoadingState.idle,
     );
+  }
+}
+
+class PasswordResetController extends StateNotifier<PasswordResetState> {
+  final Reader _read;
+
+  PasswordResetController(this._read) : super(PasswordResetState());
+
+  Future<void> sendPasswordResetEmail(String email) async {
+    state = state.copyWith(isLoading: true, error: null);
+
+    final result = await _read(settingRepositoryProvider)
+        .sendPasswordResetEmail(email: email);
+
+    result.fold(
+      (failure) {
+        state = state.copyWith(
+          isLoading: false,
+          error: failure.message,
+        );
+      },
+      (_) {
+        state = state.copyWith(
+          isLoading: false,
+          isEmailSent: true,
+        );
+      },
+    );
+  }
+
+  // reauhthenticate user before allowing password change
+  Future<void> reauthenticateUser(
+      String currentPassword, String newPassword) async {
+    state = state.copyWith(isLoading: true, error: null);
+    print(state.isLoading);
+    final result = await _read(settingRepositoryProvider)
+        .reauthenticateUser(currentPassword, newPassword);
+    result.fold(
+      (failure) {
+        showToastMessage(failure.message, true);
+        state = state.copyWith(
+          isLoading: false,
+          error: failure.message,
+          isAuthenticated: false,
+        );
+      },
+      (_) {
+        print('Reauthentication successful');
+        showToastMessage('Password changed successfully', false);
+        state = state.copyWith(
+          isLoading: false,
+          isAuthenticated: true,
+        );
+      },
+    );
+    // showToastMessage('Password changed successfully', false);
+    // print(state.isLoading);
+  }
+
+  void resetState() {
+    state = PasswordResetState();
   }
 }

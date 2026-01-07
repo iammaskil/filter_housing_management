@@ -1,4 +1,5 @@
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,8 @@ class ErrorDashboardScreen extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              const ScreenNote(
+                  text: 'There was a problem loading dashboard data.'),
               Icon(
                 CupertinoIcons.xmark_octagon,
                 color: AppColors.error,

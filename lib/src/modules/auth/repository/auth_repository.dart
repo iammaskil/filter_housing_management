@@ -18,7 +18,8 @@ class ResidentResult {
   final EstateUser user;
   final Failure? failure;
   final String? email;
-  ResidentResult({required this.estate, required this.user, this.failure, this.email});
+  ResidentResult(
+      {required this.estate, required this.user, this.failure, this.email});
 }
 
 class AuthRepository {
@@ -93,8 +94,8 @@ class AuthRepository {
 
       if (estates != null) {
         return userResult.fold((users) {
-          final user = users.firstWhere((user) =>
-              user.phoneNumber == phoneNumber && user.password == password);
+          final user =
+              users.firstWhere((user) => user.phoneNumber == phoneNumber);
 
           final email = user.email;
           if (email == null) {
@@ -106,7 +107,8 @@ class AuthRepository {
 
           if (estate.activated) {
             return Left(
-              ResidentResult(estate: estate, user: user, email: email, failure: null),
+              ResidentResult(
+                  estate: estate, user: user, email: email, failure: null),
             );
           } else {
             return Right(
@@ -120,6 +122,9 @@ class AuthRepository {
         return Right(Failure(message: 'An error occured'));
       }
     } catch (e) {
+      if (e is StateError) {
+        return Right(Failure(message: 'Wrong phone number'));
+      }
       return Right(Failure(message: e.toString()));
     }
   }
@@ -134,17 +139,14 @@ class AuthRepository {
 
       return userResult.fold((residentResult) async {
         final email = residentResult.email!;
-        if (email == null) {
-          return Right(Failure(message: 'Manager email not found'));
-        }
 
         try {
           final credential = await _auth.signInWithEmailAndPassword(
             email: email,
             password: password,
           );
-          final estateResult = await getEstate(estateId: 
-              residentResult.estate!.estateId);
+          final estateResult =
+              await getEstate(estateId: residentResult.estate.estateId);
 
           if (credential.user != null) {
             return Left(
@@ -159,6 +161,11 @@ class AuthRepository {
             );
           }
         } catch (e) {
+          if (e is FirebaseAuthException) {
+            if (e.code == 'wrong-password') {
+              return Right(Failure(message: 'Wrong password'));
+            }
+          }
           return Right(Failure(message: 'Authentication failed'));
         }
 

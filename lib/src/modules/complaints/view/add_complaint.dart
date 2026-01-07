@@ -41,7 +41,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
       children: [
         Scaffold(
           appBar: AppBar(
-            title: const Text('Create Complaints'),
+            title: Text('Create Complaints', style: AppTextStyles.appBarTitle),
           ),
           body: Padding(
             padding: EdgeInsets.symmetric(horizontal: 5.w),

@@ -5,11 +5,11 @@ import 'package:filter_housing_management_app/src/modules/panic/state/panic_stat
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
-import 'package:uuid/uuid.dart';
 import '../../../../../common/assets.dart';
 import '../../../../../common/colors.dart';
 import '../../../../../common/theme/text_style.dart';
@@ -24,309 +24,476 @@ class BottomNavBar extends ConsumerWidget {
     final panicState = ref.watch(panicControllerProvider);
 
     return Container(
-      decoration: const BoxDecoration(
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      decoration: BoxDecoration(
         color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
-              color: Colors.black12, offset: Offset(0, -5), blurRadius: 20)
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+          BoxShadow(
+            color: AppColors.primary.withOpacity(0.05),
+            blurRadius: 40,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
-      child: SizedBox(
-        height: 70,
-        width: double.infinity,
-        child: Row(
-          children: [
-            BottomNavItem(
-              active: true,
-              asset: AppAssets.home,
-              route: AppRoutes.dashboard,
-              title: 'Home',
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _NavIcon(
+            active: true,
+            label: 'Home',
+            asset: AppAssets.home,
+            onTap: () {},
+          ),
+          _NavIcon(
+            active: false,
+            label: 'Meetings',
+            asset: AppAssets.meetingBnb,
+            onTap: () => context.push(AppRoutes.meetings),
+          ),
+          _FloatingAddButton(
+            onTap: () => context.push(AppRoutes.createInvitation),
+          ),
+          _NavIcon(
+            active: false,
+            asset: AppAssets.panic,
+            isPanic: true,
+            label: 'Panic',
+            onTap: () {
+              _showModernPanicDialog(
+                context,
+                ref,
+                panicNotifier,
+                panicState,
+              );
+            },
+          ),
+          _NavIcon(
+            active: false,
+            label: 'Settings',
+            asset: AppAssets.settingsBnb,
+            onTap: () => context.push(AppRoutes.settings),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavIcon extends StatelessWidget {
+  final bool active;
+  final String asset;
+  final VoidCallback onTap;
+  final bool isPanic;
+  final String? label;
+
+  const _NavIcon({
+    required this.active,
+    required this.asset,
+    required this.onTap,
+    this.isPanic = false,
+    this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            padding: EdgeInsets.all(active ? 14 : 12),
+            decoration: BoxDecoration(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
             ),
-            BottomNavItem(
-              active: false,
-              asset: AppAssets.meetingBnb,
-              route: AppRoutes.meetings,
-              title: 'Meetings',
-            ),
-            Expanded(
-              child: Container(
-                padding: EdgeInsets.only(bottom: 2.h, top: 0.8.h),
-                color: Colors.white,
-                child: InkWell(
-                  onTap: () {
-                    context.push(AppRoutes.createInvitation);
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    height: double.infinity,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.add,
-                      color: Colors.white,
-                      size: 5.h,
-                    ),
-                  ),
-                ),
+            child: SvgPicture.asset(
+              asset,
+              height: 20,
+              width: 20,
+              colorFilter: ColorFilter.mode(
+                active
+                    ? AppColors.primary
+                    : isPanic
+                        ? AppColors.error
+                        : Colors.grey.shade600,
+                BlendMode.srcIn,
               ),
             ),
-            Expanded(
-              child: InkWell(
-                onTap: () {
-                  _showPanicSliderDialog(
-                    context,
-                    ref,
-                    panicNotifier,
-                    panicState,
-                  );
-                },
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SvgPicture.asset(
-                      AppAssets.panic,
-                      height: 20,
-                      color: AppColors.error,
-                    ),
-                    0.5.sH(),
-                    Text(
-                      'Panic',
-                      style: AppTextStyles.estateInfoCardText.copyWith(
-                        // fontSize: 9.sp,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.error,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          ),
+          Text(
+            label ?? '',
+            style: AppTextStyles.hintText.copyWith(
+              fontSize: 13.sp,
+              color: active
+                  ? AppColors.primary
+                  : isPanic
+                      ? AppColors.error
+                      : Colors.grey.shade600,
             ),
-            BottomNavItem(
-              active: false,
-              asset: AppAssets.settingsBnb,
-              route: AppRoutes.settings,
-              title: 'Settings',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FloatingAddButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _FloatingAddButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.primary,
+              AppColors.primary.withOpacity(0.8),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withOpacity(0.4),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
           ],
+        ),
+        child: const Icon(
+          Icons.add_rounded,
+          color: Colors.white,
+          size: 28,
         ),
       ),
     );
   }
 }
 
-void _showPanicSliderDialog(
+void _showModernPanicDialog(
   BuildContext context,
   WidgetRef ref,
   PanicController panicNotifier,
   PanicState panicState,
 ) {
-  double sliderValue = 0.0;
-
-  showDialog(
+  showModalBottomSheet(
     context: context,
-    builder: (context) {
-      return StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-            ),
-            insetPadding: const EdgeInsets.symmetric(horizontal: 20),
-            title: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.error.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: SvgPicture.asset(
-                    AppAssets.panic,
-                    height: 5.h,
-                    color: AppColors.error,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Confirm Panic Alarm',
-                  style: AppTextStyles.headings.copyWith(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Slide to the right to confirm',
-                  style: AppTextStyles.subHeadings.copyWith(
-                    fontSize: 14,
-                    color: Colors.grey.shade600,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) => _PanicBottomSheet(
+      ref: ref,
+      panicNotifier: panicNotifier,
+      panicState: panicState,
+    ),
+  );
+}
 
-                // Simple Slider
-                SliderTheme(
-                  data: SliderThemeData(
-                    activeTrackColor: AppColors.error,
-                    inactiveTrackColor: Colors.grey.shade300,
-                    thumbColor: AppColors.error,
-                    overlayColor: AppColors.error.withOpacity(0.2),
-                    trackHeight: 8,
-                    thumbShape: const CustomThumbShape(thumbRadius: 16),
-                    overlayShape: RoundSliderOverlayShape(overlayRadius: 24),
-                    trackShape: const RoundedRectSliderTrackShape(),
+class _PanicBottomSheet extends StatefulWidget {
+  final WidgetRef ref;
+  final PanicController panicNotifier;
+  final PanicState panicState;
+
+  const _PanicBottomSheet({
+    required this.ref,
+    required this.panicNotifier,
+    required this.panicState,
+  });
+
+  @override
+  State<_PanicBottomSheet> createState() => _PanicBottomSheetState();
+}
+
+class _PanicBottomSheetState extends State<_PanicBottomSheet> {
+  double _dragOffset = 0;
+  bool _isActivated = false;
+
+  // Track dimensions
+  static const double _buttonSize = 60.0;
+  static const double _trackHeight = 70.0;
+  static const double _trackPadding = 5.0;
+
+  // Calculate max drag distance (track width - button size - padding on both sides)
+  double get _maxDragDistance => 250.0 - _buttonSize - (_trackPadding * 2);
+  double get _activationThreshold =>
+      _maxDragDistance * 0.85; // 85% of max distance
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    if (_isActivated) return; // Prevent dragging after activation
+
+    setState(() {
+      _dragOffset =
+          (_dragOffset + details.delta.dx).clamp(0.0, _maxDragDistance);
+
+      // Check for activation
+      if (_dragOffset >= _activationThreshold && !_isActivated) {
+        _isActivated = true;
+        HapticFeedback.heavyImpact(); // Add haptic feedback
+        _triggerPanic();
+      } else if (_dragOffset > _activationThreshold * 0.7) {
+        // Medium haptic when getting close
+        HapticFeedback.mediumImpact();
+      }
+    });
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    if (!_isActivated) {
+      setState(() {
+        _dragOffset = 0;
+      });
+    }
+  }
+
+  void _triggerPanic() {
+    // Slight delay to show completion animation
+    Future.delayed(const Duration(milliseconds: 200), () {
+      if (!mounted) return;
+
+      Navigator.pop(context);
+      // showToastMessage('Emergency Alert Activated', false);
+
+      if (widget.panicState.panicLoadingState == PanicLoadingState.idle) {
+        final user = widget.ref.read(userProvider).user.value;
+        if (user != null) {
+          widget.panicNotifier.createPanic(
+            PanicModel(
+              uid: user.uid,
+              deviceId: 'panic-device-01',
+              estateId: user.estateId,
+              residentName: user.name,
+              address: user.houseNumber ?? '200',
+              phoneNumber: user.phoneNumber,
+            ),
+            context,
+          );
+        }
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (_dragOffset / _activationThreshold).clamp(0.0, 1.0);
+    final screenWidth = MediaQuery.of(context).size.width;
+    final trackWidth = screenWidth - 64; // Account for container padding
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Drag handle
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 32),
+
+          // Pulsing icon with scale animation
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: progress),
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            builder: (context, value, child) {
+              return Transform.scale(
+                scale: 1.0 + (value * 0.1), // Subtle scale effect
+                child: Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.error.withOpacity(0.1 + (value * 0.15)),
+                    border: Border.all(
+                      color: AppColors.error.withOpacity(0.3 + (value * 0.5)),
+                      width: 2,
+                    ),
                   ),
-                  child: Slider(
-                    value: sliderValue,
-                    min: 0,
-                    max: 100,
-                    onChanged: (value) {
-                      setState(() {
-                        sliderValue = value;
-                      });
-                      if (value >= 80) {
-                        Navigator.pop(context);
-                        showToastMessage('Panic Initiated', false);
-                        if (panicState.panicLoadingState ==
-                            PanicLoadingState.idle) {
-                          panicNotifier.createPanic(
-                            PanicModel(
-                              uid: ref.read(userProvider).user.value!.uid,
-                              createdAt: DateTime.now().toString(),
-                              panicId: const Uuid().v4(),
-                              estateId:
-                                  ref.read(userProvider).user.value!.estateId,
-                            ),
-                            context,
-                          );
-                        }
-                      }
-                    },
+                  child: Center(
+                    child: SvgPicture.asset(
+                      AppAssets.panic,
+                      height: 40,
+                      colorFilter: ColorFilter.mode(
+                        AppColors.error,
+                        BlendMode.srcIn,
+                      ),
+                    ),
                   ),
                 ),
-              ],
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+
+          Text(
+            'Emergency SOS',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: Colors.grey.shade900,
+              letterSpacing: -0.5,
             ),
-            actions: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.grey.shade700,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        'Cancel',
-                        style: AppTextStyles.buttonTextStyle.copyWith(
-                          color: Colors.grey.shade700,
-                          fontWeight: FontWeight.w500,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _isActivated
+                ? 'Emergency alert sent!'
+                : 'Swipe right to alert security',
+            style: TextStyle(
+              fontSize: 15,
+              color: _isActivated ? AppColors.error : Colors.grey.shade600,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 40),
+
+          // Custom swipe track
+          SizedBox(
+            height: _trackHeight,
+            width: trackWidth,
+            child: Stack(
+              children: [
+                // Background track
+                Container(
+                  height: _trackHeight,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(_trackHeight / 2),
+                  ),
+                ),
+
+                // Progress background
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 100),
+                  width: _dragOffset + _buttonSize + (_trackPadding * 2),
+                  height: _trackHeight,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.error.withOpacity(0.2),
+                        AppColors.error.withOpacity(0.3 + (progress * 0.2)),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(_trackHeight / 2),
+                  ),
+                ),
+
+                // Swipe instruction text
+                if (_dragOffset < 50)
+                  Positioned.fill(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 80),
+                        child: Text(
+                          'Swipe to activate emergency',
+                          style: TextStyle(
+                            color: Colors.grey.shade500,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ],
-          );
-        },
-      );
-    },
-  );
-}
 
-class CustomThumbShape extends SliderComponentShape {
-  final double thumbRadius;
+                // Progress percentage text (when dragging)
+                if (_dragOffset >= 50 && !_isActivated)
+                  Positioned.fill(
+                    child: Center(
+                      child: Text(
+                        '${(progress * 100).toInt()}%',
+                        style: TextStyle(
+                          color: AppColors.error,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
 
-  const CustomThumbShape({this.thumbRadius = 10});
-
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) {
-    return Size.fromRadius(thumbRadius);
-  }
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final Canvas canvas = context.canvas;
-
-    final paint = Paint()
-      ..color = sliderTheme.thumbColor!
-      ..style = PaintingStyle.fill;
-
-    canvas.drawCircle(center, thumbRadius, paint);
-
-
-    // Inner white circle for depth
-    canvas.drawCircle(
-      center,
-      10,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.fill,
-    );
-  }
-}
-
-class BottomNavItem extends StatelessWidget {
-  final String asset;
-  final String route;
-  final String title;
-  final bool active;
-  const BottomNavItem({
-    super.key,
-    required this.asset,
-    required this.route,
-    required this.title,
-    required this.active,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: route == AppRoutes.dashboard ? null : () => context.push(route),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SvgPicture.asset(
-              asset,
-              height: 20,
+                // Draggable button
+                AnimatedPositioned(
+                  duration: _isActivated
+                      ? const Duration(milliseconds: 200)
+                      : const Duration(milliseconds: 100),
+                  curve: Curves.easeOut,
+                  left: _dragOffset + _trackPadding,
+                  top: _trackPadding,
+                  child: GestureDetector(
+                    onHorizontalDragUpdate: _handleDragUpdate,
+                    onHorizontalDragEnd: _handleDragEnd,
+                    child: Container(
+                      width: _buttonSize,
+                      height: _buttonSize,
+                      decoration: BoxDecoration(
+                        color: _isActivated ? AppColors.error : AppColors.error,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.error.withOpacity(0.4),
+                            blurRadius: 16,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        _isActivated
+                            ? Icons.check_rounded
+                            : Icons.arrow_forward_rounded,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            0.5.sH(),
-            Text(
-              title,
-              style: AppTextStyles.estateInfoCardText.copyWith(
-                // fontSize: 9.sp,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: active ? AppColors.primary : AppColors.textColor,
+          ),
+          const SizedBox(height: 32),
+
+          // Cancel button
+          if (!_isActivated)
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              style: TextButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 16, horizontal: 40),
+              ),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: Colors.grey.shade700,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ],
-        ),
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }

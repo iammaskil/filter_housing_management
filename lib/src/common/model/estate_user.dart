@@ -2,10 +2,9 @@
 import 'dart:convert';
 
 class UserType {
-  static const String manager = "manager";
-
   static const String security = "security";
   static const String user = "user";
+  static const String manager = "manager";
 }
 
 class EstateUser {
@@ -18,6 +17,8 @@ class EstateUser {
   final String address;
   final String password;
   final String? email;
+  final String? houseNumber;
+  final String? blockOrStreetName;
   EstateUser(
       {required this.uid,
       required this.phoneNumber,
@@ -27,7 +28,10 @@ class EstateUser {
       required this.imageUrl,
       required this.address,
       required this.password,
-      this.email});
+      this.email,
+      this.houseNumber,
+      this.blockOrStreetName,
+      });
 
   EstateUser copyWith({
     String? uid,
@@ -39,6 +43,8 @@ class EstateUser {
     String? address,
     String? password,
     String? email,
+    String? houseNumber,
+    String? blockOrStreetName,
   }) {
     return EstateUser(
       uid: uid ?? this.uid,
@@ -50,6 +56,8 @@ class EstateUser {
       address: address ?? this.address,
       password: password ?? this.password,
       email: email ?? this.email,
+      houseNumber: houseNumber ?? this.houseNumber,
+      blockOrStreetName: blockOrStreetName ?? this.blockOrStreetName
     );
   }
 
@@ -64,6 +72,9 @@ class EstateUser {
       'name': name,
       'address': address,
       'email': email,
+      'house_number': houseNumber,
+      'block_or_street_name': blockOrStreetName,
+
     };
   }
 
@@ -77,7 +88,9 @@ class EstateUser {
       imageUrl: map['img_url'] as String,
       name: map['name'] as String,
       address: map['address'] as String,
-      email: map['email'] as String?,
+      email: map['email'],
+      houseNumber: map['house_number'],
+      blockOrStreetName: map['block_or_street_name'],
     );
   }
 
@@ -88,7 +101,7 @@ class EstateUser {
 
   @override
   String toString() {
-    return 'EstateUser(uid: $uid, phoneNumber: $phoneNumber, name: $name, estateId: $estateId, userType: $userType, imageUrl: $imageUrl, address: $address, password: $password, email: $email)';
+    return 'EstateUser(uid: $uid, phoneNumber: $phoneNumber, name: $name, estateId: $estateId, userType: $userType, imageUrl: $imageUrl, address: $address, password: $password, email: $email, houseNumber: $houseNumber, blockOrStreetName: $blockOrStreetName)';
   }
 
   @override
@@ -103,7 +116,9 @@ class EstateUser {
         other.imageUrl == imageUrl &&
         other.address == address &&
         other.password == password &&
-        other.email == email;
+        other.email == email &&
+        other.houseNumber == houseNumber &&
+        other.blockOrStreetName == blockOrStreetName;
   }
 
   @override
@@ -116,6 +131,8 @@ class EstateUser {
         imageUrl.hashCode ^
         address.hashCode ^
         password.hashCode ^
-        email.hashCode;
+        email.hashCode ^
+        houseNumber.hashCode ^
+        blockOrStreetName.hashCode;
   }
 }

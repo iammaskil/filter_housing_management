@@ -76,10 +76,9 @@ class ManagerBubble extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 conversation.createdAt.getTimeInAmAndPm(),
-                style: AppTextStyles.estateInfoCardText.copyWith(
-                    // fontSize: 6.sp,
-                    color: Colors.grey.shade500,
-                    fontWeight: FontWeight.w400),
+                style: AppTextStyles.smallLabel.copyWith(
+                  color: Colors.grey.shade500,
+                ),
               ),
             ),
           ],
