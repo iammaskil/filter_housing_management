@@ -1,6 +1,5 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first, use_build_context_synchronously
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/dashboard_loaded_screen.dart';
-import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

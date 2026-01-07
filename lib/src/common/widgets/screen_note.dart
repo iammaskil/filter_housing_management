@@ -14,7 +14,7 @@ class ScreenNote extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
 
   const ScreenNote({
-    Key? key,
+    super.key,
     required this.text,
     this.icon,
     this.backgroundColor,
@@ -23,7 +23,7 @@ class ScreenNote extends StatelessWidget {
     this.borderRadius,
     this.padding,
     this.margin,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
