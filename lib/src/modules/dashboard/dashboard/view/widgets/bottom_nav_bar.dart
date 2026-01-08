@@ -221,6 +221,7 @@ class _PanicBottomSheet extends StatefulWidget {
 class _PanicBottomSheetState extends State<_PanicBottomSheet> {
   double _dragOffset = 0;
   bool _isActivated = false;
+  bool _isSending = false;
 
   // Track dimensions
   static const double _buttonSize = 60.0;
@@ -228,23 +229,21 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
   static const double _trackPadding = 5.0;
 
   // Calculate max drag distance (track width - button size - padding on both sides)
-  double get _maxDragDistance => 250.0 - _buttonSize - (_trackPadding * 2);
-  double get _activationThreshold =>
-      _maxDragDistance * 0.85; // 85% of max distance
+  double get _maxDragDistance => 300.0 - _buttonSize - (_trackPadding * 2);
 
   void _handleDragUpdate(DragUpdateDetails details) {
-    if (_isActivated) return; // Prevent dragging after activation
+    if (_isActivated || _isSending) return; // Prevent dragging after activation
 
     setState(() {
       _dragOffset =
           (_dragOffset + details.delta.dx).clamp(0.0, _maxDragDistance);
 
-      // Check for activation
-      if (_dragOffset >= _activationThreshold && !_isActivated) {
+      // Check if reached the end
+      if (_dragOffset >= _maxDragDistance && !_isActivated) {
         _isActivated = true;
-        HapticFeedback.heavyImpact(); // Add haptic feedback
+        HapticFeedback.heavyImpact();
         _triggerPanic();
-      } else if (_dragOffset > _activationThreshold * 0.7) {
+      } else if (_dragOffset > _maxDragDistance * 0.7) {
         // Medium haptic when getting close
         HapticFeedback.mediumImpact();
       }
@@ -252,43 +251,51 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
   }
 
   void _handleDragEnd(DragEndDetails details) {
-    if (!_isActivated) {
+    if (!_isActivated && !_isSending) {
       setState(() {
         _dragOffset = 0;
       });
     }
   }
 
-  void _triggerPanic() {
-    // Slight delay to show completion animation
-    Future.delayed(const Duration(milliseconds: 200), () {
-      if (!mounted) return;
-
-      Navigator.pop(context);
-      // showToastMessage('Emergency Alert Activated', false);
-
-      if (widget.panicState.panicLoadingState == PanicLoadingState.idle) {
-        final user = widget.ref.read(userProvider).user.value;
-        if (user != null) {
-          widget.panicNotifier.createPanic(
-            PanicModel(
-              uid: user.uid,
-              deviceId: 'panic-device-01',
-              estateId: user.estateId,
-              residentName: user.name,
-              address: user.houseNumber ?? '200',
-              phoneNumber: user.phoneNumber,
-            ),
-            context,
-          );
-        }
-      }
+  void _triggerPanic() async {
+    // Show sending state
+    setState(() {
+      _isSending = true;
     });
+
+    // Delay to show "Sending panic..." message
+    await Future.delayed(const Duration(milliseconds: 1500));
+
+    if (!mounted) return;
+
+    // Send the panic alert
+    if (widget.panicState.panicLoadingState == PanicLoadingState.idle) {
+      final user = widget.ref.read(userProvider).user.value;
+      if (user != null) {
+        widget.panicNotifier.createPanic(
+          PanicModel(
+            uid: user.uid,
+            deviceId: 'panic-device-01',
+            estateId: user.estateId,
+            residentName: user.name,
+            address: user.houseNumber ?? '200',
+            phoneNumber: user.phoneNumber,
+          ),
+          context,
+        );
+      }
+    }
+
+    // Close the bottom sheet immediately after sending
+    if (mounted) {
+      Navigator.pop(context);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final progress = (_dragOffset / _activationThreshold).clamp(0.0, 1.0);
+    final progress = (_dragOffset / _maxDragDistance).clamp(0.0, 1.0);
     final screenWidth = MediaQuery.of(context).size.width;
     final trackWidth = screenWidth - 64; // Account for container padding
 
@@ -332,14 +339,25 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                     ),
                   ),
                   child: Center(
-                    child: SvgPicture.asset(
-                      AppAssets.panic,
-                      height: 40,
-                      colorFilter: ColorFilter.mode(
-                        AppColors.error,
-                        BlendMode.srcIn,
-                      ),
-                    ),
+                    child: _isSending
+                        ? SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppColors.error,
+                              ),
+                              strokeWidth: 3,
+                            ),
+                          )
+                        : SvgPicture.asset(
+                            AppAssets.panic,
+                            height: 40,
+                            colorFilter: ColorFilter.mode(
+                              AppColors.error,
+                              BlendMode.srcIn,
+                            ),
+                          ),
                   ),
                 ),
               );
@@ -358,12 +376,16 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            _isActivated
-                ? 'Emergency alert sent!'
-                : 'Swipe right to alert security',
+            _isSending
+                ? 'Sending panic alert...'
+                : _isActivated
+                    ? 'Emergency alert activated!'
+                    : 'Swipe right to alert security',
             style: TextStyle(
               fontSize: 15,
-              color: _isActivated ? AppColors.error : Colors.grey.shade600,
+              color: _isSending || _isActivated
+                  ? AppColors.error
+                  : Colors.grey.shade600,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -401,7 +423,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                 ),
 
                 // Swipe instruction text
-                if (_dragOffset < 50)
+                if (_dragOffset < 50 && !_isSending)
                   Positioned.fill(
                     child: Center(
                       child: Padding(
@@ -419,7 +441,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                   ),
 
                 // Progress percentage text (when dragging)
-                if (_dragOffset >= 50 && !_isActivated)
+                if (_dragOffset >= 50 && !_isActivated && !_isSending)
                   Positioned.fill(
                     child: Center(
                       child: Text(
@@ -433,9 +455,24 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                     ),
                   ),
 
+                // "Sending..." text
+                if (_isSending)
+                  Positioned.fill(
+                    child: Center(
+                      child: Text(
+                        'Sending...',
+                        style: TextStyle(
+                          color: AppColors.error,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+
                 // Draggable button
                 AnimatedPositioned(
-                  duration: _isActivated
+                  duration: _isActivated || _isSending
                       ? const Duration(milliseconds: 200)
                       : const Duration(milliseconds: 100),
                   curve: Curves.easeOut,
@@ -448,7 +485,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                       width: _buttonSize,
                       height: _buttonSize,
                       decoration: BoxDecoration(
-                        color: _isActivated ? AppColors.error : AppColors.error,
+                        color: AppColors.error,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
@@ -458,13 +495,23 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                           ),
                         ],
                       ),
-                      child: Icon(
-                        _isActivated
-                            ? Icons.check_rounded
-                            : Icons.arrow_forward_rounded,
-                        color: Colors.white,
-                        size: 28,
-                      ),
+                      child: _isSending
+                          ? Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: CircularProgressIndicator(
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
+                                strokeWidth: 3,
+                              ),
+                            )
+                          : Icon(
+                              _isActivated
+                                  ? Icons.check_rounded
+                                  : Icons.arrow_forward_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
                     ),
                   ),
                 ),
@@ -474,7 +521,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
           const SizedBox(height: 32),
 
           // Cancel button
-          if (!_isActivated)
+          if (!_isActivated && !_isSending)
             TextButton(
               onPressed: () => Navigator.pop(context),
               style: TextButton.styleFrom(
