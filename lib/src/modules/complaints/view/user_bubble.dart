@@ -23,67 +23,113 @@ class UserBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Align(
-      alignment: Alignment.centerRight,
+      alignment: Alignment.centerLeft,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          SizedBox(
-            width: 80.w,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  margin: const EdgeInsets.only(top: 5),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: const BorderRadius.only(
-                      topRight: Radius.circular(15),
-                      bottomLeft: Radius.circular(15),
-                      bottomRight: Radius.circular(15),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      conversation.imageUrl.isNotEmpty
-                          ? Container(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              height: 30.w,
-                              width: 50.w,
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: CachedNetworkImage(
-                                  imageUrl: conversation.imageUrl,
-                                  fit: BoxFit.cover,
-                                  placeholder: (context, url) =>
-                                      const LoadingImage(),
-                                  errorWidget: (context, url, error) =>
-                                      const Icon(Icons.error),
-                                ),
-                              ),
-                            )
-                          : const SizedBox(),
-                      Text(
-                        conversation.message,
-                        style: AppTextStyles.estateInfoCardText.copyWith(
-                          color: AppColors.white,
-                        ),
-                        textAlign: TextAlign.start,
+          // Resident avatar
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.grey.shade200,
+                width: 2,
+              ),
+            ),
+            child: ClipOval(
+              child: user.imageUrl.isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: user.imageUrl,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => const LoadingImage(),
+                      errorWidget: (context, url, error) =>
+                          const Icon(Icons.error, size: 16),
+                    )
+                  : Container(
+                      color: Colors.grey.shade300,
+                      child: Icon(
+                        Icons.person,
+                        size: 16,
+                        color: Colors.grey.shade600,
                       ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    conversation.createdAt.getTimeInAmAndPm(),
-                    style: AppTextStyles.smallLabel.copyWith(
-                      color: Colors.grey.shade500,
+                    ),
+            ),
+          ),
+          SizedBox(width: 2.w),
+          Flexible(
+            child: Container(
+              constraints: BoxConstraints(maxWidth: 75.w),
+              margin: EdgeInsets.only(right: 15.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 4.w,
+                      vertical: 1.2.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.grey.shade200,
+                        width: 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (conversation.imageUrl.isNotEmpty) ...[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: CachedNetworkImage(
+                              imageUrl: conversation.imageUrl,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                              placeholder: (context, url) =>
+                                  const LoadingImage(),
+                              errorWidget: (context, url, error) => Container(
+                                height: 30.w,
+                                color: Colors.grey.shade300,
+                                child: const Icon(Icons.error),
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 1.h),
+                        ],
+                        Text(
+                          conversation.message,
+                          style: AppTextStyles.estateInfoCardText.copyWith(
+                            color: AppColors.textColor,
+                            fontSize: 13.5,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                  Padding(
+                    padding: EdgeInsets.only(top: 0.5.h, left: 1.w),
+                    child: Text(
+                      conversation.createdAt.getTimeInAmAndPm(),
+                      style: AppTextStyles.smallLabel.copyWith(
+                        color: Colors.grey.shade500,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

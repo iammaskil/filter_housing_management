@@ -88,171 +88,173 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
           ),
         ],
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: inviteNotifier.inviteCodes,
-        builder: ((context, codeSnapshot) {
-          if (codeSnapshot.hasData) {
-            List<InviteCode> invitationCodes = [];
-
-            for (var data in codeSnapshot.data!.docs) {
-              invitationCodes.add(
-                InviteCode.fromMap(data.data() as Map<String, dynamic>),
-              );
-            }
-
-            return StreamBuilder(
-              stream: inviteNotifier.inviteStream,
-              builder: (BuildContext context,
-                  AsyncSnapshot<QuerySnapshot> snapshot) {
-                if (snapshot.hasData) {
-                  List<Invite> invitations = [];
-                  for (var data in snapshot.data!.docs) {
-                    invitations.add(
-                        Invite.fromMap(data.data() as Map<String, dynamic>));
-                  }
-
-                  return Column(
-                    children: [
-                      const ScreenNote(
-                          text:
-                              'View and manage invitations. Tap + to create a new invitation.'),
-                      Expanded(
-                        child: invitations.isEmpty
-                            ? Center(
-                                child: Text(
-                                  'No invitations found',
-                                  style: AppTextStyles.cardTitle,
-                                ),
-                              )
-                            : ListView.builder(
-                                physics: const BouncingScrollPhysics(),
-                                itemCount: invitations.sortList().length,
-                                itemBuilder: (context, index) {
-                                  final date =
-                                      invitations.sortList()[index].keys.first;
-                                  final invites =
-                                      invitations.sortList()[index][date]!;
-
-                                  final bool isExpanded =
-                                      _expandedDates.contains(date);
-                                  final bool hasMoreThanFour =
-                                      invites.length > 4;
-
-                                  // Determine which invitations to show
-                                  final invitesToShow = isExpanded
-                                      ? invites
-                                      : hasMoreThanFour
-                                          ? invites.sublist(0, 4)
-                                          : invites;
-
-                                  return Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 5.w,
-                                    ),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(15),
-                                        color: Colors.white,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color:
-                                                Colors.black.withOpacity(0.08),
-                                            offset: const Offset(0, 2),
-                                            blurRadius: 8,
-                                          ),
-                                        ],
-                                      ),
-                                      margin: EdgeInsets.only(
-                                          bottom: 1.8.h, top: 0.5.h),
+      body: SafeArea(
+        child: StreamBuilder<QuerySnapshot>(
+          stream: inviteNotifier.inviteCodes,
+          builder: ((context, codeSnapshot) {
+            if (codeSnapshot.hasData) {
+              List<InviteCode> invitationCodes = [];
+        
+              for (var data in codeSnapshot.data!.docs) {
+                invitationCodes.add(
+                  InviteCode.fromMap(data.data() as Map<String, dynamic>),
+                );
+              }
+        
+              return StreamBuilder(
+                stream: inviteNotifier.inviteStream,
+                builder: (BuildContext context,
+                    AsyncSnapshot<QuerySnapshot> snapshot) {
+                  if (snapshot.hasData) {
+                    List<Invite> invitations = [];
+                    for (var data in snapshot.data!.docs) {
+                      invitations.add(
+                          Invite.fromMap(data.data() as Map<String, dynamic>));
+                    }
+        
+                    return Column(
+                      children: [
+                        const ScreenNote(
+                            text:
+                                'View and manage invitations. Tap + to create a new invitation.'),
+                        Expanded(
+                          child: invitations.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    'No invitations found',
+                                    style: AppTextStyles.cardTitle,
+                                  ),
+                                )
+                              : ListView.builder(
+                                  physics: const BouncingScrollPhysics(),
+                                  itemCount: invitations.sortList().length,
+                                  itemBuilder: (context, index) {
+                                    final date =
+                                        invitations.sortList()[index].keys.first;
+                                    final invites =
+                                        invitations.sortList()[index][date]!;
+        
+                                    final bool isExpanded =
+                                        _expandedDates.contains(date);
+                                    final bool hasMoreThanFour =
+                                        invites.length > 4;
+        
+                                    // Determine which invitations to show
+                                    final invitesToShow = isExpanded
+                                        ? invites
+                                        : hasMoreThanFour
+                                            ? invites.sublist(0, 4)
+                                            : invites;
+        
+                                    return Padding(
                                       padding: EdgeInsets.symmetric(
-                                        horizontal: 3.w,
-                                        vertical: 1.h,
+                                        horizontal: 5.w,
                                       ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          1.sH(),
-                                          Padding(
-                                            padding: EdgeInsets.only(
-                                              left: 2.w,
-                                              bottom: 1.2.h,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(15),
+                                          color: Colors.white,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color:
+                                                  Colors.black.withOpacity(0.08),
+                                              offset: const Offset(0, 2),
+                                              blurRadius: 8,
                                             ),
-                                            child: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment
-                                                      .spaceBetween,
-                                              children: [
-                                                Text(
-                                                  date,
-                                                  style: AppTextStyles.cardTitle
-                                                      .copyWith(
-                                                    fontWeight: FontWeight.w600,
-                                                    color: AppColors.greyText,
-                                                    letterSpacing: -0.1,
-                                                  ),
-                                                ),
-                                                if (hasMoreThanFour)
-                                                  InkWell(
-                                                    onTap: () =>
-                                                        _toggleDateExpansion(
-                                                            date),
-                                                    child: Text(
-                                                      isExpanded
-                                                          ? 'See less'
-                                                          : 'See more',
-                                                      style: AppTextStyles
-                                                          .textButton,
+                                          ],
+                                        ),
+                                        margin: EdgeInsets.only(
+                                            bottom: 1.8.h, top: 0.5.h),
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 3.w,
+                                          vertical: 1.h,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            1.sH(),
+                                            Padding(
+                                              padding: EdgeInsets.only(
+                                                left: 2.w,
+                                                bottom: 1.2.h,
+                                              ),
+                                              child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
+                                                children: [
+                                                  Text(
+                                                    date,
+                                                    style: AppTextStyles.cardTitle
+                                                        .copyWith(
+                                                      fontWeight: FontWeight.w600,
+                                                      color: AppColors.greyText,
+                                                      letterSpacing: -0.1,
                                                     ),
                                                   ),
-                                              ],
-                                            ),
-                                          ),
-                                          if (invitations.length ==
-                                              invitationCodes.length)
-                                            Column(
-                                              children: _buildInvitationItems(
-                                                invitesToShow,
-                                                invitationCodes,
+                                                  if (hasMoreThanFour)
+                                                    InkWell(
+                                                      onTap: () =>
+                                                          _toggleDateExpansion(
+                                                              date),
+                                                      child: Text(
+                                                        isExpanded
+                                                            ? 'See less'
+                                                            : 'See more',
+                                                        style: AppTextStyles
+                                                            .textButton,
+                                                      ),
+                                                    ),
+                                                ],
                                               ),
                                             ),
-                                          // Show count when collapsed
-                                          if (!isExpanded && hasMoreThanFour)
-                                            Padding(
-                                              padding:
-                                                  EdgeInsets.only(top: 0.8.h),
-                                              child: Center(
-                                                child: Text(
-                                                  '+ ${invites.length - 4} more invitations',
-                                                  style: AppTextStyles
-                                                      .smallLabel
-                                                      .copyWith(
-                                                    color: AppColors.primary,
-                                                    fontWeight: FontWeight.w600,
+                                            if (invitations.length ==
+                                                invitationCodes.length)
+                                              Column(
+                                                children: _buildInvitationItems(
+                                                  invitesToShow,
+                                                  invitationCodes,
+                                                ),
+                                              ),
+                                            // Show count when collapsed
+                                            if (!isExpanded && hasMoreThanFour)
+                                              Padding(
+                                                padding:
+                                                    EdgeInsets.only(top: 0.8.h),
+                                                child: Center(
+                                                  child: Text(
+                                                    '+ ${invites.length - 4} more invitations',
+                                                    style: AppTextStyles
+                                                        .smallLabel
+                                                        .copyWith(
+                                                      color: AppColors.primary,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
                                                   ),
                                                 ),
                                               ),
-                                            ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
-                  );
-                } else {
-                  return const LoadingTileWidget();
-                }
-              },
-            );
-          } else if (codeSnapshot.hasError) {
-            return Text('ERROR ${codeSnapshot.error}');
-          } else {
-            return const LoadingTileWidget();
-          }
-        }),
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    );
+                  } else {
+                    return const LoadingTileWidget();
+                  }
+                },
+              );
+            } else if (codeSnapshot.hasError) {
+              return Text('ERROR ${codeSnapshot.error}');
+            } else {
+              return const LoadingTileWidget();
+            }
+          }),
+        ),
       ),
     );
   }

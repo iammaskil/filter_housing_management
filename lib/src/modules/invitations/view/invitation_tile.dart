@@ -1,4 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'dart:async';
+
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/recreate_invite_screen.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +18,7 @@ import 'package:filter_housing_management_app/src/modules/invitations/view/edit_
 import 'package:filter_housing_management_app/src/modules/invitations/view/invite_expired_widget.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 
-class InvitationTile extends ConsumerWidget {
+class InvitationTile extends ConsumerStatefulWidget {
   final InviteCode inviteCode;
   final Invite invite;
   const InvitationTile({
@@ -24,18 +26,55 @@ class InvitationTile extends ConsumerWidget {
     required this.inviteCode,
     required this.invite,
   });
+  @override
+  ConsumerState<InvitationTile> createState() => _InvitationTileState();
+}
+
+class _InvitationTileState extends ConsumerState<InvitationTile> {
+  bool isExpired = false;
+  late Timer _expiryTimer;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void initState() {
+    super.initState();
+
+    _expiryTimer =
+        Timer.periodic(const Duration(milliseconds: 1), (Timer timer) {
+      isExpired = widget.invite.endDateTime.isBefore(DateTime.now());
+
+      // check if mounted before calling setState
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(bottom: 2.h),
       child: InkWell(
         onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => EditOneTimeInvite(invite: invite),
-            ),
-          );
+          //  check if invite is expired
+          if (!isExpired) {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => EditOneTimeInvite(invite: widget.invite),
+              ),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'This invite has expired and cannot be edited.',
+                  style: AppTextStyles.hintText.copyWith(
+                    color: Colors.white,
+                  ),
+                ),
+                backgroundColor: AppColors.error,
+              ),
+            );
+          }
         },
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,17 +100,17 @@ class InvitationTile extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(invite.guestName, style: AppTextStyles.cardTitle
+                  Text(widget.invite.guestName, style: AppTextStyles.cardTitle
                       // .copyWith(fontSize: 12.sp),
                       ),
                   Visibility(
-                    visible: invite.noteToGate.isNotEmpty,
+                    visible: widget.invite.noteToGate.isNotEmpty,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         0.5.sH(),
                         Text(
-                          invite.noteToGate,
+                          widget.invite.noteToGate,
                           maxLines: 1,
                           style: AppTextStyles.cardTitle.copyWith(
                             // fontSize: 10.sp,
@@ -88,7 +127,7 @@ class InvitationTile extends ConsumerWidget {
                     alignment: WrapAlignment.start,
                     children: [
                       Text(
-                        '${invite.startDateTime.onlyMonthAndDay()} ${invite.startDateTime.getTimeInAmAndPm()}',
+                        '${widget.invite.startDateTime.onlyMonthAndDay()} ${widget.invite.startDateTime.getTimeInAmAndPm()}',
                         style: AppTextStyles.estateInfoCardText.copyWith(
                           color: AppColors.textColor,
                           // fontSize: 8.5.sp,
@@ -100,7 +139,7 @@ class InvitationTile extends ConsumerWidget {
                         color: Colors.grey,
                       ),
                       Text(
-                        "${invite.endDateTime.onlyMonthAndDay()} ${invite.endDateTime.getTimeInAmAndPm()}",
+                        "${widget.invite.endDateTime.onlyMonthAndDay()} ${widget.invite.endDateTime.getTimeInAmAndPm()}",
                         style: AppTextStyles.estateInfoCardText.copyWith(
                           color: AppColors.error,
                           // fontSize: 8.5.sp,
@@ -113,7 +152,7 @@ class InvitationTile extends ConsumerWidget {
                   Row(
                     children: [
                       Text(
-                        invite.type == InviteType.oneTime
+                        widget.invite.type == InviteType.oneTime
                             ? 'One time'
                             : 'Multiple',
                         style: AppTextStyles.cardTitle.copyWith(
@@ -131,8 +170,8 @@ class InvitationTile extends ConsumerWidget {
                       ),
                       3.sW(),
                       InviteExpiredWidget(
-                        invite: invite,
-                        inviteCode: inviteCode,
+                        invite: widget.invite,
+                        inviteCode: widget.inviteCode,
                       )
                     ],
                   )
@@ -143,20 +182,22 @@ class InvitationTile extends ConsumerWidget {
               children: [
                 SizedBox(
                   width: 40,
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    splashRadius: 30,
-                    onPressed: () {
-                      Share.share(
-                        "${ref.read(userProvider).user.value!.name}, has invited you to ${ref.read(userProvider).user.value!.address} on ${invite.startDateTime.formatDateMMMDYYY()} between ${invite.startDateTime.getTimeInAmAndPm()} and ${invite.endDateTime.getTimeInAmAndPm()} and your invite code is ${inviteCode.code}.Learn more on\n"
-                        "https://www.filterems.com",
-                      );
-                    },
-                    icon: SvgPicture.asset(AppAssets.shareIcon),
-                  ),
+                  child: isExpired
+                      ? null
+                      : IconButton(
+                          padding: EdgeInsets.zero,
+                          splashRadius: 30,
+                          onPressed: () {
+                            Share.share(
+                              "${ref.read(userProvider).user.value!.name}, has invited you to ${ref.read(userProvider).user.value!.address} on ${widget.invite.startDateTime.formatDateMMMDYYY()} between ${widget.invite.startDateTime.getTimeInAmAndPm()} and ${widget.invite.endDateTime.getTimeInAmAndPm()} and your invite code is ${widget.inviteCode.code}.Learn more on\n"
+                              "https://www.filterems.com",
+                            );
+                          },
+                          icon: SvgPicture.asset(AppAssets.shareIcon),
+                        ),
                 ),
                 Visibility(
-                  visible: invite.type == InviteType.oneTime,
+                  visible: widget.invite.type == InviteType.oneTime,
                   child: SizedBox(
                     width: 30,
                     child: IconButton(
@@ -166,7 +207,7 @@ class InvitationTile extends ConsumerWidget {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (context) =>
-                                RecreateInvite(invite: invite),
+                                RecreateInvite(invite: widget.invite),
                           ),
                         );
                       },

@@ -1,8 +1,11 @@
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/modules/push_notifications/services/notification_service.dart';
 
 import 'common/theme/theme_data.dart';
 
@@ -17,10 +20,12 @@ class FilterResidentApp extends ConsumerStatefulWidget {
 class _FilterResidentAppState extends ConsumerState<FilterResidentApp> {
   @override
   void initState() {
-    // ref.read(pushNotificationRepositoryProvider).initOneSignal();
-    //Remove this method to stop OneSignal Debugging
-
     super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      NotificationService.initializeNotification();
+      FirebaseAuth.instance;
+    });
   }
 
   @override
@@ -31,14 +36,14 @@ class _FilterResidentAppState extends ConsumerState<FilterResidentApp> {
           debugShowCheckedModeBanner: false,
           title: 'Filter Resident',
           theme: themeData(),
-          // clamp textScaleFactor so system values < 1 don't shrink UI
           builder: (context, child) {
             final mq = MediaQuery.of(context);
             final safeScale =
                 mq.textScaleFactor < 1.0 ? 1.0 : mq.textScaleFactor;
             return MediaQuery(
-                data: mq.copyWith(textScaler: TextScaler.linear(safeScale)),
-                child: child!);
+              data: mq.copyWith(textScaler: TextScaler.linear(safeScale)),
+              child: child!,
+            );
           },
           routerDelegate: router.routerDelegate,
           routeInformationParser: router.routeInformationParser,

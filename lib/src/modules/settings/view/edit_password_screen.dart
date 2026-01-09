@@ -54,113 +54,115 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           appBar: AppBar(
             title: Text('Change Password', style: AppTextStyles.appBarTitle),
           ),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8.0.w),
-                    child: Form(
-                      key: formKey,
-                      child: Column(
-                        children: [
-                          2.sH(),
-                          AppTextFormField(
-                            obscureText: true,
-                            title: 'Current Password',
-                            hint: 'Enter your current password',
-                            controller: _currentPasswordController,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter your current password';
-                              }
-                              return null;
-                            },
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        const ForgotPasswordScreen(
-                                      isLoginScreen: false,
-                                    ),
-                                  ),
-                                );
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8.0.w),
+                      child: Form(
+                        key: formKey,
+                        child: Column(
+                          children: [
+                            2.sH(),
+                            AppTextFormField(
+                              obscureText: true,
+                              title: 'Current Password',
+                              hint: 'Enter your current password',
+                              controller: _currentPasswordController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your current password';
+                                }
+                                return null;
                               },
-                              child: Text(
-                                'Forgot Password?',
-                                style: AppTextStyles.smallLabel.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w600,
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const ForgotPasswordScreen(
+                                        isLoginScreen: false,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: Text(
+                                  'Forgot Password?',
+                                  style: AppTextStyles.smallLabel.copyWith(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          AppTextFormField(
-                            title: 'New Password',
-                            obscureText: true,
-                            hint: 'Enter your new password',
-                            controller: _newPasswordController,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter a new password';
-                              }
-                              if (value.length < 6) {
-                                return 'Password must be at least 6 characters';
-                              }
-                              if (value == _currentPasswordController.text) {
-                                return 'New password must be different from current password';
-                              }
-                              return null;
-                            },
-                          ),
-                          2.sH(),
-                          AppTextFormField(
-                            title: 'Confirm New Password',
-                            obscureText: true,
-                            hint: 'Confirm your new password',
-                            controller: _confirmPasswordController,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please confirm your password';
-                              }
-                              if (value != _newPasswordController.text) {
-                                return 'Passwords do not match';
-                              }
-                              return null;
-                            },
-                          ),
-                          2.sH(),
-                        ],
+                            AppTextFormField(
+                              title: 'New Password',
+                              obscureText: true,
+                              hint: 'Enter your new password',
+                              controller: _newPasswordController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter a new password';
+                                }
+                                if (value.length < 6) {
+                                  return 'Password must be at least 6 characters';
+                                }
+                                if (value == _currentPasswordController.text) {
+                                  return 'New password must be different from current password';
+                                }
+                                return null;
+                              },
+                            ),
+                            2.sH(),
+                            AppTextFormField(
+                              title: 'Confirm New Password',
+                              obscureText: true,
+                              hint: 'Confirm your new password',
+                              controller: _confirmPasswordController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please confirm your password';
+                                }
+                                if (value != _newPasswordController.text) {
+                                  return 'Passwords do not match';
+                                }
+                                return null;
+                              },
+                            ),
+                            2.sH(),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              2.sH(),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8.0.w),
-                child: ElevatedButton(
-                  onPressed: passWordResetState.isLoading
-                      ? null
-                      : () async {
-                          if (formKey.currentState!.validate()) {
-                            await passWordResetController.reauthenticateUser(
-                              _currentPasswordController.text.trim(),
-                              _newPasswordController.text.trim(),
-                            );
-                          }
-                        },
-                  child: const Text('Update Password'),
+                2.sH(),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8.0.w),
+                  child: ElevatedButton(
+                    onPressed: passWordResetState.isLoading
+                        ? null
+                        : () async {
+                            if (formKey.currentState!.validate()) {
+                              await passWordResetController.reauthenticateUser(
+                                _currentPasswordController.text.trim(),
+                                _newPasswordController.text.trim(),
+                              );
+                            }
+                          },
+                    child: const Text('Update Password'),
+                  ),
                 ),
-              ),
-              3.sH()
-            ],
+                3.sH()
+              ],
+            ),
           ),
         ),
         if (passWordResetState.isLoading) const LoadingWidget(),

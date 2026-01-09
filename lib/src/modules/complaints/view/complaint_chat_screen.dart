@@ -56,14 +56,29 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     final userState = ref.read(userProvider);
     final complaintNotifier = ref.read(complainrControllerProvider.notifier);
     final complaintState = ref.watch(complainrControllerProvider);
+
     return Scaffold(
+      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         title: Row(
           children: [
-            ClipOval(
-              child: SizedBox(
-                height: 5.h,
-                width: 5.h,
+            Container(
+              height: 5.h,
+              width: 5.h,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: ClipOval(
                 child: estate.imageUrl.isNotEmpty
                     ? CachedNetworkImage(
                         imageUrl: estate.imageUrl,
@@ -74,6 +89,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                       )
                     : Container(
                         color: Colors.grey.shade300,
+                        child:
+                            Icon(Icons.business, color: Colors.grey.shade600),
                       ),
               ),
             ),
@@ -84,256 +101,333 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 children: [
                   Text(
                     estate.name,
-                    style: AppTextStyles.cardTitle,
+                    style: AppTextStyles.cardTitle.copyWith(fontSize: 16),
                   ),
-                  Text(estate.address, style: AppTextStyles.subHeadings)
+                  Text(
+                    estate.address,
+                    style: AppTextStyles.subHeadings.copyWith(
+                      fontSize: 12,
+                      color: Colors.grey.shade600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  )
                 ],
               ),
             ),
           ],
         ),
       ),
-      body: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 3.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ScreenNote(
-                text: 'Discuss complaint details with estate representatives.'),
-            Divider(
-              color: AppColors.greyStroke,
-            ),
-            Text(
-              'Topic: ${widget.complaint.subjectOfMatter}',
-              style: AppTextStyles.cardTitle,
-            ),
-            Row(
-              children: [
-                Text(
-                  "Status - ",
-                  style: AppTextStyles.estateInfoCardText.copyWith(
-                      // fontSize: 9.sp,
-                      ),
+      body: Column(
+        children: [
+          // Complaint Header Card
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
                 ),
-                buildStatusWidget(widget.complaint.status)
               ],
             ),
-            Divider(
-              color: AppColors.greyStroke,
-            ),
-            Expanded(
-              child: StreamBuilder(
-                stream: complaintNotifier
-                    .getComplaintConversationById(widget.complaint.complaintId),
-                builder: (context, snapshot) {
-                  if (snapshot.hasData) {
-                    List<ComplaintConversation> conversations =
-                        (snapshot.data as QuerySnapshot)
-                            .docs
-                            .map(
-                              (e) => e.data() as ComplaintConversation,
-                            )
-                            .toList();
-
-                    conversations.sort(
-                      (a, b) => b.createdAt.compareTo(a.createdAt),
-                    );
-
-                    final reverseData = conversations;
-
-                    return ListView.separated(
-                      reverse: true,
-                      separatorBuilder: (context, index) {
-                        return 1.sH();
-                      },
-                      itemCount: reverseData.length,
-                      itemBuilder: (context, index) {
-                        if (!reverseData[index].isManger) {
-                          return ManagerBubble(
-                            complaint: widget.complaint,
-                            conversation: reverseData[index],
-                            manager: widget.users.firstWhere((element) =>
-                                element.uid == widget.complaint.userId),
-                          );
-                        } else {
-                          return UserBubble(
-                              user: estate,
-                              complaint: widget.complaint,
-                              conversation: reverseData[index]);
-                        }
-                      },
-                    );
-                  } else {
-                    final reverseData = widget.complaintConversation;
-
-                    return ListView.separated(
-                        reverse: true,
-                        separatorBuilder: (context, index) {
-                          return 1.sH();
-                        },
-                        itemCount: reverseData.length,
-                        itemBuilder: (context, index) {
-                          if (reverseData[index].isManger) {
-                            return ManagerBubble(
-                              complaint: widget.complaint,
-                              conversation: reverseData[index],
-                              manager: estate,
-                            );
-                          } else {
-                            return UserBubble(
-                                user: widget.users.firstWhere((element) =>
-                                    element.uid == widget.complaint.userId),
-                                complaint: widget.complaint,
-                                conversation: reverseData[index]);
-                          }
-                        });
-                  }
-                },
-              ),
-            ),
-            2.sH(),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
+                    Icon(Icons.topic_outlined,
+                        size: 18, color: AppColors.primary),
+                    1.sW(),
                     Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                            color: AppColors.greyButtonLight,
-                            border: Border.all(
-                              color: AppColors.greyStroke,
-                            ),
-                            borderRadius: BorderRadius.circular(8)),
-                        child: Column(
-                          children: [
-                            complaintState.file != null
-                                ? Stack(
-                                    children: [
-                                      Container(
-                                        height: 15.h,
-                                        decoration: BoxDecoration(
-                                          boxShadow: [
-                                            BoxShadow(
-                                              blurRadius: 10,
-                                              color:
-                                                  Colors.black.withOpacity(0.1),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Image.file(
-                                          complaintState.file!,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                      Align(
-                                        alignment: Alignment.topRight,
-                                        child: InkWell(
-                                          onTap: () {
-                                            complaintNotifier.removeImage();
-                                          },
-                                          child: Container(
-                                            margin: const EdgeInsets.all(8),
-                                            padding: const EdgeInsets.all(4),
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: AppColors.primary,
-                                            ),
-                                            child: const Icon(Icons.clear),
-                                          ),
-                                        ),
-                                      )
-                                    ],
-                                  )
-                                : const SizedBox(),
-                            SizedBox(
-                              height: 50,
-                              child: Form(
-                                key: formKey,
-                                child: TextFormField(
-                                  style: AppTextStyles.subHeadings
-                                      .copyWith(color: AppColors.textColor),
-                                  controller: messageController,
-                                  decoration: InputDecoration(
-                                    filled: true,
-                                    suffixIcon: InkWell(
-                                        onTap: () {
-                                          complaintNotifier.pickImage();
-                                        },
-                                        child: const Padding(
-                                          padding: EdgeInsets.all(8.0),
-                                          child: Icon(Icons.photo),
-                                        )),
-                                    disabledBorder: const OutlineInputBorder(
-                                        borderSide: BorderSide.none),
-                                    enabledBorder: const OutlineInputBorder(
-                                        borderSide: BorderSide.none),
-                                    focusedBorder: const OutlineInputBorder(
-                                        borderSide: BorderSide.none),
-                                    focusedErrorBorder:
-                                        const OutlineInputBorder(
-                                            borderSide: BorderSide.none),
-                                    errorBorder: const OutlineInputBorder(
-                                        borderSide: BorderSide.none),
-                                    contentPadding: EdgeInsets.symmetric(
-                                      horizontal: 5.w,
-                                      vertical: 2.h,
-                                    ),
-                                    hintStyle: AppTextStyles.hintText,
-                                    hintText: 'Message',
-                                  ),
-                                  validator: (value) {
-                                    if (value!.isEmpty) {
-                                      return 'Message can not be empty';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                      child: Text(
+                        widget.complaint.subjectOfMatter,
+                        style: AppTextStyles.cardTitle.copyWith(fontSize: 14),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    2.sW(),
-                    SizedBox(
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          closeKeyboard(context);
-                          if (formKey.currentState!.validate()) {
-                            // save the message and file in a variable
-                            final message = messageController.text;
-                            final file = complaintState.file;
-                            // clear the message controller and remove the file from state
-                            messageController.clear();
-                            complaintNotifier.removeImage();
-                            // create the complaint conversation
-                            await complaintNotifier.createComplaintConversation(
-                                ComplaintConversation(
-                                  id: const Uuid().v4(),
-                                  complaintId: widget.complaint.complaintId,
-                                  createdAt: DateTime.now(),
-                                  message: message,
-                                  imageUrl: '',
-                                  isManger: false,
-                                  uid: userState.user.value!.uid,
-                                ),
-                                widget.complaint,
-                                context);
-                          }
-                        },
-                        child: const Icon(Icons.send_rounded),
+                  ],
+                ),
+                1.sH(),
+                Row(
+                  children: [
+                    Text(
+                      "Status: ",
+                      style: AppTextStyles.estateInfoCardText.copyWith(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
                       ),
-                    )
+                    ),
+                    buildStatusWidget(widget.complaint.status),
                   ],
                 ),
               ],
             ),
-            2.sH(),
-          ],
-        ),
+          ),
+
+          // Messages Area
+          Expanded(
+            child: StreamBuilder(
+              stream: complaintNotifier
+                  .getComplaintConversationById(widget.complaint.complaintId),
+              builder: (context, snapshot) {
+                if (snapshot.hasData) {
+                  List<ComplaintConversation> conversations =
+                      (snapshot.data as QuerySnapshot)
+                          .docs
+                          .map(
+                            (e) => e.data() as ComplaintConversation,
+                          )
+                          .toList();
+
+                  conversations.sort(
+                    (a, b) => b.createdAt.compareTo(a.createdAt),
+                  );
+
+                  final reverseData = conversations;
+
+                  return ListView.separated(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 3.w, vertical: 2.h),
+                    reverse: true,
+                    separatorBuilder: (context, index) {
+                      return 1.5.sH();
+                    },
+                    itemCount: reverseData.length,
+                    itemBuilder: (context, index) {
+                      if (!reverseData[index].isManger) {
+                        return ManagerBubble(
+                          complaint: widget.complaint,
+                          conversation: reverseData[index],
+                          manager: widget.users.firstWhere((element) =>
+                              element.uid == widget.complaint.userId),
+                        );
+                      } else {
+                        return UserBubble(
+                            user: estate,
+                            complaint: widget.complaint,
+                            conversation: reverseData[index]);
+                      }
+                    },
+                  );
+                } else {
+                  final reverseData = widget.complaintConversation;
+
+                  return ListView.separated(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 3.w, vertical: 2.h),
+                      reverse: true,
+                      separatorBuilder: (context, index) {
+                        return 1.5.sH();
+                      },
+                      itemCount: reverseData.length,
+                      itemBuilder: (context, index) {
+                        if (reverseData[index].isManger) {
+                          return ManagerBubble(
+                            complaint: widget.complaint,
+                            conversation: reverseData[index],
+                            manager: estate,
+                          );
+                        } else {
+                          return UserBubble(
+                              user: widget.users.firstWhere((element) =>
+                                  element.uid == widget.complaint.userId),
+                              complaint: widget.complaint,
+                              conversation: reverseData[index]);
+                        }
+                      });
+                }
+              },
+            ),
+          ),
+
+          // Input Area
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 12,
+                  offset: const Offset(0, -2),
+                ),
+              ],
+            ),
+            padding: EdgeInsets.fromLTRB(3.w, 1.5.h, 3.w, 2.h),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (complaintState.file != null) ...[
+                    Container(
+                      margin: EdgeInsets.only(bottom: 1.h),
+                      height: 12.h,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            blurRadius: 8,
+                            color: Colors.black.withOpacity(0.1),
+                          ),
+                        ],
+                      ),
+                      child: Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.file(
+                              complaintState.file!,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                            ),
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: InkWell(
+                              onTap: () {
+                                complaintNotifier.removeImage();
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.black.withOpacity(0.6),
+                                ),
+                                child: const Icon(
+                                  Icons.close,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                          )
+                        ],
+                      ),
+                    ),
+                  ],
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: Colors.grey.shade200,
+                              width: 1,
+                            ),
+                          ),
+                          child: Form(
+                            key: formKey,
+                            child: TextFormField(
+                              style: AppTextStyles.subHeadings.copyWith(
+                                color: AppColors.textColor,
+                                fontSize: 14,
+                              ),
+                              controller: messageController,
+                              maxLines: null,
+                              textInputAction: TextInputAction.newline,
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: Colors.transparent,
+                                suffixIcon: Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: IconButton(
+                                    onPressed: () {
+                                      complaintNotifier.pickImage();
+                                    },
+                                    icon: Icon(
+                                      Icons.image_outlined,
+                                      color: Colors.grey.shade600,
+                                      size: 22,
+                                    ),
+                                  ),
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                errorBorder: InputBorder.none,
+                                focusedErrorBorder: InputBorder.none,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 5.w,
+                                  vertical: 1.5.h,
+                                ),
+                                hintStyle: AppTextStyles.hintText.copyWith(
+                                  fontSize: 14,
+                                  color: Colors.grey.shade500,
+                                ),
+                                hintText: 'Type a message...',
+                              ),
+                              validator: (value) {
+                                if (value!.isEmpty) {
+                                  return 'Message cannot be empty';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                      2.sW(),
+                      Container(
+                        height: 50,
+                        width: 50,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: IconButton(
+                          onPressed: () async {
+                            closeKeyboard(context);
+                            if (formKey.currentState!.validate()) {
+                              final message = messageController.text;
+                              final file = complaintState.file;
+                              messageController.clear();
+                              complaintNotifier.removeImage();
+                              await complaintNotifier
+                                  .createComplaintConversation(
+                                      ComplaintConversation(
+                                        id: const Uuid().v4(),
+                                        complaintId:
+                                            widget.complaint.complaintId,
+                                        createdAt: DateTime.now(),
+                                        message: message,
+                                        imageUrl: '',
+                                        isManger: false,
+                                        uid: userState.user.value!.uid,
+                                      ),
+                                      widget.complaint,
+                                      context);
+                            }
+                          },
+                          icon: const Icon(
+                            Icons.send_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                      )
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

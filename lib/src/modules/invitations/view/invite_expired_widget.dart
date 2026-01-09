@@ -18,7 +18,7 @@ class InviteExpiredWidget extends StatefulWidget {
 
 class _InviteExpiredWidgetState extends State<InviteExpiredWidget> {
   bool isExpired = false;
-  int count = 0;
+  // int count = 0;
   late Timer _expiryTimer;
 
   @override

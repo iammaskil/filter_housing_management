@@ -35,256 +35,259 @@ class SettingsScreen extends ConsumerWidget {
           appBar: AppBar(
             title: Text('Settings', style: AppTextStyles.appBarTitle),
           ),
-          body: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10.w),
-            child: Column(
-              children: [
-                StreamBuilder(
-                    stream: settingsController.residentStream,
-                    builder: (context, snapshot) {
-                      if (snapshot.hasData) {
-                        EstateUser user = EstateUser.fromMap(
-                          snapshot.data!.docs.first.data()
-                              as Map<String, dynamic>,
-                        );
+          body: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w),
+              child: Column(
+                children: [
+                  StreamBuilder(
+                      stream: settingsController.residentStream,
+                      builder: (context, snapshot) {
+                        if (snapshot.hasData) {
+                          EstateUser user = EstateUser.fromMap(
+                            snapshot.data!.docs.first.data()
+                                as Map<String, dynamic>,
+                          );
 
+                          return Column(
+                            children: [
+                              Center(
+                                child: ClipOval(
+                                  child: SizedBox(
+                                    height: 12.h,
+                                    width: 12.h,
+                                    child: user.imageUrl.isNotEmpty
+                                        ? CachedNetworkImage(
+                                            imageUrl: user.imageUrl,
+                                            fit: BoxFit.cover,
+                                            placeholder: (context, url) =>
+                                                const LoadingImage(),
+                                            errorWidget:
+                                                (context, url, error) =>
+                                                    const Icon(Icons.error),
+                                          )
+                                        : Container(
+                                            color: Colors.grey.shade300,
+                                          ),
+                                  ),
+                                ),
+                              ),
+                              3.sH(),
+                              Text(
+                                user.name,
+                                style: AppTextStyles.cardTitle,
+                                textAlign: TextAlign.center,
+                              ),
+                              1.sH(),
+                              Text(
+                                ' ${user.address}',
+                                style: AppTextStyles.smallLabel.copyWith(
+                                  color: Colors.grey.shade600,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          );
+                        }
                         return Column(
                           children: [
                             Center(
-                              child: ClipOval(
-                                child: SizedBox(
-                                  height: 12.h,
-                                  width: 12.h,
-                                  child: user.imageUrl.isNotEmpty
-                                      ? CachedNetworkImage(
-                                          imageUrl: user.imageUrl,
-                                          fit: BoxFit.cover,
-                                          placeholder: (context, url) =>
-                                              const LoadingImage(),
-                                          errorWidget: (context, url, error) =>
-                                              const Icon(Icons.error),
-                                        )
-                                      : Container(
-                                          color: Colors.grey.shade300,
-                                        ),
+                              child: Shimmer.fromColors(
+                                highlightColor: Colors.grey.shade100,
+                                baseColor: Colors.grey.shade300,
+                                child: ClipOval(
+                                  child: SizedBox(
+                                    height: 12.h,
+                                    width: 12.h,
+                                    child: Container(color: Colors.red),
+                                  ),
                                 ),
                               ),
                             ),
                             3.sH(),
-                            Text(
-                              user.name,
-                              style: AppTextStyles.cardTitle,
-                              textAlign: TextAlign.center,
-                            ),
-                            1.sH(),
-                            Text(
-                              ' ${user.address}',
-                              style: AppTextStyles.smallLabel.copyWith(
-                                color: Colors.grey.shade600,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        );
-                      }
-                      return Column(
-                        children: [
-                          Center(
-                            child: Shimmer.fromColors(
+                            Shimmer.fromColors(
                               highlightColor: Colors.grey.shade100,
                               baseColor: Colors.grey.shade300,
-                              child: ClipOval(
-                                child: SizedBox(
-                                  height: 12.h,
-                                  width: 12.h,
-                                  child: Container(color: Colors.red),
+                              child: SizedBox(
+                                height: 20,
+                                width: 50.w,
+                                child: const Card(
+                                  color: Colors.red,
                                 ),
                               ),
                             ),
-                          ),
-                          3.sH(),
-                          Shimmer.fromColors(
-                            highlightColor: Colors.grey.shade100,
-                            baseColor: Colors.grey.shade300,
-                            child: SizedBox(
-                              height: 20,
-                              width: 50.w,
-                              child: const Card(
-                                color: Colors.red,
+                          ],
+                        );
+                      }),
+                  5.sH(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(15),
+                      color: AppColors.white,
+                      boxShadow: const [
+                        BoxShadow(
+                            color: Colors.black12,
+                            blurRadius: 15,
+                            spreadRadius: 10,
+                            offset: Offset(0, 10))
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => AccountInformationDetails(
+                                  user: ref.read(userProvider).user.value!,
+                                ),
                               ),
+                            );
+                          },
+                          leading: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.grey.shade300,
+                            ),
+                            child: Icon(
+                              Icons.person,
+                              color: Colors.grey.shade700,
                             ),
                           ),
-                        ],
-                      );
-                    }),
-                5.sH(),
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(15),
-                    color: AppColors.white,
-                    boxShadow: const [
-                      BoxShadow(
-                          color: Colors.black12,
-                          blurRadius: 15,
-                          spreadRadius: 10,
-                          offset: Offset(0, 10))
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => AccountInformationDetails(
-                                user: ref.read(userProvider).user.value!,
+                          title: Text(
+                            'Account Information',
+                            style: AppTextStyles.cardTitle,
+                          ),
+                          trailing: const Icon(
+                            Icons.chevron_right,
+                          ),
+                        ),
+                        const DividerWidget(),
+                        ListTile(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => ChangePasswordScreen(
+                                    // user: ref.read(userProvider).user.value!,
+                                    ),
                               ),
+                            );
+                          },
+                          leading: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.grey.shade300,
                             ),
-                          );
-                        },
-                        leading: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.grey.shade300,
-                          ),
-                          child: Icon(
-                            Icons.person,
-                            color: Colors.grey.shade700,
-                          ),
-                        ),
-                        title: Text(
-                          'Account Information',
-                          style: AppTextStyles.cardTitle,
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                        ),
-                      ),
-                      const DividerWidget(),
-                      ListTile(
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => ChangePasswordScreen(
-                                  // user: ref.read(userProvider).user.value!,
-                                  ),
+                            child: Icon(
+                              Icons.key,
+                              color: Colors.grey.shade700,
                             ),
-                          );
-                        },
-                        leading: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.grey.shade300,
                           ),
-                          child: Icon(
-                            Icons.key,
-                            color: Colors.grey.shade700,
+                          title: Text(
+                            'Change Password',
+                            style: AppTextStyles.cardTitle,
+                          ),
+                          trailing: const Icon(
+                            Icons.chevron_right,
                           ),
                         ),
-                        title: Text(
-                          'Change Password',
-                          style: AppTextStyles.cardTitle,
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                        ),
-                      ),
-                      const DividerWidget(),
-                      ListTile(
-                        onTap: () {
-                          // Navigator.of(context).push(
-                          //   MaterialPageRoute(
-                          //     builder: (context) => ChangePasswordScreen(
-                          //       user: ref.read(userProvider).user.value!,
-                          //     ),
-                          //   ),
-                          // );
-                        },
-                        leading: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.grey.shade300,
+                        const DividerWidget(),
+                        ListTile(
+                          onTap: () {
+                            // Navigator.of(context).push(
+                            //   MaterialPageRoute(
+                            //     builder: (context) => ChangePasswordScreen(
+                            //       user: ref.read(userProvider).user.value!,
+                            //     ),
+                            //   ),
+                            // );
+                          },
+                          leading: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.grey.shade300,
+                            ),
+                            child: Icon(
+                              Icons.call,
+                              color: Colors.grey.shade700,
+                            ),
                           ),
-                          child: Icon(
-                            Icons.call,
-                            color: Colors.grey.shade700,
+                          title: Text(
+                            'Emergency Lines',
+                            style: AppTextStyles.cardTitle,
+                          ),
+                          trailing: const Icon(
+                            Icons.chevron_right,
                           ),
                         ),
-                        title: Text(
-                          'Emergency Lines',
-                          style: AppTextStyles.cardTitle,
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                        ),
-                      ),
-                      const DividerWidget(),
-                      ListTile(
-                        onTap: () async {
-                          final launchString =
-                              Uri.parse('https://filterems.com');
-                          try {
-                            if (!await canLaunchUrl(launchString)) {
-                              await launchUrl(launchString);
+                        const DividerWidget(),
+                        ListTile(
+                          onTap: () async {
+                            final launchString =
+                                Uri.parse('https://filterems.com');
+                            try {
+                              if (!await canLaunchUrl(launchString)) {
+                                await launchUrl(launchString);
+                              }
+                            } catch (e) {
+                              print(e);
                             }
-                          } catch (e) {
-                            print(e);
-                          }
-                        },
-                        leading: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.grey.shade300,
+                          },
+                          leading: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.grey.shade300,
+                            ),
+                            child: Icon(
+                              Icons.star,
+                              color: Colors.grey.shade700,
+                            ),
                           ),
-                          child: Icon(
-                            Icons.star,
-                            color: Colors.grey.shade700,
+                          title: Text(
+                            'Rate Us',
+                            style: AppTextStyles.cardTitle,
                           ),
-                        ),
-                        title: Text(
-                          'Rate Us',
-                          style: AppTextStyles.cardTitle,
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                        ),
-                      ),
-                      const DividerWidget(),
-                      ListTile(
-                        onTap: () {
-                          authNotifier.signOut(ref).then(
-                                (value) => context.go(AppRoutes.login),
-                              );
-                        },
-                        leading: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.grey.shade300,
-                          ),
-                          child: Icon(
-                            Icons.exit_to_app,
-                            color: Colors.grey.shade700,
+                          trailing: const Icon(
+                            Icons.chevron_right,
                           ),
                         ),
-                        title: Text(
-                          'Log out',
-                          style: AppTextStyles.cardTitle,
+                        const DividerWidget(),
+                        ListTile(
+                          onTap: () {
+                            authNotifier.signOut(ref).then(
+                                  (value) => context.go(AppRoutes.login),
+                                );
+                          },
+                          leading: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.grey.shade300,
+                            ),
+                            child: Icon(
+                              Icons.exit_to_app,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                          title: Text(
+                            'Log out',
+                            style: AppTextStyles.cardTitle,
+                          ),
+                          trailing: const Icon(
+                            Icons.chevron_right,
+                          ),
                         ),
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              ],
+                      ],
+                    ),
+                  )
+                ],
+              ),
             ),
           ),
         ),

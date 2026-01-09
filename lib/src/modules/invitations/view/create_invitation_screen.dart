@@ -38,102 +38,104 @@ class _CreateInvitationScreenState extends ConsumerState<CreateInvitationScreen>
           appBar: AppBar(
             title: Text('Create invite', style: AppTextStyles.appBarTitle),
           ),
-          body: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5.w),
-            child: Column(
-              children: [
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      height: 4.5.h,
-                      decoration: BoxDecoration(
-                        color: AppColors.greyLight.withOpacity(0.5),
-                        borderRadius: BorderRadius.circular(5),
+          body: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 5.w),
+              child: Column(
+                children: [
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        height: 4.5.h,
+                        decoration: BoxDecoration(
+                          color: AppColors.greyLight.withOpacity(0.5),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
                       ),
-                    ),
-                    Row(
-                      children: [
-                        Expanded(
-                            child: GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              multipleUpload = false;
-                              controller.animateTo(
-                                0,
-                                duration: const Duration(seconds: 1),
-                              );
-                            });
-                          },
-                          child: Container(
-                            margin: EdgeInsets.only(left: 1.w),
-                            height: 3.5.h,
-                            decoration: BoxDecoration(
-                                color: multipleUpload
-                                    ? Colors.transparent
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(4)),
-                            child: Center(
-                              child: Text(
-                                'One Time',
-                                style: AppTextStyles.cardTitle.copyWith(
-                                  // fontSize: 9.sp,
-                                  fontWeight: multipleUpload
-                                      ? FontWeight.w400
-                                      : FontWeight.w600,
+                      Row(
+                        children: [
+                          Expanded(
+                              child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                multipleUpload = false;
+                                controller.animateTo(
+                                  0,
+                                  duration: const Duration(seconds: 1),
+                                );
+                              });
+                            },
+                            child: Container(
+                              margin: EdgeInsets.only(left: 1.w),
+                              height: 3.5.h,
+                              decoration: BoxDecoration(
+                                  color: multipleUpload
+                                      ? Colors.transparent
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(4)),
+                              child: Center(
+                                child: Text(
+                                  'One Time',
+                                  style: AppTextStyles.cardTitle.copyWith(
+                                    // fontSize: 9.sp,
+                                    fontWeight: multipleUpload
+                                        ? FontWeight.w400
+                                        : FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        )),
-                        Expanded(
-                            child: GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              multipleUpload = true;
-                              controller.animateTo(
-                                1,
-                                duration: const Duration(seconds: 1),
-                              );
-                            });
-                          },
-                          child: Container(
-                            margin: EdgeInsets.only(left: 1.w),
-                            height: 3.5.h,
-                            decoration: BoxDecoration(
-                                color: !multipleUpload
-                                    ? Colors.transparent
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(4)),
-                            child: Center(
-                              child: Text(
-                                'Multiple',
-                                style: AppTextStyles.cardTitle.copyWith(
-                                  // fontSize: 9.sp,
-                                  fontWeight: !multipleUpload
-                                      ? FontWeight.w200
-                                      : FontWeight.w600,
+                          )),
+                          Expanded(
+                              child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                multipleUpload = true;
+                                controller.animateTo(
+                                  1,
+                                  duration: const Duration(seconds: 1),
+                                );
+                              });
+                            },
+                            child: Container(
+                              margin: EdgeInsets.only(left: 1.w),
+                              height: 3.5.h,
+                              decoration: BoxDecoration(
+                                  color: !multipleUpload
+                                      ? Colors.transparent
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(4)),
+                              child: Center(
+                                child: Text(
+                                  'Multiple',
+                                  style: AppTextStyles.cardTitle.copyWith(
+                                    // fontSize: 9.sp,
+                                    fontWeight: !multipleUpload
+                                        ? FontWeight.w200
+                                        : FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        )),
-                      ],
-                    )
-                  ],
-                ),
-                1.sH(),
-                Expanded(
-                  child: TabBarView(
-                    physics: const NeverScrollableScrollPhysics(),
-                    controller: controller,
-                    children: const [
-                      OneTimeInvite(),
-                      MultipleInviteScreen(),
+                          )),
+                        ],
+                      )
                     ],
                   ),
-                ),
-              ],
+                  1.sH(),
+                  Expanded(
+                    child: TabBarView(
+                      physics: const NeverScrollableScrollPhysics(),
+                      controller: controller,
+                      children: const [
+                        OneTimeInvite(),
+                        MultipleInviteScreen(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

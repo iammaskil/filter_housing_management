@@ -25,64 +25,111 @@ class ManagerBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.centerRight,
-      child: SizedBox(
-        width: 80.w,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Container(
-              margin: const EdgeInsets.only(top: 5),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.greyLight,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(15),
-                  bottomLeft: Radius.circular(15),
-                  bottomRight: Radius.circular(15),
-                ),
-              ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Flexible(
+            child: Container(
+              constraints: BoxConstraints(maxWidth: 75.w),
+              margin: EdgeInsets.only(left: 15.w),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  conversation.imageUrl.isNotEmpty
-                      ? Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          height: 30.w,
-                          width: 50.w,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 4.w,
+                      vertical: 1.2.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withOpacity(0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (conversation.imageUrl.isNotEmpty) ...[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
                             child: CachedNetworkImage(
                               imageUrl: conversation.imageUrl,
                               fit: BoxFit.cover,
+                              width: double.infinity,
                               placeholder: (context, url) =>
                                   const LoadingImage(),
-                              errorWidget: (context, url, error) =>
-                                  const Icon(Icons.error),
+                              errorWidget: (context, url, error) => Container(
+                                height: 30.w,
+                                color: Colors.grey.shade300,
+                                child: const Icon(Icons.error),
+                              ),
                             ),
                           ),
-                        )
-                      : const SizedBox(),
-                  Text(
-                    conversation.message,
-                    style: AppTextStyles.estateInfoCardText.copyWith(
-                      color: AppColors.textColor,
+                          SizedBox(height: 1.h),
+                        ],
+                        Text(
+                          conversation.message,
+                          style: AppTextStyles.estateInfoCardText.copyWith(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
-                    textAlign: TextAlign.end,
+                  ),
+                  Padding(
+                    padding: EdgeInsets.only(top: 0.5.h, right: 1.w),
+                    child: Text(
+                      conversation.createdAt.getTimeInAmAndPm(),
+                      style: AppTextStyles.smallLabel.copyWith(
+                        color: Colors.grey.shade500,
+                        fontSize: 11,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                conversation.createdAt.getTimeInAmAndPm(),
-                style: AppTextStyles.smallLabel.copyWith(
-                  color: Colors.grey.shade500,
-                ),
+          ),
+          SizedBox(width: 2.w),
+          // Manager avatar
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.primary.withOpacity(0.3),
+                width: 2,
               ),
             ),
-          ],
-        ),
+            child: ClipOval(
+              child: manager.imageUrl.isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: manager.imageUrl,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => const LoadingImage(),
+                      errorWidget: (context, url, error) =>
+                          const Icon(Icons.error, size: 16),
+                    )
+                  : Container(
+                      color: AppColors.primary.withOpacity(0.2),
+                      child: Icon(
+                        Icons.business,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }
