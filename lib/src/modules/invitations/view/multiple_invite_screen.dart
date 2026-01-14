@@ -20,6 +20,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 final themeData = SliderThemeData(
     rangeThumbShape: const CircleThumbShape(thumbRadius: 10),
@@ -232,7 +233,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                                 child: Text(
                                   'Select a duration',
                                   style: AppTextStyles.error
-                                      .copyWith(fontSize: 12.sp),
+                                      .copyWith(fontSize: 12.rf),
                                 ),
                               ),
                             )

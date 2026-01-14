@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 class DashboardNotificationList extends ConsumerWidget {
   final Stream<QuerySnapshot<Object?>>? notificationStream;
@@ -45,7 +46,7 @@ class DashboardNotificationList extends ConsumerWidget {
                             Text(
                               'Notifications',
                               style: AppTextStyles.appBarTitle.copyWith(
-                                fontSize: 14.5.sp,
+                                fontSize: 14.5.rf,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -74,7 +75,7 @@ class DashboardNotificationList extends ConsumerWidget {
                       child: Text(
                         'No notifications',
                         style: AppTextStyles.cardTitle.copyWith(
-                          fontSize: 12.5.sp,
+                          fontSize: 12.5.rf,
                           fontWeight: FontWeight.w400,
                           color: AppColors.greyText,
                         ),
@@ -126,7 +127,7 @@ class DashboardNotificationList extends ConsumerWidget {
                           Text(
                             'Notifications',
                             style: AppTextStyles.appBarTitle.copyWith(
-                              fontSize: 14.5.sp,
+                              fontSize: 14.5.rf,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -154,7 +155,7 @@ class DashboardNotificationList extends ConsumerWidget {
                     child: Text(
                       'No notifications',
                       style: AppTextStyles.cardTitle.copyWith(
-                        fontSize: 12.5.sp,
+                        fontSize: 12.5.rf,
                         fontWeight: FontWeight.w400,
                         color: AppColors.greyText,
                       ),

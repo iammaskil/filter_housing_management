@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:sizer/sizer.dart';
 
 import '../colors.dart';
+import '../utils/responsive_font.dart';
 
 class AppTextStyles {
   /// Global multiplier to make the app fonts larger/smaller quickly.
@@ -11,63 +11,63 @@ class AppTextStyles {
 
   static TextStyle headings = GoogleFonts.poppins(
     color: AppColors.textColor,
-    fontSize: (22 * fontScale).sp,
+    fontSize: (22 * fontScale).rf,
     fontWeight: FontWeight.w700,
     height: 1.25,
   );
 
   static TextStyle appBarTitle = GoogleFonts.poppins(
     color: AppColors.textColor,
-    fontSize: (18 * fontScale).sp,
+    fontSize: (18 * fontScale).rf,
     fontWeight: FontWeight.w600,
     height: 1.2,
   );
 
   static TextStyle buttonTextStyle = GoogleFonts.poppins(
     color: AppColors.white,
-    fontSize: (14 * fontScale).sp,
+    fontSize: (14 * fontScale).rf,
     fontWeight: FontWeight.w600,
     height: 1.2,
   );
 
   static TextStyle subHeadings = GoogleFonts.poppins(
     color: AppColors.subTextColor,
-    fontSize: (14 * fontScale).sp,
+    fontSize: (14 * fontScale).rf,
     fontWeight: FontWeight.w500,
     height: 1.3,
   );
 
   static TextStyle hintText = GoogleFonts.poppins(
     color: AppColors.hintText,
-    fontSize: (12 * fontScale).sp,
+    fontSize: (12 * fontScale).rf,
     fontWeight: FontWeight.w400,
     height: 1.3,
   );
 
   static TextStyle textButton = GoogleFonts.poppins(
     color: AppColors.primary,
-    fontSize: (14 * fontScale).sp,
+    fontSize: (14 * fontScale).rf,
     fontWeight: FontWeight.w600,
     height: 1.2,
   );
 
   static TextStyle cardTitle = GoogleFonts.poppins(
     color: AppColors.textColor,
-    fontSize: (14 * fontScale).sp,
+    fontSize: (14 * fontScale).rf,
     fontWeight: FontWeight.w600,
     height: 1.3,
   );
 
   static TextStyle estateInfoCardText = GoogleFonts.poppins(
     color: AppColors.textColor,
-    fontSize: (13 * fontScale).sp,
+    fontSize: (13 * fontScale).rf,
     fontWeight: FontWeight.w400,
     height: 1.4,
   );
 
   static TextStyle onboardingTitle = GoogleFonts.poppins(
     color: AppColors.textColor,
-    fontSize: (28 * fontScale).sp,
+    fontSize: (28 * fontScale).rf,
     fontWeight: FontWeight.w700,
     height: 1.25,
   );
@@ -75,7 +75,7 @@ class AppTextStyles {
   // Small label style for captions and small UI labels
   static TextStyle smallLabel = GoogleFonts.poppins(
     color: AppColors.subTextColor,
-    fontSize: (11 * fontScale).sp,
+    fontSize: (11 * fontScale).rf,
     fontWeight: FontWeight.w400,
     height: 1.2,
   );
@@ -83,7 +83,7 @@ class AppTextStyles {
   // General body text (used for paragraphs, most labels)
   static TextStyle body = GoogleFonts.poppins(
     color: AppColors.textColor,
-    fontSize: (14 * fontScale).sp,
+    fontSize: (14 * fontScale).rf,
     fontWeight: FontWeight.w400,
     height: 1.4,
   );
@@ -91,7 +91,7 @@ class AppTextStyles {
   // Caption or smaller helper text
   static TextStyle caption = GoogleFonts.poppins(
     color: AppColors.subTextColor,
-    fontSize: (12 * fontScale).sp,
+    fontSize: (12 * fontScale).rf,
     fontWeight: FontWeight.w400,
     height: 1.25,
   );
@@ -99,7 +99,7 @@ class AppTextStyles {
   // Error text style
   static TextStyle error = GoogleFonts.poppins(
     color: AppColors.error,
-    fontSize: (12 * fontScale).sp,
+    fontSize: (12 * fontScale).rf,
     fontWeight: FontWeight.w500,
     height: 1.2,
   );

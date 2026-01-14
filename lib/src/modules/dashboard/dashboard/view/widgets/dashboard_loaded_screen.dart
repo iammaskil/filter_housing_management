@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import '../../../../../common/assets.dart';
 import '../../../../../common/theme/text_style.dart';
 import '../../../../../routes/app_routes.dart';
@@ -80,21 +81,21 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                 estate.name,
                 style: AppTextStyles.hintText.copyWith(
                   // color: AppColors.textColor,
-                  fontSize: 14.sp,
+                  fontSize: 14.rf,
                 ),
               ),
               loading: () => Text(
                 'Loading estate...',
                 style: AppTextStyles.hintText.copyWith(
                   // color: AppColors.textColor,
-                  fontSize: 14.sp,
+                  fontSize: 14.rf,
                 ),
               ),
               error: (error, stackTrace) => Text(
                 'Estate not found',
                 style: AppTextStyles.hintText.copyWith(
                   // color: AppColors.textColor,
-                  fontSize: 14.sp,
+                  fontSize: 14.rf,
                 ),
               ),
             ),

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:filter_housing_management_app/src/common/model/panic_model.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/panic/controller/panic_controller.dart';
@@ -7,7 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import '../../../../../common/assets.dart';
 import '../../../../../common/colors.dart';
 import '../../../../../common/theme/text_style.dart';
@@ -131,7 +133,7 @@ class _NavIcon extends StatelessWidget {
           Text(
             label ?? '',
             style: AppTextStyles.hintText.copyWith(
-              fontSize: 13.sp,
+              fontSize: 13.rf,
               color: active
                   ? AppColors.primary
                   : isPanic
@@ -222,28 +224,29 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
   double _dragOffset = 0;
   bool _isActivated = false;
   bool _isSending = false;
+  double _dragProgress = 0;
 
   // Track dimensions
   static const double _buttonSize = 60.0;
   static const double _trackHeight = 70.0;
   static const double _trackPadding = 5.0;
 
-  // Calculate max drag distance (track width - button size - padding on both sides)
-  double get _maxDragDistance => 300.0 - _buttonSize - (_trackPadding * 2);
-
-  void _handleDragUpdate(DragUpdateDetails details) {
+  void _handleDragUpdate(DragUpdateDetails details, double maxDragDistance) {
     if (_isActivated || _isSending) return; // Prevent dragging after activation
 
     setState(() {
-      _dragOffset =
-          (_dragOffset + details.delta.dx).clamp(0.0, _maxDragDistance);
+      final newOffset =
+          (_dragOffset + details.delta.dx).clamp(0.0, maxDragDistance);
+      _dragOffset = newOffset;
+      _dragProgress =
+          maxDragDistance == 0 ? 0 : (_dragOffset / maxDragDistance);
 
       // Check if reached the end
-      if (_dragOffset >= _maxDragDistance && !_isActivated) {
+      if (_dragOffset >= maxDragDistance && !_isActivated) {
         _isActivated = true;
         HapticFeedback.heavyImpact();
         _triggerPanic();
-      } else if (_dragOffset > _maxDragDistance * 0.7) {
+      } else if (_dragProgress > 0.7) {
         // Medium haptic when getting close
         HapticFeedback.mediumImpact();
       }
@@ -254,6 +257,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
     if (!_isActivated && !_isSending) {
       setState(() {
         _dragOffset = 0;
+        _dragProgress = 0;
       });
     }
   }
@@ -262,6 +266,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
     // Show sending state
     setState(() {
       _isSending = true;
+      _dragProgress = 1;
     });
 
     // Delay to show "Sending panic..." message
@@ -295,9 +300,9 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final progress = (_dragOffset / _maxDragDistance).clamp(0.0, 1.0);
     final screenWidth = MediaQuery.of(context).size.width;
-    final trackWidth = screenWidth - 64; // Account for container padding
+    final rawTrackWidth = max(screenWidth - 64, 0.0);
+    final cappedTrackWidth = rawTrackWidth.clamp(0.0, 420.0);
 
     return Container(
       decoration: const BoxDecoration(
@@ -321,7 +326,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
 
           // Pulsing icon with scale animation
           TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.0, end: progress),
+            tween: Tween(begin: 0.0, end: _dragProgress.clamp(0.0, 1.0)),
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOut,
             builder: (context, value, child) {
@@ -392,130 +397,149 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
           const SizedBox(height: 40),
 
           // Custom swipe track
-          SizedBox(
-            height: _trackHeight,
-            width: trackWidth,
-            child: Stack(
-              children: [
-                // Background track
-                Container(
-                  height: _trackHeight,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(_trackHeight / 2),
-                  ),
-                ),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: cappedTrackWidth),
+            child: SizedBox(
+              height: _trackHeight,
+              width: double.infinity,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final trackWidth = constraints.maxWidth;
+                  final maxDragDistance =
+                      max(trackWidth - _buttonSize - (_trackPadding * 2), 0.0);
+                  final effectiveOffset = min(_dragOffset, maxDragDistance);
+                  final progress = maxDragDistance == 0
+                      ? 0.0
+                      : (effectiveOffset / maxDragDistance).clamp(0.0, 1.0);
 
-                // Progress background
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 100),
-                  width: _dragOffset + _buttonSize + (_trackPadding * 2),
-                  height: _trackHeight,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppColors.error.withOpacity(0.2),
-                        AppColors.error.withOpacity(0.3 + (progress * 0.2)),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(_trackHeight / 2),
-                  ),
-                ),
+                  if ((progress - _dragProgress).abs() > 0.01 ||
+                      (_dragOffset != effectiveOffset)) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted) return;
+                      setState(() {
+                        _dragOffset = effectiveOffset;
+                        _dragProgress = progress;
+                      });
+                    });
+                  }
 
-                // Swipe instruction text
-                if (_dragOffset < 50 && !_isSending)
-                  Positioned.fill(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 80),
-                        child: Text(
-                          'Swipe to activate emergency',
-                          style: TextStyle(
-                            color: Colors.grey.shade500,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                  return Stack(
+                    children: [
+                      Container(
+                        height: _trackHeight,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(_trackHeight / 2),
+                        ),
+                      ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 100),
+                        width:
+                            effectiveOffset + _buttonSize + (_trackPadding * 2),
+                        height: _trackHeight,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppColors.error.withOpacity(0.2),
+                              AppColors.error
+                                  .withOpacity(0.3 + (progress * 0.2)),
+                            ],
                           ),
+                          borderRadius: BorderRadius.circular(_trackHeight / 2),
                         ),
                       ),
-                    ),
-                  ),
-
-                // Progress percentage text (when dragging)
-                if (_dragOffset >= 50 && !_isActivated && !_isSending)
-                  Positioned.fill(
-                    child: Center(
-                      child: Text(
-                        '${(progress * 100).toInt()}%',
-                        style: TextStyle(
-                          color: AppColors.error,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                // "Sending..." text
-                if (_isSending)
-                  Positioned.fill(
-                    child: Center(
-                      child: Text(
-                        'Sending...',
-                        style: TextStyle(
-                          color: AppColors.error,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                // Draggable button
-                AnimatedPositioned(
-                  duration: _isActivated || _isSending
-                      ? const Duration(milliseconds: 200)
-                      : const Duration(milliseconds: 100),
-                  curve: Curves.easeOut,
-                  left: _dragOffset + _trackPadding,
-                  top: _trackPadding,
-                  child: GestureDetector(
-                    onHorizontalDragUpdate: _handleDragUpdate,
-                    onHorizontalDragEnd: _handleDragEnd,
-                    child: Container(
-                      width: _buttonSize,
-                      height: _buttonSize,
-                      decoration: BoxDecoration(
-                        color: AppColors.error,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.error.withOpacity(0.4),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: _isSending
-                          ? Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: CircularProgressIndicator(
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
+                      if (effectiveOffset < 50 && !_isSending)
+                        Positioned.fill(
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 80),
+                              child: Text(
+                                'Swipe to activate emergency',
+                                style: TextStyle(
+                                  color: Colors.grey.shade500,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                strokeWidth: 3,
                               ),
-                            )
-                          : Icon(
-                              _isActivated
-                                  ? Icons.check_rounded
-                                  : Icons.arrow_forward_rounded,
-                              color: Colors.white,
-                              size: 28,
                             ),
-                    ),
-                  ),
-                ),
-              ],
+                          ),
+                        ),
+                      if (effectiveOffset >= 50 && !_isActivated && !_isSending)
+                        Positioned.fill(
+                          child: Center(
+                            child: Text(
+                              '${(progress * 100).toInt()}%',
+                              style: TextStyle(
+                                color: AppColors.error,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (_isSending)
+                        Positioned.fill(
+                          child: Center(
+                            child: Text(
+                              'Sending...',
+                              style: TextStyle(
+                                color: AppColors.error,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      AnimatedPositioned(
+                        duration: _isActivated || _isSending
+                            ? const Duration(milliseconds: 200)
+                            : const Duration(milliseconds: 100),
+                        curve: Curves.easeOut,
+                        left: effectiveOffset + _trackPadding,
+                        top: _trackPadding,
+                        child: GestureDetector(
+                          onHorizontalDragUpdate: (details) =>
+                              _handleDragUpdate(details, maxDragDistance),
+                          onHorizontalDragEnd: _handleDragEnd,
+                          child: Container(
+                            width: _buttonSize,
+                            height: _buttonSize,
+                            decoration: BoxDecoration(
+                              color: AppColors.error,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.error.withOpacity(0.4),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: _isSending
+                                ? Padding(
+                                    padding: const EdgeInsets.all(16.0),
+                                    child: CircularProgressIndicator(
+                                      valueColor:
+                                          const AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
+                                      strokeWidth: 3,
+                                    ),
+                                  )
+                                : Icon(
+                                    _isActivated
+                                        ? Icons.check_rounded
+                                        : Icons.arrow_forward_rounded,
+                                    color: Colors.white,
+                                    size: 28,
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 32),
