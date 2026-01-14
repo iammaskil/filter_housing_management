@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/modules/estate/provider/user_p
 import 'package:filter_housing_management_app/src/modules/token/controller/token_controller.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -40,7 +41,8 @@ class AuthController extends StateNotifier<AuthState> {
       required BuildContext context,
       required WidgetRef ref}) async {
     state = AuthState(const AsyncValue.loading(), AuthLoadingState.loading);
-    final token = await FirebaseMessaging.instance.getToken();
+    final token =
+        Platform.isIOS ? null : await FirebaseMessaging.instance.getToken();
     final result = await _authRepository.authenticate(
       phoneNumber: phoneNumber,
       password: password,
