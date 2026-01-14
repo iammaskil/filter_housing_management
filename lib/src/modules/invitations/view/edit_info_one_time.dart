@@ -10,6 +10,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/duration_model.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
@@ -223,7 +224,7 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
                                         child: Text(
                                           'Select a duration',
                                           style: AppTextStyles.error
-                                              .copyWith(fontSize: 12.sp),
+                                              .copyWith(fontSize: 12.rf),
                                         ),
                                       ),
                                     )

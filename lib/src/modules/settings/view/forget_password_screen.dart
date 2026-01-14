@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // import 'package:path/path.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/loading_widget.dart';
 import '../../../utils/extentions.dart';
@@ -82,7 +83,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
                   Text(
                     'Reset Your Password',
                     style: AppTextStyles.headings.copyWith(
-                      fontSize: (20 * AppTextStyles.fontScale).sp,
+                      fontSize: (20 * AppTextStyles.fontScale).rf,
                       fontWeight: FontWeight.w700,
                     ),
                     textAlign: TextAlign.center,
@@ -154,7 +155,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
           Text(
             'Check Your Email/Spam Folder',
             style: AppTextStyles.headings.copyWith(
-              fontSize: (19 * AppTextStyles.fontScale).sp,
+              fontSize: (19 * AppTextStyles.fontScale).rf,
               fontWeight: FontWeight.w700,
             ),
             textAlign: TextAlign.center,
