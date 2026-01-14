@@ -133,7 +133,7 @@ class _NavIcon extends StatelessWidget {
           Text(
             label ?? '',
             style: AppTextStyles.hintText.copyWith(
-              fontSize: 13.rf,
+              fontSize: 11.rf,
               color: active
                   ? AppColors.primary
                   : isPanic

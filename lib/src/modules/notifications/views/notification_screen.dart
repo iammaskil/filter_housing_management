@@ -1,5 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/widgets/notification_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -124,12 +125,12 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                                   labelPadding: EdgeInsets.zero,
                                   unselectedLabelStyle:
                                       AppTextStyles.cardTitle.copyWith(
-                                    // fontSize: 9.sp,
+                                    fontSize: 12.rf,
                                     fontWeight: FontWeight.w400,
                                     color: Colors.grey.shade500,
                                   ),
                                   labelStyle: AppTextStyles.cardTitle.copyWith(
-                                    // fontSize: 9.sp,
+                                    fontSize: 12.rf,
                                     fontWeight: FontWeight.w600,
                                   ),
                                   tabs: const [

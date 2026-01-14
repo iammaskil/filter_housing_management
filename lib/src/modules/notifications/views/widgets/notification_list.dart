@@ -1,6 +1,7 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart'; // Add this import
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_details.dart';
@@ -104,6 +105,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                         notification.title,
                         style: AppTextStyles.cardTitle.copyWith(
                           fontWeight: FontWeight.w600,
+                          fontSize: 13.rf,
                           height: 1.3,
                         ),
                       ),
@@ -238,6 +240,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                               '+ ${notificationsForDate.length - 4} more notifications',
                               style: AppTextStyles.cardTitle.copyWith(
                                 fontWeight: FontWeight.w400,
+                                fontSize: 12.rf,
                                 color: AppColors.primary,
                               ),
                             ),

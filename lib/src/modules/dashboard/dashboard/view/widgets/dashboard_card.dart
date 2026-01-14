@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -49,7 +50,10 @@ class DashboardCard extends StatelessWidget {
               2.sH(),
               Text(
                 title,
-                style: AppTextStyles.cardTitle,
+                style: AppTextStyles.cardTitle.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5.rf,
+                ),
               ),
               1.sH(),
               Flexible(
@@ -57,6 +61,7 @@ class DashboardCard extends StatelessWidget {
                   subTitle,
                   style: AppTextStyles.hintText.copyWith(
                     fontWeight: FontWeight.w600,
+                    fontSize: 10.5.rf ,
                   ),
                 ),
               )
