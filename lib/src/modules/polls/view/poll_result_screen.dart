@@ -196,7 +196,7 @@ class PollResultScreen extends ConsumerWidget {
                               ),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: Container(
+                                child: SizedBox(
                                   height: 7.h,
                                   child: Stack(
                                     children: [

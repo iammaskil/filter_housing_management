@@ -5,6 +5,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'dart:io' show Platform;
 
 class MessagingService {
   static String? fcmToken; // Variable to store the FCM token
@@ -29,10 +30,9 @@ class MessagingService {
       sound: true,
     );
 
-    fcmToken = await _fcm.getToken();
+    fcmToken = Platform.isIOS ? null : await _fcm.getToken();
 
-     OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
-
+    OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
 
     OneSignal.initialize("4b4528f3-4738-4dc5-ba04-d2804944fb15");
 
@@ -56,7 +56,6 @@ class MessagingService {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       debugPrint('Got a message whilst in the foreground!');
       debugPrint('Message data: ${message.notification!.title.toString()}');
-
     });
 
     // Handling the initial message received when the app is launched from dead (killed state)

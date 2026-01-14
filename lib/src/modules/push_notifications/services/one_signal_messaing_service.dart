@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'dart:io' show Platform;
 
 class OneSignalService {
   Map<String, bool> notificationFlags = {};
@@ -19,7 +20,7 @@ class OneSignalService {
 // The promptForPushNotificationsWithUserResponse function will show the iOS or Android push notification prompt. We recommend removing the following code and instead using an In-App Message to prompt for notification permission
     OneSignal.Notifications.requestPermission(true);
 
-    String? token = await FirebaseMessaging.instance.getToken();
+    String? token = Platform.isIOS ? null : await FirebaseMessaging.instance.getToken();
 
     if (token != null) {
       OneSignal.login(token);
