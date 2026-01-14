@@ -212,6 +212,7 @@ class DashboardNotificationList extends ConsumerWidget {
                             child: Text(
                               notification.title,
                               style: AppTextStyles.cardTitle.copyWith(
+                                fontSize: 13.rf,
                                 fontWeight: FontWeight.w600,
                                 height: 1.25,
                               ),
@@ -220,6 +221,7 @@ class DashboardNotificationList extends ConsumerWidget {
                           Text(
                             _formatDate(notification.createdDate),
                             style: AppTextStyles.hintText.copyWith(
+                              fontSize: 10.rf,
                               fontWeight: FontWeight.w400,
                               color: AppColors.greyText,
                             ),

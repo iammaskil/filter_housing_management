@@ -1,5 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/complaint_chat_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -69,7 +70,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
           },
           child: Padding(
             padding: EdgeInsets.symmetric(
-              vertical: 1.h,
+              vertical: 0.5.h,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,20 +79,21 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                 Container(
                   margin: EdgeInsets.only(
                     right: 3.w,
-                    top: 1.h,
+                    top: 1.5.h,
                   ),
-                  height: 10,
-                  width: 10,
+                  height: 8,
+                  width: 8,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.transparent, // Change this if you add a viewed status
+                    color: Colors
+                        .transparent, // Change this if you add a viewed status
                   ),
                 ),
                 // Complaint icon
                 Container(
-                  height: 45,
-                  width: 45,
-                  padding: const EdgeInsets.all(12),
+                  height: 40,
+                  width: 40,
+                  padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
@@ -111,24 +113,34 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                     children: [
                       Text(
                         complaint.subjectOfMatter,
-                        style: AppTextStyles.cardTitle,
+                        style: AppTextStyles.cardTitle.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.rf,
+                          height: 1.3,
+                        ),
                       ),
                       if (conversations.isNotEmpty) ...[
-                        SizedBox(height: 0.5.h),
+                        SizedBox(height: 0.4.h),
                         Text(
                           conversations.first.message,
-                          maxLines: 2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.estateInfoCardText.copyWith(
+                            fontWeight: FontWeight.w400,
                             color: AppColors.greyText,
+                            height: 1.4,
                           ),
                         ),
                       ],
-                      SizedBox(height: 0.5.h),
+                      SizedBox(height: 0.8.h),
                       Row(
                         children: [
                           Text(
                             'Status - ',
-                            style: AppTextStyles.smallLabel,
+                            style: AppTextStyles.smallLabel.copyWith(
+                              color: AppColors.greyText.withOpacity(0.7),
+                              letterSpacing: 0.1,
+                            ),
                           ),
                           buildStatusWidget(complaint.status),
                         ],
@@ -205,8 +217,9 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                       Text(
                         date,
                         style: AppTextStyles.cardTitle.copyWith(
-                          color: AppColors.greyText,
                           fontWeight: FontWeight.w600,
+                          color: AppColors.greyText,
+                          letterSpacing: -0.1,
                         ),
                       ),
                       if (hasMoreThanFour)
@@ -232,9 +245,10 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                     child: Center(
                       child: Text(
                         '+ ${complaintsList!.length - 4} more complaints',
-                        style: AppTextStyles.smallLabel.copyWith(
+                        style: AppTextStyles.cardTitle.copyWith(
+                          fontWeight: FontWeight.w400,
+                          fontSize: 12.rf,
                           color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
