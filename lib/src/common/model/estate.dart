@@ -1,6 +1,8 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:convert';
 
+import 'features.dart';
+
 class Estate {
   String name;
   String phoneNumber;
@@ -9,6 +11,9 @@ class Estate {
   bool activated;
   String location;
   String password;
+  String? email;
+  Features features;
+
   Estate({
     required this.name,
     required this.activated,
@@ -17,6 +22,8 @@ class Estate {
     required this.estateId,
     required this.location,
     required this.password,
+    this.email,
+    required this.features,
   });
 
   Estate copyWith({
@@ -27,6 +34,8 @@ class Estate {
     String? location,
     String? password,
     bool? activated,
+    String? email,
+    Features? features,
   }) {
     return Estate(
         activated: activated ?? this.activated,
@@ -35,19 +44,28 @@ class Estate {
         imageUrl: imageUrl ?? this.imageUrl,
         estateId: estateId ?? this.estateId,
         location: location ?? this.location,
-        password: password ?? this.password);
+        password: password ?? this.password,
+        email: email ?? this.email,
+        features: features ?? this.features);
   }
 
   Map<String, dynamic> toMap() {
-    return <String, dynamic>{
+    final map = <String, dynamic>{
       'activated': activated,
       'name': name,
       'phone_number': phoneNumber,
       'image_url': imageUrl,
       'estate_id': estateId,
       'location': location,
-      'password': password
+      'password': password,
+      'features': features.toMap(),
     };
+
+    if (email != null && email!.isNotEmpty) {
+      map['email'] = email;
+    }
+
+    return map;
   }
 
   factory Estate.fromMap(Map<String, dynamic> map) {
@@ -58,7 +76,13 @@ class Estate {
         imageUrl: map['image_url'] as String,
         estateId: map['estate_id'] as String,
         location: map['location'] as String,
-        password: map['password'] as String);
+        password: map['password'] as String,
+        email: map.containsKey('email') && map['email'] != null
+            ? map['email'] as String
+            : null,
+        features: map.containsKey('features') && map['features'] != null
+            ? Features.fromMap(map['features'] as Map<String, dynamic>)
+            : Features.basePlan());
   }
 
   String toJson() => json.encode(toMap());
@@ -68,7 +92,7 @@ class Estate {
 
   @override
   String toString() {
-    return 'Estate(name: $name, phone_number: $phoneNumber, imageUrl: $imageUrl, estateId: $estateId, location: $location, password: $password )';
+    return 'Estate(name: $name, phone_number: $phoneNumber, imageUrl: $imageUrl, estateId: $estateId, location: $location, password: $password, email: $email, features: $features)';
   }
 
   @override
@@ -80,15 +104,20 @@ class Estate {
         other.imageUrl == imageUrl &&
         other.estateId == estateId &&
         other.location == location &&
-        other.password == password;
+        other.password == password &&
+        other.email == email &&
+        other.features == features;
   }
 
   @override
   int get hashCode {
     return name.hashCode ^
-        phoneNumber.hashCode ^
+        (email?.hashCode ?? 0) ^
+        features.hashCode ^
         imageUrl.hashCode ^
         estateId.hashCode ^
-        location.hashCode;
+        location.hashCode ^
+        password.hashCode ^
+        email.hashCode;
   }
 }

@@ -13,7 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 class NoticeBoard extends ConsumerWidget {
-  final Stream<QuerySnapshot<Object?>> notificationStream;
+  final Stream<List<DocumentSnapshot>> notificationStream;
   const NoticeBoard({super.key, required this.notificationStream});
 
   @override
@@ -23,7 +23,7 @@ class NoticeBoard extends ConsumerWidget {
       stream: notificationStream,
       builder: (context, snapshot) {
         if (snapshot.hasData) {
-          final notification = snapshot.data!.docs
+          final notification = snapshot.data!
               .map(
                 (e) =>
                     NotificationModel.fromMap(e.data() as Map<String, dynamic>),
@@ -91,7 +91,23 @@ class NoticeBoard extends ConsumerWidget {
                             child: SizedBox(
                               child: Container(
                                 decoration: BoxDecoration(
-                                  color: AppColors.primaryLight,
+                                  color: notification[index]
+                                          .details
+                                          .contains('Complaints')
+                                      ? AppColors.greenLight
+                                      : notification[index]
+                                              .details
+                                              .contains('Meetings')
+                                          ? AppColors.peachLight
+                                          : notification[index]
+                                                  .details
+                                                  .contains('Invitations')
+                                              ? AppColors.blueLight
+                                              : notification[index]
+                                                      .details
+                                                      .contains('Polls')
+                                                  ? AppColors.blueLight
+                                                  : AppColors.primaryLight,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 padding: const EdgeInsets.all(16),
@@ -103,14 +119,14 @@ class NoticeBoard extends ConsumerWidget {
                                     Text(
                                       notification[index].title,
                                       style: AppTextStyles.cardTitle,
-                                          // .copyWith(fontSize: 10.sp),
+                                      // .copyWith(fontSize: 10.sp),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     Text(
                                       notification[index].details,
                                       style: AppTextStyles.estateInfoCardText,
-                                          // .copyWith(fontSize: 10.sp),
+                                      // .copyWith(fontSize: 10.sp),
                                       maxLines: 3,
                                       overflow: TextOverflow.ellipsis,
                                     )

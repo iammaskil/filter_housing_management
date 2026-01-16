@@ -24,14 +24,25 @@ class NotificationRepository {
   /// this returns a single Firestore stream that contains both personal notifications
   /// for [uid] and broadcasts (via the 'ALL' marker). Use this when you can add 'ALL'
   /// to the `target_uid` array for broadcast notifications.
-  Stream<QuerySnapshot> getNotificationsForUserWithAllMarker(
+  Stream<List<DocumentSnapshot>> getNotificationsForUserWithAllMarker(
       String estateId, String uid) {
     return db
         .collection('notifications')
         .where('estate_id', isEqualTo: estateId)
-        .where('target_uid', arrayContainsAny: [uid, 'ALL'])
-        .orderBy('created_date', descending: true)
-        .snapshots();
+        // .orderBy('created_date', descending: true)
+        .snapshots()
+        .map((snapshot) {
+      // Filter on the client side
+      return snapshot.docs.where((doc) {
+        final data = doc.data();
+        final isGeneral = data['general'] == true;
+        final targetUids = data['target_uid'] as List<dynamic>?;
+        final containsUid = targetUids?.contains(uid) ?? false;
+
+        // Return notifications that are either general OR targeted to this user
+        return isGeneral || containsUid;
+      }).toList();
+    });
   }
 
   /// Server-side merged stream: if broadcasts are flagged with `general == true`,

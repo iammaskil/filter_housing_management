@@ -28,7 +28,7 @@ String timeConvert(String timeStr) {
     }
   } else {
     // If it doesn't end with "M" or "HR", raise an error
-  throw ArgumentError('Invalid time string: $timeStr');
+    throw ArgumentError('Invalid time string: $timeStr');
   }
 }
 
@@ -43,15 +43,24 @@ void showToastMessage(String message, bool isError, {int? duration}) {
   );
 }
 
-    const String oneSignalApiKey =
-        "MzE3ODFiYjEtMDMwMC00ZmQ4LThkOTMtN2MyYmMwYjEwMDhm";
-    const String oneSignalAppId = "4b4528f3-4738-4dc5-ba04-d2804944fb15";
+void showFeatureNotAvailable(BuildContext context, String featureName) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('$featureName is not available for your estate'),
+      backgroundColor: Colors.red.shade600,
+      duration: const Duration(seconds: 2),
+    ),
+  );
+}
 
+const String oneSignalApiKey =
+    "MzE3ODFiYjEtMDMwMC00ZmQ4LThkOTMtN2MyYmMwYjEwMDhm";
+const String oneSignalAppId = "4b4528f3-4738-4dc5-ba04-d2804944fb15";
 
-    final Map<String, String> headers = {
-      "Content-Type": "application/json",
-      "Authorization": "Basic $oneSignalApiKey",
-    };
+final Map<String, String> headers = {
+  "Content-Type": "application/json",
+  "Authorization": "Basic $oneSignalApiKey",
+};
 
-    final Uri oneSignalUri =
-        Uri.parse("https://onesignal.com/api/v1/notifications");
+final Uri oneSignalUri =
+    Uri.parse("https://onesignal.com/api/v1/notifications");

@@ -141,7 +141,8 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                   const ImageCarousel(),
                   // 2.sH(),
                   NoticeBoard(
-                    notificationStream: notification.notificationStream,
+                    notificationStream:
+                        notification.notificationStreamForUserWithAllMarker(),
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 5.w),
@@ -159,6 +160,9 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 ),
                                 title: 'Invitations',
                                 subTitle: 'View invitation history',
+                                isEnabled: userState
+                                        .user.value?.features?.invitations ??
+                                    false,
                               ),
                             ),
                             3.sW(),
@@ -172,6 +176,9 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 title: 'Meetings',
                                 subTitle:
                                     'Keep up with activities in your community',
+                                isEnabled:
+                                    userState.user.value?.features?.meetings ??
+                                        false,
                               ),
                             ),
                           ],
@@ -188,6 +195,9 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 ),
                                 title: 'Complaints',
                                 subTitle: '⁠File complaint',
+                                isEnabled: userState
+                                        .user.value?.features?.complaints ??
+                                    false,
                               ),
                             ),
                             3.sW(),
@@ -200,6 +210,9 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 ),
                                 title: 'Poll',
                                 subTitle: 'Participate in decision making',
+                                isEnabled:
+                                    userState.user.value?.features?.polls ??
+                                        false,
                               ),
                             ),
                           ],

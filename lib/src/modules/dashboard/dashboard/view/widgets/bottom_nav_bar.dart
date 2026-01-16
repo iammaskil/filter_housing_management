@@ -22,6 +22,13 @@ class BottomNavBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final panicNotifier = ref.read(panicControllerProvider.notifier);
     final panicState = ref.watch(panicControllerProvider);
+    final userState = ref.watch(userProvider);
+
+    // Get feature flags from user
+    final meetingsEnabled = userState.user.value?.features?.meetings ?? false;
+    final invitationsEnabled =
+        userState.user.value?.features?.invitations ?? false;
+    final panicEnabled = userState.user.value?.features?.panic ?? false;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -50,35 +57,45 @@ class BottomNavBar extends ConsumerWidget {
             label: 'Home',
             asset: AppAssets.home,
             onTap: () {},
+            isEnabled: true,
           ),
           _NavIcon(
             active: false,
             label: 'Meetings',
             asset: AppAssets.meetingBnb,
-            onTap: () => context.push(AppRoutes.meetings),
+            onTap:
+                meetingsEnabled ? () => context.push(AppRoutes.meetings) : null,
+            isEnabled: meetingsEnabled,
           ),
           _FloatingAddButton(
-            onTap: () => context.push(AppRoutes.createInvitation),
+            onTap: invitationsEnabled
+                ? () => context.push(AppRoutes.createInvitation)
+                : null,
+            isEnabled: invitationsEnabled,
           ),
           _NavIcon(
             active: false,
             asset: AppAssets.panic,
             isPanic: true,
             label: 'Panic',
-            onTap: () {
-              _showModernPanicDialog(
-                context,
-                ref,
-                panicNotifier,
-                panicState,
-              );
-            },
+            onTap: panicEnabled
+                ? () {
+                    _showModernPanicDialog(
+                      context,
+                      ref,
+                      panicNotifier,
+                      panicState,
+                    );
+                  }
+                : null,
+            isEnabled: panicEnabled,
           ),
           _NavIcon(
             active: false,
             label: 'Settings',
             asset: AppAssets.settingsBnb,
             onTap: () => context.push(AppRoutes.settings),
+            isEnabled: true,
           ),
         ],
       ),
@@ -89,9 +106,10 @@ class BottomNavBar extends ConsumerWidget {
 class _NavIcon extends StatelessWidget {
   final bool active;
   final String asset;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool isPanic;
   final String? label;
+  final bool isEnabled;
 
   const _NavIcon({
     required this.active,
@@ -99,12 +117,25 @@ class _NavIcon extends StatelessWidget {
     required this.onTap,
     this.isPanic = false,
     this.label,
+    this.isEnabled = true,
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: isEnabled
+          ? onTap
+          : () {
+              if (label != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('$label is not available for your estate'),
+                    backgroundColor: Colors.red.shade600,
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -121,11 +152,13 @@ class _NavIcon extends StatelessWidget {
               height: 20,
               width: 20,
               colorFilter: ColorFilter.mode(
-                active
-                    ? AppColors.primary
-                    : isPanic
-                        ? AppColors.error
-                        : Colors.grey.shade600,
+                isEnabled
+                    ? (active
+                        ? AppColors.primary
+                        : isPanic
+                            ? AppColors.error
+                            : Colors.grey.shade600)
+                    : Colors.grey.shade300,
                 BlendMode.srcIn,
               ),
             ),
@@ -134,11 +167,13 @@ class _NavIcon extends StatelessWidget {
             label ?? '',
             style: AppTextStyles.hintText.copyWith(
               fontSize: 11.rf,
-              color: active
-                  ? AppColors.primary
-                  : isPanic
-                      ? AppColors.error
-                      : Colors.grey.shade600,
+              color: isEnabled
+                  ? (active
+                      ? AppColors.primary
+                      : isPanic
+                          ? AppColors.error
+                          : Colors.grey.shade600)
+                  : Colors.grey.shade300,
             ),
           ),
         ],
@@ -148,38 +183,60 @@ class _NavIcon extends StatelessWidget {
 }
 
 class _FloatingAddButton extends StatelessWidget {
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool isEnabled;
 
-  const _FloatingAddButton({required this.onTap});
+  const _FloatingAddButton({
+    required this.onTap,
+    this.isEnabled = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: isEnabled
+          ? onTap
+          : () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content:
+                      Text('Invitations are not available for your estate'),
+                  backgroundColor: Colors.red.shade600,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            },
       child: Container(
         width: 56,
         height: 56,
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              AppColors.primary,
-              AppColors.primary.withOpacity(0.8),
-            ],
+            colors: isEnabled
+                ? [
+                    AppColors.primary,
+                    AppColors.primary.withOpacity(0.8),
+                  ]
+                : [
+                    Colors.grey.shade400,
+                    Colors.grey.shade300,
+                  ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withOpacity(0.4),
+              color: isEnabled
+                  ? AppColors.primary.withOpacity(0.4)
+                  : Colors.grey.withOpacity(0.2),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
           ],
         ),
-        child: const Icon(
+        child: Icon(
           Icons.add_rounded,
-          color: Colors.white,
+          color: isEnabled ? Colors.white : Colors.grey.shade600,
           size: 28,
         ),
       ),
