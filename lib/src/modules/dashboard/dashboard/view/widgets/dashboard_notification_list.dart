@@ -94,13 +94,46 @@ class DashboardNotificationList extends ConsumerWidget {
         if (snapshot.hasData) {
           final currentUid = ref.read(userProvider).user.value!.uid;
           final currentEstateId = ref.read(userProvider).user.value!.estateId;
+          final userStreet =
+              ref.read(userProvider).user.value!.blockOrStreetName;
 
           List<NotificationModel> notification = snapshot.data!.docs
               .map((e) =>
                   NotificationModel.fromMap(e.data() as Map<String, dynamic>))
               .where((item) {
-            // Include if: broadcast/general, targeted to current user,
-            // targeted to this estate's residents, or explicitly 'all'
+            // Skip feature notifications - they show in the FeatureBanner widget
+            if (item.notificationType == NotificationType.feature.name) {
+              return false;
+            }
+
+            // For notices, apply the same filtering as NoticeBoard
+            if (item.notificationType == NotificationType.notice.name) {
+              // Admin notices (source == 'admin' OR estateId is empty which indicates admin origin)
+              final isAdminNotice =
+                  item.source == 'admin' || item.estateId.isEmpty;
+              if (isAdminNotice) {
+                if (item.general) return true;
+                if (item.estateIds != null &&
+                    item.estateIds!.contains(currentEstateId)) {
+                  return true;
+                }
+                return false;
+              } else {
+                // Estate notices: must match user's estate
+                if (item.estateId != currentEstateId) return false;
+                // If notice is for everyone (general), show it
+                if (item.general) return true;
+                // If notice targets specific streets, check if user's street is included
+                if (item.targetStreets.isNotEmpty) {
+                  return userStreet != null &&
+                      item.targetStreets.contains(userStreet);
+                }
+                // Otherwise, check if user is specifically targeted
+                return item.targetUid.contains(currentUid);
+              }
+            }
+
+            // For non-notice notifications, use the original logic
             final isForUser = item.targetUid.contains(currentUid);
             final isGeneral = item.general == true;
             final isForEstate = item.estateId == currentEstateId;

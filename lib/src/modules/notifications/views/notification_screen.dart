@@ -60,32 +60,71 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
             ((BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
           if (snapshot.hasData) {
             List<NotificationModel> notifications = [];
+            final currentUid = ref.read(userProvider).user.value!.uid;
+            final currentEstateId = ref.read(userProvider).user.value!.estateId;
+            final userStreet =
+                ref.read(userProvider).user.value!.blockOrStreetName;
 
             for (var data in snapshot.data!.docs) {
               data.data();
               print(data.data());
               final item = NotificationModel.fromMap(
                   data.data() as Map<String, dynamic>);
-              final currentUid = ref.read(userProvider).user.value!.uid;
-              final currentEstateId =
-                  ref.read(userProvider).user.value!.estateId;
-              final isForUser = item.targetUid.contains(currentUid);
-              final isGeneral = item.general == true;
-              final isForEstate = item.estateId == currentEstateId;
-              final isForAll =
-                  item.notificationTarget == NotificationTarget.all.name;
-              final isForResidents =
-                  item.notificationTarget == NotificationTarget.resident.name &&
-                      isForEstate;
-              final isUserNotification =
-                  (isForUser || isGeneral) && (isForAll ||   isForResidents);
 
-              //            .where("notification_target", isEqualTo: "resident")
-              // .where("estate_id",
-              //     isEqualTo: _reader(userProvider).user.value!.estateId)
+              // For notices, apply the same filtering as NoticeBoard
+              if (item.notificationType == NotificationType.notice.name) {
+                // Admin notices (source == 'admin' OR estateId is empty)
+                final isAdminNotice =
+                    item.source == 'admin' || item.estateId.isEmpty;
+                if (isAdminNotice) {
+                  if (item.general) {
+                    notifications.add(item);
+                  } else if (item.estateIds != null &&
+                      item.estateIds!.contains(currentEstateId)) {
+                    notifications.add(item);
+                  }
+                } else {
+                  // Estate notices: must match user's estate
+                  if (item.estateId == currentEstateId) {
+                    // If notice is for everyone (general), show it
+                    if (item.general) {
+                      notifications.add(item);
+                    }
+                    // If notice targets specific streets, check if user's street is included
+                    else if (item.targetStreets.isNotEmpty) {
+                      if (userStreet != null &&
+                          item.targetStreets.contains(userStreet)) {
+                        notifications.add(item);
+                      }
+                    }
+                    // Otherwise, check if user is specifically targeted
+                    else if (item.targetUid.contains(currentUid)) {
+                      notifications.add(item);
+                    }
+                  }
+                }
+              } else if (item.notificationType ==
+                  NotificationType.feature.name) {
+                // Feature notifications: only show if for this estate
+                if (item.estateId == currentEstateId) {
+                  notifications.add(item);
+                }
+              } else {
+                // For non-notice notifications, use the original logic
+                final isForUser = item.targetUid.contains(currentUid);
+                final isGeneral = item.general == true;
+                final isForEstate = item.estateId == currentEstateId;
+                final isForAll =
+                    item.notificationTarget == NotificationTarget.all.name;
+                final isForResidents = item.notificationTarget ==
+                        NotificationTarget.resident.name &&
+                    isForEstate;
+                final isUserNotification =
+                    (isForUser || isGeneral) && (isForAll || isForResidents);
 
-              if (isUserNotification) {
-                notifications.add(item);
+                if (isUserNotification) {
+                  notifications.add(item);
+                }
               }
             }
             notifications.sort((a, b) => a.createdDate
@@ -208,6 +247,8 @@ NotificationType notificationTypeFromString(String type) {
     return NotificationType.meeting;
   } else if (type == NotificationType.admin.name) {
     return NotificationType.admin;
+  } else if (type == NotificationType.feature.name) {
+    return NotificationType.feature;
   } else {
     return NotificationType.invitation;
   }
@@ -332,6 +373,26 @@ Widget leadingNotification(NotificationType notificationType) {
             AppAssets.adminNotificationBell,
             fit: BoxFit.cover,
             // ignore: deprecated_member_use
+          ),
+        );
+      }
+    case NotificationType.feature:
+      {
+        leading = Container(
+          height: 40,
+          width: 40,
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: Colors.green.shade50,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.green,
+            ),
+          ),
+          child: const Icon(
+            Icons.settings,
+            color: Colors.green,
+            size: 20,
           ),
         );
       }

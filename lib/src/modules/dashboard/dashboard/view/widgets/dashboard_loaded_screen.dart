@@ -2,6 +2,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/modules/activation_guard/activation_guard_provider.dart';
 import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/dashboard_notification_list.dart';
+import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/feature_notification_banner.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/image_carousel.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/notice_board.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -136,7 +137,11 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
               physics: const BouncingScrollPhysics(),
               child: Column(
                 children: [
-                  // const ScreenNote(
+                  // Feature notification banner above ads
+                  FeatureNotificationBanner(
+                    notificationStream:
+                        notification.notificationStreamForUserWithAllMarker(),
+                  ), // const ScreenNote(
                   //     text: 'Quick access to important features and updates.'),
                   const ImageCarousel(),
                   // 2.sH(),

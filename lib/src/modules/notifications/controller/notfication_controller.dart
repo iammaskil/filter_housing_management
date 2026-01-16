@@ -40,4 +40,19 @@ class NotificationController {
       notification.usersViewed.contains(
         ref.read(userProvider).user.value!.uid,
       );
+
+  void togglePinNotice({
+    required String notificationId,
+    required bool isPinned,
+  }) =>
+      _repository.togglePinNotice(
+        notificationId,
+        ref.read(userProvider).user.value!.uid,
+        isPinned,
+      );
+
+  bool isNoticePinnedByUser(NotificationModel notification) =>
+      notification.pinnedBy.contains(
+        ref.read(userProvider).user.value!.uid,
+      );
 }

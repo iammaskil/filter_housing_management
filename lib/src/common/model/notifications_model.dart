@@ -9,6 +9,7 @@ enum NotificationType {
   meeting,
   admin,
   invitation,
+  feature,
 }
 
 enum NotificationTarget { resident, manager, all }
@@ -17,13 +18,18 @@ class NotificationModel {
   String id;
   bool general;
   List<String> targetUid;
+  List<String> targetStreets;
   List<String> usersViewed;
   String title;
   String details;
   String notificationTarget;
   DateTime createdDate;
+  DateTime? expiresAt;
+  List<String> pinnedBy;
+  List<String>? estateIds;
   String estateId;
   String notificationType;
+  String source; // 'admin' or 'estate'
 
   NotificationModel({
     required this.usersViewed,
@@ -35,53 +41,76 @@ class NotificationModel {
     required this.details,
     required this.notificationType,
     required this.createdDate,
+    this.expiresAt,
+    this.pinnedBy = const [],
+    this.estateIds,
     required this.estateId,
-  });
+    List<String>? targetStreets,
+    this.source = 'estate',
+  }) : targetStreets = targetStreets ?? [];
 
   NotificationModel copyWith({
     List<String>? usersViewed,
     String? id,
     List<String>? targetUid,
+    List<String>? targetStreets,
     bool? general,
     String? notificationTarget,
     String? title,
     String? details,
     DateTime? createdDate,
+    DateTime? expiresAt,
     String? notificationType,
+    List<String>? pinnedBy,
+    List<String>? estateIds,
     String? estateId,
+    String? source,
   }) {
     return NotificationModel(
       usersViewed: usersViewed ?? this.usersViewed,
       id: id ?? this.id,
       targetUid: targetUid ?? this.targetUid,
+      targetStreets: targetStreets ?? this.targetStreets,
       general: general ?? this.general,
       notificationTarget: notificationTarget ?? this.notificationTarget,
       notificationType: notificationType ?? this.notificationType,
       title: title ?? this.title,
       details: details ?? this.details,
       createdDate: createdDate ?? this.createdDate,
+      expiresAt: expiresAt ?? this.expiresAt,
+      pinnedBy: pinnedBy ?? this.pinnedBy,
+      estateIds: estateIds ?? this.estateIds,
       estateId: estateId ?? this.estateId,
+      source: source ?? this.source,
     );
   }
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
       'users_viewed': usersViewed,
+      'target_streets': targetStreets,
       'id': id,
       'target_uid': targetUid,
       'general': general,
       'title': title,
       'details': details,
       'created_date': createdDate,
+      'expires_at': expiresAt,
+      'pinned_by': pinnedBy,
+      'estate_ids': estateIds,
       'notification_type': notificationType,
       'notification_target': notificationTarget,
       'estate_id': estateId,
+      'source': source,
     };
   }
 
   factory NotificationModel.fromMap(Map<String, dynamic> map) {
     List<String> targetUids = [];
+    List<String> targetStreets = [];
     List<String> usersViewed = [];
+    List<String> pinnedByList = [];
+    List<String>? estateIdsList;
 
     if (map['target_uid'] != null) {
       for (var item in map['target_uid']) {
@@ -94,6 +123,26 @@ class NotificationModel {
         usersViewed.add(item);
       }
     }
+
+    if (map['target_streets'] != null) {
+      for (var item in map['target_streets']) {
+        targetStreets.add(item);
+      }
+    }
+
+    if (map['pinned_by'] != null) {
+      for (var item in map['pinned_by']) {
+        pinnedByList.add(item);
+      }
+    }
+
+    if (map['estate_ids'] != null) {
+      estateIdsList = [];
+      for (var item in map['estate_ids']) {
+        estateIdsList.add(item);
+      }
+    }
+
     DateTime createdDate;
     if (map['created_date'] is Timestamp) {
       createdDate = (map['created_date'] as Timestamp).toDate();
@@ -101,17 +150,32 @@ class NotificationModel {
       createdDate = DateTime.parse(map['created_date'] as String);
     }
 
+    DateTime? expiresAt;
+    if (map['expires_at'] != null) {
+      if (map['expires_at'] is Timestamp) {
+        expiresAt = (map['expires_at'] as Timestamp).toDate();
+      } else if (map['expires_at'] is String) {
+        expiresAt = DateTime.parse(map['expires_at'] as String);
+      }
+    }
+
     return NotificationModel(
       targetUid: targetUids,
+      targetStreets: targetStreets,
       id: map['id'] as String,
       general: map['general'] as bool,
       usersViewed: usersViewed,
       notificationTarget: map['notification_target'] as String,
-      notificationType: map['notification_type'] as String,
+      notificationType:
+          map['notification_type'] as String? ?? NotificationType.notice.name,
       title: map['title'] as String,
       details: map['details'] as String,
       createdDate: createdDate,
+      expiresAt: expiresAt,
+      pinnedBy: pinnedByList,
+      estateIds: estateIdsList,
       estateId: map['estate_id'] as String,
+      source: map['source'] as String? ?? 'estate',
     );
   }
 
