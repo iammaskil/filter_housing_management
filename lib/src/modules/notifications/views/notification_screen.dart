@@ -256,29 +256,35 @@ NotificationType notificationTypeFromString(String type) {
   }
 }
 
-Widget leadingNotification(NotificationType notificationType) {
+Widget leadingNotification(NotificationType notificationType, bool isAdmin) {
   Widget leading = const SizedBox();
-
   switch (notificationType) {
     case NotificationType.notice:
       {
-        leading = Container(
-          height: 40,
-          width: 40,
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE4FFFC),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.primary,
-            ),
-          ),
-          child: SvgPicture.asset(
-            AppAssets.notification,
-            // ignore: deprecated_member_use
-            color: AppColors.primary,
-          ),
-        );
+        leading = isAdmin
+            ? Image.asset(
+                AppAssets.adminNotificationBell,
+                fit: BoxFit.cover,
+                scale: 2,
+                // ignore: deprecated_member_use
+              )
+            : Container(
+                height: 40,
+                width: 40,
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE4FFFC),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.primary,
+                  ),
+                ),
+                child: SvgPicture.asset(
+                  AppAssets.notification,
+                  // ignore: deprecated_member_use
+                  color: AppColors.primary,
+                ),
+              );
       }
     case NotificationType.invitation:
       {

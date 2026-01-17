@@ -119,9 +119,9 @@ class DashboardNotificationList extends ConsumerWidget {
                 if (item.general) return true;
                 if (item.estateIds != null &&
                     item.estateIds!.contains(currentEstateId)) {
-                  return true;
+                  return false;
                 }
-                return false;
+                return true;
               } else {
                 // Estate notices: must match user's estate
                 if (item.estateId != currentEstateId) return false;
@@ -238,6 +238,7 @@ class DashboardNotificationList extends ConsumerWidget {
                     notificationTypeFromString(
                       notification.notificationType,
                     ),
+                    notification.source == 'admin',
                   ),
                 ),
                 // Notification content

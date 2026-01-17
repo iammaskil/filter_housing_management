@@ -93,7 +93,8 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                   child: leadingNotification(
                     notificationTypeFromString(
                       notification.notificationType,
-                    ),
+                     
+                    ), notification.source == 'admin',
                   ),
                 ),
                 // Notification content

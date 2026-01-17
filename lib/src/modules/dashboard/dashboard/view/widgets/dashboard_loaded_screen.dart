@@ -224,8 +224,9 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                         ),
                         2.2.sH(),
                         DashboardNotificationList(
-                          notificationListStream:
-                              notification.notificationListStreamForUser,
+                          // notificationListStream:
+                          //     notification.notificationListStreamForUser,
+                          notificationStream: notification.notificationStream,
                         ),
                         15.sH(),
                       ],

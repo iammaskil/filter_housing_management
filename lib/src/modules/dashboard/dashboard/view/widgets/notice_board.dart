@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
@@ -6,6 +7,7 @@ import 'package:filter_housing_management_app/src/common/utils/responsive_font.d
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -129,7 +131,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        'Notices',
+                        'Estate Notices 📣',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
@@ -144,7 +146,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            color: Colors.black45,
+                            color: AppColors.primary,
                           ),
                         ),
                       ),
@@ -154,7 +156,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                 1.8.sH(),
                 // Clean Card Layout
                 SizedBox(
-                  height: 155,
+                  height: 12.5.h,
                   width: 100.w,
                   child: PageView.builder(
                     controller: _pageController,
@@ -208,16 +210,36 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                   Row(
                                     children: [
                                       if (isFromAdmin)
+                                        Image.asset(
+                                          AppAssets.adminNotificationBell,
+                                          width: 3.h,
+                                          height: 3.h,
+                                        ),
+                                      if (!isFromAdmin)
+                                        ClipOval(
+                                          child: Image.network(
+                                            ref
+                                                .read(estateProvider)
+                                                .estate
+                                                .value!
+                                                .imageUrl,
+                                            scale: 40,
+                                          ),
+                                        ),
+                                      if (notice.updatedAt == null &&
+                                          isFromAdmin) ...[
+                                        const SizedBox(width: 6),
                                         Container(
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 7, vertical: 3),
                                           decoration: BoxDecoration(
-                                            color: Colors.deepOrange,
+                                            color: const Color.fromARGB(
+                                                255, 102, 58, 42),
                                             borderRadius:
                                                 BorderRadius.circular(4),
                                           ),
                                           child: Text(
-                                            'ADMIN',
+                                            'Filter App',
                                             style: TextStyle(
                                               fontSize: (8.5).rf,
                                               fontWeight: FontWeight.w600,
@@ -226,9 +248,9 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                             ),
                                           ),
                                         ),
+                                      ],
                                       if (notice.updatedAt != null) ...[
-                                        if (isFromAdmin)
-                                          const SizedBox(width: 6),
+                                        SizedBox(width: 1.w),
                                         Container(
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 7, vertical: 3),
@@ -239,6 +261,31 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                           ),
                                           child: Text(
                                             'UPDATED',
+                                            style: TextStyle(
+                                              fontSize: (8.5).rf,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                              letterSpacing: 0.5,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      if (notice.updatedAt == null) ...[
+                                        SizedBox(width: 1.w),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 7, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: Colors.teal,
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                          ),
+                                          child: Text(
+                                            ref
+                                                .read(estateProvider)
+                                                .estate
+                                                .value!
+                                                .name,
                                             style: TextStyle(
                                               fontSize: (8.5).rf,
                                               fontWeight: FontWeight.w600,
@@ -286,12 +333,12 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                       ],
                                     ],
                                   ),
-                                  const SizedBox(height: 14),
+                                  SizedBox(height: 0.5.h),
                                   // Title
                                   Text(
                                     notice.title,
                                     style: TextStyle(
-                                      fontSize: 16,
+                                      fontSize: 14.rf,
                                       fontWeight: FontWeight.w600,
                                       color: Colors.black87,
                                       height: 1.3,
@@ -300,7 +347,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  const SizedBox(height: 8),
+                                  SizedBox(height: 0.5.h),
                                   // Description
                                   Expanded(
                                     child: Text(

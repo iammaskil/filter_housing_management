@@ -79,6 +79,7 @@ class NotificationRepository {
         .collection('notifications')
         .where('estate_id', isEqualTo: estateId)
         .where('general', isEqualTo: true)
+        // .where('source', isEqualTo: 'admin')
         .snapshots();
 
     final personalStream = db
