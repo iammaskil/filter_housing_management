@@ -98,6 +98,13 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
             return item.targetUid.contains(currentUserId);
           }).toList();
 
+          // Sort by updatedAt (if exists) or createdDate, newest first
+          notifications.sort((a, b) {
+            final aDate = a.updatedAt ?? a.createdDate;
+            final bDate = b.updatedAt ?? b.createdDate;
+            return bDate.compareTo(aDate);
+          });
+
           final pinnedNotices = notifications
               .where((n) => n.pinnedBy.contains(currentUserId))
               .toList();
@@ -219,8 +226,31 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                             ),
                                           ),
                                         ),
-                                      if (isPinned) ...[
+                                      if (notice.updatedAt != null) ...[
                                         if (isFromAdmin)
+                                          const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 7, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: Colors.teal,
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                          ),
+                                          child: Text(
+                                            'UPDATED',
+                                            style: TextStyle(
+                                              fontSize: (8.5).rf,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                              letterSpacing: 0.5,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      if (isPinned) ...[
+                                        if (isFromAdmin ||
+                                            notice.updatedAt != null)
                                           const SizedBox(width: 6),
                                         Icon(
                                           Icons.push_pin,

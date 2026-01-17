@@ -25,6 +25,7 @@ class NotificationModel {
   String notificationTarget;
   DateTime createdDate;
   DateTime? expiresAt;
+  DateTime? updatedAt;
   List<String> pinnedBy;
   List<String>? estateIds;
   String estateId;
@@ -42,6 +43,7 @@ class NotificationModel {
     required this.notificationType,
     required this.createdDate,
     this.expiresAt,
+    this.updatedAt,
     this.pinnedBy = const [],
     this.estateIds,
     required this.estateId,
@@ -60,6 +62,7 @@ class NotificationModel {
     String? details,
     DateTime? createdDate,
     DateTime? expiresAt,
+    DateTime? updatedAt,
     String? notificationType,
     List<String>? pinnedBy,
     List<String>? estateIds,
@@ -78,6 +81,7 @@ class NotificationModel {
       details: details ?? this.details,
       createdDate: createdDate ?? this.createdDate,
       expiresAt: expiresAt ?? this.expiresAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       pinnedBy: pinnedBy ?? this.pinnedBy,
       estateIds: estateIds ?? this.estateIds,
       estateId: estateId ?? this.estateId,
@@ -96,6 +100,7 @@ class NotificationModel {
       'details': details,
       'created_date': createdDate,
       'expires_at': expiresAt,
+      'updated_at': updatedAt,
       'pinned_by': pinnedBy,
       'estate_ids': estateIds,
       'notification_type': notificationType,
@@ -159,6 +164,16 @@ class NotificationModel {
       }
     }
 
+    // Handle updated_at
+    DateTime? updatedAt;
+    if (map['updated_at'] != null) {
+      if (map['updated_at'] is Timestamp) {
+        updatedAt = (map['updated_at'] as Timestamp).toDate();
+      } else if (map['updated_at'] is String) {
+        updatedAt = DateTime.parse(map['updated_at'] as String);
+      }
+    }
+
     return NotificationModel(
       targetUid: targetUids,
       targetStreets: targetStreets,
@@ -172,6 +187,7 @@ class NotificationModel {
       details: map['details'] as String,
       createdDate: createdDate,
       expiresAt: expiresAt,
+      updatedAt: updatedAt,
       pinnedBy: pinnedByList,
       estateIds: estateIdsList,
       estateId: map['estate_id'] as String,

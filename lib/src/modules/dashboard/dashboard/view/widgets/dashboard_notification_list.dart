@@ -32,7 +32,11 @@ class DashboardNotificationList extends ConsumerWidget {
         builder: (context, snapshot) {
           if (snapshot.hasData) {
             List<NotificationModel> notification = snapshot.data!;
-            notification.sort((a, b) => b.createdDate.compareTo(a.createdDate));
+            notification.sort((a, b) {
+              final aDate = a.updatedAt ?? a.createdDate;
+              final bDate = b.updatedAt ?? b.createdDate;
+              return bDate.compareTo(aDate);
+            });
 
             return notification.isNotEmpty
                 ? Column(
@@ -146,7 +150,11 @@ class DashboardNotificationList extends ConsumerWidget {
             return isForUser || isGeneral || isForAll || isForResidents;
           }).toList();
 
-          notification.sort((a, b) => b.createdDate.compareTo(a.createdDate));
+          notification.sort((a, b) {
+            final aDate = a.updatedAt ?? a.createdDate;
+            final bDate = b.updatedAt ?? b.createdDate;
+            return bDate.compareTo(aDate);
+          });
 
           return notification.isNotEmpty
               ? Column(

@@ -127,9 +127,11 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                 }
               }
             }
-            notifications.sort((a, b) => a.createdDate
-                .getTimeInAmAndPm()
-                .compareTo(b.createdDate.getTimeInAmAndPm()));
+            notifications.sort((a, b) {
+              final aDate = a.updatedAt ?? a.createdDate;
+              final bDate = b.updatedAt ?? b.createdDate;
+              return bDate.compareTo(aDate);
+            });
 
             return notifications.isEmpty
                 ? Center(
