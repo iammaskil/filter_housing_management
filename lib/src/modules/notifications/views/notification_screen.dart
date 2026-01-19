@@ -77,17 +77,18 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                 final isAdminNotice =
                     item.source == 'admin' || item.estateId.isEmpty;
                 if (isAdminNotice) {
-                  if (item.general) {
+                  if (item.general && item.isShownToResident == true) {
                     notifications.add(item);
                   } else if (item.estateIds != null &&
-                      item.estateIds!.contains(currentEstateId)) {
+                      item.estateIds!.contains(currentEstateId) &&
+                      item.isShownToResident == true) {
                     notifications.add(item);
                   }
                 } else {
                   // Estate notices: must match user's estate
                   if (item.estateId == currentEstateId) {
                     // If notice is for everyone (general), show it
-                    if (item.general) {
+                    if (item.general && item.isShownToResident == true) {
                       notifications.add(item);
                     }
                     // If notice targets specific streets, check if user's street is included
@@ -98,7 +99,8 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                       }
                     }
                     // Otherwise, check if user is specifically targeted
-                    else if (item.targetUid.contains(currentUid)) {
+                    else if (item.targetUid.contains(currentUid) &&
+                        item.isShownToResident == true) {
                       notifications.add(item);
                     }
                   }
@@ -111,7 +113,8 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                 }
               } else {
                 // For non-notice notifications, use the original logic
-                final isForUser = item.targetUid.contains(currentUid);
+                final isForUser = item.targetUid.contains(currentUid) &&
+                    item.isShownToResident == true;
                 final isGeneral = item.general == true;
                 final isForEstate = item.estateId == currentEstateId;
                 final isForAll =

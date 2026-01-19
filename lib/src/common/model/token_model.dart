@@ -5,21 +5,25 @@ class TokenModel {
   final String uid;
   final String tokenId;
   final String token;
+  final String? accountType;
   TokenModel({
     required this.uid,
     required this.tokenId,
     required this.token,
+    this.accountType = 'resident',
   });
 
   TokenModel copyWith({
     String? uid,
     String? tokenId,
     String? token,
+    String? accountType,
   }) {
     return TokenModel(
       uid: uid ?? this.uid,
       tokenId: tokenId ?? this.tokenId,
       token: token ?? this.token,
+      accountType: accountType ?? this.accountType,
     );
   }
 
@@ -28,6 +32,7 @@ class TokenModel {
       'uid': uid,
       'token_id': tokenId,
       'token': token,
+      'account_type': accountType,
     };
   }
 
@@ -36,6 +41,9 @@ class TokenModel {
       uid: map['uid'] as String,
       tokenId: map['token_id'] as String,
       token: map['token'] as String,
+      accountType: map['account_type'] != null
+          ? map['account_type'] as String
+          : null,
     );
   }
 
@@ -45,7 +53,7 @@ class TokenModel {
       TokenModel.fromMap(json.decode(source) as Map<String, dynamic>);
 
   @override
-  String toString() => 'TokenModel(uid: $uid, tokenId: $tokenId, token: $token)';
+  String toString() => 'TokenModel(uid: $uid, tokenId: $tokenId, token: $token, accountType: $accountType)';
 
   @override
   bool operator ==(covariant TokenModel other) {
@@ -54,9 +62,10 @@ class TokenModel {
     return 
       other.uid == uid &&
       other.tokenId == tokenId &&
-      other.token == token;
+      other.token == token &&
+      other.accountType == accountType; 
   }
 
   @override
-  int get hashCode => uid.hashCode ^ tokenId.hashCode ^ token.hashCode;
+  int get hashCode => uid.hashCode ^ tokenId.hashCode ^ token.hashCode ^ accountType.hashCode;
 }

@@ -116,29 +116,28 @@ class DashboardNotificationList extends ConsumerWidget {
               final isAdminNotice =
                   item.source == 'admin' || item.estateId.isEmpty;
               if (isAdminNotice) {
-                if (item.general) return true;
+                if (item.general && item.isShownToResident == true) return true;
                 if (item.estateIds != null &&
-                    item.estateIds!.contains(currentEstateId)) {
-                  return false;
-                }
-                return true;
-              } else {
-                // Estate notices: must match user's estate
-                if (item.estateId != currentEstateId) return false;
-                // If notice is for everyone (general), show it
-                if (item.general) return true;
-                // If notice targets specific streets, check if user's street is included
+                    item.estateIds!.contains(currentEstateId) &&
+                    item.isShownToResident == true) return true;
+                return false;
+              }
+              // Estate notices: must match user's estate
+              if (item.estateId == currentEstateId) {
+                if (item.general && item.isShownToResident == true) return true;
                 if (item.targetStreets.isNotEmpty) {
                   return userStreet != null &&
                       item.targetStreets.contains(userStreet);
                 }
-                // Otherwise, check if user is specifically targeted
-                return item.targetUid.contains(currentUid);
+                return item.targetUid.contains(currentUid) &&
+                    item.isShownToResident == true;
               }
+              return false;
             }
 
             // For non-notice notifications, use the original logic
-            final isForUser = item.targetUid.contains(currentUid);
+            final isForUser = item.targetUid.contains(currentUid) &&
+                item.isShownToResident == true;
             final isGeneral = item.general == true;
             final isForEstate = item.estateId == currentEstateId;
             final isForAll =
@@ -146,8 +145,10 @@ class DashboardNotificationList extends ConsumerWidget {
             final isForResidents =
                 item.notificationTarget == NotificationTarget.resident.name &&
                     isForEstate;
+            final isUserNotification =
+                (isForUser || isGeneral) && (isForAll || isForResidents);
 
-            return isForUser || isGeneral || isForAll || isForResidents;
+            return isUserNotification;
           }).toList();
 
           notification.sort((a, b) {

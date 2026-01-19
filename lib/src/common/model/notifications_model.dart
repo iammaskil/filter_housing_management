@@ -31,6 +31,7 @@ class NotificationModel {
   String estateId;
   String notificationType;
   String source; // 'admin' or 'estate'
+  bool? isShownToResident;
 
   NotificationModel({
     required this.usersViewed,
@@ -49,6 +50,7 @@ class NotificationModel {
     required this.estateId,
     List<String>? targetStreets,
     this.source = 'estate',
+    this.isShownToResident,
   }) : targetStreets = targetStreets ?? [];
 
   NotificationModel copyWith({
@@ -68,6 +70,7 @@ class NotificationModel {
     List<String>? estateIds,
     String? estateId,
     String? source,
+    bool? isShownToResident,
   }) {
     return NotificationModel(
       usersViewed: usersViewed ?? this.usersViewed,
@@ -86,6 +89,7 @@ class NotificationModel {
       estateIds: estateIds ?? this.estateIds,
       estateId: estateId ?? this.estateId,
       source: source ?? this.source,
+      isShownToResident: isShownToResident ?? this.isShownToResident,
     );
   }
 
@@ -107,6 +111,7 @@ class NotificationModel {
       'notification_target': notificationTarget,
       'estate_id': estateId,
       'source': source,
+      'is_shown_to_resident': isShownToResident,
     };
   }
 
@@ -148,11 +153,15 @@ class NotificationModel {
       }
     }
 
-    DateTime createdDate;
-    if (map['created_date'] is Timestamp) {
-      createdDate = (map['created_date'] as Timestamp).toDate();
+    // Handle created_date as either Timestamp or String
+    DateTime parsedDate;
+    final createdDateValue = map['created_date'];
+    if (createdDateValue is Timestamp) {
+      parsedDate = createdDateValue.toDate();
+    } else if (createdDateValue is String) {
+      parsedDate = DateTime.parse(createdDateValue);
     } else {
-      createdDate = DateTime.parse(map['created_date'] as String);
+      parsedDate = DateTime.now();
     }
 
     DateTime? expiresAt;
@@ -185,13 +194,14 @@ class NotificationModel {
           map['notification_type'] as String? ?? NotificationType.notice.name,
       title: map['title'] as String,
       details: map['details'] as String,
-      createdDate: createdDate,
+      createdDate: parsedDate,
       expiresAt: expiresAt,
       updatedAt: updatedAt,
       pinnedBy: pinnedByList,
       estateIds: estateIdsList,
       estateId: map['estate_id'] as String,
       source: map['source'] as String? ?? 'estate',
+      isShownToResident: map['is_shown_to_resident'] as bool?,
     );
   }
 
@@ -202,7 +212,7 @@ class NotificationModel {
 
   @override
   String toString() {
-    return 'NotificationModel(title: $title, details: $details, createdDate: $createdDate, estateId: $estateId)';
+    return 'NotificationModel(title: $title, details: $details, createdDate: $createdDate, estateId: $estateId, isShownToResident: $isShownToResident)';
   }
 
   @override
@@ -212,7 +222,8 @@ class NotificationModel {
     return other.title == title &&
         other.details == details &&
         other.createdDate == createdDate &&
-        other.estateId == estateId;
+        other.estateId == estateId &&
+        other.isShownToResident == isShownToResident;
   }
 
   @override
@@ -220,6 +231,7 @@ class NotificationModel {
     return title.hashCode ^
         details.hashCode ^
         createdDate.hashCode ^
-        estateId.hashCode;
+        estateId.hashCode ^
+        isShownToResident.hashCode;
   }
 }
