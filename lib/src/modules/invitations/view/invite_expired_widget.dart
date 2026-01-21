@@ -27,7 +27,9 @@ class _InviteExpiredWidgetState extends State<InviteExpiredWidget> {
 
     _expiryTimer =
         Timer.periodic(const Duration(milliseconds: 1), (Timer timer) {
-      isExpired = widget.invite.endDateTime.isBefore(DateTime.now());
+      isExpired = widget.invite.endDateTime.isBefore(DateTime.now()) ||
+          (widget.inviteCode.inviteId.isNotEmpty &&
+              !widget.inviteCode.stillValid);
 
       setState(() {});
     });

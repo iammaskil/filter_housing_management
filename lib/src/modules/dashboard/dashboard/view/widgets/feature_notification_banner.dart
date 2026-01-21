@@ -103,8 +103,18 @@ class _FeatureNotificationBannerState
     return DateTime.now().isAfter(notification.expiresAt!);
   }
 
-  bool _isFeatureDisabled(NotificationModel notification) {
-    return notification.details.toLowerCase().contains('disabled');
+  _FeatureStatus _getFeatureStatus(NotificationModel notification) {
+    final details = notification.details.toLowerCase();
+    final hasEnabled = details.contains('enabled:');
+    final hasDisabled = details.contains('disabled:');
+
+    if (hasEnabled && hasDisabled) {
+      return _FeatureStatus.mixed;
+    }
+    if (hasDisabled) {
+      return _FeatureStatus.disabled;
+    }
+    return _FeatureStatus.enabled;
   }
 
   String _formatTimeRemaining(DateTime expiresAt) {
@@ -181,11 +191,11 @@ class _FeatureNotificationBannerState
                   itemBuilder: (context, index) {
                     final notification = featureNotifications[
                         index % featureNotifications.length];
-                    final isDisabled = _isFeatureDisabled(notification);
+                    final status = _getFeatureStatus(notification);
 
                     return _FeatureBannerCard(
                       notification: notification,
-                      isDisabled: isDisabled,
+                      status: status,
                       onDismiss: () => _dismissNotification(notification.id),
                     );
                   },
@@ -222,12 +232,12 @@ class _FeatureNotificationBannerState
 
 class _FeatureBannerCard extends StatelessWidget {
   final NotificationModel notification;
-  final bool isDisabled;
+  final _FeatureStatus status;
   final VoidCallback onDismiss;
 
   const _FeatureBannerCard({
     required this.notification,
-    required this.isDisabled,
+    required this.status,
     required this.onDismiss,
   });
 
@@ -239,23 +249,7 @@ class _FeatureBannerCard extends StatelessWidget {
       child: Row(
         children: [
           // Status badge
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.4.h),
-            decoration: BoxDecoration(
-              color: isDisabled ? Colors.orange.shade50 : Colors.blue.shade50,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(
-              isDisabled ? 'DISABLED' : 'NEW',
-              style: TextStyle(
-                fontSize: (8).rf,
-                fontWeight: FontWeight.w600,
-                color:
-                    isDisabled ? Colors.orange.shade700 : Colors.blue.shade700,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
+          _FeatureStatusBadge(status: status),
           SizedBox(width: 2.5.w),
           // Content
           Expanded(
@@ -303,6 +297,52 @@ class _FeatureBannerCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+enum _FeatureStatus { enabled, disabled, mixed }
+
+class _FeatureStatusBadge extends StatelessWidget {
+  final _FeatureStatus status;
+
+  const _FeatureStatusBadge({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    String label;
+    Color background;
+    Color textColor;
+
+    if (status == _FeatureStatus.disabled) {
+      label = 'DISABLED';
+      background = Colors.orange.shade50;
+      textColor = Colors.orange.shade700;
+    } else if (status == _FeatureStatus.mixed) {
+      label = 'UPDATED';
+      background = Colors.purple.shade50;
+      textColor = Colors.purple.shade700;
+    } else {
+      label = 'NEW';
+      background = Colors.blue.shade50;
+      textColor = Colors.blue.shade700;
+    }
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.4.h),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: (8).rf,
+          fontWeight: FontWeight.w600,
+          color: textColor,
+          letterSpacing: 0.5,
+        ),
       ),
     );
   }

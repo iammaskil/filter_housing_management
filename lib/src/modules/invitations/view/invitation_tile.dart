@@ -40,7 +40,9 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
 
     _expiryTimer =
         Timer.periodic(const Duration(milliseconds: 1), (Timer timer) {
-      isExpired = widget.invite.endDateTime.isBefore(DateTime.now());
+      isExpired = widget.invite.endDateTime.isBefore(DateTime.now()) ||
+          (widget.inviteCode.inviteId.isNotEmpty &&
+              !widget.inviteCode.stillValid);
 
       // check if mounted before calling setState
       if (mounted) {
@@ -197,7 +199,8 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                         ),
                 ),
                 Visibility(
-                  visible: widget.invite.type == InviteType.oneTime,
+                  visible:
+                      widget.invite.type == InviteType.oneTime && !isExpired,
                   child: SizedBox(
                     width: 30,
                     child: IconButton(

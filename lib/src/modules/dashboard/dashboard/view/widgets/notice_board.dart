@@ -221,17 +221,6 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                           width: 3.h,
                                           height: 3.h,
                                         ),
-                                      if (!isFromAdmin)
-                                        ClipOval(
-                                          child: CachedNetworkImage(
-                                            imageUrl: ref
-                                                .read(estateProvider)
-                                                .estate
-                                                .value!
-                                                .imageUrl,
-                                            scale: 40,
-                                          ),
-                                        ),
                                       if (notice.updatedAt == null &&
                                           isFromAdmin) ...[
                                         const SizedBox(width: 6),
