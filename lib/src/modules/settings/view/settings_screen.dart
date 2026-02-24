@@ -8,6 +8,7 @@ import 'package:filter_housing_management_app/src/modules/auth/controller/auth_c
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/account_information.dart';
+import 'package:filter_housing_management_app/src/modules/settings/view/delete_account_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/edit_password_screen.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
@@ -36,7 +37,7 @@ class SettingsScreen extends ConsumerWidget {
             title: Text('Settings', style: AppTextStyles.appBarTitle),
           ),
           body: SafeArea(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: EdgeInsets.symmetric(horizontal: 10.w),
               child: Column(
                 children: [
@@ -281,6 +282,38 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                           trailing: const Icon(
                             Icons.chevron_right,
+                          ),
+                        ),
+                        const DividerWidget(),
+                        ListTile(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const DeleteAccountScreen(),
+                              ),
+                            );
+                          },
+                          leading: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.red.shade50,
+                            ),
+                            child: Icon(
+                              Icons.delete_forever,
+                              color: Colors.red.shade400,
+                            ),
+                          ),
+                          title: Text(
+                            'Delete Account',
+                            style: AppTextStyles.cardTitle.copyWith(
+                              color: Colors.red,
+                            ),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right,
+                            color: Colors.red.shade300,
                           ),
                         ),
                       ],

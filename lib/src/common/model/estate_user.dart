@@ -9,6 +9,27 @@ class UserType {
   static const String manager = "manager";
 }
 
+/// Whether a resident owns or rents their home in the estate.
+enum OccupancyType {
+  /// Resident owns their home — no rent owed to the estate
+  owner,
+
+  /// Resident rents — must pay rent to the estate
+  tenant,
+}
+
+/// Extension for display and serialization helpers on [OccupancyType].
+extension OccupancyTypeExtension on OccupancyType {
+  /// User-friendly label for UI display
+  String get displayName {
+    switch (this) {
+      case OccupancyType.owner:
+        return 'Owner';
+      case OccupancyType.tenant:
+        return 'Tenant';
+    }
+  }
+}
 
 class EstateUser {
   final String uid;
@@ -24,6 +45,14 @@ class EstateUser {
   final String? blockOrStreetName;
   final Features? features;
   final List<String>? tokens;
+
+  /// Whether this resident is an owner or tenant.
+  /// Defaults to [OccupancyType.owner] for backward compatibility.
+  final OccupancyType occupancyType;
+
+  /// The housing plan assigned to this tenant (null for owners).
+  final String? housingPlanId;
+
   EstateUser(
       {required this.uid,
       required this.phoneNumber,
@@ -37,7 +66,15 @@ class EstateUser {
       this.houseNumber,
       this.blockOrStreetName,
       this.features,
-      this.tokens});
+      this.tokens,
+      this.occupancyType = OccupancyType.owner,
+      this.housingPlanId});
+
+  /// Whether this resident is a tenant (convenience getter)
+  bool get isTenant => occupancyType == OccupancyType.tenant;
+
+  /// Whether this resident is an owner (convenience getter)
+  bool get isOwner => occupancyType == OccupancyType.owner;
 
   EstateUser copyWith({
     String? uid,
@@ -53,6 +90,8 @@ class EstateUser {
     String? blockOrStreetName,
     Features? features,
     List<String>? tokens,
+    OccupancyType? occupancyType,
+    String? housingPlanId,
   }) {
     return EstateUser(
         uid: uid ?? this.uid,
@@ -67,7 +106,9 @@ class EstateUser {
         houseNumber: houseNumber ?? this.houseNumber,
         blockOrStreetName: blockOrStreetName ?? this.blockOrStreetName,
         features: features ?? this.features,
-        tokens: tokens ?? this.tokens);
+        tokens: tokens ?? this.tokens,
+        occupancyType: occupancyType ?? this.occupancyType,
+        housingPlanId: housingPlanId ?? this.housingPlanId);
   }
 
   Map<String, dynamic> toMap() {
@@ -85,10 +126,22 @@ class EstateUser {
       'block_or_street_name': blockOrStreetName,
       'features': features?.toMap() ?? Features.basePlan().toMap(),
       'tokens': tokens,
+      'occupancy_type': occupancyType.name,
+      'housing_plan_id': housingPlanId,
     };
   }
 
   factory EstateUser.fromMap(Map<String, dynamic> map) {
+    // Parse occupancy type with backward compatibility
+    OccupancyType parsedOccupancyType = OccupancyType.owner;
+    if (map['occupancy_type'] != null) {
+      final typeStr = map['occupancy_type'] as String;
+      parsedOccupancyType = OccupancyType.values.firstWhere(
+        (e) => e.name == typeStr,
+        orElse: () => OccupancyType.owner,
+      );
+    }
+
     return EstateUser(
       uid: map['uid'] as String,
       userType: map['user_type'] as String,
@@ -104,7 +157,10 @@ class EstateUser {
       features: map.containsKey('features') && map['features'] != null
           ? Features.fromMap(map['features'] as Map<String, dynamic>)
           : Features.basePlan(),
-      tokens: map.containsKey('tokens') ? List<String>.from(map['tokens']) : null,
+      tokens:
+          map.containsKey('tokens') ? List<String>.from(map['tokens']) : null,
+      occupancyType: parsedOccupancyType,
+      housingPlanId: map['housing_plan_id'] as String?,
     );
   }
 
@@ -115,7 +171,7 @@ class EstateUser {
 
   @override
   String toString() {
-    return 'EstateUser(uid: $uid, phoneNumber: $phoneNumber, name: $name, estateId: $estateId, userType: $userType, imageUrl: $imageUrl, address: $address, password: $password, email: $email, houseNumber: $houseNumber, blockOrStreetName: $blockOrStreetName, features: $features, tokens: $tokens)';
+    return 'EstateUser(uid: $uid, phoneNumber: $phoneNumber, name: $name, estateId: $estateId, userType: $userType, imageUrl: $imageUrl, address: $address, password: $password, email: $email, houseNumber: $houseNumber, blockOrStreetName: $blockOrStreetName, features: $features, tokens: $tokens, occupancyType: $occupancyType, housingPlanId: $housingPlanId)';
   }
 
   @override
@@ -134,7 +190,9 @@ class EstateUser {
         other.houseNumber == houseNumber &&
         other.blockOrStreetName == blockOrStreetName &&
         other.features == features &&
-        other.tokens == tokens;
+        other.tokens == tokens &&
+        other.occupancyType == occupancyType &&
+        other.housingPlanId == housingPlanId;
   }
 
   @override
@@ -151,6 +209,8 @@ class EstateUser {
         houseNumber.hashCode ^
         blockOrStreetName.hashCode ^
         features.hashCode ^
-        tokens.hashCode;
+        tokens.hashCode ^
+        occupancyType.hashCode ^
+        housingPlanId.hashCode;
   }
 }

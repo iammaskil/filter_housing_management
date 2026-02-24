@@ -139,7 +139,9 @@ final router = GoRouter(
     ),
     GoRoute(
       path: _forgetPassword,
-      builder: (context, state) => const ForgotPasswordScreen(isLoginScreen: true,),
+      builder: (context, state) => const ForgotPasswordScreen(
+        isLoginScreen: true,
+      ),
     ),
   ],
 );

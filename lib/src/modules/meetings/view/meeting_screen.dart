@@ -5,6 +5,8 @@ import 'package:filter_housing_management_app/src/common/widgets/fading_divider.
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/controller/meeting_controller.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/view/meeting_details.dart';
+import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -135,143 +137,149 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
       appBar: AppBar(
         title: Text('Meetings', style: AppTextStyles.appBarTitle),
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: meetingNotifier.getMeetings,
-        builder:
-            ((BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
-          if (snapshot.hasData) {
-            List<Meeting> meetings = [];
+      body: FeatureAccessGuard(
+        feature: FeatureName.meetings,
+        child: StreamBuilder<QuerySnapshot>(
+          stream: meetingNotifier.getMeetings,
+          builder:
+              ((BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
+            if (snapshot.hasData) {
+              List<Meeting> meetings = [];
 
-            for (var data in snapshot.data!.docs) {
-              meetings
-                  .add(Meeting.fromMap(data.data() as Map<String, dynamic>));
-            }
+              for (var data in snapshot.data!.docs) {
+                meetings
+                    .add(Meeting.fromMap(data.data() as Map<String, dynamic>));
+              }
 
-            meetings.sort((a, b) => a.startDate.compareTo(b.startDate));
+              meetings.sort((a, b) => a.startDate.compareTo(b.startDate));
 
-            return Column(
-              children: [
-                const ScreenNote(
-                    text:
-                        'View upcoming and past meetings. Tap a meeting to see details.'),
-                Expanded(
-                  child: meetings.isEmpty
-                      ? Center(
-                          child: Text(
-                            'No meetings found',
-                            style: AppTextStyles.cardTitle,
-                          ),
-                        )
-                      : ListView.builder(
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: meetings.sortList().length,
-                          itemBuilder: (context, index) {
-                            final date = meetings.sortList()[index].keys.first;
-                            final meetingList =
-                                meetings.sortList()[index][date];
+              return Column(
+                children: [
+                  const ScreenNote(
+                      text:
+                          'View upcoming and past meetings. Tap a meeting to see details.'),
+                  Expanded(
+                    child: meetings.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No meetings found',
+                              style: AppTextStyles.cardTitle,
+                            ),
+                          )
+                        : ListView.builder(
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: meetings.sortList().length,
+                            itemBuilder: (context, index) {
+                              final date =
+                                  meetings.sortList()[index].keys.first;
+                              final meetingList =
+                                  meetings.sortList()[index][date];
 
-                            final bool isExpanded =
-                                _expandedDates.contains(date);
-                            final bool hasMoreThanFour =
-                                (meetingList?.length ?? 0) > 4;
+                              final bool isExpanded =
+                                  _expandedDates.contains(date);
+                              final bool hasMoreThanFour =
+                                  (meetingList?.length ?? 0) > 4;
 
-                            final meetingsToShow = isExpanded
-                                ? meetingList
-                                : hasMoreThanFour
-                                    ? meetingList!.sublist(0, 4)
-                                    : meetingList;
+                              final meetingsToShow = isExpanded
+                                  ? meetingList
+                                  : hasMoreThanFour
+                                      ? meetingList!.sublist(0, 4)
+                                      : meetingList;
 
-                            return Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 5.w,
-                              ),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(15),
-                                  color: Colors.white,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.08),
-                                      offset: const Offset(0, 2),
-                                      blurRadius: 8,
-                                    ),
-                                  ],
-                                ),
-                                margin:
-                                    EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
+                              return Padding(
                                 padding: EdgeInsets.symmetric(
-                                  horizontal: 3.w,
-                                  vertical: 1.h,
+                                  horizontal: 5.w,
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    1.sH(),
-                                    Padding(
-                                      padding: EdgeInsets.only(
-                                        left: 2.w,
-                                        bottom: 1.2.h,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(15),
+                                    color: Colors.white,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.08),
+                                        offset: const Offset(0, 2),
+                                        blurRadius: 8,
                                       ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            date,
-                                            style: AppTextStyles.cardTitle
-                                                .copyWith(
-                                              color: AppColors.greyText,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          if (hasMoreThanFour)
-                                            InkWell(
-                                              onTap: () =>
-                                                  _toggleDateExpansion(date),
-                                              child: Text(
-                                                isExpanded
-                                                    ? 'See less'
-                                                    : 'See more',
-                                                style: AppTextStyles.textButton,
+                                    ],
+                                  ),
+                                  margin: EdgeInsets.only(
+                                      bottom: 1.8.h, top: 0.5.h),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 3.w,
+                                    vertical: 1.h,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      1.sH(),
+                                      Padding(
+                                        padding: EdgeInsets.only(
+                                          left: 2.w,
+                                          bottom: 1.2.h,
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              date,
+                                              style: AppTextStyles.cardTitle
+                                                  .copyWith(
+                                                color: AppColors.greyText,
+                                                fontWeight: FontWeight.w600,
                                               ),
                                             ),
-                                        ],
+                                            if (hasMoreThanFour)
+                                              InkWell(
+                                                onTap: () =>
+                                                    _toggleDateExpansion(date),
+                                                child: Text(
+                                                  isExpanded
+                                                      ? 'See less'
+                                                      : 'See more',
+                                                  style:
+                                                      AppTextStyles.textButton,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    Column(
-                                      children: _buildMeetingItems(
-                                        meetingsToShow ?? <Meeting>[],
+                                      Column(
+                                        children: _buildMeetingItems(
+                                          meetingsToShow ?? <Meeting>[],
+                                        ),
                                       ),
-                                    ),
-                                    if (!isExpanded && hasMoreThanFour)
-                                      Padding(
-                                        padding: EdgeInsets.only(top: 0.8.h),
-                                        child: Center(
-                                          child: Text(
-                                            '+ ${meetingList!.length - 4} more meetings',
-                                            style: AppTextStyles.smallLabel
-                                                .copyWith(
-                                              color: AppColors.primary,
-                                              fontWeight: FontWeight.w600,
+                                      if (!isExpanded && hasMoreThanFour)
+                                        Padding(
+                                          padding: EdgeInsets.only(top: 0.8.h),
+                                          child: Center(
+                                            child: Text(
+                                              '+ ${meetingList!.length - 4} more meetings',
+                                              style: AppTextStyles.smallLabel
+                                                  .copyWith(
+                                                color: AppColors.primary,
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            );
-          } else if (snapshot.hasError) {
-            return Text('ERROR ${snapshot.error}');
-          } else {
-            return const LoadingMeetingTile();
-          }
-        }),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              );
+            } else if (snapshot.hasError) {
+              return Text('ERROR ${snapshot.error}');
+            } else {
+              return const LoadingMeetingTile();
+            }
+          }),
+        ),
       ),
     );
   }

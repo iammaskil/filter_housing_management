@@ -407,6 +407,31 @@ Widget leadingNotification(NotificationType notificationType, bool isAdmin) {
           ),
         );
       }
+    // Payment-related notification types
+    case NotificationType.paymentDue:
+    case NotificationType.graceStarted:
+    case NotificationType.restrictionApplied:
+    case NotificationType.duesChanged:
+    case NotificationType.newMandatoryBill:
+      {
+        leading = Container(
+          height: 40,
+          width: 40,
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: Colors.orange.shade50,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.orange,
+            ),
+          ),
+          child: const Icon(
+            Icons.payment,
+            color: Colors.orange,
+            size: 20,
+          ),
+        );
+      }
   }
   return leading;
 }

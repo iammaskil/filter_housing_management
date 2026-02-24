@@ -59,4 +59,17 @@ class NotificationService {
       return;
     });
   }
+
+  /// Shows a local notification on the device.
+  static Future<void> showLocalNotification({
+    required String title,
+    required String body,
+  }) async {
+    await _notificationsPlugin.show(
+      DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      title,
+      body,
+      _notificationDetails(),
+    );
+  }
 }

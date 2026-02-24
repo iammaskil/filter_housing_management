@@ -49,10 +49,11 @@ class AuthController extends StateNotifier<AuthState> {
     );
 
     try {
-      state = AuthState(
-        result.fold((result) {
-          _authRepository.saveToken(result.estate.estateId, result.user.uid);
-          _userProvider.getUser();
+      result.fold(
+        (result) async {
+          await _authRepository.saveToken(
+              result.estate.estateId, result.user.uid);
+          await _userProvider.getUser();
 
           if (token != null) {
             ref
@@ -60,15 +61,22 @@ class AuthController extends StateNotifier<AuthState> {
                 .addTokenIfNotExists(uid: result.user.uid, fcmToken: token);
           }
 
-          context.go(AppRoutes.dashboard);
-          return AsyncValue.data(result.estate);
-        }, (failure) {
-          showToastMessage(failure.message, true);
-          return AsyncValue.error(failure.message, StackTrace.current);
+          if (context.mounted) {
+            context.go(AppRoutes.dashboard);
+          }
 
-          // showErrorSnack(context: context, errorMessage: failure.message);
-        }),
-        AuthLoadingState.idle,
+          state = AuthState(
+            AsyncValue.data(result.estate),
+            AuthLoadingState.idle,
+          );
+        },
+        (failure) {
+          showToastMessage(failure.message, true);
+          state = AuthState(
+            AsyncValue.error(failure.message, StackTrace.current),
+            AuthLoadingState.idle,
+          );
+        },
       );
     } catch (e) {
       state = AuthState(

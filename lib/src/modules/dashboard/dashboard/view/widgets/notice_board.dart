@@ -3,7 +3,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
@@ -79,8 +78,9 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
               .map((e) =>
                   NotificationModel.fromMap(e.data() as Map<String, dynamic>))
               .where((item) {
-            if (item.notificationType != NotificationType.notice.name)
+            if (item.notificationType != NotificationType.notice.name) {
               return false;
+            }
 
             final isAdminNotice =
                 item.source == 'admin' || item.estateId.isEmpty;
@@ -88,7 +88,9 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
               if (item.general && item.isShownToResident == true) return true;
               if (item.estateIds != null &&
                   item.estateIds!.contains(userEstateId) &&
-                  item.isShownToResident == true) return true;
+                  item.isShownToResident == true) {
+                return true;
+              }
               return false;
             }
             // Estate notices: must match user's estate

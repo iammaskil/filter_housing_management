@@ -7,6 +7,8 @@ import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/vi
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/notice_board.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_status_card.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/rent_info_card.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/services/one_signal_messaing_service.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
@@ -21,6 +23,7 @@ import '../../../../../common/theme/text_style.dart';
 import '../../../../../routes/app_routes.dart';
 import 'bottom_nav_bar.dart';
 import 'dashboard_card.dart';
+import '../../../../../common/widgets/app_drawer.dart';
 
 class DashboardLoadedScreen extends ConsumerStatefulWidget {
   const DashboardLoadedScreen({super.key});
@@ -64,16 +67,63 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
     final notification = ref.read(notificationControllerProvider);
 
     return Scaffold(
+      drawer: const AppDrawer(),
       appBar: AppBar(
         centerTitle: false,
+        leading: Builder(
+          builder: (context) => GestureDetector(
+            onTap: () => Scaffold.of(context).openDrawer(),
+            child: Padding(
+              padding: EdgeInsets.all(3.w),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 0.3.h,
+                    width: 6.w,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  SizedBox(height: 0.6.h),
+                  Container(
+                    height: 0.3.h,
+                    width: 4.w,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  SizedBox(height: 0.6.h),
+                  Container(
+                    height: 0.3.h,
+                    width: 6.w,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              userState.user.value?.name ?? 'User',
-              style: AppTextStyles.appBarTitle.copyWith(
-                color: AppColors.textColor,
-              ),
+            Row(
+              children: [
+                Text(
+                  userState.user.value?.name ?? 'User',
+                  style: AppTextStyles.appBarTitle.copyWith(
+                    color: AppColors.textColor,
+                  ),
+                ),
+                SizedBox(width: 2.w),
+                const PaymentStatusCard()
+              ],
             ),
             0.5.sH(),
             // Properly handle AsyncValue with when() method
@@ -143,12 +193,14 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                         notification.notificationStreamForUserWithAllMarker(),
                   ), // const ScreenNote(
                   //     text: 'Quick access to important features and updates.'),
+                  // Rent info card (only visible for tenants)
+                  const RentInfoCard(),
                   const ImageCarousel(),
-                  // 2.sH(),
                   NoticeBoard(
                     notificationStream:
                         notification.notificationStreamForUserWithAllMarker(),
                   ),
+
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 5.w),
                     child: Column(

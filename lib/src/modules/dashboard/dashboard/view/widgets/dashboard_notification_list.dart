@@ -119,7 +119,9 @@ class DashboardNotificationList extends ConsumerWidget {
                 if (item.general && item.isShownToResident == true) return true;
                 if (item.estateIds != null &&
                     item.estateIds!.contains(currentEstateId) &&
-                    item.isShownToResident == true) return true;
+                    item.isShownToResident == true) {
+                  return true;
+                }
                 return false;
               }
               // Estate notices: must match user's estate

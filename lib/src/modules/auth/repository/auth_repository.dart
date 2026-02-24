@@ -180,14 +180,14 @@ class AuthRepository {
 
   Future<void> saveToken(String estateId, String userId) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    prefs.setString('estate_id', estateId);
-    prefs.setString('user_id', userId);
+    await prefs.setString('estate_id', estateId);
+    await prefs.setString('user_id', userId);
   }
 
   Future<void> removeToken() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    prefs.remove('estate_id');
-    prefs.remove('user_id');
+    await prefs.remove('estate_id');
+    await prefs.remove('user_id');
   }
 
   /// check the list of numbers if it's there

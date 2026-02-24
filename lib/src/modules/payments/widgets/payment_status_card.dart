@@ -1,0 +1,100 @@
+import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
+import 'package:filter_housing_management_app/src/routes/app_routes.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+/// Displays a payment status card on the dashboard.
+class PaymentStatusCard extends ConsumerWidget {
+  const PaymentStatusCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final paymentStatusAsync = ref.watch(myPaymentStatusProvider);
+    final computedStatus = ref.watch(paymentStatusTypeProvider);
+
+    return paymentStatusAsync.when(
+      data: (status) => _buildCard(context, ref, status, computedStatus),
+      loading: () => _buildLoadingCard(),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  Widget _buildCard(BuildContext context, WidgetRef ref,
+      ResidentPaymentStatus? status, PaymentStatusType? computedStatus) {
+    if (status == null) return const SizedBox.shrink();
+
+    final effectiveStatus = computedStatus ?? status.status;
+    Color statusColor;
+    IconData statusIcon;
+    String statusText;
+    String actionText;
+
+    switch (effectiveStatus) {
+      case PaymentStatusType.active:
+        statusColor = Colors.green;
+        statusIcon = Icons.check_circle;
+        statusText = 'Active';
+        actionText = 'View details';
+        break;
+      case PaymentStatusType.grace:
+        statusColor = Colors.orange;
+        statusIcon = Icons.schedule;
+        final graceEndDate = ref.watch(closestGraceEndDateProvider);
+        final daysLeft = graceEndDate != null
+            ? graceEndDate.difference(DateTime.now()).inDays
+            : 0;
+        statusText = '${daysLeft}D Grace';
+        actionText = 'Pay now';
+        break;
+      case PaymentStatusType.restricted:
+        statusColor = Colors.red;
+        statusIcon = Icons.warning;
+        statusText = 'Restricted';
+        actionText = 'Resolve';
+        break;
+    }
+// highlight
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: statusColor.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: statusColor.withValues(alpha: 0.2)),
+      ),
+      child: Center(
+          child: Text(
+        statusText,
+        style: AppTextStyles.caption.copyWith(
+          color: statusColor,
+          fontWeight: FontWeight.bold,
+          fontSize: 9.rf,
+        ),
+      )),
+    );
+  }
+
+  Widget _buildLoadingCard() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade200,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Center(
+        child: SizedBox(
+          width: 14,
+          height: 14,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Colors.grey.shade400,
+          ),
+        ),
+      ),
+    );
+  }
+}

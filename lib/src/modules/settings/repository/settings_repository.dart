@@ -42,7 +42,7 @@ class SettingsRepository {
   }
 
   // Send password reset email
-   Future<Either<Failure, void>> sendPasswordResetEmail({
+  Future<Either<Failure, void>> sendPasswordResetEmail({
     required String email,
   }) async {
     try {
@@ -50,7 +50,7 @@ class SettingsRepository {
       return const Right(null);
     } on FirebaseAuthException catch (e) {
       String errorMessage;
-      
+
       switch (e.code) {
         case 'user-not-found':
           errorMessage = 'No user found for that email.';
@@ -61,7 +61,7 @@ class SettingsRepository {
         default:
           errorMessage = e.message ?? 'Failed to send reset email';
       }
-      
+
       return Left(Failure(message: errorMessage));
     } catch (e) {
       if (kDebugMode) {
@@ -72,7 +72,8 @@ class SettingsRepository {
   }
 
   // reauthenticate user
-  Future<Either<Failure, void>> reauthenticateUser(String currentPassword, String newPassword) async {
+  Future<Either<Failure, void>> reauthenticateUser(
+      String currentPassword, String newPassword) async {
     try {
       final user = _auth.currentUser;
       if (user == null || user.email == null) {
@@ -106,7 +107,8 @@ class SettingsRepository {
       if (kDebugMode) {
         print("$e🔴");
       }
-      return Left(Failure(message: 'An error occurred during reauthentication'));
+      return Left(
+          Failure(message: 'An error occurred during reauthentication'));
     }
   }
 
@@ -138,6 +140,42 @@ class SettingsRepository {
         print("$e🔴");
       }
       return Left(Failure(message: 'Failed to update password'));
+    }
+  }
+
+  // Request account deletion
+  Future<Either<Failure, void>> requestAccountDeletion() async {
+    try {
+      final user = _auth.currentUser;
+      if (user == null) {
+        return Left(Failure(message: 'No user logged in'));
+      }
+
+      final estateUser = _reader(userProvider).user.value!;
+
+      await _db.collection('deletion_requests').doc(user.uid).set({
+        'uid': user.uid,
+        'email': user.email,
+        'estateId': estateUser.estateId,
+        'name': estateUser.name,
+        'requestedAt': FieldValue.serverTimestamp(),
+        'status': 'pending',
+        'scheduledDeletionAt':
+            DateTime.now().add(const Duration(days: 30)).toIso8601String(),
+      });
+
+      return const Right(null);
+    } on FirebaseException catch (e) {
+      if (kDebugMode) {
+        print("${e.message}🔴");
+      }
+      return Left(
+          Failure(message: e.message ?? 'Failed to submit deletion request'));
+    } catch (e) {
+      if (kDebugMode) {
+        print("$e🔴");
+      }
+      return Left(Failure(message: 'Failed to submit deletion request'));
     }
   }
 }

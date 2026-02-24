@@ -53,6 +53,19 @@ class SettingsController extends StateNotifier<SettingsState> {
       SettingsLoadingState.idle,
     );
   }
+
+  Future<bool> requestAccountDeletion() async {
+    state = SettingsState(state.user, SettingsLoadingState.loading);
+    final result = await _repository.requestAccountDeletion();
+    state = SettingsState(state.user, SettingsLoadingState.idle);
+    return result.fold(
+      (failure) {
+        showToastMessage(failure.message, true);
+        return false;
+      },
+      (_) => true,
+    );
+  }
 }
 
 class PasswordResetController extends StateNotifier<PasswordResetState> {

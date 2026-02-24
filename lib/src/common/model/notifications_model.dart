@@ -10,6 +10,12 @@ enum NotificationType {
   admin,
   invitation,
   feature,
+  // Payment-related notification types
+  paymentDue,
+  graceStarted,
+  restrictionApplied,
+  duesChanged,
+  newMandatoryBill,
 }
 
 enum NotificationTarget { resident, manager, all }

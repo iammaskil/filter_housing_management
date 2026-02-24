@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/model/features.dart';
 import 'package:filter_housing_management_app/src/modules/estate/repository/features_repository.dart';
 import 'package:filter_housing_management_app/src/modules/estate/state/user_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,19 +37,20 @@ class UserProvider extends StateNotifier<UserState> {
   Future<void> getUser() async {
     state = UserState(const AsyncLoading(), UserLoadingState.loading);
     try {
+      String userId = await getUserID();
+
       final docList = await _db
           .collection('users')
           .where('user_type', isEqualTo: 'user')
+          .where('uid', isEqualTo: userId)
+          .limit(1)
           .get();
 
-      String userId = await getUserID();
+      if (docList.docs.isEmpty) {
+        throw Exception('User not found');
+      }
 
-      final userList = docList.docs
-          .map((estate) => EstateUser.fromMap(estate.data()))
-          .toList();
-      EstateUser user = userList.firstWhere(
-        (element) => element.uid == userId,
-      );
+      final EstateUser user = EstateUser.fromMap(docList.docs.first.data());
 
       state = UserState(AsyncData(user), UserLoadingState.idle);
 
