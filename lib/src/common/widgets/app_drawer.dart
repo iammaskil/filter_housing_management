@@ -7,7 +7,8 @@ import 'package:filter_housing_management_app/src/modules/auth/controller/auth_c
 import 'package:filter_housing_management_app/src/modules/payments/view/payment_history_screen.dart';
 import 'package:filter_housing_management_app/src/modules/payments/view/resident_bills_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
-import 'package:filter_housing_management_app/src/modules/settings/view/my_unit_screen.dart';
+import 'package:filter_housing_management_app/src/modules/unit/view/my_unit_screen.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,8 @@ class AppDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsController = ref.read(settingsControllerProvider.notifier);
     final authNotifier = ref.read(authControllerProvider.notifier);
+    final isMember = ref.watch(isMemberProvider);
+    final isMemberType = ref.watch(isMemberTypeProvider);
 
     return Padding(
       padding: EdgeInsets.only(left: 2.w, top: 1.5.h, bottom: 1.5.h),
@@ -154,21 +157,23 @@ class AppDrawer extends ConsumerWidget {
                     padding: EdgeInsets.symmetric(horizontal: 4.w),
                     physics: const BouncingScrollPhysics(),
                     children: [
-                      _SidebarItem(
-                        icon: Icons.receipt_long_outlined,
-                        title: 'My Bills',
-                        onTap: () async {
-                          await Future.delayed(
-                              const Duration(milliseconds: 150));
-                          if (!context.mounted) return;
-                          Navigator.pop(context);
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ResidentBillsScreen(),
-                            ),
-                          );
-                        },
-                      ),
+                      // Members don't have bills — hide for member-type residents
+                      if (!isMember)
+                        _SidebarItem(
+                          icon: Icons.receipt_long_outlined,
+                          title: 'My Bills',
+                          onTap: () async {
+                            await Future.delayed(
+                                const Duration(milliseconds: 150));
+                            if (!context.mounted) return;
+                            Navigator.pop(context);
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const ResidentBillsScreen(),
+                              ),
+                            );
+                          },
+                        ),
                       _SidebarItem(
                         icon: Icons.home_work_outlined,
                         title: 'My Unit',
@@ -184,21 +189,35 @@ class AppDrawer extends ConsumerWidget {
                           );
                         },
                       ),
+
                       _SidebarItem(
-                        icon: Icons.account_balance_wallet_outlined,
-                        title: 'Payment History',
+                        icon: Icons.credit_card_outlined,
+                        title: 'Access Cards',
                         onTap: () async {
                           await Future.delayed(
                               const Duration(milliseconds: 150));
                           if (!context.mounted) return;
                           Navigator.pop(context);
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const PaymentHistoryScreen(),
-                            ),
-                          );
+                          context.push('/access-cards');
                         },
                       ),
+                      // Members don't have payment history
+                      if (!isMember)
+                        _SidebarItem(
+                          icon: Icons.account_balance_wallet_outlined,
+                          title: 'Payment History',
+                          onTap: () async {
+                            await Future.delayed(
+                                const Duration(milliseconds: 150));
+                            if (!context.mounted) return;
+                            Navigator.pop(context);
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const PaymentHistoryScreen(),
+                              ),
+                            );
+                          },
+                        ),
                     ],
                   ),
                 ),

@@ -189,17 +189,28 @@ class NotificationModel {
       }
     }
 
+        String? details;
+    if (map['details'] != null) {
+      details = map['details'] as String;
+    }
+
+    // notification target
+    String? notificationTarget;
+    if (map['notification_target'] != null) {
+      notificationTarget = map['notification_target'] as String;
+    }
+
     return NotificationModel(
       targetUid: targetUids,
       targetStreets: targetStreets,
       id: map['id'] as String,
       general: map['general'] as bool,
       usersViewed: usersViewed,
-      notificationTarget: map['notification_target'] as String,
+      notificationTarget: notificationTarget ?? '',
       notificationType:
           map['notification_type'] as String? ?? NotificationType.notice.name,
       title: map['title'] as String,
-      details: map['details'] as String,
+      details: details ?? '',
       createdDate: parsedDate,
       expiresAt: expiresAt,
       updatedAt: updatedAt,

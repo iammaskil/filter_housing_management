@@ -2,6 +2,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/rent_payment_card.dart';
 import 'package:flutter/material.dart';
@@ -69,6 +70,16 @@ class RentDetailsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Screen Note
+                ScreenNote(
+                  text:
+                      'Track your rent payment details and status. Ensure timely payments to avoid account restrictions.',
+                  icon: Icons.home_rounded,
+                  backgroundColor: const Color(0xFF2FB9B1).withOpacity(0.1),
+                  iconColor: const Color(0xFF2FB9B1),
+                ),
+                SizedBox(height: 2.h),
+
                 // ── Hero Amount Card ──
                 Container(
                   width: double.infinity,

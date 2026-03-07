@@ -245,7 +245,7 @@
 //                     onConfirm: (ref) async {
 //                       final controller =
 //                           ref.read(paymentControllerProvider.notifier);
-//                       return controller.payBill(bill.billId);
+//                       return controller.payBill(bill.billId, amount: bill.amount);
 //                     },
 //                   );
 //                 },

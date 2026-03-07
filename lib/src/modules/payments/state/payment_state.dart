@@ -6,6 +6,7 @@ import 'package:filter_housing_management_app/src/modules/estate/provider/user_p
 import 'package:filter_housing_management_app/src/modules/payments/repository/bill_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/repository/payment_status_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/repository/rent_repository.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -13,14 +14,37 @@ import '../../../common/providers.dart';
 
 /// Provides the current resident's payment status.
 final myPaymentStatusProvider = StreamProvider<ResidentPaymentStatus?>((ref) {
+  final user = ref.watch(userProvider).user.value;
+  if (user == null) return Stream.value(null);
   final repo = ref.watch(paymentStatusRepositoryProvider);
   return repo.watchMyPaymentStatus();
 });
 
 /// Provides the current resident's rent config (null if not a tenant).
 final myRentConfigProvider = StreamProvider<ResidentRentConfig?>((ref) {
+  final user = ref.watch(userProvider).user.value;
+  if (user == null) return Stream.value(null);
   final repo = ref.watch(rentRepositoryProvider);
   return repo.watchMyRentConfig();
+});
+
+/// Provides the principal's rent config (for sub-tenants/members inheriting rent status).
+final principalRentConfigProvider = StreamProvider<ResidentRentConfig?>((ref) {
+  final userState = ref.watch(userProvider);
+  final user = userState.user.value;
+  final principalId = user?.principalResidentId;
+
+  if (principalId == null) return Stream.value(null);
+
+  final db = ref.read(Dependency.database);
+  return db
+      .collection('resident_rent')
+      .doc(principalId)
+      .snapshots()
+      .map((snapshot) {
+    if (!snapshot.exists || snapshot.data() == null) return null;
+    return ResidentRentConfig.fromMap(snapshot.data()!);
+  });
 });
 
 /// Provides the estate's payment configuration (read-only for residents).
@@ -47,16 +71,32 @@ final estatePaymentConfigProvider = StreamProvider<EstatePaymentConfig?>((ref) {
 
 /// Provides all bills (optional) for the current resident.
 /// Note: One-time bills (mandatory) are now part of periodic dues, so this provider mostly serves optional bills.
-final myBillsProvider = StreamProvider<List<OneTimeBill>>((ref) {
+final myBillsProvider = StreamProvider<List<OneTimeBill>>((ref) async* {
   final repo = ref.watch(billRepositoryProvider);
-  return repo.watchMyBills();
+  final userState = ref.watch(userProvider);
+  final user = userState.user.value;
+  final isMember = user?.principalResidentId != null;
+
+  DateTime? principalCreationTime;
+  if (isMember) {
+    final principalJoinDate =
+        await ref.watch(userProvider.notifier).getPrincipalCreationTime();
+    principalCreationTime = principalJoinDate;
+  }
+
+  yield* repo.watchMyBills(
+    isMember: isMember,
+    principalCreationTime: principalCreationTime,
+  );
 });
 
 /// Provides only optional bills for the current resident.
 final myOptionalBillsProvider = Provider<AsyncValue<List<OneTimeBill>>>((ref) {
   final billsAsync = ref.watch(myBillsProvider);
+  // [MY UNIT FEATURE COMMENTED OUT] — was: ref.watch(unitUserStreamProvider)
   final userState = ref.watch(userProvider);
-  final userId = userState.user.value?.uid;
+  final user = userState.user.value;
+  final userId = user?.uid;
 
   return billsAsync.whenData((bills) {
     // limit to optional only first
@@ -64,10 +104,17 @@ final myOptionalBillsProvider = Provider<AsyncValue<List<OneTimeBill>>>((ref) {
 
     if (userId == null) return optionalBills;
 
+    // Members never see bills — they inherit the principal's restriction status
+    if (user?.isMember == true) return <OneTimeBill>[];
+
     // Use Firebase Auth creation time as the most reliable join date
     final currentUser = FirebaseAuth.instance.currentUser;
     DateTime? joinDate;
 
+    // [MY UNIT FEATURE COMMENTED OUT] — sub-tenant branch removed
+    // if (user != null && user.principalResidentId != null) {
+    //   joinDate = user.unitJoinDate;
+    // } else
     if (currentUser?.metadata.creationTime != null) {
       // Safety margin of 1 minute to avoid race conditions during signup
       joinDate = currentUser!.metadata.creationTime!
@@ -88,9 +135,12 @@ final myOptionalBillsProvider = Provider<AsyncValue<List<OneTimeBill>>>((ref) {
       // 2. Hide if paid
       if (bill.isPaidByResident(userId)) return false;
 
-      // 3. Hide if created before user joined
+      // 3. Hide if created before user joined (except if specifically targeted at this resident)
       if (joinDate != null && bill.createdAt.isBefore(joinDate)) {
-        return false;
+        if (!(bill.targetType == BillTargetType.specific &&
+            bill.targetResidentIds.contains(userId))) {
+          return false;
+        }
       }
 
       return true;
@@ -113,7 +163,8 @@ PaymentStatusType computeBillStatus(OneTimeBill bill, String userId) {
   final graceDays = bill.gracePeriodDays ?? 0;
   final restrictionDate = bill.createdAt.add(Duration(days: graceDays));
 
-  if (now.isAfter(restrictionDate)) {
+  // Use !isBefore (>=) so 0-grace-day bills restrict immediately
+  if (!now.isBefore(restrictionDate)) {
     return PaymentStatusType.restricted;
   }
   return PaymentStatusType.grace;
@@ -211,10 +262,17 @@ final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
 
   // 2. Check optional bills grace end dates
   if (billsAsync.hasValue) {
+    final user = userState.user.value;
+    final isMember = user?.principalResidentId != null;
+    final principalId = user?.principalResidentId;
+
     for (final bill in billsAsync.value!) {
       if (bill.isExpired) continue;
       if (!bill.canCauseRestriction) continue;
-      if (bill.isPaidByResident(userId)) continue;
+
+      // For members, check if the principal has paid; for others, check the user
+      final checkId = isMember ? (principalId ?? userId) : userId;
+      if (bill.isPaidByResident(checkId)) continue;
 
       final graceDays = bill.gracePeriodDays ?? 0;
       final billGraceEnd = bill.createdAt.add(Duration(days: graceDays));
@@ -228,6 +286,19 @@ final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
     }
   }
 
+  // 3. Check rent grace end date
+  final rentConfigAsync = ref.watch(myRentConfigProvider);
+  final rentConfig = rentConfigAsync.asData?.value;
+  if (rentConfig != null && now.isAfter(rentConfig.nextRentDueDate)) {
+    final rentGraceEnd = rentConfig.nextRentDueDate
+        .add(Duration(days: rentConfig.gracePeriodDays));
+    if (now.isBefore(rentGraceEnd)) {
+      if (closest == null || rentGraceEnd.isBefore(closest)) {
+        closest = rentGraceEnd;
+      }
+    }
+  }
+
   return closest;
 });
 
@@ -237,9 +308,111 @@ final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
 /// ensuring that residents are treated as 'grace' or 'restricted' as soon as
 /// dates pass, even if the backend record hasn't been updated yet.
 ///
+/// **Unit status cascade**: If the current resident is a sub-tenant (has a
+/// `principalResidentId`), their status is inherited from the principal.
+/// This ensures all unit members share the principal's payment standing.
+///
 /// Also checks rent status for tenants — overdue rent restricts just like
 /// overdue dues.
 final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
+  final userAsync = ref.watch(unitUserStreamProvider);
+  final user = userAsync.value ?? ref.watch(userProvider).user.value;
+  if (user != null && user.principalResidentId != null) {
+    if (user.isRestrictedByPrincipal) {
+      return PaymentStatusType.restricted;
+    }
+    final principalStatus = ref.watch(principalPaymentStatusProvider);
+    final rentConfigAsync = ref.watch(principalRentConfigProvider);
+    final billsAsync = ref.watch(myBillsProvider);
+    final configAsync = ref.watch(estatePaymentConfigProvider);
+    final duesStatus = principalStatus.when(
+      data: (status) {
+        if (status == null) return PaymentStatusType.restricted;
+
+        // Dynamically compute principal dues status (same as principal path).
+        // The raw status.status is only updated when dues are paid, not when
+        // optional bills are paid, so we must recheck time-based logic.
+        if (status.status == PaymentStatusType.restricted) {
+          return PaymentStatusType.restricted;
+        }
+
+        final now = DateTime.now();
+        if (now.isAfter(status.nextDueDate)) {
+          final config = configAsync.asData?.value;
+          if (config != null) {
+            final graceEnds =
+                status.nextDueDate.add(Duration(days: config.gracePeriodDays));
+            if (now.isAfter(graceEnds)) {
+              return PaymentStatusType.restricted;
+            }
+          } else if (status.graceEndDate != null &&
+              now.isAfter(status.graceEndDate!)) {
+            return PaymentStatusType.restricted;
+          }
+          return PaymentStatusType.grace;
+        }
+
+        return status.status;
+      },
+      loading: () => null,
+      error: (_, __) => null,
+    );
+    if (duesStatus == null) return null;
+
+    // Hierarchy: Restricted > Grace > Active
+    // Collect worst status across all sources — no early returns
+    bool hasRestricted = duesStatus == PaymentStatusType.restricted;
+    bool hasGrace = duesStatus == PaymentStatusType.grace;
+    final now = DateTime.now();
+
+    // 1. Check principal's rent status
+    final rentConfig = rentConfigAsync.asData?.value;
+    if (rentConfig != null) {
+      if (rentConfig.status == PaymentStatusType.restricted) {
+        hasRestricted = true;
+      } else if (now.isAfter(rentConfig.nextRentDueDate)) {
+        final rentGraceEnd = rentConfig.nextRentDueDate
+            .add(Duration(days: rentConfig.gracePeriodDays));
+        if (now.isAfter(rentGraceEnd)) {
+          if (rentConfig.status != PaymentStatusType.active) {
+            hasRestricted = true;
+          }
+        } else {
+          hasGrace = true;
+        }
+      }
+    }
+
+    // 2. Check bills — members inherit principal's bill restrictions.
+    //    myBillsProvider for members includes both member-targeted AND
+    //    principal-targeted bills, so we check all of them here.
+    if (billsAsync.hasValue) {
+      final bills = billsAsync.value!;
+      final principalId = user.principalResidentId!;
+      for (final bill in bills) {
+        if (bill.isExpired) continue;
+        if (!bill.canCauseRestriction) continue;
+
+        // Check if the principal has paid (members inherit principal's status)
+        if (bill.isPaidByResident(principalId)) continue;
+
+        final graceDays = bill.gracePeriodDays ?? 0;
+        final restrictionDate = bill.createdAt.add(Duration(days: graceDays));
+        // Use !isBefore (>=) so 0-grace-day bills restrict immediately
+        if (!now.isBefore(restrictionDate)) {
+          hasRestricted = true;
+        } else {
+          hasGrace = true;
+        }
+      }
+    }
+
+    // 3. Return worst status: Restricted > Grace > Active
+    if (hasRestricted) return PaymentStatusType.restricted;
+    if (hasGrace) return PaymentStatusType.grace;
+    return PaymentStatusType.active;
+  }
+
   final statusAsync = ref.watch(myPaymentStatusProvider);
   final configAsync = ref.watch(estatePaymentConfigProvider);
   final billsAsync = ref.watch(myBillsProvider);
@@ -274,7 +447,8 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
             final restrictionDate =
                 bill.createdAt.add(Duration(days: graceDays));
 
-            if (now.isAfter(restrictionDate)) {
+            // Use !isBefore (>=) so 0-grace-day bills restrict immediately
+            if (!now.isBefore(restrictionDate)) {
               return PaymentStatusType.restricted;
             } else {
               hasGrace = true;

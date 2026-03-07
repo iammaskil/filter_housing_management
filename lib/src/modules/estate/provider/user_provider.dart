@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/modules/estate/repository/features_repository.dart';
 import 'package:filter_housing_management_app/src/modules/estate/state/user_state.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../common/providers.dart';
@@ -35,6 +36,7 @@ class UserProvider extends StateNotifier<UserState> {
   }
 
   Future<void> getUser() async {
+    if (!mounted) return;
     state = UserState(const AsyncLoading(), UserLoadingState.loading);
     try {
       String userId = await getUserID();
@@ -49,8 +51,22 @@ class UserProvider extends StateNotifier<UserState> {
       if (docList.docs.isEmpty) {
         throw Exception('User not found');
       }
-
       final EstateUser user = EstateUser.fromMap(docList.docs.first.data());
+
+      // Self-backfill: if createdAt is missing, set it from Firebase Auth metadata
+      if (user.createdAt == null) {
+        final authCreationTime =
+            FirebaseAuth.instance.currentUser?.metadata.creationTime;
+        if (authCreationTime != null) {
+          await _db.collection('users').doc(user.uid).update({
+            'created_at': authCreationTime,
+          });
+          final backfilledUser = user.copyWith(createdAt: authCreationTime);
+          state = UserState(AsyncData(backfilledUser), UserLoadingState.idle);
+          watchEstateFeatures(backfilledUser.estateId);
+          return;
+        }
+      }
 
       state = UserState(AsyncData(user), UserLoadingState.idle);
 
@@ -72,6 +88,12 @@ class UserProvider extends StateNotifier<UserState> {
     );
   }
 
+  /// Clears the current user data (used on logout).
+  /// Sets the state back to loading without triggering a fetch.
+  void clearUser() {
+    state = UserState(const AsyncLoading(), UserLoadingState.idle);
+  }
+
   /// Watches the estate's features and updates the user's features in real-time
   /// Call this method after the user is loaded to start listening for feature changes
   void watchEstateFeatures(String estateId) {
@@ -88,5 +110,26 @@ class UserProvider extends StateNotifier<UserState> {
     }, onError: (error) {
       print('Error watching estate features: $error');
     });
+  }
+
+  Future<DateTime?> getPrincipalCreationTime() async {
+    final user = state.user.value;
+    final principalResidentId = user?.principalResidentId;
+    if (principalResidentId != null) {
+      final docList = await _db
+          .collection('users')
+          .where('user_type', isEqualTo: 'user')
+          .where('uid', isEqualTo: principalResidentId)
+          .limit(1)
+          .get();
+
+      if (docList.docs.isEmpty) {
+        throw Exception('User not found');
+      }
+
+      final EstateUser user = EstateUser.fromMap(docList.docs.first.data());
+      return user.createdAt;
+    }
+    return DateTime.now();
   }
 }

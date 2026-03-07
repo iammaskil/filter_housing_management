@@ -4,6 +4,7 @@ import 'package:filter_housing_management_app/src/common/model/panic_model.dart'
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/panic/controller/panic_controller.dart';
 import 'package:filter_housing_management_app/src/modules/panic/state/panic_state.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +30,16 @@ class BottomNavBar extends ConsumerWidget {
     final invitationsEnabled =
         userState.user.value?.features?.invitations ?? false;
     final panicEnabled = userState.user.value?.features?.panic ?? false;
+
+    // Member-specific restrictions
+    final isMember = ref.watch(isMemberTypeProvider);
+    final isInUnit = ref.watch(isMemberProvider);
+    final isRestrictedByPrincipal =
+        userState.user.value?.isRestrictedByPrincipal ?? false;
+
+    // Members not in a unit: disable everything except Panic and Settings
+    // Members in a unit but restricted by principal: also disable everything except Panic and Settings
+    final memberBlocked = isMember && (!isInUnit || isRestrictedByPrincipal);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -63,15 +74,16 @@ class BottomNavBar extends ConsumerWidget {
             active: false,
             label: 'Meetings',
             asset: AppAssets.meetingBnb,
-            onTap:
-                meetingsEnabled ? () => context.push(AppRoutes.meetings) : null,
-            isEnabled: meetingsEnabled,
+            onTap: meetingsEnabled && !memberBlocked
+                ? () => context.push(AppRoutes.meetings)
+                : null,
+            isEnabled: meetingsEnabled && !memberBlocked,
           ),
           _FloatingAddButton(
-            onTap: invitationsEnabled
+            onTap: invitationsEnabled && !memberBlocked
                 ? () => context.push(AppRoutes.createInvitation)
                 : null,
-            isEnabled: invitationsEnabled,
+            isEnabled: invitationsEnabled && !memberBlocked,
           ),
           _NavIcon(
             active: false,

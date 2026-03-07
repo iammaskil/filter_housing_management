@@ -1,6 +1,8 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'features.dart';
 
 class UserType {
@@ -16,6 +18,9 @@ enum OccupancyType {
 
   /// Resident rents — must pay rent to the estate
   tenant,
+
+  /// Resident is a dependent or member of another resident's household
+  member,
 }
 
 /// Extension for display and serialization helpers on [OccupancyType].
@@ -27,6 +32,8 @@ extension OccupancyTypeExtension on OccupancyType {
         return 'Owner';
       case OccupancyType.tenant:
         return 'Tenant';
+      case OccupancyType.member:
+        return 'Member';
     }
   }
 }
@@ -53,28 +60,86 @@ class EstateUser {
   /// The housing plan assigned to this tenant (null for owners).
   final String? housingPlanId;
 
-  EstateUser(
-      {required this.uid,
-      required this.phoneNumber,
-      required this.name,
-      required this.estateId,
-      required this.userType,
-      required this.imageUrl,
-      required this.address,
-      required this.password,
-      this.email,
-      this.houseNumber,
-      this.blockOrStreetName,
-      this.features,
-      this.tokens,
-      this.occupancyType = OccupancyType.owner,
-      this.housingPlanId});
+  /// Optional ID of the principal resident assigned during registration.
+  /// Used to suggest members to the principal before an invite is sent/accepted.
+  final String? linkedPrincipalId;
+
+  // ── Unit / Community fields ──
+
+  /// The principal resident's ID if this resident is a sub-tenant in a unit.
+  /// null = standalone resident (not in any unit).
+  final String? principalResidentId;
+
+  /// Date this resident accepted a unit invite and joined the unit.
+  final DateTime? unitJoinDate;
+
+  /// The resident's original due date at account creation. Stored as a
+  /// fallback reference even if the resident later joins a unit.
+  final DateTime? originalDueDate;
+
+  /// List of accepted sub-tenant resident IDs in this principal's unit.
+  /// Only populated on the principal's record.
+  final List<String>? unitMembers;
+
+  /// Tracks the unit invite state: 'none', 'pending', or 'accepted'.
+  final String? unitInviteStatus;
+
+  /// Whether this sub-tenant has been restricted by their principal.
+  /// Principals toggle this to enforce accountability within their unit.
+  final bool restrictedByPrincipal;
+
+  /// When this resident account was created.
+  /// Backfilled from Firebase Auth metadata for existing users.
+  final DateTime? createdAt;
+
+  EstateUser({
+    required this.uid,
+    required this.phoneNumber,
+    required this.name,
+    required this.estateId,
+    required this.userType,
+    required this.imageUrl,
+    required this.address,
+    required this.password,
+    this.email,
+    this.houseNumber,
+    this.blockOrStreetName,
+    this.features,
+    this.tokens,
+    this.occupancyType = OccupancyType.owner,
+    this.housingPlanId,
+    this.linkedPrincipalId,
+    this.principalResidentId,
+    this.unitJoinDate,
+    this.originalDueDate,
+    this.unitMembers,
+    this.unitInviteStatus,
+    this.restrictedByPrincipal = false,
+    this.createdAt,
+  });
 
   /// Whether this resident is a tenant (convenience getter)
   bool get isTenant => occupancyType == OccupancyType.tenant;
 
   /// Whether this resident is an owner (convenience getter)
   bool get isOwner => occupancyType == OccupancyType.owner;
+
+  /// Whether this resident is a Household Member (convenience getter)
+  bool get isMember => occupancyType == OccupancyType.member;
+
+  /// Whether this resident is a sub-tenant inside a unit.
+  bool get isInUnit => principalResidentId != null;
+
+  /// Whether this resident is the principal of a unit.
+  /// Principals remain principals even if they have zero members (all members left/kicked out).
+  bool get isPrincipal => unitMembers != null;
+
+  /// Whether this sub-tenant is currently restricted by their principal.
+  bool get isRestrictedByPrincipal => isInUnit && restrictedByPrincipal;
+
+  /// Total number of people in the unit (principal + sub-tenants).
+  /// Returns 1 for standalone residents.
+  int get unitSize => isPrincipal ? 1 + (unitMembers?.length ?? 0) : 1;
 
   EstateUser copyWith({
     String? uid,
@@ -92,23 +157,41 @@ class EstateUser {
     List<String>? tokens,
     OccupancyType? occupancyType,
     String? housingPlanId,
+    String? linkedPrincipalId,
+    String? principalResidentId,
+    DateTime? unitJoinDate,
+    DateTime? originalDueDate,
+    List<String>? unitMembers,
+    String? unitInviteStatus,
+    bool? restrictedByPrincipal,
+    DateTime? createdAt,
   }) {
     return EstateUser(
-        uid: uid ?? this.uid,
-        phoneNumber: phoneNumber ?? this.phoneNumber,
-        name: name ?? this.name,
-        estateId: estateId ?? this.estateId,
-        userType: userType ?? this.userType,
-        imageUrl: imageUrl ?? this.imageUrl,
-        address: address ?? this.address,
-        password: password ?? this.password,
-        email: email ?? this.email,
-        houseNumber: houseNumber ?? this.houseNumber,
-        blockOrStreetName: blockOrStreetName ?? this.blockOrStreetName,
-        features: features ?? this.features,
-        tokens: tokens ?? this.tokens,
-        occupancyType: occupancyType ?? this.occupancyType,
-        housingPlanId: housingPlanId ?? this.housingPlanId);
+      uid: uid ?? this.uid,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+      name: name ?? this.name,
+      estateId: estateId ?? this.estateId,
+      userType: userType ?? this.userType,
+      imageUrl: imageUrl ?? this.imageUrl,
+      address: address ?? this.address,
+      password: password ?? this.password,
+      email: email ?? this.email,
+      houseNumber: houseNumber ?? this.houseNumber,
+      blockOrStreetName: blockOrStreetName ?? this.blockOrStreetName,
+      features: features ?? this.features,
+      tokens: tokens ?? this.tokens,
+      occupancyType: occupancyType ?? this.occupancyType,
+      housingPlanId: housingPlanId ?? this.housingPlanId,
+      linkedPrincipalId: linkedPrincipalId ?? this.linkedPrincipalId,
+      principalResidentId: principalResidentId ?? this.principalResidentId,
+      unitJoinDate: unitJoinDate ?? this.unitJoinDate,
+      originalDueDate: originalDueDate ?? this.originalDueDate,
+      unitMembers: unitMembers ?? this.unitMembers,
+      unitInviteStatus: unitInviteStatus ?? this.unitInviteStatus,
+      restrictedByPrincipal:
+          restrictedByPrincipal ?? this.restrictedByPrincipal,
+      createdAt: createdAt ?? this.createdAt,
+    );
   }
 
   Map<String, dynamic> toMap() {
@@ -128,7 +211,23 @@ class EstateUser {
       'tokens': tokens,
       'occupancy_type': occupancyType.name,
       'housing_plan_id': housingPlanId,
+      'linked_principal_id': linkedPrincipalId,
+      'principal_resident_id': principalResidentId,
+      'unit_join_date': unitJoinDate,
+      'original_due_date': originalDueDate,
+      'unit_members': unitMembers,
+      'unit_invite_status': unitInviteStatus,
+      'restricted_by_principal': restrictedByPrincipal,
+      'created_at': createdAt != null ? Timestamp.fromDate(createdAt!) : null,
     };
+  }
+
+  /// Helper to parse a DateTime from Firestore (Timestamp or String).
+  static DateTime? _parseDateTime(dynamic value) {
+    if (value == null) return null;
+    if (value is Timestamp) return value.toDate();
+    if (value is String) return DateTime.tryParse(value);
+    return null;
   }
 
   factory EstateUser.fromMap(Map<String, dynamic> map) {
@@ -161,6 +260,16 @@ class EstateUser {
           map.containsKey('tokens') ? List<String>.from(map['tokens']) : null,
       occupancyType: parsedOccupancyType,
       housingPlanId: map['housing_plan_id'] as String?,
+      linkedPrincipalId: map['linked_principal_id'] as String?,
+      principalResidentId: map['principal_resident_id'] as String?,
+      unitJoinDate: _parseDateTime(map['unit_join_date']),
+      originalDueDate: _parseDateTime(map['original_due_date']),
+      unitMembers: map['unit_members'] != null
+          ? List<String>.from(map['unit_members'] as List<dynamic>)
+          : null,
+      unitInviteStatus: map['unit_invite_status'] as String?,
+      restrictedByPrincipal: map['restricted_by_principal'] as bool? ?? false,
+      createdAt: _parseDateTime(map['created_at']),
     );
   }
 
@@ -171,7 +280,7 @@ class EstateUser {
 
   @override
   String toString() {
-    return 'EstateUser(uid: $uid, phoneNumber: $phoneNumber, name: $name, estateId: $estateId, userType: $userType, imageUrl: $imageUrl, address: $address, password: $password, email: $email, houseNumber: $houseNumber, blockOrStreetName: $blockOrStreetName, features: $features, tokens: $tokens, occupancyType: $occupancyType, housingPlanId: $housingPlanId)';
+    return 'EstateUser(uid: $uid, phoneNumber: $phoneNumber, name: $name, estateId: $estateId, userType: $userType, imageUrl: $imageUrl, address: $address, password: $password, email: $email, houseNumber: $houseNumber, blockOrStreetName: $blockOrStreetName, features: $features, tokens: $tokens, occupancyType: $occupancyType, housingPlanId: $housingPlanId, linkedPrincipalId: $linkedPrincipalId, principalResidentId: $principalResidentId, unitMembers: $unitMembers, unitInviteStatus: $unitInviteStatus, createdAt: $createdAt)';
   }
 
   @override
@@ -190,9 +299,17 @@ class EstateUser {
         other.houseNumber == houseNumber &&
         other.blockOrStreetName == blockOrStreetName &&
         other.features == features &&
-        other.tokens == tokens &&
+        listEquals(other.tokens, tokens) &&
         other.occupancyType == occupancyType &&
-        other.housingPlanId == housingPlanId;
+        other.housingPlanId == housingPlanId &&
+        other.linkedPrincipalId == linkedPrincipalId &&
+        other.principalResidentId == principalResidentId &&
+        other.unitJoinDate == unitJoinDate &&
+        other.originalDueDate == originalDueDate &&
+        listEquals(other.unitMembers, unitMembers) &&
+        other.unitInviteStatus == unitInviteStatus &&
+        other.restrictedByPrincipal == restrictedByPrincipal &&
+        other.createdAt == createdAt;
   }
 
   @override
@@ -211,6 +328,14 @@ class EstateUser {
         features.hashCode ^
         tokens.hashCode ^
         occupancyType.hashCode ^
-        housingPlanId.hashCode;
+        housingPlanId.hashCode ^
+        linkedPrincipalId.hashCode ^
+        principalResidentId.hashCode ^
+        unitJoinDate.hashCode ^
+        originalDueDate.hashCode ^
+        unitMembers.hashCode ^
+        unitInviteStatus.hashCode ^
+        restrictedByPrincipal.hashCode ^
+        createdAt.hashCode;
   }
 }

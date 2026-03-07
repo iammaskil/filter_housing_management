@@ -1,9 +1,12 @@
+import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/receipt_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:sizer/sizer.dart';
 
 class PaymentHistoryScreen extends ConsumerStatefulWidget {
   const PaymentHistoryScreen({super.key});
@@ -103,6 +106,19 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
 
     return Column(
       children: [
+        // Screen Note
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: ScreenNote(
+            text:
+                'View all your payment transactions and history. Search and filter to find specific payments.',
+            icon: Icons.history_rounded,
+            backgroundColor: const Color(0xFF2FB9B1).withOpacity(0.1),
+            iconColor: const Color(0xFF2FB9B1),
+          ),
+        ),
+
         // Search & Filter Section
         Container(
           color: Colors.white,

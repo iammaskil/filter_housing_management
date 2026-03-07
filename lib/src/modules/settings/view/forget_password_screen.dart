@@ -58,8 +58,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
         // Use your global toast here
         showToastMessage(state.error!, true);
         // Clear error after showing
-        ref.read(passwordResetStateProvider.notifier).state =
-            state.copyWith(error: null);
+        ref.read(passwordResetStateProvider.notifier).state = state.copyWith(error: null);   
       });
     }
 

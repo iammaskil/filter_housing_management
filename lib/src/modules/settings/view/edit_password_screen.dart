@@ -25,7 +25,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   late TextEditingController _newPasswordController;
   late TextEditingController _confirmPasswordController;
   final formKey = GlobalKey<FormState>();
-  final bool _isLoading = false;
+  // final bool _isLoading = false;
 
   @override
   void dispose() {

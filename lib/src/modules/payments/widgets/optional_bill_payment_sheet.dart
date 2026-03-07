@@ -6,10 +6,12 @@ import 'package:intl/intl.dart';
 
 class OptionalBillPaymentSheet extends ConsumerStatefulWidget {
   final OneTimeBill bill;
+  final int unitMultiplier;
 
   const OptionalBillPaymentSheet({
     super.key,
     required this.bill,
+    this.unitMultiplier = 1,
   });
 
   @override
@@ -68,6 +70,7 @@ class _OptionalBillPaymentSheetState
 
   Widget _buildReviewStep(BuildContext context) {
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+    final totalAmount = widget.bill.amount * widget.unitMultiplier;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -128,7 +131,7 @@ class _OptionalBillPaymentSheetState
               ),
               const SizedBox(height: 8),
               Text(
-                currencyFormat.format(widget.bill.amount),
+                currencyFormat.format(totalAmount),
                 style: TextStyle(
                   fontSize: 40,
                   fontWeight: FontWeight.w900,
@@ -240,6 +243,7 @@ class _OptionalBillPaymentSheetState
 
   Widget _buildConfirmStep(BuildContext context) {
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+    final totalAmount = widget.bill.amount * widget.unitMultiplier;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -311,6 +315,14 @@ class _OptionalBillPaymentSheetState
             children: [
               _buildInfoRow(
                   'Bill Title', widget.bill.title, Icons.description_outlined),
+              if (widget.unitMultiplier > 1) ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Divider(height: 1),
+                ),
+                _buildInfoRow('Active Unit Size',
+                    '${widget.unitMultiplier} Residents', Icons.group_outlined),
+              ],
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Divider(height: 1),
@@ -327,7 +339,7 @@ class _OptionalBillPaymentSheetState
                     ),
                   ),
                   Text(
-                    currencyFormat.format(widget.bill.amount),
+                    currencyFormat.format(totalAmount),
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 20,
@@ -382,7 +394,8 @@ class _OptionalBillPaymentSheetState
               try {
                 final controller = ref.read(paymentControllerProvider.notifier);
                 // payBill returns Future<bool>
-                final success = await controller.payBill(widget.bill.billId);
+                final success = await controller.payBill(widget.bill.billId,
+                    amount: totalAmount);
 
                 if (success == true) {
                   if (mounted) {

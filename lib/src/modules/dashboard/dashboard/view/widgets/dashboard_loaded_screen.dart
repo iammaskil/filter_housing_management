@@ -10,6 +10,7 @@ import 'package:filter_housing_management_app/src/modules/notifications/controll
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_status_card.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/rent_info_card.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/services/one_signal_messaing_service.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
@@ -60,6 +61,14 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
     // You might also want to watch user changes
     final userState = ref.watch(userProvider);
 
+    // Member-specific restrictions
+    final isMember = ref.watch(isMemberTypeProvider);
+    final isInUnit = ref.watch(isMemberProvider);
+    final isRestrictedByPrincipal =
+        userState.user.value?.isRestrictedByPrincipal ?? false;
+    // Members not in a unit or restricted by principal: block feature cards
+    final memberBlocked = isMember && (!isInUnit || isRestrictedByPrincipal);
+
     // Handle activation guard
     ref
         .watch(activationControllerProvider)
@@ -75,37 +84,15 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
             onTap: () => Scaffold.of(context).openDrawer(),
             child: Padding(
               padding: EdgeInsets.all(3.w),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    height: 0.3.h,
-                    width: 6.w,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+              child: Container(
+                margin: EdgeInsets.all(1.w),
+                child: SvgPicture.asset(
+                  AppAssets.drawer,
+                  colorFilter: ColorFilter.mode(
+                    AppColors.primary,
+                    BlendMode.srcIn,
                   ),
-                  SizedBox(height: 0.6.h),
-                  Container(
-                    height: 0.3.h,
-                    width: 4.w,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  SizedBox(height: 0.6.h),
-                  Container(
-                    height: 0.3.h,
-                    width: 6.w,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -122,6 +109,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                   ),
                 ),
                 SizedBox(width: 2.w),
+                // Payment status indicator (shown for all residents)
                 const PaymentStatusCard()
               ],
             ),
@@ -191,10 +179,9 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                   FeatureNotificationBanner(
                     notificationStream:
                         notification.notificationStreamForUserWithAllMarker(),
-                  ), // const ScreenNote(
-                  //     text: 'Quick access to important features and updates.'),
-                  // Rent info card (only visible for tenants)
-                  const RentInfoCard(),
+                  ),
+                  // Rent info card (only visible for tenants, not members)
+                  if (!isMember) const RentInfoCard(),
                   const ImageCarousel(),
                   NoticeBoard(
                     notificationStream:
@@ -217,9 +204,10 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 ),
                                 title: 'Invitations',
                                 subTitle: 'View invitation history',
-                                isEnabled: userState
-                                        .user.value?.features?.invitations ??
-                                    false,
+                                isEnabled: !memberBlocked &&
+                                    (userState.user.value?.features
+                                            ?.invitations ??
+                                        false),
                               ),
                             ),
                             3.sW(),
@@ -233,9 +221,9 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 title: 'Meetings',
                                 subTitle:
                                     'Keep up with activities in your community',
-                                isEnabled:
-                                    userState.user.value?.features?.meetings ??
-                                        false,
+                                isEnabled: !memberBlocked &&
+                                    (userState.user.value?.features?.meetings ??
+                                        false),
                               ),
                             ),
                           ],
@@ -252,9 +240,10 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 ),
                                 title: 'Complaints',
                                 subTitle: '⁠File complaint',
-                                isEnabled: userState
-                                        .user.value?.features?.complaints ??
-                                    false,
+                                isEnabled: !memberBlocked &&
+                                    (userState
+                                            .user.value?.features?.complaints ??
+                                        false),
                               ),
                             ),
                             3.sW(),
@@ -267,9 +256,9 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 ),
                                 title: 'Poll',
                                 subTitle: 'Participate in decision making',
-                                isEnabled:
-                                    userState.user.value?.features?.polls ??
-                                        false,
+                                isEnabled: !memberBlocked &&
+                                    (userState.user.value?.features?.polls ??
+                                        false),
                               ),
                             ),
                           ],

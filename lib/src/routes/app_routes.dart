@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/modules/access_cards/view/access_cards_main.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/add_complaint.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/complaint_screen.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/dashboard_screen.dart';
@@ -9,6 +10,10 @@ import 'package:filter_housing_management_app/src/modules/onboarding/view/onboar
 import 'package:filter_housing_management_app/src/modules/polls/view/poll_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/forget_password_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/settings_screen.dart';
+import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/add_dependent_screen.dart';
+import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/card_detail_view.dart';
+import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/card_request_view.dart';
+import 'package:filter_housing_management_app/src/modules/unit/view/my_unit_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -41,6 +46,9 @@ const _onboarding = '/onboarding';
 const _complaints = '/complaints';
 const _addComplaints = '/addComplaints';
 const _forgetPassword = '/forgetPassword';
+const _myUnit = '/myUnit';
+const _accessCards = '/access-cards';
+const _addDependent = '/add-dependent';
 
 abstract class AppRoutes {
   static String get dashboard => _dashboard;
@@ -68,6 +76,11 @@ abstract class AppRoutes {
   static String get complaints => _complaints;
   static String get addComplaints => _addComplaints;
   static String get forgetPassword => _forgetPassword;
+  static String get myUnit => _myUnit;
+  static String get accessCards => _accessCards;
+  static String get addDependent => _addDependent;
+  static String get cardDetail => '/card-detail';
+  static String get cardRequest => '/card-request';
 }
 
 final router = GoRouter(
@@ -142,6 +155,36 @@ final router = GoRouter(
       builder: (context, state) => const ForgotPasswordScreen(
         isLoginScreen: true,
       ),
+    ),
+    GoRoute(
+      path: _myUnit,
+      builder: (context, state) => const MyUnitScreen(),
+    ),
+    GoRoute(
+      path: _accessCards,
+      builder: (context, state) => const AccessCardsMain(),
+    ),
+    GoRoute(
+      path: _addDependent,
+      builder: (context, state) => const AddDependentScreen(),
+    ),
+    GoRoute(
+      path: '/card-detail',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return CardDetailScreen(
+          targetId: extra['targetId'] as String? ?? '',
+          targetName: extra['targetName'] as String? ?? 'Unknown',
+          targetType: extra['targetType'] as String? ?? 'dependent',
+          imageUrl: extra['imageUrl'] as String?,
+          requestId: extra['requestId'] as String?,
+          isNewRequest: extra['isNewRequest'] as bool? ?? false,
+        );
+      },
+    ),
+    GoRoute(
+      path: '/card-request',
+      builder: (context, state) => const CardRequestScreen(),
     ),
   ],
 );

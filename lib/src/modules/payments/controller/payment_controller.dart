@@ -71,12 +71,12 @@ class PaymentController extends ChangeNotifier {
   }
 
   /// Confirms payment for a specific bill.
-  Future<bool> payBill(String billId) async {
+  Future<bool> payBill(String billId, {required int amount}) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
-    final result = await _repository.confirmBillPayment(billId);
+    final result = await _repository.confirmBillPayment(billId, amount: amount);
 
     _isLoading = false;
 

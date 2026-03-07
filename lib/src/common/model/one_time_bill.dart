@@ -65,6 +65,9 @@ class OneTimeBill {
   /// List of specific resident IDs (only used when targetType is specific)
   final List<String> targetResidentIds;
 
+  /// List of specific street names (only used when targetType is street)
+  final List<String> targetStreets;
+
   /// List of resident IDs who have paid this bill
   final List<String> paidByResidentIds;
 
@@ -89,11 +92,13 @@ class OneTimeBill {
     this.gracePeriodDays,
     required this.targetType,
     List<String>? targetResidentIds,
+    List<String>? targetStreets,
     List<String>? paidByResidentIds,
     required this.createdAt,
     this.dueDate,
     this.expiryDate,
   })  : targetResidentIds = targetResidentIds ?? [],
+        targetStreets = targetStreets ?? [],
         paidByResidentIds = paidByResidentIds ?? [],
         // One-time bills always cause restriction; optional bills use the provided value
         canCauseRestriction = billType == BillType.oneTime
@@ -126,8 +131,7 @@ class OneTimeBill {
 
     if (targetType == BillTargetType.street) {
       if (streetName == null) return false;
-      // When type is street, targetResidentIds holds the street names
-      return targetResidentIds.contains(streetName);
+      return targetStreets.contains(streetName);
     }
 
     return targetResidentIds.contains(residentId);
@@ -177,6 +181,7 @@ class OneTimeBill {
     int? gracePeriodDays,
     BillTargetType? targetType,
     List<String>? targetResidentIds,
+    List<String>? targetStreets,
     List<String>? paidByResidentIds,
     DateTime? createdAt,
     DateTime? dueDate,
@@ -193,6 +198,7 @@ class OneTimeBill {
       gracePeriodDays: gracePeriodDays ?? this.gracePeriodDays,
       targetType: targetType ?? this.targetType,
       targetResidentIds: targetResidentIds ?? this.targetResidentIds,
+      targetStreets: targetStreets ?? this.targetStreets,
       paidByResidentIds: paidByResidentIds ?? this.paidByResidentIds,
       createdAt: createdAt ?? this.createdAt,
       dueDate: dueDate ?? this.dueDate,
@@ -214,6 +220,7 @@ class OneTimeBill {
       'is_mandatory': isOneTime,
       'target_type': targetType.name,
       'target_resident_ids': targetResidentIds,
+      'target_streets': targetStreets,
       'paid_by_resident_ids': paidByResidentIds,
       'created_at': createdAt,
       'due_date': dueDate,
@@ -266,6 +273,13 @@ class OneTimeBill {
           List<String>.from(map['target_resident_ids'] as List<dynamic>);
     }
 
+    // Parse target streets
+    List<String> targetStreetsList = [];
+    if (map['target_streets'] != null) {
+      targetStreetsList =
+          List<String>.from(map['target_streets'] as List<dynamic>);
+    }
+
     // Parse paid by resident IDs
     List<String> paidByIds = [];
     if (map['paid_by_resident_ids'] != null) {
@@ -284,6 +298,7 @@ class OneTimeBill {
       gracePeriodDays: map['grace_period_days'] as int?,
       targetType: parsedTargetType,
       targetResidentIds: targetIds,
+      targetStreets: targetStreetsList,
       paidByResidentIds: paidByIds,
       createdAt: parseDateTime(map['created_at']) ?? DateTime.now(),
       dueDate: parseDateTime(map['due_date']),
@@ -314,6 +329,7 @@ class OneTimeBill {
         other.canCauseRestriction == canCauseRestriction &&
         other.targetType == targetType &&
         listEquals(other.targetResidentIds, targetResidentIds) &&
+        listEquals(other.targetStreets, targetStreets) &&
         listEquals(other.paidByResidentIds, paidByResidentIds);
   }
 
@@ -328,6 +344,7 @@ class OneTimeBill {
         canCauseRestriction.hashCode ^
         targetType.hashCode ^
         targetResidentIds.hashCode ^
+        targetStreets.hashCode ^
         paidByResidentIds.hashCode;
   }
 }

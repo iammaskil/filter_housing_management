@@ -10,12 +10,14 @@ class DuesPaymentCard extends ConsumerStatefulWidget {
   final EstatePaymentConfig config;
   final ResidentPaymentStatus? status;
   final PaymentStatusType? computedStatus;
+  final int unitMultiplier;
 
   const DuesPaymentCard({
     super.key,
     required this.config,
     required this.status,
     required this.computedStatus,
+    this.unitMultiplier = 1,
   });
 
   @override
@@ -87,7 +89,8 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
         widget.status != null &&
         !widget.status!.oneTimeBillPaid;
 
-    final periodicAmount = widget.config.duesAmount * _selectedMultiplier;
+    final periodicAmount =
+        widget.config.duesAmount * _selectedMultiplier * widget.unitMultiplier;
     final oneTimeAmount =
         includeOneTimeBill ? widget.config.oneTimeBillAmount : 0;
     final totalAmount = periodicAmount + oneTimeAmount;
@@ -334,7 +337,8 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
     final includeOneTimeBill = widget.config.oneTimeBillEnabled &&
         widget.status != null &&
         !widget.status!.oneTimeBillPaid;
-    final periodicAmount = widget.config.duesAmount * _selectedMultiplier;
+    final periodicAmount =
+        widget.config.duesAmount * _selectedMultiplier * widget.unitMultiplier;
     final oneTimeAmount =
         includeOneTimeBill ? widget.config.oneTimeBillAmount : 0;
     final totalAmount = periodicAmount + oneTimeAmount;
@@ -387,8 +391,16 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
           ),
           child: Column(
             children: [
-              _buildReceiptRow('Duration', _getDurationLabel(_selectedMultiplier),
+              _buildReceiptRow(
+                  'Duration', _getDurationLabel(_selectedMultiplier),
                   isBold: true),
+              if (widget.unitMultiplier > 1) ...[
+                const SizedBox(height: 16),
+                const Divider(),
+                const SizedBox(height: 16),
+                _buildReceiptRow(
+                    'Unit Size', '${widget.unitMultiplier} Residents'),
+              ],
               const SizedBox(height: 16),
               const Divider(),
               const SizedBox(height: 16),

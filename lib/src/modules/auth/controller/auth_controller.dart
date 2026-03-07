@@ -125,6 +125,12 @@ class AuthController extends StateNotifier<AuthState> {
     await _authRepository.signOut();
     OneSignal.logout();
 
+    // Clear the user provider state back to loading.
+    // This triggers all reactive StreamProviders (bills, access cards, etc.)
+    // to cleanly disconnect their Firestore streams since they now watch userProvider.
+    ref.read(userProvider.notifier).clearUser();
+    // ref.invalidate()
+
     state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
   }
 }

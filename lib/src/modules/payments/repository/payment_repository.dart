@@ -95,7 +95,7 @@ class PaymentRepository {
         description: includesOneTimeBill
             ? 'Payment for $frequencyMonths months + One-Time Bill'
             : 'Payment for $frequencyMonths months',
-        periodDescription: '${frequencyMonths} Months',
+        periodDescription: '$frequencyMonths Months',
         paymentDate: now,
         paymentMethod: 'Manual/Cash', // Placeholder
         reference: 'REF_${now.millisecondsSinceEpoch}',
@@ -116,7 +116,8 @@ class PaymentRepository {
   /// Confirms payment for a specific bill (optional or one-time).
   ///
   /// Updates the bill document to mark the current user as having paid.
-  Future<Either<void, Failure>> confirmBillPayment(String billId) async {
+  Future<Either<void, Failure>> confirmBillPayment(String billId,
+      {required int amount}) async {
     try {
       final userId = _currentUserId;
       if (userId == null) {
@@ -154,7 +155,7 @@ class PaymentRepository {
         residentId: userId,
         residentName: 'Resident',
         estateId: billData['estate_id'] ?? '',
-        amount: billData['amount'] ?? 0,
+        amount: amount,
         type: PaymentTransactionType.oneTimeBill,
         description: billData['title'] ?? 'One-Time Bill',
         periodDescription: 'One-Time',

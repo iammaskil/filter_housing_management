@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart' as str;
+// import 'package:firebase_storage/firebase_storage.dart' as str;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
@@ -20,11 +20,11 @@ class SettingsRepository {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   FirebaseFirestore get _db => _reader(Dependency.database);
-  str.FirebaseStorage get _storage => _reader(Dependency.storage);
+  // str.FirebaseStorage get _storage => _reader(Dependency.storage);
 
   Stream<QuerySnapshot> get getUser => _db
       .collection('users')
-      .where('uid', isEqualTo: _reader(userProvider).user.value!.uid)
+      .where('uid', isEqualTo: _reader(userProvider).user.value?.uid)
       .snapshots();
 
   Future<Either<void, Failure>> updateEstate(EstateUser model) async {

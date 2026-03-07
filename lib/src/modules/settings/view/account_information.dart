@@ -10,7 +10,7 @@ import 'package:sizer/sizer.dart';
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
-import '../controller/settings_controller.dart';
+// import '../controller/settings_controller.dart';
 
 class AccountInformationDetails extends ConsumerStatefulWidget {
   final EstateUser user;
@@ -51,8 +51,8 @@ class _AccountInformationDetailsState
 
   @override
   Widget build(BuildContext context) {
-    final settingsController = ref.watch(settingsControllerProvider.notifier);
-    final settingsProvider = ref.watch(settingsControllerProvider);
+    // final settingsController = ref.watch(settingsControllerProvider.notifier);
+    // final settingsProvider = ref.watch(settingsControllerProvider);
 
     return Scaffold(
       appBar: AppBar(
