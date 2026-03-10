@@ -28,7 +28,7 @@ final memberPendingRequestsProvider =
 });
 
 /// Streams all card requests for the current member (member-initiated and principal-created).
-/// Includes blacklisted and blocked cards so members can see all their cards.
+/// Includes blacklisted and blocked cards so members can see all their carAppColors.
 final myCardRequestStatusProvider =
     StreamProvider<List<AccessCardRequest>>((ref) {
   final user = ref.watch(userProvider).user.value;
@@ -142,3 +142,4 @@ final blacklistedCardsProvider =
   return allRequests
       .whenData((requests) => requests.where((r) => r.isBlacklisted).toList());
 });
+

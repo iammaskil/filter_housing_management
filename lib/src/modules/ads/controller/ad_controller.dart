@@ -24,3 +24,4 @@ class AdController {
     return list;
   }
 }
+

@@ -134,3 +134,4 @@ class PollOption {
     return 'PollOption( text:$text, votes:$votes)';
   }
 }
+

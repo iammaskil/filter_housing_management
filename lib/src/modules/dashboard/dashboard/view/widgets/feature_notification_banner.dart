@@ -345,3 +345,4 @@ class _FeatureStatusBadge extends StatelessWidget {
     );
   }
 }
+

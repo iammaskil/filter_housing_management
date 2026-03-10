@@ -348,3 +348,4 @@ class OneTimeBill {
         paidByResidentIds.hashCode;
   }
 }
+

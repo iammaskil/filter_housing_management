@@ -1,3 +1,5 @@
+import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 // ══════════════════════════════════════════════════════════════════════════════
 // MY UNIT FEATURE — COMMENTED OUT
 // To re-enable, uncomment everything below this banner.
@@ -18,42 +20,6 @@ import 'package:intl/intl.dart';
 import 'package:path/path.dart';
 import 'package:sizer/sizer.dart';
 
-// ── Design Tokens ──────────────────────────────────────────────────────────────
-
-class _DS {
-  static const bgBase = Color(0xFFF7F8FC);
-  static const surface = Colors.white;
-  static const navy = Color(0xFF0D1B2A);
-  static const navyMid = Color(0xFF1E3A5F);
-  static const accent = Color(0xFF2563EB);
-  static const accentLight = Color(0xFFEFF4FF);
-  static const textPrimary = Color(0xFF0D1B2A);
-  static const textSecondary = Color(0xFF64748B);
-  static const textMuted = Color(0xFFADB8C7);
-  static const border = Color(0xFFE8EDF4);
-  static const statusActive = Color(0xFF059669);
-  static const statusBlocked = Color(0xFFDC2626);
-  static const amber = Color(0xFFF59E0B);
-  static const amberLight = Color(0xFFFEF3C7);
-
-  static List<BoxShadow> cardShadow = [
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.07),
-        blurRadius: 24,
-        offset: const Offset(0, 8)),
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.03),
-        blurRadius: 6,
-        offset: const Offset(0, 2)),
-  ];
-  static List<BoxShadow> subtleShadow = [
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.04),
-        blurRadius: 12,
-        offset: const Offset(0, 4)),
-  ];
-}
-
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
 class MyUnitScreen extends ConsumerWidget {
@@ -66,10 +32,10 @@ class MyUnitScreen extends ConsumerWidget {
 
     if (user == null) {
       return Scaffold(
-        backgroundColor: _DS.bgBase,
+        backgroundColor: AppColors.bgBase,
         body: Center(
-            child:
-                CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary)),
+            child: CircularProgressIndicator(
+                strokeWidth: 2, color: AppColors.primary)),
       );
     }
 
@@ -77,8 +43,8 @@ class MyUnitScreen extends ConsumerWidget {
     final isPrincipal = ref.watch(isPrincipalProvider);
 
     return Scaffold(
-      backgroundColor: _DS.bgBase,
-      appBar: _buildAppBar(context),
+      backgroundColor: AppColors.bgBase,
+      appBar: CustomAppBar(title: 'MY UNIT', subtitle: 'Unit Management'),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -86,7 +52,13 @@ class MyUnitScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _InfoBanner(),
+              ScreenNote(
+                icon: Icons.apartment_rounded,
+                iconColor: AppColors.primary,
+                backgroundColor: AppColors.primaryLight,
+                text:
+                    'Manage your unit details, view members, and track invitations.',
+              ),
               SizedBox(height: 3.h),
               if (isMember)
                 _buildSubTenantView(context, ref, user)
@@ -98,42 +70,6 @@ class MyUnitScreen extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: _DS.bgBase,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      centerTitle: true,
-      leading: Padding(
-        padding: EdgeInsets.only(left: 3.w),
-        child: CircleBackButton(onTap: () => Navigator.pop(context)),
-      ),
-      automaticallyImplyLeading: false,
-      title: Column(
-        children: [
-          Text(
-            'MY UNIT',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 12.sp,
-              color: _DS.textPrimary,
-              letterSpacing: 2.5,
-            ),
-          ),
-          Text(
-            'Unit Management',
-            style: TextStyle(
-              fontSize: 9.sp,
-              color: _DS.textSecondary,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -156,7 +92,7 @@ class MyUnitScreen extends ConsumerWidget {
         _buildSuggestedMembers(context, ref),
 
         // ── Members Section ──────────────────────────────────
-        _SectionHeader(title: 'Unit Members'),
+        SectionLabel(title: 'Unit Members'),
         SizedBox(height: 1.5.h),
         membersAsync.when(
           data: (members) {
@@ -190,7 +126,7 @@ class MyUnitScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(height: 4.h),
-                _SectionHeader(
+                SectionLabel(
                     title: 'Pending Invites', badgeCount: invites.length),
                 SizedBox(height: 1.5.h),
                 ...invites.map((invite) => _PendingInviteTile(
@@ -229,7 +165,7 @@ class MyUnitScreen extends ConsumerWidget {
         SizedBox(height: 4.h),
 
         // ── Members ──────────────────────────────────────────
-        _SectionHeader(title: 'Unit Members'),
+        SectionLabel(title: 'Unit Members'),
         SizedBox(height: 1.5.h),
         unitMembersAsync.when(
           data: (members) {
@@ -267,10 +203,10 @@ class MyUnitScreen extends ConsumerWidget {
       margin: EdgeInsets.only(top: 4.h),
       padding: EdgeInsets.all(8.w),
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _DS.border),
-        boxShadow: _DS.cardShadow,
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.cardShadow,
       ),
       child: Column(
         children: [
@@ -281,13 +217,13 @@ class MyUnitScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
-                colors: [_DS.navy, _DS.navyMid],
+                colors: [AppColors.navy, AppColors.navyMid],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               boxShadow: [
                 BoxShadow(
-                    color: _DS.navy.withOpacity(0.35),
+                    color: AppColors.navy.withOpacity(0.35),
                     blurRadius: 20,
                     offset: const Offset(0, 8))
               ],
@@ -301,7 +237,7 @@ class MyUnitScreen extends ConsumerWidget {
             style: TextStyle(
                 fontSize: 17.sp,
                 fontWeight: FontWeight.w800,
-                color: _DS.textPrimary,
+                color: AppColors.textPrimary,
                 letterSpacing: -0.5),
             textAlign: TextAlign.center,
           ),
@@ -309,7 +245,7 @@ class MyUnitScreen extends ConsumerWidget {
           Text(
             'You have been registered, but your principal resident must accept you into their unit to unlock the app\'s features.',
             style: TextStyle(
-                fontSize: 11.sp, color: _DS.textSecondary, height: 1.6),
+                fontSize: 11.sp, color: AppColors.textSecondary, height: 1.6),
             textAlign: TextAlign.center,
           ),
         ],
@@ -349,32 +285,31 @@ class MyUnitScreen extends ConsumerWidget {
       width: double.infinity,
       padding: EdgeInsets.symmetric(vertical: 5.h, horizontal: 5.w),
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _DS.border),
-        boxShadow: _DS.subtleShadow,
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.subtleShadow,
       ),
       child: Column(
         children: [
           Container(
             width: 14.w,
             height: 14.w,
-            decoration:
-                BoxDecoration(color: _DS.bgBase, shape: BoxShape.circle),
-            child: Icon(Icons.people_alt_outlined,
-                color: _DS.textMuted, size: 6.w),
+            decoration: BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle),
+            child:
+                Icon(Icons.people_alt_outlined, color: AppColors.textMuted, size: 6.w),
           ),
           SizedBox(height: 2.h),
           Text('No Members Yet',
               style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
-                  color: _DS.textPrimary)),
+                  color: AppColors.textPrimary)),
           SizedBox(height: 0.8.h),
           Text(
             'When an admin assigns residents to your unit, they will appear here.',
             style: TextStyle(
-                fontSize: 10.sp, color: _DS.textSecondary, height: 1.5),
+                fontSize: 10.sp, color: AppColors.textSecondary, height: 1.5),
             textAlign: TextAlign.center,
           ),
         ],
@@ -395,12 +330,12 @@ class MyUnitScreen extends ConsumerWidget {
   Widget _buildErrorCard(String message) => Container(
         padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
-          color: _DS.statusBlocked.withOpacity(0.05),
+          color: AppColors.statusBlocked.withOpacity(0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _DS.statusBlocked.withOpacity(0.2)),
+          border: Border.all(color: AppColors.statusBlocked.withOpacity(0.2)),
         ),
         child: Text(message,
-            style: TextStyle(color: _DS.statusBlocked, fontSize: 10.sp)),
+            style: TextStyle(color: AppColors.statusBlocked, fontSize: 10.sp)),
       );
 
   void _confirmRemoveMember(
@@ -408,7 +343,7 @@ class MyUnitScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: _DS.surface,
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Padding(
           padding: EdgeInsets.all(5.w),
@@ -420,12 +355,12 @@ class MyUnitScreen extends ConsumerWidget {
                   style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 14.sp,
-                      color: _DS.textPrimary)),
+                      color: AppColors.textPrimary)),
               SizedBox(height: 1.5.h),
               Text(
                   'Remove ${member.name} from your unit? They will lose access to unit features.',
                   style: TextStyle(
-                      fontSize: 11.sp, color: _DS.textSecondary, height: 1.5)),
+                      fontSize: 11.sp, color: AppColors.textSecondary, height: 1.5)),
               SizedBox(height: 3.h),
               Row(
                 children: [
@@ -435,15 +370,15 @@ class MyUnitScreen extends ConsumerWidget {
                       child: Container(
                         height: 5.5.h,
                         decoration: BoxDecoration(
-                            color: _DS.bgBase,
+                            color: AppColors.bgBase,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: _DS.border)),
+                            border: Border.all(color: AppColors.border)),
                         child: Center(
                             child: Text('Cancel',
                                 style: TextStyle(
                                     fontWeight: FontWeight.w600,
                                     fontSize: 11.sp,
-                                    color: _DS.textSecondary))),
+                                    color: AppColors.textSecondary))),
                       ),
                     ),
                   ),
@@ -459,11 +394,11 @@ class MyUnitScreen extends ConsumerWidget {
                       child: Container(
                         height: 5.5.h,
                         decoration: BoxDecoration(
-                          color: _DS.statusBlocked,
+                          color: AppColors.statusBlocked,
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                                color: _DS.statusBlocked.withOpacity(0.3),
+                                color: AppColors.statusBlocked.withOpacity(0.3),
                                 blurRadius: 10,
                                 offset: const Offset(0, 4))
                           ],
@@ -489,80 +424,7 @@ class MyUnitScreen extends ConsumerWidget {
 
 // ── Shared Widgets ─────────────────────────────────────────────────────────────
 
-class _InfoBanner extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(3.5.w),
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 8.w,
-            height: 8.w,
-            decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.12), shape: BoxShape.circle),
-            child: Icon(Icons.apartment_rounded, color: AppColors.primary, size: 4.w),
-          ),
-          SizedBox(width: 3.w),
-          Expanded(
-            child: Text(
-              'Manage your unit details, view members, and track invitations.',
-              style: TextStyle(
-                  fontSize: 10.5.sp,
-                  color: AppColors.primary,
-                  height: 1.5,
-                  fontWeight: FontWeight.w500),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  final int? badgeCount;
-  const _SectionHeader({required this.title, this.badgeCount});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-            width: 3,
-            height: 16,
-            decoration: BoxDecoration(
-                color: AppColors.primary, borderRadius: BorderRadius.circular(2))),
-        SizedBox(width: 2.w),
-        Text(title,
-            style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13.sp,
-                color: _DS.textPrimary,
-                letterSpacing: -0.3)),
-        if (badgeCount != null && badgeCount! > 0) ...[
-          SizedBox(width: 2.w),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
-            decoration: BoxDecoration(
-                color: _DS.amber, borderRadius: BorderRadius.circular(20)),
-            child: Text(badgeCount.toString(),
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 9.sp,
-                    fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ],
-    );
-  }
-}
 
 class _Avatar extends StatelessWidget {
   final String name;
@@ -573,7 +435,7 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isRestricted ? _DS.statusBlocked : AppColors.primary;
+    final color = isRestricted ? AppColors.statusBlocked : AppColors.primary;
     return Container(
       width: size.w,
       height: size.w,
@@ -607,15 +469,15 @@ class _PrincipalHeroCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(5.w),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [_DS.navy, _DS.navyMid],
+        gradient:  LinearGradient(
+          colors: [AppColors.navy, AppColors.navyMid],
           begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          end: Alignment.bottomRight, 
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-              color: _DS.navy.withOpacity(0.35),
+              color: AppColors.navy.withOpacity(0.35),
               blurRadius: 24,
               offset: const Offset(0, 8))
         ],
@@ -692,14 +554,14 @@ class _SubTenantPrincipalCard extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          colors: [_DS.navy, _DS.navyMid],
+        gradient: LinearGradient(
+          colors: [AppColors.navy, AppColors.navyMid],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         boxShadow: [
           BoxShadow(
-              color: _DS.navy.withOpacity(0.35),
+              color: AppColors.navy.withOpacity(0.35),
               blurRadius: 24,
               offset: const Offset(0, 8))
         ],
@@ -837,14 +699,14 @@ class _MemberTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isRestricted = member.restrictedByPrincipal;
-    final activeColor = isRestricted ? _DS.statusBlocked : _DS.statusActive;
+    final activeColor = isRestricted ? AppColors.statusBlocked : AppColors.statusActive;
 
     return Container(
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _DS.border),
-        boxShadow: _DS.subtleShadow,
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.subtleShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -865,14 +727,14 @@ class _MemberTile extends StatelessWidget {
                           style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 12.sp,
-                              color: _DS.textPrimary)),
+                              color: AppColors.textPrimary)),
                       if (member.unitJoinDate != null) ...[
                         SizedBox(height: 0.4.h),
                         Text(
                           'Joined ${DateFormat('MMM d, yyyy').format(member.unitJoinDate!)}',
                           style: TextStyle(
                               fontSize: 9.sp,
-                              color: _DS.textMuted,
+                              color: AppColors.textMuted,
                               fontWeight: FontWeight.w500),
                         ),
                       ],
@@ -885,13 +747,13 @@ class _MemberTile extends StatelessWidget {
                     width: 9.w,
                     height: 9.w,
                     decoration: BoxDecoration(
-                      color: _DS.statusBlocked.withOpacity(0.08),
+                      color: AppColors.statusBlocked.withOpacity(0.08),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                          color: _DS.statusBlocked.withOpacity(0.15)),
+                      border:
+                          Border.all(color: AppColors.statusBlocked.withOpacity(0.15)),
                     ),
                     child: Icon(Icons.person_remove_rounded,
-                        color: _DS.statusBlocked, size: 4.w),
+                        color: AppColors.statusBlocked, size: 4.w),
                   ),
                 ),
               ],
@@ -947,8 +809,8 @@ class _MemberTile extends StatelessWidget {
                   scale: 0.85,
                   child: CupertinoSwitch(
                     value: isRestricted,
-                    activeColor: _DS.statusBlocked,
-                    trackColor: _DS.statusActive,
+                    activeColor: AppColors.statusBlocked,
+                    trackColor: AppColors.statusActive,
                     onChanged: onToggle,
                   ),
                 ),
@@ -972,10 +834,10 @@ class _ReadOnlyMemberTile extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _DS.border),
-        boxShadow: _DS.subtleShadow,
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.subtleShadow,
       ),
       child: Row(
         children: [
@@ -989,11 +851,11 @@ class _ReadOnlyMemberTile extends StatelessWidget {
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 12.sp,
-                        color: _DS.textPrimary)),
+                        color: AppColors.textPrimary)),
                 if (member.email != null && member.email!.isNotEmpty)
                   Text(member.email!,
-                      style: TextStyle(
-                          fontSize: 9.5.sp, color: _DS.textSecondary)),
+                      style:
+                          TextStyle(fontSize: 9.5.sp, color: AppColors.textSecondary)),
               ],
             ),
           ),
@@ -1014,10 +876,10 @@ class _ActionRequiredBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _DS.amber.withOpacity(0.4)),
-        boxShadow: _DS.subtleShadow,
+        border: Border.all(color: AppColors.amber.withOpacity(0.4)),
+        boxShadow: AppColors.subtleShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1026,11 +888,11 @@ class _ActionRequiredBanner extends StatelessWidget {
           Container(
             padding: EdgeInsets.all(4.w),
             decoration: BoxDecoration(
-              color: _DS.amberLight,
+              color: AppColors.amberLight,
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(16)),
               border:
-                  Border(bottom: BorderSide(color: _DS.amber.withOpacity(0.2))),
+                  Border(bottom: BorderSide(color: AppColors.amber.withOpacity(0.2))),
             ),
             child: Row(
               children: [
@@ -1038,11 +900,11 @@ class _ActionRequiredBanner extends StatelessWidget {
                   width: 9.w,
                   height: 9.w,
                   decoration: BoxDecoration(
-                    color: _DS.amber,
+                    color: AppColors.amber,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                          color: _DS.amber.withOpacity(0.35),
+                          color: AppColors.amber.withOpacity(0.35),
                           blurRadius: 10,
                           offset: const Offset(0, 4))
                     ],
@@ -1081,9 +943,9 @@ class _ActionRequiredBanner extends StatelessWidget {
                   padding:
                       EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
                   decoration: BoxDecoration(
-                    color: _DS.bgBase,
+                    color: AppColors.bgBase,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _DS.border),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: Row(
                     children: [
@@ -1094,7 +956,7 @@ class _ActionRequiredBanner extends StatelessWidget {
                             style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12.sp,
-                                color: _DS.textPrimary)),
+                                color: AppColors.textPrimary)),
                       ),
                       GestureDetector(
                         onTap: () => onAccept(member.uid),
@@ -1102,11 +964,11 @@ class _ActionRequiredBanner extends StatelessWidget {
                           padding: EdgeInsets.symmetric(
                               horizontal: 3.5.w, vertical: 0.8.h),
                           decoration: BoxDecoration(
-                            color: _DS.amber,
+                            color: AppColors.amber,
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
-                                  color: _DS.amber.withOpacity(0.3),
+                                  color: AppColors.amber.withOpacity(0.3),
                                   blurRadius: 8,
                                   offset: const Offset(0, 3))
                             ],
@@ -1151,10 +1013,10 @@ class _PendingInviteTile extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 1.h),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _DS.amber.withOpacity(0.3)),
-        boxShadow: _DS.subtleShadow,
+        border: Border.all(color: AppColors.amber.withOpacity(0.3)),
+        boxShadow: AppColors.subtleShadow,
       ),
       child: Row(
         children: [
@@ -1162,9 +1024,9 @@ class _PendingInviteTile extends StatelessWidget {
             width: 10.w,
             height: 10.w,
             decoration:
-                BoxDecoration(color: _DS.amberLight, shape: BoxShape.circle),
-            child: Icon(Icons.hourglass_top_rounded,
-                color: _DS.amber, size: 4.5.w),
+                BoxDecoration(color: AppColors.amberLight, shape: BoxShape.circle),
+            child:
+                Icon(Icons.hourglass_top_rounded, color: AppColors.amber, size: 4.5.w),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -1175,10 +1037,10 @@ class _PendingInviteTile extends StatelessWidget {
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 12.sp,
-                        color: _DS.textPrimary)),
+                        color: AppColors.textPrimary)),
                 Text('Awaiting response',
                     style:
-                        TextStyle(fontSize: 9.5.sp, color: _DS.textSecondary)),
+                        TextStyle(fontSize: 9.5.sp, color: AppColors.textSecondary)),
               ],
             ),
           ),
@@ -1187,13 +1049,13 @@ class _PendingInviteTile extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
               decoration: BoxDecoration(
-                color: _DS.statusBlocked.withOpacity(0.08),
+                color: AppColors.statusBlocked.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _DS.statusBlocked.withOpacity(0.2)),
+                border: Border.all(color: AppColors.statusBlocked.withOpacity(0.2)),
               ),
               child: Text('Cancel',
                   style: TextStyle(
-                      color: _DS.statusBlocked,
+                      color: AppColors.statusBlocked,
                       fontSize: 10.sp,
                       fontWeight: FontWeight.w700)),
             ),
@@ -1224,16 +1086,17 @@ class _DangerButton extends StatelessWidget {
         label: Text(label,
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.sp)),
         style: ElevatedButton.styleFrom(
-          backgroundColor: _DS.statusBlocked.withOpacity(0.08),
-          foregroundColor: _DS.statusBlocked,
-          disabledBackgroundColor: _DS.bgBase,
-          disabledForegroundColor: _DS.textMuted,
+          backgroundColor: AppColors.statusBlocked.withOpacity(0.08),
+          foregroundColor: AppColors.statusBlocked,
+          disabledBackgroundColor: AppColors.bgBase,
+          disabledForegroundColor: AppColors.textMuted,
           elevation: 0,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: _DS.statusBlocked.withOpacity(0.2))),
+              side: BorderSide(color: AppColors.statusBlocked.withOpacity(0.2))),
         ),
       ),
     );
   }
 }
+

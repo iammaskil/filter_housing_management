@@ -65,7 +65,7 @@
 //             ),
 //           );
 //         },
-//         loading: () => const Center(child: CircularProgressIndicator()),
+//         loading: () => const ShimmerListTileLoader(itemCount: 4),
 //         error: (error, _) => Center(
 //           child: Column(
 //             mainAxisAlignment: MainAxisAlignment.center,
@@ -107,7 +107,7 @@
 //           ],
 //         );
 //       },
-//       loading: () => const SizedBox.shrink(),
+//       loading: () => const ShimmerListTileLoader(itemCount: 3),
 //       error: (_, __) => const SizedBox.shrink(),
 //     );
 //   }
@@ -489,3 +489,4 @@
 //     );
 //   }
 // }
+

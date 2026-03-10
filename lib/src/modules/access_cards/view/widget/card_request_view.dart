@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
@@ -5,39 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
-
-// ── Design Tokens ──────────────────────────────────────────────────────────────
-
-class _DS {
-  static const bgBase = Color(0xFFF7F8FC);
-  static const surface = Colors.white;
-  static const accent = Color(0xFF2563EB);
-  static const accentLight = Color(0xFFEFF4FF);
-  static const navy = Color(0xFF0D1B2A);
-  static const gold = Color(0xFFD4A843);
-  static const goldLight = Color(0xFFFEF9EC);
-  static const textPrimary = Color(0xFF0D1B2A);
-  static const textSecondary = Color(0xFF64748B);
-  static const textMuted = Color(0xFFADB8C7);
-  static const border = Color(0xFFE8EDF4);
-
-  static List<BoxShadow> cardShadow = [
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.07),
-        blurRadius: 24,
-        offset: const Offset(0, 8)),
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.03),
-        blurRadius: 6,
-        offset: const Offset(0, 2)),
-  ];
-  static List<BoxShadow> subtleShadow = [
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.04),
-        blurRadius: 12,
-        offset: const Offset(0, 4)),
-  ];
-}
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -49,8 +17,9 @@ class CardRequestScreen extends ConsumerWidget {
     final controller = ref.watch(accessCardsControllerProvider);
 
     return Scaffold(
-      backgroundColor: _DS.bgBase,
-      appBar: _buildAppBar(context),
+      backgroundColor: AppColors.bgBase,
+      appBar: CustomAppBar(
+          title: 'REQUEST CARD', subtitle: 'Access Card Management'),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -59,7 +28,13 @@ class CardRequestScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Info Banner ───────────────────────────────
-              _InfoBanner(),
+              ScreenNote(
+                icon: Icons.nfc_rounded,
+                iconColor: AppColors.primary,
+                backgroundColor: AppColors.primaryLight,
+                text:
+                    'Request your personal access card. Pay the processing fee to complete your request and receive your card.',
+              ),
               SizedBox(height: 3.h),
 
               // ── Main Card ─────────────────────────────────
@@ -87,94 +62,6 @@ class CardRequestScreen extends ConsumerWidget {
       ),
     );
   }
-
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: _DS.bgBase,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      centerTitle: true,
-      titleSpacing: 0,
-      title: Column(
-        children: [
-          Text(
-            'REQUEST CARD',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 12.sp,
-              color: _DS.textPrimary,
-              letterSpacing: 2.5,
-            ),
-          ),
-          Text(
-            'Access Card Management',
-            style: TextStyle(
-              fontSize: 9.sp,
-              color: _DS.textSecondary,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ],
-      ),
-      leading: Padding(
-        padding: EdgeInsets.only(left: 3.w),
-        child: GestureDetector(
-          onTap: () => context.pop(),
-          child: Container(
-            width: 9.w,
-            height: 9.w,
-            decoration: BoxDecoration(
-              color: _DS.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: _DS.border),
-              boxShadow: _DS.subtleShadow,
-            ),
-            child: Icon(Icons.arrow_back_ios_new_rounded,
-                color: _DS.textPrimary, size: 4.w),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Info Banner ────────────────────────────────────────────────────────────────
-
-class _InfoBanner extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(3.5.w),
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 8.w,
-            height: 8.w,
-            decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.12), shape: BoxShape.circle),
-            child: Icon(Icons.nfc_rounded, color: AppColors.primary, size: 4.w),
-          ),
-          SizedBox(width: 3.w),
-          Expanded(
-            child: Text(
-              'Request your personal access card. Pay the processing fee to complete your request and receive your card.',
-              style: TextStyle(
-                  fontSize: 10.5.sp,
-                  color: AppColors.primary,
-                  height: 1.5,
-                  fontWeight: FontWeight.w500),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 // ── Main Card ──────────────────────────────────────────────────────────────────
@@ -185,10 +72,10 @@ class _MainCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _DS.border),
-        boxShadow: _DS.cardShadow,
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.cardShadow,
       ),
       child: Column(
         children: [
@@ -198,7 +85,7 @@ class _MainCard extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 4.h),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [_DS.navy, const Color(0xFF1E3A5F)],
+                colors: [AppColors.navy, const Color(0xFF1E3A5F)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -259,9 +146,9 @@ class _MainCard extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
               decoration: BoxDecoration(
-                color: _DS.goldLight,
+                color: AppColors.goldLight,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: _DS.gold.withOpacity(0.3)),
+                border: Border.all(color: AppColors.gold.withOpacity(0.3)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -272,18 +159,18 @@ class _MainCard extends StatelessWidget {
                         width: 8.w,
                         height: 8.w,
                         decoration: BoxDecoration(
-                          color: _DS.gold.withOpacity(0.15),
+                          color: AppColors.gold.withOpacity(0.15),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(Icons.receipt_long_outlined,
-                            color: _DS.gold, size: 4.w),
+                            color: AppColors.gold, size: 4.w),
                       ),
                       SizedBox(width: 3.w),
                       Text(
                         'Processing Fee',
                         style: TextStyle(
                             fontSize: 11.sp,
-                            color: _DS.textSecondary,
+                            color: AppColors.textSecondary,
                             fontWeight: FontWeight.w600),
                       ),
                     ],
@@ -293,7 +180,7 @@ class _MainCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
-                      color: _DS.textPrimary,
+                      color: AppColors.textPrimary,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -333,10 +220,10 @@ class _StepsSection extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _DS.border),
-        boxShadow: _DS.subtleShadow,
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.subtleShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,7 +241,7 @@ class _StepsSection extends StatelessWidget {
                   style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 12.sp,
-                      color: _DS.textPrimary)),
+                      color: AppColors.textPrimary)),
             ],
           ),
           SizedBox(height: 2.h),
@@ -428,7 +315,7 @@ class _StepRow extends StatelessWidget {
                   child: Container(
                     width: 1.5,
                     margin: EdgeInsets.symmetric(vertical: 0.5.h),
-                    color: _DS.border,
+                    color: AppColors.border,
                   ),
                 ),
             ],
@@ -445,12 +332,12 @@ class _StepRow extends StatelessWidget {
                       style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 12.sp,
-                          color: _DS.textPrimary)),
+                          color: AppColors.textPrimary)),
                   SizedBox(height: 0.3.h),
                   Text(subtitle,
                       style: TextStyle(
                           fontSize: 10.sp,
-                          color: _DS.textSecondary,
+                          color: AppColors.textSecondary,
                           height: 1.4)),
                 ],
               ),
@@ -515,3 +402,4 @@ class _SubmitButton extends StatelessWidget {
     );
   }
 }
+

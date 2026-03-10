@@ -90,3 +90,4 @@ class PanicController extends StateNotifier<PanicState> {
     } catch (E) {}
   }
 }
+

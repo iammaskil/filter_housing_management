@@ -511,3 +511,4 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
     error: (_, __) => null,
   );
 });
+

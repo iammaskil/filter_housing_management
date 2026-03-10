@@ -1,3 +1,5 @@
+import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
@@ -11,41 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
-
-// ── Design Tokens ──────────────────────────────────────────────────────────────
-
-class _DS {
-  static const bgBase = Color(0xFFF7F8FC);
-  static const surface = Colors.white;
-  static const teal = Color(0xFF2FB9B1);
-  static const tealDark = Color(0xFF26A69A);
-  static const tealLight = Color(0xFFEBFAF9);
-  static const navy = Color(0xFF0D1B2A);
-  static const textPrimary = Color(0xFF0D1B2A);
-  static const textSecondary = Color(0xFF64748B);
-  static const textMuted = Color(0xFFADB8C7);
-  static const border = Color(0xFFE8EDF4);
-  static const statusPaid = Color(0xFF059669);
-  static const statusGrace = Color(0xFFF59E0B);
-  static const statusError = Color(0xFFDC2626);
-
-  static List<BoxShadow> cardShadow = [
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.07),
-        blurRadius: 24,
-        offset: const Offset(0, 8)),
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.03),
-        blurRadius: 6,
-        offset: const Offset(0, 2)),
-  ];
-  static List<BoxShadow> subtleShadow = [
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.04),
-        blurRadius: 12,
-        offset: const Offset(0, 4)),
-  ];
-}
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -80,34 +47,34 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
     IconData statusIcon;
 
     if (isPaid) {
-      statusColor = _DS.statusPaid;
+      statusColor = AppColors.statusPaid;
       statusLabel = 'Paid';
       statusIcon = Icons.check_circle_rounded;
     } else if (isExpired) {
-      statusColor = _DS.textMuted;
+      statusColor = AppColors.textMuted;
       statusLabel = 'Expired';
       statusIcon = Icons.event_busy_rounded;
     } else if (userId != null) {
       final billStatus = computeBillStatus(currentBill, userId);
       switch (billStatus) {
         case PaymentStatusType.active:
-          statusColor = _DS.teal;
+          statusColor = AppColors.teal;
           statusLabel = 'Active';
           statusIcon = Icons.verified_user_rounded;
           break;
         case PaymentStatusType.grace:
-          statusColor = _DS.statusGrace;
+          statusColor = AppColors.statusGrace;
           statusLabel = 'Grace Period';
           statusIcon = Icons.timer_rounded;
           break;
         case PaymentStatusType.restricted:
-          statusColor = _DS.statusError;
+          statusColor = AppColors.statusError;
           statusLabel = 'Restricted';
           statusIcon = Icons.gpp_bad_rounded;
           break;
       }
     } else {
-      statusColor = _DS.textMuted;
+      statusColor = AppColors.textMuted;
       statusLabel = 'Unknown';
       statusIcon = Icons.help_outline_rounded;
     }
@@ -116,8 +83,8 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
     final dateFormat = DateFormat('MMM d, yyyy');
 
     return Scaffold(
-      backgroundColor: _DS.bgBase,
-      appBar: _buildAppBar(context),
+      backgroundColor: AppColors.bgBase,
+      appBar: CustomAppBar(title: 'BILL DETAILS', subtitle: 'Optional Bills'),
       body: Column(
         children: [
           Expanded(
@@ -128,7 +95,13 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── Info Banner ──────────────────────────
-                  _InfoBanner(),
+                  ScreenNote(
+                    icon: Icons.receipt_long_rounded,
+                    iconColor: AppColors.teal,
+                    backgroundColor: AppColors.tealLight,
+                    text:
+                        'View the details of this bill. Make a payment or check the current status here.',
+                  ),
                   SizedBox(height: 3.h),
 
                   // ── Hero Card ────────────────────────────
@@ -143,7 +116,7 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
                   SizedBox(height: 3.5.h),
 
                   // ── Details ──────────────────────────────
-                  _SectionLabel(label: 'DETAILS'),
+                  SectionLabel(title: 'DETAILS'),
                   SizedBox(height: 1.5.h),
                   _DetailsCard(
                     currentBill: currentBill,
@@ -173,114 +146,11 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
       ),
     );
   }
-
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: _DS.bgBase,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      centerTitle: true,
-      titleSpacing: 0,
-      leading: Padding(
-        padding: EdgeInsets.only(left: 3.w),
-        child: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            width: 9.w,
-            height: 9.w,
-            decoration: BoxDecoration(
-              color: _DS.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: _DS.border),
-              boxShadow: _DS.subtleShadow,
-            ),
-            child: Icon(Icons.arrow_back_ios_new_rounded,
-                color: _DS.textPrimary, size: 4.w),
-          ),
-        ),
-      ),
-      title: Column(
-        children: [
-          Text('BILL DETAILS',
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12.sp,
-                  color: _DS.textPrimary,
-                  letterSpacing: 2.5)),
-          Text('Optional Bills',
-              style: TextStyle(
-                  fontSize: 9.sp,
-                  color: _DS.textSecondary,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: 0.5)),
-        ],
-      ),
-    );
-  }
 }
 
 // ── Subwidgets ─────────────────────────────────────────────────────────────────
 
-class _InfoBanner extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(3.5.w),
-      decoration: BoxDecoration(
-        color: _DS.tealLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _DS.teal.withOpacity(0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 8.w,
-            height: 8.w,
-            decoration: BoxDecoration(
-                color: _DS.teal.withOpacity(0.12), shape: BoxShape.circle),
-            child: Icon(Icons.receipt_long_rounded, color: _DS.teal, size: 4.w),
-          ),
-          SizedBox(width: 3.w),
-          Expanded(
-            child: Text(
-              'View the details of this bill. Make a payment or check the current status here.',
-              style: TextStyle(
-                  fontSize: 10.5.sp,
-                  color: _DS.teal,
-                  height: 1.5,
-                  fontWeight: FontWeight.w500),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
-class _SectionLabel extends StatelessWidget {
-  final String label;
-  const _SectionLabel({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-            width: 3,
-            height: 14,
-            decoration: BoxDecoration(
-                color: _DS.teal, borderRadius: BorderRadius.circular(2))),
-        SizedBox(width: 2.w),
-        Text(label,
-            style: TextStyle(
-                fontSize: 9.5.sp,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.5,
-                color: _DS.textSecondary)),
-      ],
-    );
-  }
-}
 
 class _HeroCard extends StatelessWidget {
   final String title;
@@ -415,10 +285,10 @@ class _DetailsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _DS.border),
-        boxShadow: _DS.subtleShadow,
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.subtleShadow,
       ),
       child: Column(
         children: [
@@ -448,7 +318,7 @@ class _DetailsCard extends StatelessWidget {
               label: 'Due Date',
               value: dateFormat.format(currentBill.expiryDate!),
               icon: Icons.event_available_rounded,
-              valueColor: isExpired ? _DS.statusError : null,
+              valueColor: isExpired ? AppColors.statusError : null,
             ),
           ],
           if (currentBill.gracePeriodDays != null) ...[
@@ -491,8 +361,8 @@ class _DetailRow extends StatelessWidget {
             width: 9.w,
             height: 9.w,
             decoration: BoxDecoration(
-                color: _DS.tealLight, borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, size: 4.w, color: _DS.teal),
+                color: AppColors.tealLight, borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, size: 4.w, color: AppColors.teal),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -502,7 +372,7 @@ class _DetailRow extends StatelessWidget {
                 Text(label,
                     style: TextStyle(
                         fontSize: 9.sp,
-                        color: _DS.textMuted,
+                        color: AppColors.textMuted,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5)),
                 SizedBox(height: 0.3.h),
@@ -511,7 +381,7 @@ class _DetailRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: valueColor ?? _DS.textPrimary,
+                    color: valueColor ?? AppColors.textPrimary,
                     height: 1.4,
                   ),
                 ),
@@ -528,7 +398,7 @@ class _Divider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.only(left: 16.w),
-        child: Divider(height: 1, thickness: 1, color: _DS.border),
+        child: Divider(height: 1, thickness: 1, color: AppColors.border),
       );
 }
 
@@ -558,11 +428,11 @@ class _BottomAction extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
       decoration: BoxDecoration(
-        color: _DS.surface,
-        border: Border(top: BorderSide(color: _DS.border)),
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
         boxShadow: [
           BoxShadow(
-              color: _DS.navy.withOpacity(0.06),
+              color: AppColors.navy.withOpacity(0.06),
               blurRadius: 16,
               offset: const Offset(0, -4))
         ],
@@ -572,19 +442,19 @@ class _BottomAction extends StatelessWidget {
               width: double.infinity,
               height: 6.5.h,
               decoration: BoxDecoration(
-                color: _DS.statusPaid.withOpacity(0.08),
+                color: AppColors.statusPaid.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: _DS.statusPaid.withOpacity(0.25)),
+                border: Border.all(color: AppColors.statusPaid.withOpacity(0.25)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.check_circle_rounded,
-                      color: _DS.statusPaid, size: 5.w),
+                      color: AppColors.statusPaid, size: 5.w),
                   SizedBox(width: 2.w),
                   Text('Payment Complete',
                       style: TextStyle(
-                          color: _DS.statusPaid,
+                          color: AppColors.statusPaid,
                           fontWeight: FontWeight.w700,
                           fontSize: 12.sp)),
                 ],
@@ -598,7 +468,7 @@ class _BottomAction extends StatelessWidget {
                     ? () => showModalBottomSheet(
                           context: context,
                           isScrollControlled: true,
-                          backgroundColor: _DS.surface,
+                          backgroundColor: AppColors.surface,
                           shape: const RoundedRectangleBorder(
                               borderRadius: BorderRadius.vertical(
                                   top: Radius.circular(20))),
@@ -608,10 +478,10 @@ class _BottomAction extends StatelessWidget {
                         )
                     : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: isExpired ? _DS.textMuted : statusColor,
+                  backgroundColor: isExpired ? AppColors.textMuted : statusColor,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: _DS.border,
-                  disabledForegroundColor: _DS.textMuted,
+                  disabledBackgroundColor: AppColors.border,
+                  disabledForegroundColor: AppColors.textMuted,
                   elevation: isExpired ? 0 : 6,
                   shadowColor: statusColor.withOpacity(0.35),
                   shape: RoundedRectangleBorder(
@@ -624,10 +494,12 @@ class _BottomAction extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3), 
+                      letterSpacing: 0.3),
                 ),
               ),
             ),
     );
   }
 }
+
+

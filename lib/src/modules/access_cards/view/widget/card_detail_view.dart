@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
@@ -11,40 +12,6 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import 'access_card_visual.dart';
-
-// ── Design Tokens ──────────────────────────────────────────────────────────────
-
-class _DS {
-  static const bgBase = Color(0xFFF7F8FC);
-  static const surface = Colors.white;
-  static const textPrimary = Color(0xFF0D1B2A);
-  static const textSecondary = Color(0xFF64748B);
-  static const textMuted = Color(0xFFADB8C7);
-  static const border = Color(0xFFE8EDF4);
-  static const accent = Color(0xFF2563EB);
-  static const accentLight = Color(0xFFEFF4FF);
-  static const statusActive = Color(0xFF059669);
-  static const statusPending = Color(0xFFF59E0B);
-  static const statusBlocked = Color(0xFFDC2626);
-  static const statusProcessing = Color(0xFF2563EB);
-
-  static List<BoxShadow> cardShadow = [
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.06),
-        blurRadius: 20,
-        offset: const Offset(0, 6)),
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.03),
-        blurRadius: 6,
-        offset: const Offset(0, 2)),
-  ];
-  static List<BoxShadow> subtleShadow = [
-    BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.04),
-        blurRadius: 12,
-        offset: const Offset(0, 4)),
-  ];
-}
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -123,8 +90,9 @@ class CardDetailScreen extends ConsumerWidget {
     final controller = ref.watch(accessCardsControllerProvider);
 
     return Scaffold(
-      backgroundColor: _DS.bgBase,
-      appBar: _buildAppBar(context),
+      backgroundColor: AppColors.bgBase,
+      appBar: CustomAppBar(
+          title: 'CARD DETAILS', subtitle: 'Access Card Management'),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -133,7 +101,13 @@ class CardDetailScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Info Banner ───────────────────────────────
-              _InfoBanner(),
+              ScreenNote(
+                icon: Icons.nfc_outlined,
+                iconColor: AppColors.primary,
+                backgroundColor: AppColors.primaryLight,
+                text:
+                    'View and manage access card details. Track the status of your card request and payment information.',
+              ),
               SizedBox(height: 2.5.h),
 
               // ── Card Visual ───────────────────────────────
@@ -181,56 +155,6 @@ class CardDetailScreen extends ConsumerWidget {
     );
   }
 
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: _DS.bgBase,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      centerTitle: true,
-      titleSpacing: 0,
-      title: Column(
-        children: [
-          Text(
-            'CARD DETAILS',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 12.sp,
-              color: _DS.textPrimary,
-              letterSpacing: 2.5,
-            ),
-          ),
-          Text(
-            targetName,
-            style: TextStyle(
-              fontSize: 9.sp,
-              color: _DS.textSecondary,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0.3,
-            ),
-          ),
-        ],
-      ),
-      leading: Padding(
-        padding: EdgeInsets.only(left: 3.w),
-        child: GestureDetector(
-          onTap: () => context.pop(),
-          child: Container(
-            width: 9.w,
-            height: 9.w,
-            decoration: BoxDecoration(
-              color: _DS.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: _DS.border),
-              boxShadow: _DS.subtleShadow,
-            ),
-            child: Icon(Icons.arrow_back_ios_new_rounded,
-                color: _DS.textPrimary, size: 4.w),
-          ),
-        ),
-      ),
-    );
-  }
-
   // ── Action Area ─────────────────────────────────────────────────────────────
 
   Widget _buildActionArea(
@@ -267,7 +191,7 @@ class CardDetailScreen extends ConsumerWidget {
           Expanded(
             child: _OutlineButton(
               label: 'Reject',
-              color: _DS.statusBlocked,
+              color: AppColors.statusBlocked,
               borderColor: const Color(0xFFFCA5A5),
               isLoading: controller.isLoading,
               onPressed: () =>
@@ -279,7 +203,7 @@ class CardDetailScreen extends ConsumerWidget {
             child: _PrimaryButton(
               label: 'Approve',
               icon: Icons.check_rounded,
-              color: _DS.statusActive,
+              color: AppColors.statusActive,
               isLoading: controller.isLoading,
               onPressed: () =>
                   _confirmApprove(context, ref, controller, request.id),
@@ -301,7 +225,7 @@ class CardDetailScreen extends ConsumerWidget {
     if (isPaid || (isPendingPayment && !isPrincipalViewing)) {
       return _InfoBox(
         icon: Icons.hourglass_top_rounded,
-        color: _DS.statusProcessing,
+        color: AppColors.statusProcessing,
         message:
             'Your card request is being processed. You will be notified when it is ready for collection.',
       );
@@ -370,7 +294,7 @@ class CardDetailScreen extends ConsumerWidget {
               label: 'Delete Request & Data',
               icon: Icons.delete_outline_rounded,
               backgroundColor: const Color(0xFFFEF2F2),
-              foregroundColor: _DS.statusBlocked,
+              foregroundColor: AppColors.statusBlocked,
               isLoading: controller.isLoading,
               onPressed: () =>
                   _confirmDeleteCard(context, ref, controller, request.id),
@@ -431,7 +355,7 @@ class CardDetailScreen extends ConsumerWidget {
       message:
           'Approve card for $targetName? A fee of ₦5,000 will be generated.',
       confirmLabel: 'Approve',
-      confirmColor: _DS.statusActive,
+      confirmColor: AppColors.statusActive,
       onConfirm: () => controller.approveCardRequest(requestId),
     );
   }
@@ -443,7 +367,7 @@ class CardDetailScreen extends ConsumerWidget {
       title: 'Reject Request',
       message: 'Delete this request from $targetName?',
       confirmLabel: 'Reject',
-      confirmColor: _DS.statusBlocked,
+      confirmColor: AppColors.statusBlocked,
       onConfirm: () {
         controller.rejectCardRequest(requestId);
         context.pop();
@@ -471,7 +395,7 @@ class CardDetailScreen extends ConsumerWidget {
       message:
           'Completely remove this card request and its data? This action cannot be undone.',
       confirmLabel: 'Delete',
-      confirmColor: _DS.statusBlocked,
+      confirmColor: AppColors.statusBlocked,
       onConfirm: () async {
         await controller.deleteCardRequest(requestId);
         if (context.mounted) context.pop();
@@ -503,7 +427,7 @@ class CardDetailScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: _DS.surface,
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Padding(
           padding: EdgeInsets.all(5.w),
@@ -515,11 +439,11 @@ class CardDetailScreen extends ConsumerWidget {
                   style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 14.sp,
-                      color: _DS.textPrimary)),
+                      color: AppColors.textPrimary)),
               SizedBox(height: 1.5.h),
               Text(message,
                   style: TextStyle(
-                      fontSize: 11.sp, color: _DS.textSecondary, height: 1.5)),
+                      fontSize: 11.sp, color: AppColors.textSecondary, height: 1.5)),
               SizedBox(height: 3.h),
               Row(
                 children: [
@@ -529,16 +453,16 @@ class CardDetailScreen extends ConsumerWidget {
                       child: Container(
                         height: 5.5.h,
                         decoration: BoxDecoration(
-                          color: _DS.bgBase,
+                          color: AppColors.bgBase,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: _DS.border),
+                          border: Border.all(color: AppColors.border),
                         ),
                         child: Center(
                           child: Text('Cancel',
                               style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 11.sp,
-                                  color: _DS.textSecondary)),
+                                  color: AppColors.textSecondary)),
                         ),
                       ),
                     ),
@@ -604,64 +528,26 @@ class CardDetailScreen extends ConsumerWidget {
   }
 
   Color _getStatusColor(String? status, bool isBlocked, bool isBlacklisted) {
-    if (status == null) return _DS.textMuted;
+    if (status == null) return AppColors.textMuted;
     if (isBlacklisted) return const Color(0xFF1E293B);
-    if (isBlocked) return _DS.statusBlocked;
+    if (isBlocked) return AppColors.statusBlocked;
     switch (status) {
       case CardRequestStatus.pendingApproval:
       case CardRequestStatus.pendingPayment:
-        return _DS.statusPending;
+        return AppColors.statusPending;
       case CardRequestStatus.paid:
-        return _DS.statusProcessing;
+        return AppColors.statusProcessing;
       case CardRequestStatus.issued:
-        return _DS.statusActive;
+        return AppColors.statusActive;
       case CardRequestStatus.rejected:
-        return _DS.statusBlocked;
+        return AppColors.statusBlocked;
       default:
-        return _DS.textMuted;
+        return AppColors.textMuted;
     }
   }
 }
 
 // ── Subwidgets ─────────────────────────────────────────────────────────────────
-
-class _InfoBanner extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(3.5.w),
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 8.w,
-            height: 8.w,
-            decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.12),
-                shape: BoxShape.circle),
-            child:
-                Icon(Icons.nfc_outlined, color: AppColors.primary, size: 4.w),
-          ),
-          SizedBox(width: 3.w),
-          Expanded(
-            child: Text(
-              'View and manage access card details. Track the status of your card request and payment information.',
-              style: TextStyle(
-                  fontSize: 10.5.sp,
-                  color: AppColors.primary,
-                  height: 1.5,
-                  fontWeight: FontWeight.w500),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _StatusPanel extends StatelessWidget {
   final AccessCardRequest? request;
@@ -693,21 +579,21 @@ class _StatusPanel extends StatelessWidget {
   }
 
   Color get _statusColor {
-    if (request == null) return _DS.textMuted;
+    if (request == null) return AppColors.textMuted;
     if (isBlacklisted) return const Color(0xFF1E293B);
-    if (isBlocked) return _DS.statusBlocked;
+    if (isBlocked) return AppColors.statusBlocked;
     switch (request!.status) {
       case CardRequestStatus.pendingApproval:
       case CardRequestStatus.pendingPayment:
-        return _DS.statusPending;
+        return AppColors.statusPending;
       case CardRequestStatus.paid:
-        return _DS.statusProcessing;
+        return AppColors.statusProcessing;
       case CardRequestStatus.issued:
-        return _DS.statusActive;
+        return AppColors.statusActive;
       case CardRequestStatus.rejected:
-        return _DS.statusBlocked;
+        return AppColors.statusBlocked;
       default:
-        return _DS.textMuted;
+        return AppColors.textMuted;
     }
   }
 
@@ -717,10 +603,10 @@ class _StatusPanel extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _DS.border),
-        boxShadow: _DS.subtleShadow,
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.subtleShadow,
       ),
       child: Row(
         children: [
@@ -733,7 +619,7 @@ class _StatusPanel extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 10.sp,
                         fontWeight: FontWeight.w600,
-                        color: _DS.textMuted,
+                        color: AppColors.textMuted,
                         letterSpacing: 0.5)),
                 SizedBox(height: 0.8.h),
                 Row(
@@ -749,7 +635,7 @@ class _StatusPanel extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 12.5.sp,
                             fontWeight: FontWeight.w700,
-                            color: _DS.textPrimary)),
+                            color: AppColors.textPrimary)),
                   ],
                 ),
               ],
@@ -758,7 +644,7 @@ class _StatusPanel extends StatelessWidget {
 
           // Divider
           if (request != null) ...[
-            Container(width: 1, height: 6.h, color: _DS.border),
+            Container(width: 1, height: 6.h, color: AppColors.border),
             SizedBox(width: 4.w),
 
             // Date block
@@ -769,7 +655,7 @@ class _StatusPanel extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 10.sp,
                         fontWeight: FontWeight.w600,
-                        color: _DS.textMuted,
+                        color: AppColors.textMuted,
                         letterSpacing: 0.5)),
                 SizedBox(height: 0.8.h),
                 Text(
@@ -777,7 +663,7 @@ class _StatusPanel extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
-                      color: _DS.textPrimary),
+                      color: AppColors.textPrimary),
                 ),
               ],
             ),
@@ -926,11 +812,11 @@ class _PaymentCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border:
-            Border.all(color: _DS.statusPending.withOpacity(0.3), width: 1.5),
-        boxShadow: _DS.subtleShadow,
+            Border.all(color: AppColors.statusPending.withOpacity(0.3), width: 1.5),
+        boxShadow: AppColors.subtleShadow,
       ),
       child: Column(
         children: [
@@ -943,27 +829,27 @@ class _PaymentCard extends StatelessWidget {
                   Text('Processing Fee',
                       style: TextStyle(
                           fontSize: 10.sp,
-                          color: _DS.textMuted,
+                          color: AppColors.textMuted,
                           fontWeight: FontWeight.w500)),
                   SizedBox(height: 0.3.h),
                   Text('₦5,000',
                       style: TextStyle(
                           fontSize: 20.sp,
                           fontWeight: FontWeight.w800,
-                          color: _DS.textPrimary,
+                          color: AppColors.textPrimary,
                           letterSpacing: -0.5)),
                 ],
               ),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
                 decoration: BoxDecoration(
-                  color: _DS.statusPending.withOpacity(0.1),
+                  color: AppColors.statusPending.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _DS.statusPending.withOpacity(0.3)),
+                  border: Border.all(color: AppColors.statusPending.withOpacity(0.3)),
                 ),
                 child: Text('Due',
                     style: TextStyle(
-                        color: _DS.statusPending,
+                        color: AppColors.statusPending,
                         fontSize: 10.sp,
                         fontWeight: FontWeight.w700)),
               ),
@@ -1044,11 +930,11 @@ class _ToggleCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
       decoration: BoxDecoration(
-        color: _DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-            color: value ? _DS.statusActive.withOpacity(0.3) : _DS.border),
-        boxShadow: _DS.subtleShadow,
+            color: value ? AppColors.statusActive.withOpacity(0.3) : AppColors.border),
+        boxShadow: AppColors.subtleShadow,
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1060,11 +946,11 @@ class _ToggleCard extends StatelessWidget {
                   style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 12.sp,
-                      color: _DS.textPrimary)),
+                      color: AppColors.textPrimary)),
               SizedBox(height: 0.3.h),
               Text(sublabel,
                   style: TextStyle(
-                      color: value ? _DS.statusActive : _DS.statusBlocked,
+                      color: value ? AppColors.statusActive : AppColors.statusBlocked,
                       fontSize: 10.sp,
                       fontWeight: FontWeight.w500)),
             ],
@@ -1073,7 +959,7 @@ class _ToggleCard extends StatelessWidget {
             scale: 0.9,
             child: CupertinoSwitch(
               value: value,
-              activeColor: _DS.statusActive,
+              activeColor: AppColors.statusActive,
               onChanged: canToggle ? onChanged : null,
             ),
           ),
@@ -1082,3 +968,4 @@ class _ToggleCard extends StatelessWidget {
     );
   }
 }
+

@@ -30,21 +30,27 @@ class ScreenNote extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: margin ?? EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-      padding:
-          padding ?? EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+      padding: padding ?? EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: backgroundColor ?? AppColors.primaryLight,
+        borderRadius: BorderRadius.circular(borderRadius ?? 14),
+        border: Border.all(
+            color: (iconColor ?? AppColors.primary).withOpacity(0.2)),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            // padding: EdgeInsets.all(6),
+            width: 8.w,
+            height: 8.w,
             decoration: BoxDecoration(
-              color: (iconColor ?? AppColors.primary).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
+              color: (iconColor ?? AppColors.primary).withOpacity(0.12),
+              shape: BoxShape.circle,
             ),
             child: Icon(
               icon ?? Icons.info_outline,
               color: iconColor ?? AppColors.primary,
-              size: 20,
+              size: 4.w,
             ),
           ),
           SizedBox(width: 3.w),
@@ -54,9 +60,10 @@ class ScreenNote extends StatelessWidget {
               child: Text(
                 text,
                 style: AppTextStyles.hintText.copyWith(
-                  // color: textColor ?? AppColors.textColor,
+                  color: textColor ?? AppColors.primary,
                   fontWeight: FontWeight.w500,
-                  height: 1.4,
+                  fontSize: 10.5.sp,
+                  height: 1.5,
                   letterSpacing: 0.2,
                 ),
               ),

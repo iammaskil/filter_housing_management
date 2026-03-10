@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:sizer/sizer.dart';
 
 import '../colors.dart';
 import '../utils/responsive_font.dart';
@@ -103,4 +104,45 @@ class AppTextStyles {
     fontWeight: FontWeight.w500,
     height: 1.2,
   );
+
+  static InputDecoration inputDecoration({
+    required String label,
+    required String hint,
+    required IconData icon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 11.sp),
+      labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 11.sp, fontWeight: FontWeight.w500),
+      floatingLabelStyle: TextStyle(color: AppColors.accent, fontSize: 11.sp, fontWeight: FontWeight.w600),
+      prefixIcon: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 3.w),
+        child: Icon(icon, color: AppColors.textMuted, size: 4.5.w),
+      ),
+      filled: true,
+      fillColor: AppColors.bgBase,
+      contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.accent, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.error, width: 1.5),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.error, width: 1.5),
+      ),
+    );
+  }
 }

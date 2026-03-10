@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'dart:io';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
@@ -9,8 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
-
-
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -63,7 +62,7 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
               const Text('Please upload a photo for the dependent.'),
             ],
           ),
-          backgroundColor: DS.error,
+          backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -89,8 +88,9 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
     final controller = ref.watch(accessCardsControllerProvider);
 
     return Scaffold(
-      backgroundColor: DS.bgBase,
-      appBar: _buildAppBar(context),
+      backgroundColor: AppColors.bgBase,
+      appBar: CustomAppBar(
+          title: 'ADD DEPENDENT', subtitle: 'Access Card Management'),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -101,7 +101,13 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── Info Banner ──────────────────────────────
-                _InfoBanner(),
+                ScreenNote(
+                  icon: Icons.person_add_rounded,
+                  iconColor: AppColors.primary,
+                  backgroundColor: AppColors.primaryLight,
+                  text:
+                      'Add a dependent (family member or staff) to request access cards on their behalf. Upload a profile photo and provide their details.',
+                ),
                 SizedBox(height: 3.h),
 
                 // ── Photo Picker ─────────────────────────────
@@ -121,9 +127,9 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
                       controller: _nameController,
                       style: TextStyle(
                           fontSize: 12.sp,
-                          color: DS.textPrimary,
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w500),
-                      decoration: DS.inputDecoration(
+                      decoration: AppTextStyles.inputDecoration(
                         label: 'Full Name',
                         hint: 'e.g. John Doe Jr.',
                         icon: Icons.person_outline_rounded,
@@ -137,9 +143,9 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
                       controller: _roleController,
                       style: TextStyle(
                           fontSize: 12.sp,
-                          color: DS.textPrimary,
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w500),
-                      decoration: DS.inputDecoration(
+                      decoration: AppTextStyles.inputDecoration(
                         label: 'Relationship / Role',
                         hint: 'e.g. Child, Nanny, Driver',
                         icon: Icons.badge_outlined,
@@ -168,42 +174,6 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: DS.bgBase,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      centerTitle: true,
-      titleSpacing: 0,
-      title: Column(
-        children: [
-          Text(
-            'ADD DEPENDENT',
-            style: AppTextStyles.cardTitle.copyWith(
-              fontWeight: FontWeight.w800,
-              fontSize: 12.sp,
-              color: DS.textPrimary,
-              letterSpacing: 2.5,
-            ),
-          ),
-          Text(
-            'Access Card Management',
-            style: TextStyle(
-              fontSize: 9.sp,
-              color: DS.textSecondary,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ],
-      ),
-      leading: Padding(
-        padding: EdgeInsets.only(left: 3.w),
-        child: _CircleBackButton(onTap: () => context.pop()),
-      ),
-    );
-  }
-
   Widget _buildSectionLabel(String label, {required bool required}) {
     return Row(
       children: [
@@ -211,14 +181,15 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
             width: 3,
             height: 16,
             decoration: BoxDecoration(
-                color: AppColors.primary, borderRadius: BorderRadius.circular(2))),
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(2))),
         SizedBox(width: 2.w),
         Text(
           label,
           style: TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 13.sp,
-            color: DS.textPrimary,
+            color: AppColors.textPrimary,
             letterSpacing: -0.3,
           ),
         ),
@@ -226,51 +197,11 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
           SizedBox(width: 1.w),
           Text('*',
               style: TextStyle(
-                  color: DS.error,
+                  color: AppColors.error,
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700)),
         ],
       ],
-    );
-  }
-}
-
-// ── Info Banner ────────────────────────────────────────────────────────────────
-
-class _InfoBanner extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(3.5.w),
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 8.w,
-            height: 8.w,
-            decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.12), shape: BoxShape.circle),
-            child: Icon(Icons.person_add_rounded, color: AppColors.primary, size: 4.w),
-          ),
-          SizedBox(width: 3.w),
-          Expanded(
-            child: Text(
-              'Add a dependent (family member or staff) to request access cards on their behalf. Upload a profile photo and provide their details.',
-              style: TextStyle(
-                fontSize: 10.5.sp,
-                color: AppColors.primary,
-                height: 1.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -295,12 +226,12 @@ class _PhotoPicker extends StatelessWidget {
             height: 28.w,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: hasImage ? null : DS.bgBase,
+              color: hasImage ? null : AppColors.bgBase,
               border: Border.all(
-                color: hasImage ? AppColors.primary : DS.border,
+                color: hasImage ? AppColors.primary : AppColors.border,
                 width: hasImage ? 2.5 : 1.5,
               ),
-              boxShadow: hasImage ? DS.cardShadow : DS.subtleShadow,
+              boxShadow: hasImage ? AppColors.cardShadow : AppColors.subtleShadow,
               image: hasImage
                   ? DecorationImage(
                       image: FileImage(imageFile!), fit: BoxFit.cover)
@@ -311,12 +242,12 @@ class _PhotoPicker extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.person_outline_rounded,
-                          size: 10.w, color: DS.textMuted),
+                          size: 10.w, color: AppColors.textMuted),
                       SizedBox(height: 0.5.h),
                       Text('Photo',
                           style: TextStyle(
                               fontSize: 9.sp,
-                              color: DS.textMuted,
+                              color: AppColors.textMuted,
                               fontWeight: FontWeight.w500)),
                     ],
                   )
@@ -326,9 +257,10 @@ class _PhotoPicker extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
             decoration: BoxDecoration(
-              color: hasImage ? AppColors.primary : DS.bgBase,
+              color: hasImage ? AppColors.primary : AppColors.bgBase,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: hasImage ? AppColors.primary : DS.border),
+              border:
+                  Border.all(color: hasImage ? AppColors.primary : AppColors.border),
               boxShadow: hasImage
                   ? [
                       BoxShadow(
@@ -343,14 +275,14 @@ class _PhotoPicker extends StatelessWidget {
               children: [
                 Icon(
                   hasImage ? Icons.edit_rounded : Icons.camera_alt_outlined,
-                  color: hasImage ? Colors.white : DS.textSecondary,
+                  color: hasImage ? Colors.white : AppColors.textSecondary,
                   size: 3.5.w,
                 ),
                 SizedBox(width: 1.5.w),
                 Text(
                   hasImage ? 'Change Photo' : 'Upload Photo',
                   style: TextStyle(
-                    color: hasImage ? Colors.white : DS.textSecondary,
+                    color: hasImage ? Colors.white : AppColors.textSecondary,
                     fontSize: 10.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -375,10 +307,10 @@ class _FieldCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: DS.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: DS.border),
-        boxShadow: DS.subtleShadow,
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.subtleShadow,
       ),
       child: Column(children: children),
     );
@@ -442,33 +374,3 @@ class _SubmitButton extends StatelessWidget {
   }
 }
 
-// ── Shared Back Button ─────────────────────────────────────────────────────────
-
-class _CircleBackButton extends StatelessWidget {
-  final VoidCallback onTap;
-  const _CircleBackButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 9.w,
-        height: 9.w,
-        decoration: BoxDecoration(
-          color: DS.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: DS.border),
-          boxShadow: [
-            BoxShadow(
-                color: const Color(0xFF0D1B2A).withOpacity(0.04),
-                blurRadius: 12,
-                offset: const Offset(0, 4))
-          ],
-        ),
-        child: Icon(Icons.arrow_back_ios_new_rounded,
-            color: DS.textPrimary, size: 4.w),
-      ),
-    );
-  }
-}

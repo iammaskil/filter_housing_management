@@ -111,3 +111,4 @@ class Features {
         panic.hashCode;
   }
 }
+

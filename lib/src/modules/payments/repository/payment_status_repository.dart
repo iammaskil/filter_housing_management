@@ -76,7 +76,7 @@ class PaymentStatusRepository {
     return status.status == PaymentStatusType.grace;
   }
 
-  /// Gets the number of days until the grace period ends.
+  /// Gets the number of days until the grace period enAppColors.
   /// Returns null if not in grace period.
   Future<int?> getDaysUntilRestriction() async {
     final status = await getMyPaymentStatus();
@@ -88,3 +88,4 @@ class PaymentStatusRepository {
     return difference > 0 ? difference : 0;
   }
 }
+

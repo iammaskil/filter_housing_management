@@ -1,7 +1,7 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:flutter/material.dart';
 
-/// A horizontal divider that fades to transparent at both ends.
+/// A horizontal divider that fades to transparent at both enAppColors.
 ///
 /// Usage:
 /// ```dart
@@ -49,3 +49,4 @@ class FadingDivider extends StatelessWidget {
     );
   }
 }
+

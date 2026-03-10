@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
@@ -7,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
+
+// ── Screen ─────────────────────────────────────────────────────────────────────
 
 class PaymentHistoryScreen extends ConsumerStatefulWidget {
   const PaymentHistoryScreen({super.key});
@@ -37,17 +40,14 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
 
   List<PaymentTransaction> _applyFilters(List<PaymentTransaction> all) {
     var filtered = all;
-
-    // Text search — description, reference
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
-      filtered = filtered.where((t) {
-        return t.description.toLowerCase().contains(q) ||
-            t.reference.toLowerCase().contains(q);
-      }).toList();
+      filtered = filtered
+          .where((t) =>
+              t.description.toLowerCase().contains(q) ||
+              t.reference.toLowerCase().contains(q))
+          .toList();
     }
-
-    // Date range
     if (_dateFrom != null) {
       final from = DateTime(_dateFrom!.year, _dateFrom!.month, _dateFrom!.day);
       filtered = filtered.where((t) => !t.paymentDate.isBefore(from)).toList();
@@ -57,7 +57,6 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
           DateTime(_dateTo!.year, _dateTo!.month, _dateTo!.day, 23, 59, 59);
       filtered = filtered.where((t) => !t.paymentDate.isAfter(to)).toList();
     }
-
     return filtered;
   }
 
@@ -66,25 +65,21 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
     final historyAsync = ref.watch(paymentHistoryProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
-      appBar: AppBar(
-        title: const Text('Payment History'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.refresh(paymentHistoryProvider),
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.bgBase,
+      appBar:
+          CustomAppBar(title: 'PAYMENT HISTORY', subtitle: 'Your Transactions'),
       body: historyAsync.when(
         data: (transactions) {
-          if (transactions.isEmpty) {
-            return _buildEmptyState();
-          }
+          if (transactions.isEmpty) return _buildEmptyState();
           return _buildContent(transactions);
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => _buildErrorState(error),
+        loading: () => Center(
+            child: SizedBox(
+                width: 5.w,
+                height: 5.w,
+                child:
+                    CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal))),
+        error: (error, _) => _buildErrorState(error),
       ),
     );
   }
@@ -92,12 +87,8 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
   Widget _buildContent(List<PaymentTransaction> allTransactions) {
     final filtered = _applyFilters(allTransactions);
     final totalPages = (filtered.length / _pageSize).ceil();
-
-    // Clamp current page
-    if (_currentPage >= totalPages && totalPages > 0) {
+    if (_currentPage >= totalPages && totalPages > 0)
       _currentPage = totalPages - 1;
-    }
-
     final startIndex = _currentPage * _pageSize;
     final endIndex = (startIndex + _pageSize).clamp(0, filtered.length);
     final pageItems = filtered.isNotEmpty
@@ -106,44 +97,44 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
 
     return Column(
       children: [
-        // Screen Note
-        Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        // ── Info Banner ──────────────────────────────────────
+        Padding(
+          padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 0),
           child: ScreenNote(
+            icon: Icons.history,
+            iconColor: AppColors.teal,
+            backgroundColor: AppColors.tealLight,
             text:
-                'View all your payment transactions and history. Search and filter to find specific payments.',
-            icon: Icons.history_rounded,
-            backgroundColor: const Color(0xFF2FB9B1).withOpacity(0.1),
-            iconColor: const Color(0xFF2FB9B1),
+                'View a complete record of your past transactions. Note: Only successful and completed payments are shown here.',
           ),
         ),
 
-        // Search & Filter Section
+        // ── Search & Filters ─────────────────────────────────
         Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          color: AppColors.bgBase,
+          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
           child: Column(
             children: [
               // Search bar
               TextField(
                 controller: _searchController,
-                onChanged: (value) {
-                  setState(() {
-                    _searchQuery = value;
-                    _currentPage = 0;
-                  });
-                },
+                onChanged: (v) => setState(() {
+                  _searchQuery = v;
+                  _currentPage = 0;
+                }),
+                style: TextStyle(fontSize: 11.sp, color: AppColors.textPrimary),
                 decoration: InputDecoration(
-                  hintText: 'Search by bill name or reference...',
-                  hintStyle:
-                      TextStyle(color: Colors.grey.shade400, fontSize: 14),
-                  prefixIcon:
-                      Icon(Icons.search, color: Colors.grey.shade400, size: 20),
+                  hintText: 'Search by bill name or reference…',
+                  hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 11.sp),
+                  prefixIcon: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 3.w),
+                    child: Icon(Icons.search_rounded,
+                        color: AppColors.textMuted, size: 4.5.w),
+                  ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: Icon(Icons.clear,
-                              color: Colors.grey.shade400, size: 18),
+                          icon: Icon(Icons.close_rounded,
+                              color: AppColors.textMuted, size: 4.w),
                           onPressed: () {
                             _searchController.clear();
                             setState(() {
@@ -154,29 +145,27 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                         )
                       : null,
                   filled: true,
-                  fillColor: Colors.grey.shade50,
+                  fillColor: AppColors.surface,
                   contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: Colors.grey.shade200),
-                  ),
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: AppColors.border)),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: Colors.grey.shade200),
-                  ),
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: AppColors.border)),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFF2FB9B1)),
-                  ),
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: AppColors.teal, width: 1.5)),
                 ),
               ),
-              const SizedBox(height: 10),
-              // Date filters row
+              SizedBox(height: 1.2.h),
+
+              // Date filters
               Row(
                 children: [
                   Expanded(
-                    child: _buildDateChip(
+                    child: _DateChip(
                       label: _dateFrom != null
                           ? 'From: ${_dateFormat.format(_dateFrom!)}'
                           : 'From Date',
@@ -190,9 +179,9 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                           : null,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 2.w),
                   Expanded(
-                    child: _buildDateChip(
+                    child: _DateChip(
                       label: _dateTo != null
                           ? 'To: ${_dateFormat.format(_dateTo!)}'
                           : 'To Date',
@@ -212,311 +201,96 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
           ),
         ),
 
-        // Results count
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Text(
-            '${filtered.length} transaction${filtered.length != 1 ? 's' : ''} found',
-            style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey.shade500,
-                fontWeight: FontWeight.w500),
+        // ── Result count ─────────────────────────────────────
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 0.8.h),
+          child: Row(
+            children: [
+              Container(
+                  width: 3,
+                  height: 14,
+                  decoration: BoxDecoration(
+                      color: AppColors.teal, borderRadius: BorderRadius.circular(2))),
+              SizedBox(width: 2.w),
+              Text(
+                '${filtered.length} transaction${filtered.length != 1 ? 's' : ''} found',
+                style: TextStyle(
+                    fontSize: 10.sp,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600),
+              ),
+            ],
           ),
         ),
 
-        // Transaction list
+        // ── List ─────────────────────────────────────────────
         Expanded(
           child: filtered.isEmpty
               ? _buildNoResultsState()
               : ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
                   itemCount: pageItems.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) =>
-                      _buildTransactionCard(pageItems[index]),
+                  separatorBuilder: (_, __) => SizedBox(height: 1.h),
+                  itemBuilder: (_, i) => _TransactionCard(
+                    transaction: pageItems[i],
+                    currencyFormat: _currencyFormat,
+                    dateFormat: _dateFormat,
+                    timeFormat: _timeFormat,
+                    onTap: () => ReceiptDialog.show(context, pageItems[i]),
+                  ),
                 ),
         ),
 
-        // Pagination
+        // ── Pagination ───────────────────────────────────────
         if (totalPages > 1) _buildPagination(totalPages),
       ],
     );
   }
 
-  Widget _buildTransactionCard(PaymentTransaction transaction) {
-    // Pick an icon based on transaction type
-    IconData typeIcon;
-    switch (transaction.type) {
-      case PaymentTransactionType.dues:
-        typeIcon = Icons.account_balance_wallet;
-        break;
-      case PaymentTransactionType.oneTimeBill:
-        typeIcon = Icons.receipt;
-        break;
-      case PaymentTransactionType.rent:
-        typeIcon = Icons.home_work;
-        break;
-      case PaymentTransactionType.other:
-        typeIcon = Icons.payments;
-        break;
-    }
-
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: InkWell(
-        onTap: () => ReceiptDialog.show(context, transaction),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top row: icon + description + amount
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Icon
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF2FB9B1).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(typeIcon,
-                        color: const Color(0xFF2FB9B1), size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          transaction.description,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          transaction.periodDescription,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        _currencyFormat.format(transaction.amount),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2FB9B1),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      _buildStatusChip(transaction.status),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              // Bottom row: date + reference
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.calendar_today,
-                            size: 12, color: Colors.grey.shade500),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${_dateFormat.format(transaction.paymentDate)}  ${_timeFormat.format(transaction.paymentDate)}',
-                          style: TextStyle(
-                              fontSize: 11, color: Colors.grey.shade500),
-                        ),
-                      ],
-                    ),
-                    Flexible(
-                      child: Text(
-                        transaction.reference,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey.shade400,
-                          fontFamily: 'monospace',
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusChip(PaymentTransactionStatus status) {
-    Color color;
-    String label;
-    switch (status) {
-      case PaymentTransactionStatus.success:
-        color = Colors.green;
-        label = 'SUCCESS';
-        break;
-      case PaymentTransactionStatus.pending:
-        color = Colors.orange;
-        label = 'PENDING';
-        break;
-      case PaymentTransactionStatus.failed:
-        color = Colors.red;
-        label = 'FAILED';
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.bold,
-          color: color,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDateChip({
-    required String label,
-    required bool isActive,
-    required VoidCallback onTap,
-    VoidCallback? onClear,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: isActive
-              ? const Color(0xFF2FB9B1).withOpacity(0.08)
-              : Colors.grey.shade50,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isActive ? const Color(0xFF2FB9B1) : Colors.grey.shade200,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.calendar_today,
-              size: 14,
-              color: isActive ? const Color(0xFF2FB9B1) : Colors.grey.shade400,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color:
-                      isActive ? const Color(0xFF2FB9B1) : Colors.grey.shade500,
-                  fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (onClear != null)
-              GestureDetector(
-                onTap: onClear,
-                child: Icon(Icons.close, size: 14, color: Colors.grey.shade400),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildPagination(int totalPages) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Colors.grey.shade200)),
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+        boxShadow: [
+          BoxShadow(
+              color: AppColors.navy.withOpacity(0.04),
+              blurRadius: 12,
+              offset: const Offset(0, -3))
+        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          TextButton.icon(
-            onPressed:
-                _currentPage > 0 ? () => setState(() => _currentPage--) : null,
-            icon: const Icon(Icons.chevron_left, size: 18),
-            label: const Text('Previous'),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF2FB9B1),
-              disabledForegroundColor: Colors.grey.shade300,
-              textStyle:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            ),
+          _PaginationButton(
+            label: 'Previous',
+            icon: Icons.chevron_left_rounded,
+            iconFirst: true,
+            enabled: _currentPage > 0,
+            onTap: () => setState(() => _currentPage--),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.bgBase,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border),
             ),
             child: Text(
               'Page ${_currentPage + 1} of $totalPages',
               style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey.shade600,
-                fontWeight: FontWeight.w500,
-              ),
+                  fontSize: 10.sp,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600),
             ),
           ),
-          TextButton.icon(
-            onPressed: _currentPage < totalPages - 1
-                ? () => setState(() => _currentPage++)
-                : null,
-            icon: const Text('Next'),
-            label: const Icon(Icons.chevron_right, size: 18),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF2FB9B1),
-              disabledForegroundColor: Colors.grey.shade300,
-              textStyle:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            ),
+          _PaginationButton(
+            label: 'Next',
+            icon: Icons.chevron_right_rounded,
+            iconFirst: false,
+            enabled: _currentPage < totalPages - 1,
+            onTap: () => setState(() => _currentPage++),
           ),
         ],
       ),
@@ -530,16 +304,11 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
       initialDate: isFrom ? (_dateFrom ?? now) : (_dateTo ?? now),
       firstDate: DateTime(2020),
       lastDate: now,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: const Color(0xFF2FB9B1),
-                ),
-          ),
-          child: child!,
-        );
-      },
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+            colorScheme: Theme.of(ctx).colorScheme.copyWith(primary: AppColors.teal)),
+        child: child!,
+      ),
     );
     if (picked != null) {
       setState(() {
@@ -556,40 +325,32 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
   Widget _buildEmptyState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
+        padding: EdgeInsets.symmetric(horizontal: 10.w),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(24),
+              width: 20.w,
+              height: 20.w,
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.receipt_long_outlined,
-                size: 64,
-                color: Colors.grey.shade400,
-              ),
+                  color: AppColors.bgBase,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.border)),
+              child: Icon(Icons.receipt_long_outlined,
+                  size: 9.w, color: AppColors.textMuted),
             ),
-            const SizedBox(height: 24),
-            Text(
-              'No Payment History',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey.shade800,
-              ),
-            ),
-            const SizedBox(height: 8),
+            SizedBox(height: 3.h),
+            Text('No Payment History',
+                style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary)),
+            SizedBox(height: 1.h),
             Text(
               'Your transaction history will appear here once you make a payment.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade500,
-                height: 1.5,
-              ),
+                  fontSize: 10.5.sp, color: AppColors.textSecondary, height: 1.5),
             ),
           ],
         ),
@@ -602,82 +363,387 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.search_off, size: 48, color: Colors.grey.shade300),
-          const SizedBox(height: 16),
-          Text(
-            'No matching transactions',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade600,
-            ),
+          Container(
+            width: 16.w,
+            height: 16.w,
+            decoration: BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle),
+            child:
+                Icon(Icons.search_off_rounded, size: 7.w, color: AppColors.textMuted),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Try adjusting your search or date filters',
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade400),
-          ),
+          SizedBox(height: 2.h),
+          Text('No Matching Transactions',
+              style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary)),
+          SizedBox(height: 0.5.h),
+          Text('Try adjusting your search or date filters',
+              style: TextStyle(fontSize: 10.sp, color: AppColors.textSecondary)),
         ],
       ),
     );
   }
 
   Widget _buildErrorState(Object error) {
-    final errorMessage = error.toString();
-    if (errorMessage.contains('requires an index') ||
-        errorMessage.contains('failed-precondition')) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.settings_system_daydream,
-                  size: 48, color: Colors.orange),
-              const SizedBox(height: 16),
-              const Text(
-                'Database Setup Required',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'A one-time database index is required for this query.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Please check your debug console/logs for a URL to create the index automatically.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey, fontSize: 13),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.refresh(paymentHistoryProvider),
-                child: const Text('Retry after creating index'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    final errStr = error.toString();
+    final isIndexError = errStr.contains('requires an index') ||
+        errStr.contains('failed-precondition');
 
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 48, color: Colors.red),
-          const SizedBox(height: 16),
-          Text('Error loading history: $error'),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () => ref.refresh(paymentHistoryProvider),
-            child: const Text('Retry'),
-          ),
-        ],
+      child: Padding(
+        padding: EdgeInsets.all(8.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 18.w,
+              height: 18.w,
+              decoration: BoxDecoration(
+                color: isIndexError
+                    ? AppColors.amber.withOpacity(0.1)
+                    : AppColors.statusFailed.withOpacity(0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isIndexError
+                    ? Icons.settings_system_daydream_rounded
+                    : Icons.error_outline_rounded,
+                size: 8.w,
+                color: isIndexError ? AppColors.amber : AppColors.statusFailed,
+              ),
+            ),
+            SizedBox(height: 2.5.h),
+            Text(
+              isIndexError
+                  ? 'Database Setup Required'
+                  : 'Error Loading History',
+              style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary),
+            ),
+            SizedBox(height: 1.h),
+            Text(
+              isIndexError
+                  ? 'A one-time database index is required. Check your debug console for a URL to create it automatically.'
+                  : errStr,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 10.sp, color: AppColors.textSecondary, height: 1.5),
+            ),
+            SizedBox(height: 3.h),
+            GestureDetector(
+              onTap: () => ref.refresh(paymentHistoryProvider),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.5.h),
+                decoration: BoxDecoration(
+                  color: AppColors.teal,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                        color: AppColors.teal.withOpacity(0.35),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4))
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.refresh_rounded, color: Colors.white, size: 4.w),
+                    SizedBox(width: 2.w),
+                    Text('Retry',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.sp)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
+
+// ── Transaction Card ───────────────────────────────────────────────────────────
+
+class _TransactionCard extends StatelessWidget {
+  final PaymentTransaction transaction;
+  final NumberFormat currencyFormat;
+  final DateFormat dateFormat;
+  final DateFormat timeFormat;
+  final VoidCallback onTap;
+
+  const _TransactionCard({
+    required this.transaction,
+    required this.currencyFormat,
+    required this.dateFormat,
+    required this.timeFormat,
+    required this.onTap,
+  });
+
+  IconData get _typeIcon {
+    switch (transaction.type) {
+      case PaymentTransactionType.dues:
+        return Icons.account_balance_wallet_outlined;
+      case PaymentTransactionType.oneTimeBill:
+        return Icons.receipt_long_outlined;
+      case PaymentTransactionType.rent:
+        return Icons.home_work_outlined;
+      case PaymentTransactionType.other:
+        return Icons.payments_outlined;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+          boxShadow: AppColors.subtleShadow,
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(4.w),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ── Top Row ──────────────────────────────────────
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Type icon bubble
+                  Container(
+                    width: 11.w,
+                    height: 11.w,
+                    decoration: BoxDecoration(
+                        color: AppColors.tealLight,
+                        borderRadius: BorderRadius.circular(12)),
+                    child: Icon(_typeIcon, color: AppColors.teal, size: 5.w),
+                  ),
+                  SizedBox(width: 3.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          transaction.description,
+                          style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: 0.3.h),
+                        Text(transaction.periodDescription,
+                            style: TextStyle(
+                                fontSize: 9.5.sp, color: AppColors.textMuted)),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 2.w),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        currencyFormat.format(transaction.amount),
+                        style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.teal),
+                      ),
+                      SizedBox(height: 0.5.h),
+                      _StatusChip(status: transaction.status),
+                    ],
+                  ),
+                ],
+              ),
+              SizedBox(height: 1.5.h),
+
+              // ── Bottom Meta Row ───────────────────────────────
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
+                decoration: BoxDecoration(
+                    color: AppColors.bgBase,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.border)),
+                child: Row(
+                  children: [
+                    Icon(Icons.calendar_today_rounded,
+                        size: 3.w, color: AppColors.textMuted),
+                    SizedBox(width: 1.5.w),
+                    Text(
+                      '${dateFormat.format(transaction.paymentDate)}  ${timeFormat.format(transaction.paymentDate)}',
+                      style: TextStyle(
+                          fontSize: 9.sp,
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w500),
+                    ),
+                    const Spacer(),
+                    Flexible(
+                      child: Text(
+                        transaction.reference,
+                        style: TextStyle(
+                            fontSize: 9.sp,
+                            color: AppColors.textMuted,
+                            fontFamily: 'monospace'),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Status Chip ────────────────────────────────────────────────────────────────
+
+class _StatusChip extends StatelessWidget {
+  final PaymentTransactionStatus status;
+  const _StatusChip({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    Color color;
+    String label;
+    switch (status) {
+      case PaymentTransactionStatus.success:
+        color = AppColors.statusSuccess;
+        label = 'SUCCESS';
+        break;
+      case PaymentTransactionStatus.pending:
+        color = AppColors.statusPending;
+        label = 'PENDING';
+        break;
+      case PaymentTransactionStatus.failed:
+        color = AppColors.statusFailed;
+        label = 'FAILED';
+        break;
+    }
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Text(label,
+          style: TextStyle(
+              fontSize: 8.sp,
+              fontWeight: FontWeight.w800,
+              color: color,
+              letterSpacing: 0.5)),
+    );
+  }
+}
+
+// ── Date Chip ──────────────────────────────────────────────────────────────────
+
+class _DateChip extends StatelessWidget {
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+  final VoidCallback? onClear;
+  const _DateChip(
+      {required this.label,
+      required this.isActive,
+      required this.onTap,
+      this.onClear});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
+        decoration: BoxDecoration(
+          color: isActive ? AppColors.teal.withOpacity(0.07) : AppColors.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: isActive ? AppColors.teal : AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.calendar_today_rounded,
+                size: 3.5.w, color: isActive ? AppColors.teal : AppColors.textMuted),
+            SizedBox(width: 1.5.w),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10.sp,
+                  color: isActive ? AppColors.teal : AppColors.textSecondary,
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (onClear != null)
+              GestureDetector(
+                onTap: onClear,
+                child:
+                    Icon(Icons.close_rounded, size: 3.5.w, color: AppColors.textMuted),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Pagination Button ──────────────────────────────────────────────────────────
+
+class _PaginationButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool iconFirst;
+  final bool enabled;
+  final VoidCallback onTap;
+  const _PaginationButton(
+      {required this.label,
+      required this.icon,
+      required this.iconFirst,
+      required this.enabled,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = enabled ? AppColors.teal : AppColors.textMuted;
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: iconFirst
+            ? [
+                Icon(icon, color: color, size: 5.w),
+                SizedBox(width: 1.w),
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 10.sp,
+                        color: color,
+                        fontWeight: FontWeight.w600))
+              ]
+            : [
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 10.sp,
+                        color: color,
+                        fontWeight: FontWeight.w600)),
+                SizedBox(width: 1.w),
+                Icon(icon, color: color, size: 5.w)
+              ],
+      ),
+    );
+  }
+}
+

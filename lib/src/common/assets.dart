@@ -2,7 +2,7 @@ abstract class AppAssets {
   static String get addEstate => 'assets/icons/add_estate.svg';
   static String get home => 'assets/icons/home.svg';
   static String get residents => 'assets/icons/residents.svg';
-  static String get addAds => 'assets/icons/ads.svg';
+  static String get addAds => 'assets/icons/aAppColors.svg';
   static String get alert => 'assets/icons/alert.svg';
   static String get notification => 'assets/icons/notification.svg';
   static String get notificationSolid => 'assets/icons/notification_solid.svg';
@@ -10,7 +10,7 @@ abstract class AppAssets {
   static String get recycle => 'assets/icons/recycle.svg';
   static String get complaints => 'assets/icons/complaints.svg';
   static String get search => 'assets/icons/search.svg';
-  static String get ads => 'assets/images/ads.png';
+  static String get ads => 'assets/images/aAppColors.png';
   static String get rocket => 'assets/icons/rocket.svg';
   static String get poll => 'assets/icons/poll.svg';
   static String get meetingBnb => 'assets/icons/meeting_bnb.svg';
@@ -29,3 +29,4 @@ abstract class AppAssets {
   static String get reInvite => 'assets/icons/re_invite.svg';
   static String get drawer => 'assets/icons/drawer.svg';
 }
+
