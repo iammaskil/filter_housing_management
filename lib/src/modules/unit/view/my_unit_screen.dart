@@ -8,7 +8,6 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/widgets/circle_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/controller/unit_controller.dart';
@@ -17,8 +16,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:path/path.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -206,7 +205,6 @@ class MyUnitScreen extends ConsumerWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.cardShadow,
       ),
       child: Column(
         children: [
@@ -221,12 +219,6 @@ class MyUnitScreen extends ConsumerWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              boxShadow: [
-                BoxShadow(
-                    color: AppColors.navy.withOpacity(0.35),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8))
-              ],
             ),
             child: Icon(Icons.shield_moon_rounded,
                 color: Colors.white, size: 10.w),
@@ -235,7 +227,7 @@ class MyUnitScreen extends ConsumerWidget {
           Text(
             'Waiting for Access',
             style: TextStyle(
-                fontSize: 17.sp,
+                fontSize: 17.rf,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
                 letterSpacing: -0.5),
@@ -245,7 +237,7 @@ class MyUnitScreen extends ConsumerWidget {
           Text(
             'You have been registered, but your principal resident must accept you into their unit to unlock the app\'s features.',
             style: TextStyle(
-                fontSize: 11.sp, color: AppColors.textSecondary, height: 1.6),
+                fontSize: 11.rf, color: AppColors.textSecondary, height: 1.6),
             textAlign: TextAlign.center,
           ),
         ],
@@ -288,28 +280,28 @@ class MyUnitScreen extends ConsumerWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
       ),
       child: Column(
         children: [
           Container(
             width: 14.w,
             height: 14.w,
-            decoration: BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle),
-            child:
-                Icon(Icons.people_alt_outlined, color: AppColors.textMuted, size: 6.w),
+            decoration:
+                BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle),
+            child: Icon(Icons.people_alt_outlined,
+                color: AppColors.textMuted, size: 6.w),
           ),
           SizedBox(height: 2.h),
           Text('No Members Yet',
               style: TextStyle(
-                  fontSize: 13.sp,
+                  fontSize: 13.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
           SizedBox(height: 0.8.h),
           Text(
             'When an admin assigns residents to your unit, they will appear here.',
             style: TextStyle(
-                fontSize: 10.sp, color: AppColors.textSecondary, height: 1.5),
+                fontSize: 10.rf, color: AppColors.textSecondary, height: 1.5),
             textAlign: TextAlign.center,
           ),
         ],
@@ -335,7 +327,7 @@ class MyUnitScreen extends ConsumerWidget {
           border: Border.all(color: AppColors.statusBlocked.withOpacity(0.2)),
         ),
         child: Text(message,
-            style: TextStyle(color: AppColors.statusBlocked, fontSize: 10.sp)),
+            style: TextStyle(color: AppColors.statusBlocked, fontSize: 10.rf)),
       );
 
   void _confirmRemoveMember(
@@ -354,13 +346,15 @@ class MyUnitScreen extends ConsumerWidget {
               Text('Remove Member',
                   style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 14.sp,
+                      fontSize: 14.rf,
                       color: AppColors.textPrimary)),
               SizedBox(height: 1.5.h),
               Text(
                   'Remove ${member.name} from your unit? They will lose access to unit features.',
                   style: TextStyle(
-                      fontSize: 11.sp, color: AppColors.textSecondary, height: 1.5)),
+                      fontSize: 11.rf,
+                      color: AppColors.textSecondary,
+                      height: 1.5)),
               SizedBox(height: 3.h),
               Row(
                 children: [
@@ -377,7 +371,7 @@ class MyUnitScreen extends ConsumerWidget {
                             child: Text('Cancel',
                                 style: TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    fontSize: 11.sp,
+                                    fontSize: 11.rf,
                                     color: AppColors.textSecondary))),
                       ),
                     ),
@@ -396,18 +390,12 @@ class MyUnitScreen extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: AppColors.statusBlocked,
                           borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                                color: AppColors.statusBlocked.withOpacity(0.3),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4))
-                          ],
                         ),
                         child: Center(
                             child: Text('Remove',
                                 style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 11.sp,
+                                    fontSize: 11.rf,
                                     color: Colors.white))),
                       ),
                     ),
@@ -423,8 +411,6 @@ class MyUnitScreen extends ConsumerWidget {
 }
 
 // ── Shared Widgets ─────────────────────────────────────────────────────────────
-
-
 
 class _Avatar extends StatelessWidget {
   final String name;
@@ -448,7 +434,7 @@ class _Avatar extends StatelessWidget {
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : '?',
           style: TextStyle(
-              fontSize: (size * 0.4).sp,
+              fontSize: (size * 1).rf,
               fontWeight: FontWeight.w800,
               color: color),
         ),
@@ -469,18 +455,12 @@ class _PrincipalHeroCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(5.w),
       decoration: BoxDecoration(
-        gradient:  LinearGradient(
+        gradient: LinearGradient(
           colors: [AppColors.navy, AppColors.navyMid],
           begin: Alignment.topLeft,
-          end: Alignment.bottomRight, 
+          end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-              color: AppColors.navy.withOpacity(0.35),
-              blurRadius: 24,
-              offset: const Offset(0, 8))
-        ],
       ),
       child: Row(
         children: [
@@ -501,7 +481,7 @@ class _PrincipalHeroCard extends StatelessWidget {
               children: [
                 Text('Unit Principal',
                     style: TextStyle(
-                        fontSize: 15.sp,
+                        fontSize: 15.rf,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                         letterSpacing: -0.3)),
@@ -509,7 +489,7 @@ class _PrincipalHeroCard extends StatelessWidget {
                 Text(
                   '${user.unitSize} member${user.unitSize == 1 ? '' : 's'} in your unit',
                   style: TextStyle(
-                      fontSize: 10.sp,
+                      fontSize: 10.rf,
                       color: Colors.white.withOpacity(0.7),
                       fontWeight: FontWeight.w500),
                 ),
@@ -526,7 +506,7 @@ class _PrincipalHeroCard extends StatelessWidget {
             child: Text('Principal',
                 style: TextStyle(
                     color: Colors.white,
-                    fontSize: 9.sp,
+                    fontSize: 9.rf,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5)),
           ),
@@ -559,12 +539,6 @@ class _SubTenantPrincipalCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        boxShadow: [
-          BoxShadow(
-              color: AppColors.navy.withOpacity(0.35),
-              blurRadius: 24,
-              offset: const Offset(0, 8))
-        ],
       ),
       child: Stack(
         children: [
@@ -593,7 +567,7 @@ class _SubTenantPrincipalCard extends StatelessWidget {
                     SizedBox(width: 2.w),
                     Text('LINKED PRINCIPAL',
                         style: TextStyle(
-                            fontSize: 9.sp,
+                            fontSize: 9.rf,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.5,
                             color: Colors.white.withOpacity(0.6))),
@@ -606,19 +580,19 @@ class _SubTenantPrincipalCard extends StatelessWidget {
                     principal?.name ?? 'Unknown',
                     style: TextStyle(
                         fontWeight: FontWeight.w900,
-                        fontSize: 18.sp,
+                        fontSize: 18.rf,
                         color: Colors.white,
                         letterSpacing: -0.3),
                   ),
                   loading: () => Text('Loading...',
                       style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 16.sp,
+                          fontSize: 16.rf,
                           color: Colors.white60)),
                   error: (_, __) => Text(user.principalResidentId ?? 'Unknown',
                       style: TextStyle(
                           fontWeight: FontWeight.w900,
-                          fontSize: 18.sp,
+                          fontSize: 18.rf,
                           color: Colors.white)),
                 ),
                 SizedBox(height: 3.h),
@@ -640,7 +614,7 @@ class _SubTenantPrincipalCard extends StatelessWidget {
                           children: [
                             Text('NEXT PAYMENT DUE',
                                 style: TextStyle(
-                                    fontSize: 8.sp,
+                                    fontSize: 8.rf,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.2,
                                     color: Colors.white60)),
@@ -651,7 +625,7 @@ class _SubTenantPrincipalCard extends StatelessWidget {
                                       .format(status.nextDueDate)
                                   : 'Not set',
                               style: TextStyle(
-                                  fontSize: 13.sp,
+                                  fontSize: 13.rf,
                                   fontWeight: FontWeight.w800,
                                   color: Colors.white),
                             ),
@@ -699,14 +673,14 @@ class _MemberTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isRestricted = member.restrictedByPrincipal;
-    final activeColor = isRestricted ? AppColors.statusBlocked : AppColors.statusActive;
+    final activeColor =
+        isRestricted ? AppColors.statusBlocked : AppColors.statusActive;
 
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -726,14 +700,14 @@ class _MemberTile extends StatelessWidget {
                       Text(member.name,
                           style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              fontSize: 12.sp,
+                              fontSize: 12.rf,
                               color: AppColors.textPrimary)),
                       if (member.unitJoinDate != null) ...[
                         SizedBox(height: 0.4.h),
                         Text(
                           'Joined ${DateFormat('MMM d, yyyy').format(member.unitJoinDate!)}',
                           style: TextStyle(
-                              fontSize: 9.sp,
+                              fontSize: 9.rf,
                               color: AppColors.textMuted,
                               fontWeight: FontWeight.w500),
                         ),
@@ -749,8 +723,8 @@ class _MemberTile extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.statusBlocked.withOpacity(0.08),
                       borderRadius: BorderRadius.circular(10),
-                      border:
-                          Border.all(color: AppColors.statusBlocked.withOpacity(0.15)),
+                      border: Border.all(
+                          color: AppColors.statusBlocked.withOpacity(0.15)),
                     ),
                     child: Icon(Icons.person_remove_rounded,
                         color: AppColors.statusBlocked, size: 4.w),
@@ -789,7 +763,7 @@ class _MemberTile extends StatelessWidget {
                               ? 'Access Restricted'
                               : 'Full Access Granted',
                           style: TextStyle(
-                              fontSize: 11.sp,
+                              fontSize: 11.rf,
                               fontWeight: FontWeight.w700,
                               color: activeColor),
                         ),
@@ -798,7 +772,7 @@ class _MemberTile extends StatelessWidget {
                               ? 'App features are locked'
                               : 'Resident can use the app',
                           style: TextStyle(
-                              fontSize: 9.sp,
+                              fontSize: 9.rf,
                               color: activeColor.withOpacity(0.75)),
                         ),
                       ],
@@ -809,8 +783,8 @@ class _MemberTile extends StatelessWidget {
                   scale: 0.85,
                   child: CupertinoSwitch(
                     value: isRestricted,
-                    activeColor: AppColors.statusBlocked,
-                    trackColor: AppColors.statusActive,
+                    activeTrackColor: AppColors.statusBlocked,
+                    inactiveTrackColor: AppColors.statusActive,
                     onChanged: onToggle,
                   ),
                 ),
@@ -837,7 +811,6 @@ class _ReadOnlyMemberTile extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
       ),
       child: Row(
         children: [
@@ -850,12 +823,12 @@ class _ReadOnlyMemberTile extends StatelessWidget {
                 Text(member.name,
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 12.sp,
+                        fontSize: 12.rf,
                         color: AppColors.textPrimary)),
                 if (member.email != null && member.email!.isNotEmpty)
                   Text(member.email!,
-                      style:
-                          TextStyle(fontSize: 9.5.sp, color: AppColors.textSecondary)),
+                      style: TextStyle(
+                          fontSize: 9.5.rf, color: AppColors.textSecondary)),
               ],
             ),
           ),
@@ -879,7 +852,6 @@ class _ActionRequiredBanner extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.amber.withOpacity(0.4)),
-        boxShadow: AppColors.subtleShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -891,8 +863,8 @@ class _ActionRequiredBanner extends StatelessWidget {
               color: AppColors.amberLight,
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(16)),
-              border:
-                  Border(bottom: BorderSide(color: AppColors.amber.withOpacity(0.2))),
+              border: Border(
+                  bottom: BorderSide(color: AppColors.amber.withOpacity(0.2))),
             ),
             child: Row(
               children: [
@@ -902,12 +874,6 @@ class _ActionRequiredBanner extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.amber,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                          color: AppColors.amber.withOpacity(0.35),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4))
-                    ],
                   ),
                   child: Icon(Icons.notifications_active_rounded,
                       color: Colors.white, size: 4.5.w),
@@ -919,13 +885,13 @@ class _ActionRequiredBanner extends StatelessWidget {
                     children: [
                       Text('Action Required',
                           style: TextStyle(
-                              fontSize: 13.sp,
+                              fontSize: 13.rf,
                               fontWeight: FontWeight.w800,
                               color: const Color(0xFF92400E))),
                       SizedBox(height: 0.3.h),
                       Text('Accept residents assigned to your unit.',
                           style: TextStyle(
-                              fontSize: 10.sp, color: const Color(0xFFB45309))),
+                              fontSize: 10.rf, color: const Color(0xFFB45309))),
                     ],
                   ),
                 ),
@@ -955,7 +921,7 @@ class _ActionRequiredBanner extends StatelessWidget {
                         child: Text(member.name,
                             style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12.sp,
+                                fontSize: 12.rf,
                                 color: AppColors.textPrimary)),
                       ),
                       GestureDetector(
@@ -966,12 +932,6 @@ class _ActionRequiredBanner extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: AppColors.amber,
                             borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                  color: AppColors.amber.withOpacity(0.3),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3))
-                            ],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -982,7 +942,7 @@ class _ActionRequiredBanner extends StatelessWidget {
                               Text('Accept',
                                   style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 10.sp,
+                                      fontSize: 10.rf,
                                       fontWeight: FontWeight.w700)),
                             ],
                           ),
@@ -1016,17 +976,16 @@ class _PendingInviteTile extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.amber.withOpacity(0.3)),
-        boxShadow: AppColors.subtleShadow,
       ),
       child: Row(
         children: [
           Container(
             width: 10.w,
             height: 10.w,
-            decoration:
-                BoxDecoration(color: AppColors.amberLight, shape: BoxShape.circle),
-            child:
-                Icon(Icons.hourglass_top_rounded, color: AppColors.amber, size: 4.5.w),
+            decoration: BoxDecoration(
+                color: AppColors.amberLight, shape: BoxShape.circle),
+            child: Icon(Icons.hourglass_top_rounded,
+                color: AppColors.amber, size: 4.5.w),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -1036,11 +995,11 @@ class _PendingInviteTile extends StatelessWidget {
                 Text(invite.invitedResidentName ?? 'Resident',
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 12.sp,
+                        fontSize: 12.rf,
                         color: AppColors.textPrimary)),
                 Text('Awaiting response',
-                    style:
-                        TextStyle(fontSize: 9.5.sp, color: AppColors.textSecondary)),
+                    style: TextStyle(
+                        fontSize: 9.5.rf, color: AppColors.textSecondary)),
               ],
             ),
           ),
@@ -1051,12 +1010,13 @@ class _PendingInviteTile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.statusBlocked.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.statusBlocked.withOpacity(0.2)),
+                border:
+                    Border.all(color: AppColors.statusBlocked.withOpacity(0.2)),
               ),
               child: Text('Cancel',
                   style: TextStyle(
                       color: AppColors.statusBlocked,
-                      fontSize: 10.sp,
+                      fontSize: 10.rf,
                       fontWeight: FontWeight.w700)),
             ),
           ),
@@ -1084,19 +1044,18 @@ class _DangerButton extends StatelessWidget {
         onPressed: onPressed,
         icon: Icon(icon, size: 4.5.w),
         label: Text(label,
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.sp)),
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.rf)),
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.statusBlocked.withOpacity(0.08),
           foregroundColor: AppColors.statusBlocked,
           disabledBackgroundColor: AppColors.bgBase,
           disabledForegroundColor: AppColors.textMuted,
-          elevation: 0,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: AppColors.statusBlocked.withOpacity(0.2))),
+              side:
+                  BorderSide(color: AppColors.statusBlocked.withOpacity(0.2))),
         ),
       ),
     );
   }
 }
-

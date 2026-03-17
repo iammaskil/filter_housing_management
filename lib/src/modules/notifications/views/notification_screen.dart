@@ -9,11 +9,10 @@ import 'package:flutter_svg/svg.dart';
 import 'package:sizer/sizer.dart';
 
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_tile_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 
 import '../../../common/assets.dart';
 import '../../../common/colors.dart';
@@ -66,10 +65,19 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
 
             return Column(
               children: [
-                // ── Tab bar ──────────────────────────────────
+                // ── Info banner ──────────────────────────────
                 Padding(
                   padding:
                       EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+                  child: const ScreenNote(
+                    text:
+                        'View and manage all your estate alerts and messages here.',
+                  ),
+                ),
+                // ── Tab bar ──────────────────────────────────
+                Padding(
+                  padding:
+                      EdgeInsets.only(left: 5.w, right: 5.w, bottom: 1.5.h),
                   child: Container(
                     decoration: BoxDecoration(
                       color: AppColors.border.withOpacity(0.5),
@@ -83,7 +91,6 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                         indicator: BoxDecoration(
                           borderRadius: BorderRadius.circular(9),
                           color: AppColors.surface,
-                          boxShadow: AppColors.subtleShadow,
                         ),
                         indicatorSize: TabBarIndicatorSize.tab,
                         dividerColor: Colors.transparent,
@@ -142,7 +149,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
             return Center(
               child: Text('ERROR ${snapshot.error}',
                   style:
-                      TextStyle(color: Colors.red.shade700, fontSize: 12.sp)),
+                      TextStyle(color: Colors.red.shade700, fontSize: 12.rf)),
             );
           } else {
             return const LoadingTileWidget();
@@ -170,12 +177,13 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
           SizedBox(height: 2.h),
           Text('No Notifications',
               style: TextStyle(
-                  fontSize: 13.sp,
+                  fontSize: 13.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
           SizedBox(height: 0.8.h),
           Text('You\'re all caught up!',
-              style: TextStyle(fontSize: 10.sp, color: AppColors.textSecondary)),
+              style:
+                  TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
         ],
       ),
     );
@@ -252,22 +260,22 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
 // ── Helpers (unchanged logic) ──────────────────────────────────────────────────
 
 NotificationType notificationTypeFromString(String type) {
-  if (type == NotificationType.notice.name) return NotificationType.notice;
-  if (type == NotificationType.complaint.name)
-    return NotificationType.complaint;
-  if (type == NotificationType.poll.name) return NotificationType.poll;
-  if (type == NotificationType.meeting.name) return NotificationType.meeting;
-  if (type == NotificationType.admin.name) return NotificationType.admin;
-  if (type == NotificationType.feature.name) return NotificationType.feature;
-  return NotificationType.invitation;
+  return NotificationType.values.firstWhere(
+    (e) => e.name == type,
+    orElse: () => NotificationType.invitation,
+  );
 }
 
-Widget leadingNotification(NotificationType notificationType, bool isAdmin) {
+Widget leadingNotification(
+    NotificationType notificationType, bool isAdmin, String direction) {
   switch (notificationType) {
     case NotificationType.notice:
       return isAdmin
-          ? Image.asset(AppAssets.adminNotificationBell,
-              fit: BoxFit.cover, scale: 2)
+          ? Image.asset(
+              AppAssets.adminNotificationBell,
+              fit: BoxFit.cover,
+              scale: 2,
+            )
           : _LeadingBubble(
               bgColor: const Color(0xFFE4FFFC),
               borderColor: AppColors.primary,
@@ -315,10 +323,20 @@ Widget leadingNotification(NotificationType notificationType, bool isAdmin) {
 
     case NotificationType.feature:
       return _LeadingBubble(
-        bgColor: Colors.green.shade50,
-        borderColor: Colors.green,
+        bgColor: Colors.brown.shade50,
+        borderColor: Colors.brown,
         child:
-            const Icon(Icons.settings_rounded, color: Colors.green, size: 20),
+            const Icon(Icons.settings_rounded, color: Colors.brown, size: 20),
+      );
+    case NotificationType.access:
+      return _LeadingBubble(
+        bgColor:
+            direction == 'Entry' ? Colors.green.shade50 : Colors.red.shade50,
+        borderColor: direction == 'Entry' ? Colors.green : Colors.red,
+        child: SvgPicture.asset(AppAssets.feet, 
+            colorFilter: direction == 'Entry'
+                ? ColorFilter.mode(Colors.green, BlendMode.srcIn)
+                : ColorFilter.mode(Colors.red, BlendMode.srcIn)),
       );
 
     case NotificationType.paymentDue:
@@ -364,4 +382,3 @@ class _LeadingBubble extends StatelessWidget {
     );
   }
 }
-

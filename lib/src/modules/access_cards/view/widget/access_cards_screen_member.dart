@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import 'package:go_router/go_router.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 class AccessCardsMemberScreen extends ConsumerWidget {
   const AccessCardsMemberScreen({super.key});
@@ -19,10 +20,10 @@ class AccessCardsMemberScreen extends ConsumerWidget {
       backgroundColor: const Color(0xFFF4F6F9),
       appBar: AppBar(
         title: Text('My Access Cards',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.sp)),
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.rf)),
         centerTitle: true,
         backgroundColor: Colors.transparent,
-        elevation: 0,
+
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new),
           onPressed: () => context.pop(),
@@ -109,7 +110,7 @@ class AccessCardsMemberScreen extends ConsumerWidget {
           padding: EdgeInsets.symmetric(vertical: 1.5.h),
           child: Text(
             'Request New Card',
-            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 12.5.rf, fontWeight: FontWeight.w700),
           ),
         ),
         style: ElevatedButton.styleFrom(
@@ -117,7 +118,7 @@ class AccessCardsMemberScreen extends ConsumerWidget {
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           elevation: hasActiveCard ? 0 : 4,
-          shadowColor: AppColors.primary.withOpacity(0.4),
+
         ),
       ),
     );
@@ -135,10 +136,7 @@ class AccessCardsMemberScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                      color: Colors.black.withOpacity(0.05), blurRadius: 20),
-                ],
+
               ),
               child: Icon(Icons.credit_card_off_rounded,
                   size: 10.h, color: Colors.grey.shade300),
@@ -147,7 +145,7 @@ class AccessCardsMemberScreen extends ConsumerWidget {
             Text(
               'No Access Cards',
               style: TextStyle(
-                  fontSize: 16.sp,
+                  fontSize: 16.rf,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF1E293B)),
             ),
@@ -156,7 +154,7 @@ class AccessCardsMemberScreen extends ConsumerWidget {
               'You have not requested any access cards yet. Tap the button below to request one from your principal.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 12.sp, color: Colors.grey.shade500, height: 1.5),
+                  fontSize: 12.rf, color: Colors.grey.shade500, height: 1.5),
             ),
           ],
         ),
@@ -204,12 +202,7 @@ class _MemberCardTile extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: color.withOpacity(0.3), width: 1.5),
-          boxShadow: [
-            BoxShadow(
-                color: color.withOpacity(0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 4)),
-          ],
+
         ),
         child: Row(
           children: [
@@ -228,7 +221,7 @@ class _MemberCardTile extends StatelessWidget {
                     'Access Card',
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 13.sp,
+                        fontSize: 13.rf,
                         color: const Color(0xFF1E293B)),
                   ),
                   SizedBox(height: 0.5.h),
@@ -243,7 +236,7 @@ class _MemberCardTile extends StatelessWidget {
                       Text(statusText,
                           style: TextStyle(
                               color: color,
-                              fontSize: 11.sp,
+                              fontSize: 11.rf,
                               fontWeight: FontWeight.w600)),
                     ],
                   ),

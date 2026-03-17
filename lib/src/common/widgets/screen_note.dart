@@ -1,5 +1,5 @@
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:sizer/sizer.dart';
 
@@ -28,45 +28,34 @@ class ScreenNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      margin: margin ?? EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-      padding: padding ?? EdgeInsets.all(3.5.w),
+      margin: margin,
+      padding:
+          padding ?? EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(borderRadius ?? 14),
-        border: Border.all(
-            color: (iconColor ?? AppColors.primary).withOpacity(0.2)),
+        color: backgroundColor ?? AppColors.tealLight,
+        borderRadius: BorderRadius.circular(borderRadius ?? 12),
+        border:
+            Border.all(color: (iconColor ?? AppColors.teal).withOpacity(0.25)),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 8.w,
-            height: 8.w,
-            decoration: BoxDecoration(
-              color: (iconColor ?? AppColors.primary).withOpacity(0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              icon ?? Icons.info_outline,
-              color: iconColor ?? AppColors.primary,
-              size: 4.w,
-            ),
-          ),
-          SizedBox(width: 3.w),
+          if (icon != null) ...[
+            Icon(icon, size: 5.w, color: iconColor ?? AppColors.teal),
+            SizedBox(width: 2.5.w),
+          ],
+          if (icon == null) ...[
+            Icon(Icons.info_outline_rounded,
+                size: 5.w, color: iconColor ?? AppColors.teal),
+            SizedBox(width: 2.5.w),
+          ],
           Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(top: 2),
-              child: Text(
-                text,
-                style: AppTextStyles.hintText.copyWith(
-                  color: textColor ?? AppColors.primary,
+            child: Text(
+              text,
+              style: TextStyle(
+                  fontSize: 10.rf,
+                  color: textColor ?? AppColors.teal,
                   fontWeight: FontWeight.w500,
-                  fontSize: 10.5.sp,
-                  height: 1.5,
-                  letterSpacing: 0.2,
-                ),
-              ),
+                  height: 1.4),
             ),
           ),
         ],

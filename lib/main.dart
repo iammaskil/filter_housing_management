@@ -1,4 +1,5 @@
 import 'package:filter_housing_management_app/src/app.dart';
+import 'package:filter_housing_management_app/src/common/utils/push_notification.dart';
 import 'package:filter_housing_management_app/src/utils/internet_snackbar.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,8 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  
+  await AccessNotificationService.instance.initialize();
 
   runApp(
     const ProviderScope(

@@ -1,9 +1,15 @@
+import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sizer/sizer.dart';
+
+// ════════════════════════════════════════════════════════════════════════════
+//  FeatureAccessGuard
+// ════════════════════════════════════════════════════════════════════════════
 
 /// A widget that guards feature access based on payment status.
 ///
@@ -45,7 +51,14 @@ class FeatureAccessGuard extends ConsumerWidget {
 
     // If payment status is not yet loaded, show loading state
     if (statusType == null) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: SizedBox(
+          width: 6.w,
+          height: 6.w,
+          child: CircularProgressIndicator(
+              color: AppColors.teal, strokeWidth: 2.5),
+        ),
+      );
     }
 
     // Check if feature access is completely blocked
@@ -80,78 +93,133 @@ class FeatureAccessGuard extends ConsumerWidget {
     );
   }
 
+  // ── Full restricted view ──────────────────────────────────────────────────
+
   Widget _buildRestrictedView(BuildContext context, PaymentStatusType status) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.lock_outline,
-              size: 80,
-              color: Colors.red.shade300,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Feature Restricted',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.red.shade700,
-                  ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              restrictedMessage ??
-                  PaymentAccessControl.getStatusMessage(status),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.grey.shade700,
-                  ),
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.orange.shade50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.orange.shade200),
+    return Container(
+      color: AppColors.bgBase,
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8.w),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Lock icon bubble
+              Container(
+                width: 22.w,
+                height: 22.w,
+                decoration: BoxDecoration(
+                  color: AppColors.statusErrorLight,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                      color: AppColors.statusError.withOpacity(0.18), width: 2),
+                ),
+                child: Icon(Icons.lock_outline_rounded,
+                    size: 10.w, color: AppColors.statusError),
               ),
-              child: Column(
-                children: [
-                  const Icon(Icons.info_outline, color: Colors.orange),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Please complete your outstanding payments to regain access.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.orange.shade900,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        // Navigate to payments screen
-                        context.push('/payments');
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.orange.shade700,
-                        foregroundColor: Colors.white,
+              SizedBox(height: 2.5.h),
+
+              Text(
+                'Feature Restricted',
+                style: TextStyle(
+                  fontSize: 17.sp,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              SizedBox(height: 1.h),
+              Text(
+                restrictedMessage ??
+                    PaymentAccessControl.getStatusMessage(status),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11.5.sp,
+                  color: AppColors.textSecondary,
+                  height: 1.55,
+                ),
+              ),
+              SizedBox(height: 3.h),
+
+              // Info card
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(4.w),
+                decoration: BoxDecoration(
+                  color: AppColors.amberLight,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.amber.withOpacity(0.32)),
+                  boxShadow: AppColors.cardShadow,
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 10.w,
+                      height: 10.w,
+                      decoration: BoxDecoration(
+                        color: AppColors.amber.withOpacity(0.15),
+                        shape: BoxShape.circle,
                       ),
-                      child: const Text('Pay Now'),
+                      child: Icon(Icons.info_outline_rounded,
+                          size: 4.8.w, color: AppColors.amber),
                     ),
-                  ),
-                ],
+                    SizedBox(height: 1.2.h),
+                    Text(
+                      'Please complete your outstanding payments to regain access.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF92400E),
+                        fontWeight: FontWeight.w500,
+                        height: 1.5,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+
+                    // Pay Now CTA — matches system 6.5.h teal-gradient button pattern,
+                    // amber-coloured here to reinforce the payment urgency.
+                    GestureDetector(
+                      onTap: () => context.push('/payments'),
+                      child: Container(
+                        width: double.infinity,
+                        height: 6.5.h,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                          ),
+                          borderRadius: BorderRadius.circular(13),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.amber.withOpacity(0.35),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'Pay Now',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+
+  // ── Grace period banner ───────────────────────────────────────────────────
 
   Widget _buildGracePeriodBanner(
       BuildContext context, ResidentPaymentStatus? status) {
@@ -161,19 +229,33 @@ class FeatureAccessGuard extends ConsumerWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      color: Colors.amber.shade100,
+      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
+      decoration: BoxDecoration(
+        color: AppColors.amberLight,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.amber.withOpacity(0.32)),
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber_rounded, color: Colors.amber.shade800),
-          const SizedBox(width: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.warning_amber_rounded,
+                color: AppColors.amber, size: 4.5.w),
+          ),
+          SizedBox(width: 2.5.w),
           Expanded(
             child: Text(
               gracePeriodMessage ??
-                  'Your payment is overdue. ${daysRemaining != null ? '$daysRemaining days' : 'Limited time'} remaining before feature restrictions apply.',
-              style: TextStyle(
-                color: Colors.amber.shade900,
+                  'Your payment is overdue. '
+                      '${daysRemaining != null ? '$daysRemaining days' : 'Limited time'} '
+                      'remaining before feature restrictions apply.',
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF92400E),
                 fontWeight: FontWeight.w500,
+                height: 1.45,
               ),
             ),
           ),
@@ -182,40 +264,48 @@ class FeatureAccessGuard extends ConsumerWidget {
     );
   }
 
+  // ── Restricted banner ─────────────────────────────────────────────────────
+
   Widget _buildRestrictedBanner(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: Colors.red.shade100,
+      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
+      decoration: BoxDecoration(
+        color: AppColors.statusErrorLight,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.statusError.withOpacity(0.22)),
+      ),
       child: Row(
         children: [
-          Icon(Icons.block, color: Colors.red.shade800, size: 20),
-          const SizedBox(width: 12),
+          Icon(Icons.block_rounded, color: AppColors.statusError, size: 4.w),
+          SizedBox(width: 2.5.w),
           Expanded(
             child: Text(
               'Features restricted due to payment.',
               style: TextStyle(
-                color: Colors.red.shade900,
-                fontWeight: FontWeight.w500,
                 fontSize: 13,
+                color: AppColors.statusError,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: () => context.push('/payments'),
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.red.shade50,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              'Pay Now',
-              style: TextStyle(
-                color: Colors.red.shade800,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
+          SizedBox(width: 2.w),
+          GestureDetector(
+            onTap: () => context.push('/payments'),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
+              decoration: BoxDecoration(
+                color: AppColors.statusError,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                'Pay Now',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -223,36 +313,39 @@ class FeatureAccessGuard extends ConsumerWidget {
       ),
     );
   }
+
+  // ── Read-only overlay ─────────────────────────────────────────────────────
 
   Widget _buildReadOnlyOverlay(BuildContext context) {
     return Positioned.fill(
       child: IgnorePointer(
         ignoring: false,
         child: Container(
-          color: Colors.black.withOpacity(0.05),
-          child: Center(
+          color: Colors.black.withValues(alpha: 0.5),
+          // Pill floats at the top — less intrusive than dead-centre.
+          child: Align(
+            alignment: Alignment.topCenter,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              margin: EdgeInsets.only(top: 2.h),
+              padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.9.h),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 8,
-                  ),
-                ],
+                border: Border.all(color: AppColors.border),
+                boxShadow: AppColors.subtleShadow,
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.visibility, size: 16, color: Colors.grey),
-                  SizedBox(width: 8),
+                  Icon(Icons.visibility_outlined,
+                      size: 3.5.w, color: AppColors.textMuted),
+                  SizedBox(width: 1.5.w),
                   Text(
                     'View Only Mode',
                     style: TextStyle(
-                      color: Colors.grey,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -264,6 +357,10 @@ class FeatureAccessGuard extends ConsumerWidget {
     );
   }
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+//  PaymentStatusBadge
+// ════════════════════════════════════════════════════════════════════════════
 
 /// A simple wrapper widget to show payment status inline.
 class PaymentStatusBadge extends ConsumerWidget {
@@ -278,30 +375,33 @@ class PaymentStatusBadge extends ConsumerWidget {
     }
 
     final isRestricted = statusType == PaymentStatusType.restricted;
-    final color = isRestricted ? Colors.red : Colors.amber;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
       decoration: BoxDecoration(
-        color: color.shade50,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.shade200),
+        color: isRestricted ? AppColors.statusErrorLight : AppColors.amberLight,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isRestricted
+              ? AppColors.statusError.withOpacity(0.28)
+              : AppColors.amber.withOpacity(0.35),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isRestricted ? Icons.warning : Icons.access_time,
-            size: 16,
-            color: color.shade700,
+            isRestricted ? Icons.warning_rounded : Icons.access_time_rounded,
+            size: 3.5.w,
+            color: isRestricted ? AppColors.statusError : AppColors.amber,
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: 1.5.w),
           Text(
             isRestricted ? 'Payment Overdue' : 'Grace Period',
             style: TextStyle(
-              color: color.shade700,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
+              fontSize: 9.5.sp,
+              fontWeight: FontWeight.w700,
+              color: isRestricted ? AppColors.statusError : AppColors.amber,
             ),
           ),
         ],

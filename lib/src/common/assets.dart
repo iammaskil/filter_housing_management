@@ -28,5 +28,6 @@ abstract class AppAssets {
       'assets/icons/admin_notification_bell.png';
   static String get reInvite => 'assets/icons/re_invite.svg';
   static String get drawer => 'assets/icons/drawer.svg';
+  static String get feet => 'assets/icons/feet.svg';
 }
 

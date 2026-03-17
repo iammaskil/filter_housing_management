@@ -66,14 +66,7 @@ class RentInfoCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-            spreadRadius: 1,
-          ),
-        ],
+
         border: Border.all(color: Colors.grey.withOpacity(0.1)),
       ),
       child: Row(

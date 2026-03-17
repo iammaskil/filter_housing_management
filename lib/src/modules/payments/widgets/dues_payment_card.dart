@@ -16,7 +16,7 @@ class DuesPaymentCard extends ConsumerStatefulWidget {
   final PaymentStatusType? computedStatus;
   final int unitMultiplier;
 
-   DuesPaymentCard({
+   const DuesPaymentCard({
     super.key,
     required this.config,
     required this.status,
@@ -51,10 +51,7 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(color: AppColors.navy.withOpacity(0.10), blurRadius: 24, offset:  Offset(0, 8)),
-              BoxShadow(color: AppColors.navy.withOpacity(0.04), blurRadius: 6,  offset:  Offset(0, 2)),
-            ],
+
           ),
           padding:  EdgeInsets.fromLTRB(24, 24, 24, 32),
           child: _buildCurrentStep(context),
@@ -242,7 +239,7 @@ class _SheetHeader extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onClose;
-   _SheetHeader({required this.title, required this.subtitle, required this.onClose});
+   const _SheetHeader({required this.title, required this.subtitle, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
@@ -272,7 +269,7 @@ class _SheetHeader extends StatelessWidget {
 class _BackHeader extends StatelessWidget {
   final String title;
   final VoidCallback onBack;
-   _BackHeader({required this.title, required this.onBack});
+   const _BackHeader({required this.title, required this.onBack});
 
   @override
   Widget build(BuildContext context) {
@@ -297,7 +294,7 @@ class _DurationDropdown extends StatelessWidget {
   final int value;
   final String Function(int) getDurationLabel;
   final ValueChanged<int> onChanged;
-   _DurationDropdown({required this.value, required this.getDurationLabel, required this.onChanged});
+   const _DurationDropdown({required this.value, required this.getDurationLabel, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -340,7 +337,7 @@ class _DurationDropdown extends StatelessWidget {
 class _InfoBox extends StatelessWidget {
   final String label;
   final String value;
-   _InfoBox({required this.label, required this.value});
+   const _InfoBox({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -382,7 +379,7 @@ class _ReceiptCard extends StatelessWidget {
   final List<_ReceiptRowData> rows;
   final String totalLabel;
   final String totalValue;
-   _ReceiptCard({required this.rows, required this.totalLabel, required this.totalValue});
+   const _ReceiptCard({required this.rows, required this.totalLabel, required this.totalValue});
 
   @override
   Widget build(BuildContext context) {
@@ -423,7 +420,7 @@ class _ReceiptCard extends StatelessWidget {
 
 class _ErrorBanner extends StatelessWidget {
   final String message;
-   _ErrorBanner({required this.message});
+   const _ErrorBanner({required this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -449,7 +446,7 @@ class _SheetButton extends StatelessWidget {
   final String label;
   final IconData? trailingIcon;
   final VoidCallback onPressed;
-   _SheetButton({required this.label, this.trailingIcon, required this.onPressed});
+   const _SheetButton({required this.label, this.trailingIcon, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -461,8 +458,8 @@ class _SheetButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.teal,
           foregroundColor: Colors.white,
-          elevation: 6,
-          shadowColor: AppColors.teal.withOpacity(0.35),
+
+
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
         child: Row(
@@ -481,7 +478,7 @@ class _SheetButton extends StatelessWidget {
 }
 
 class _ProcessingStep extends StatelessWidget {
-   _ProcessingStep();
+   const _ProcessingStep();
 
   @override
   Widget build(BuildContext context) {
@@ -510,7 +507,7 @@ class _ProcessingStep extends StatelessWidget {
 
 class _SuccessStep extends StatelessWidget {
   final String message;
-   _SuccessStep({required this.message});
+   const _SuccessStep({required this.message});
 
   @override
   Widget build(BuildContext context) {

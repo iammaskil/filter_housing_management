@@ -44,13 +44,7 @@ class ManagerBubble extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.primary,
                       borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withOpacity(0.2),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

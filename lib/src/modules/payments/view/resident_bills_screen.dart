@@ -1,4 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
@@ -6,13 +7,11 @@ import 'package:filter_housing_management_app/src/common/model/one_time_bill.dar
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/widgets/circle_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/view/dues_details_screen.dart';
 import 'package:filter_housing_management_app/src/modules/payments/view/optional_bill_details_screen.dart';
-import 'package:filter_housing_management_app/src/modules/payments/view/payment_history_screen.dart';
 import 'package:filter_housing_management_app/src/modules/payments/view/rent_details_screen.dart';
 // [MY UNIT FEATURE COMMENTED OUT]
 // import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
@@ -49,7 +48,6 @@ class ResidentBillsScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ScreenNote(
-                  icon: Icons.receipt_long_rounded,
                   iconColor: AppColors.teal,
                   backgroundColor: AppColors.tealLight,
                   text:
@@ -64,8 +62,9 @@ class ResidentBillsScreen extends ConsumerWidget {
                 if (!isSubTenant)
                   configAsync.when(
                     data: (config) {
-                      if (config == null || !config.isConfigured)
+                      if (config == null || !config.isConfigured) {
                         return _buildEmptyState();
+                      }
                       return _buildDuesSection(
                           context, ref, config, status, duesStatus);
                     },
@@ -94,8 +93,8 @@ class ResidentBillsScreen extends ConsumerWidget {
             child: SizedBox(
                 width: 5.w,
                 height: 5.w,
-                child:
-                    CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal))),
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: AppColors.teal))),
         error: (error, _) => _buildErrorState(ref, error),
       ),
     );
@@ -114,7 +113,7 @@ class ResidentBillsScreen extends ConsumerWidget {
         return Padding(
           padding: EdgeInsets.only(top: 3.h),
           child: _buildRentSection(context, config),
-        ); 
+        );
       },
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
@@ -130,7 +129,7 @@ class ResidentBillsScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionLabel(title: 'RENT'),
-        SizedBox(height: 1.5.h),
+        SizedBox(height: .5.h),
         _BillCard(
           onTap: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const RentDetailsScreen())),
@@ -180,7 +179,7 @@ class ResidentBillsScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionLabel(title: 'ESTATE DUES'),
-        SizedBox(height: 1.5.h),
+        SizedBox(height: .5.h),
         _BillCard(
           onTap: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const DuesDetailsScreen())),
@@ -210,15 +209,15 @@ class ResidentBillsScreen extends ConsumerWidget {
                       children: [
                         Text('Due Date',
                             style: TextStyle(
-                                fontSize: 9.sp,
+                                fontSize: 9.rf,
                                 fontWeight: FontWeight.w500,
-                                color: AppColors.textMuted,
+                                color: AppColors.textSecondary,
                                 letterSpacing: 0.5)),
                         SizedBox(height: 0.3.h),
                         Text(
                           DateFormat('MMM d, yyyy').format(status.nextDueDate),
                           style: TextStyle(
-                              fontSize: 11.sp,
+                              fontSize: 11.rf,
                               fontWeight: FontWeight.w700,
                               color: AppColors.textPrimary),
                         ),
@@ -258,7 +257,7 @@ class ResidentBillsScreen extends ConsumerWidget {
           children: [
             SectionLabel(
                 title: isPersonal ? 'PERSONAL BILLS' : 'OPTIONAL BILLS'),
-            SizedBox(height: 1.5.h),
+            SizedBox(height: .5.h),
             ...bills
                 .map((bill) => _buildBillCard(ref.context, ref, bill, members)),
             SizedBox(height: 1.h),
@@ -304,7 +303,7 @@ class ResidentBillsScreen extends ConsumerWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
+        //
       ),
       child: Material(
         color: Colors.transparent,
@@ -340,7 +339,7 @@ class ResidentBillsScreen extends ConsumerWidget {
                           Expanded(
                             child: Text(bill.title,
                                 style: TextStyle(
-                                    fontSize: 12.sp,
+                                    fontSize: 12.rf,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.textPrimary),
                                 maxLines: 1,
@@ -359,7 +358,7 @@ class ResidentBillsScreen extends ConsumerWidget {
                             NumberFormat.currency(symbol: '₦', decimalDigits: 0)
                                 .format(displayAmount),
                             style: TextStyle(
-                                fontSize: 12.sp,
+                                fontSize: 12.rf,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.teal),
                           ),
@@ -367,7 +366,8 @@ class ResidentBillsScreen extends ConsumerWidget {
                             Text(
                                 'Exp: ${DateFormat('MMM d').format(bill.expiryDate!)}',
                                 style: TextStyle(
-                                    fontSize: 9.sp, color: AppColors.textMuted)),
+                                    fontSize: 9.rf,
+                                    color: AppColors.textSecondary)),
                         ],
                       ),
                     ],
@@ -377,8 +377,8 @@ class ResidentBillsScreen extends ConsumerWidget {
                 Container(
                   width: 7.w,
                   height: 7.w,
-                  decoration:
-                      BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle, color: AppColors.bgBase),
                   child: Icon(Icons.chevron_right_rounded,
                       color: AppColors.textMuted, size: 4.w),
                 ),
@@ -411,8 +411,8 @@ class ResidentBillsScreen extends ConsumerWidget {
             child: SizedBox(
                 width: 5.w,
                 height: 5.w,
-                child:
-                    CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal))),
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: AppColors.teal))),
       );
 
   Widget _buildEmptyState() {
@@ -434,12 +434,13 @@ class ResidentBillsScreen extends ConsumerWidget {
             SizedBox(height: 2.h),
             Text('No Bills Configured',
                 style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 13.rf,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary)),
             SizedBox(height: 0.8.h),
             Text('Your estate has not configured any dues yet.',
-                style: TextStyle(fontSize: 10.sp, color: AppColors.textSecondary),
+                style:
+                    TextStyle(fontSize: 10.rf, color: AppColors.textSecondary),
                 textAlign: TextAlign.center),
           ],
         ),
@@ -457,20 +458,21 @@ class ResidentBillsScreen extends ConsumerWidget {
             Container(
               width: 18.w,
               height: 18.w,
-              decoration:
-                  BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle),
-              child:
-                  Icon(Icons.cloud_off_rounded, color: AppColors.textMuted, size: 8.w),
+              decoration: BoxDecoration(
+                  color: AppColors.bgBase, shape: BoxShape.circle),
+              child: Icon(Icons.cloud_off_rounded,
+                  color: AppColors.textMuted, size: 8.w),
             ),
             SizedBox(height: 2.5.h),
             Text('Unable to Load Bills',
                 style: TextStyle(
-                    fontSize: 14.sp,
+                    fontSize: 14.rf,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary)),
             SizedBox(height: 0.8.h),
             Text('Please check your internet connection.',
-                style: TextStyle(fontSize: 10.sp, color: AppColors.textSecondary),
+                style:
+                    TextStyle(fontSize: 10.rf, color: AppColors.textSecondary),
                 textAlign: TextAlign.center),
             SizedBox(height: 3.h),
             GestureDetector(
@@ -480,12 +482,6 @@ class ResidentBillsScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: AppColors.teal,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                        color: AppColors.teal.withOpacity(0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4))
-                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -496,7 +492,7 @@ class ResidentBillsScreen extends ConsumerWidget {
                         style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
-                            fontSize: 11.sp)),
+                            fontSize: 11.rf)),
                   ],
                 ),
               ),
@@ -526,7 +522,7 @@ class _BillSectionLabel extends StatelessWidget {
         SizedBox(width: 2.w),
         Text(label,
             style: TextStyle(
-                fontSize: 9.5.sp,
+                fontSize: 9.5.rf,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.5,
                 color: AppColors.textSecondary)),
@@ -551,7 +547,7 @@ class _BillCard extends StatelessWidget {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border),
-          boxShadow: AppColors.cardShadow,
+          //
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
@@ -613,11 +609,12 @@ class _BillCardHeader extends StatelessWidget {
               Text(title,
                   style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 13.sp,
+                      fontSize: 13.rf,
                       color: AppColors.textPrimary)),
               SizedBox(height: 0.3.h),
               Text(subtitle,
-                  style: TextStyle(fontSize: 10.sp, color: AppColors.textSecondary)),
+                  style: TextStyle(
+                      fontSize: 10.rf, color: AppColors.textSecondary)),
             ],
           ),
         ),
@@ -635,7 +632,7 @@ class _BillCardHeader extends StatelessWidget {
               SizedBox(width: 1.w),
               Text(statusLabel,
                   style: TextStyle(
-                      fontSize: 9.sp,
+                      fontSize: 9.rf,
                       fontWeight: FontWeight.w700,
                       color: statusColor)),
             ],
@@ -673,17 +670,18 @@ class _AmountDueRow extends StatelessWidget {
                       .format(amount),
                   style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 13.sp,
+                      fontSize: 13.rf,
                       color: AppColors.textPrimary)),
             ],
           ),
           Row(
             children: [
-              Icon(Icons.event_rounded, size: 3.5.w, color: AppColors.textMuted),
+              Icon(Icons.event_rounded,
+                  size: 3.5.w, color: AppColors.textMuted),
               SizedBox(width: 1.w),
               Text('Due ${DateFormat('MMM d, yyyy').format(dueDate)}',
                   style: TextStyle(
-                      fontSize: 9.5.sp,
+                      fontSize: 9.5.rf,
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500)),
             ],
@@ -707,7 +705,7 @@ class _AmountDisplay extends StatelessWidget {
       children: [
         Text('Total Amount',
             style: TextStyle(
-                fontSize: 9.sp,
+                fontSize: 9.rf,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textMuted,
                 letterSpacing: 0.5)),
@@ -718,13 +716,13 @@ class _AmountDisplay extends StatelessWidget {
               TextSpan(
                   text: '₦',
                   style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 13.rf,
                       fontWeight: FontWeight.w600,
                       color: AppColors.teal)),
               TextSpan(
                   text: ' $formatted',
                   style: TextStyle(
-                      fontSize: 18.sp,
+                      fontSize: 18.rf,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
                       letterSpacing: -0.5)),
@@ -752,37 +750,7 @@ class _MiniStatusChip extends StatelessWidget {
       ),
       child: Text(label,
           style: TextStyle(
-              color: color, fontSize: 8.5.sp, fontWeight: FontWeight.w700)),
+              color: color, fontSize: 8.5.rf, fontWeight: FontWeight.w700)),
     );
   }
 }
-
-class _AppBarIconButton extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-  const _AppBarIconButton(
-      {required this.icon, required this.tooltip, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 9.w,
-          height: 9.w,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.border),
-            boxShadow: AppColors.subtleShadow,
-          ),
-          child: Icon(icon, color: AppColors.textPrimary, size: 4.w),
-        ),
-      ),
-    );
-  }
-}
-

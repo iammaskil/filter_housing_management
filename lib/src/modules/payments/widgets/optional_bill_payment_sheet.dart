@@ -13,7 +13,7 @@ class OptionalBillPaymentSheet extends ConsumerStatefulWidget {
   final OneTimeBill bill;
   final int unitMultiplier;
 
-   OptionalBillPaymentSheet({
+   const OptionalBillPaymentSheet({
     super.key,
     required this.bill,
     this.unitMultiplier = 1,
@@ -239,7 +239,7 @@ class _OptionalBillPaymentSheetState extends ConsumerState<OptionalBillPaymentSh
 class _BackHeader extends StatelessWidget {
   final String title;
   final VoidCallback onBack;
-   _BackHeader({required this.title, required this.onBack});
+   const _BackHeader({required this.title, required this.onBack});
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -260,7 +260,7 @@ class _BackHeader extends StatelessWidget {
 class _InfoRow extends StatelessWidget {
   final String label, value;
   final IconData icon;
-   _InfoRow({required this.label, required this.value, required this.icon});
+   const _InfoRow({required this.label, required this.value, required this.icon});
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -278,7 +278,7 @@ class _InfoRow extends StatelessWidget {
 
 class _ErrorBanner extends StatelessWidget {
   final String message;
-   _ErrorBanner({required this.message});
+   const _ErrorBanner({required this.message});
   @override
   Widget build(BuildContext context) => Container(
     padding:  EdgeInsets.all(14),
@@ -295,7 +295,7 @@ class _SheetButton extends StatelessWidget {
   final String label;
   final IconData? trailingIcon;
   final VoidCallback onPressed;
-   _SheetButton({required this.label, this.trailingIcon, required this.onPressed});
+   const _SheetButton({required this.label, this.trailingIcon, required this.onPressed});
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity, height: 54,
@@ -303,7 +303,7 @@ class _SheetButton extends StatelessWidget {
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.teal, foregroundColor: Colors.white,
-        elevation: 6, shadowColor: AppColors.teal.withOpacity(0.35),
+
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -315,7 +315,7 @@ class _SheetButton extends StatelessWidget {
 }
 
 class _ProcessingStep extends StatelessWidget {
-   _ProcessingStep();
+   const _ProcessingStep();
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 280,
@@ -335,7 +335,7 @@ class _ProcessingStep extends StatelessWidget {
 
 class _SuccessStep extends StatelessWidget {
   final String message;
-   _SuccessStep({required this.message});
+   const _SuccessStep({required this.message});
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 280,

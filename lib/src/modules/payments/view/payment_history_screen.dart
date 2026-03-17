@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -77,8 +78,8 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
             child: SizedBox(
                 width: 5.w,
                 height: 5.w,
-                child:
-                    CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal))),
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: AppColors.teal))),
         error: (error, _) => _buildErrorState(error),
       ),
     );
@@ -87,8 +88,9 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
   Widget _buildContent(List<PaymentTransaction> allTransactions) {
     final filtered = _applyFilters(allTransactions);
     final totalPages = (filtered.length / _pageSize).ceil();
-    if (_currentPage >= totalPages && totalPages > 0)
+    if (_currentPage >= totalPages && totalPages > 0) {
       _currentPage = totalPages - 1;
+    }
     final startIndex = _currentPage * _pageSize;
     final endIndex = (startIndex + _pageSize).clamp(0, filtered.length);
     final pageItems = filtered.isNotEmpty
@@ -122,10 +124,11 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                   _searchQuery = v;
                   _currentPage = 0;
                 }),
-                style: TextStyle(fontSize: 11.sp, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 12.rf, color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Search by bill name or reference…',
-                  hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 11.sp),
+                  hintStyle:
+                      TextStyle(color: AppColors.textMuted, fontSize: 12.rf),
                   prefixIcon: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 3.w),
                     child: Icon(Icons.search_rounded,
@@ -156,7 +159,8 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                       borderSide: BorderSide(color: AppColors.border)),
                   focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColors.teal, width: 1.5)),
+                      borderSide:
+                          BorderSide(color: AppColors.teal, width: 1.5)),
                 ),
               ),
               SizedBox(height: 1.2.h),
@@ -210,12 +214,13 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                   width: 3,
                   height: 14,
                   decoration: BoxDecoration(
-                      color: AppColors.teal, borderRadius: BorderRadius.circular(2))),
+                      color: AppColors.teal,
+                      borderRadius: BorderRadius.circular(2))),
               SizedBox(width: 2.w),
               Text(
                 '${filtered.length} transaction${filtered.length != 1 ? 's' : ''} found',
                 style: TextStyle(
-                    fontSize: 10.sp,
+                    fontSize: 11.rf,
                     color: AppColors.textSecondary,
                     fontWeight: FontWeight.w600),
               ),
@@ -253,12 +258,6 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
-        boxShadow: [
-          BoxShadow(
-              color: AppColors.navy.withOpacity(0.04),
-              blurRadius: 12,
-              offset: const Offset(0, -3))
-        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -280,7 +279,7 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
             child: Text(
               'Page ${_currentPage + 1} of $totalPages',
               style: TextStyle(
-                  fontSize: 10.sp,
+                  fontSize: 11.rf,
                   color: AppColors.textSecondary,
                   fontWeight: FontWeight.w600),
             ),
@@ -306,7 +305,8 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
       lastDate: now,
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-            colorScheme: Theme.of(ctx).colorScheme.copyWith(primary: AppColors.teal)),
+            colorScheme:
+                Theme.of(ctx).colorScheme.copyWith(primary: AppColors.teal)),
         child: child!,
       ),
     );
@@ -342,7 +342,7 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
             SizedBox(height: 3.h),
             Text('No Payment History',
                 style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: 15.rf,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary)),
             SizedBox(height: 1.h),
@@ -350,7 +350,9 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
               'Your transaction history will appear here once you make a payment.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 10.5.sp, color: AppColors.textSecondary, height: 1.5),
+                  fontSize: 10.5.rf,
+                  color: AppColors.textSecondary,
+                  height: 1.5),
             ),
           ],
         ),
@@ -366,19 +368,21 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
           Container(
             width: 16.w,
             height: 16.w,
-            decoration: BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle),
-            child:
-                Icon(Icons.search_off_rounded, size: 7.w, color: AppColors.textMuted),
+            decoration:
+                BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle),
+            child: Icon(Icons.search_off_rounded,
+                size: 7.w, color: AppColors.textMuted),
           ),
           SizedBox(height: 2.h),
           Text('No Matching Transactions',
               style: TextStyle(
-                  fontSize: 12.sp,
+                  fontSize: 12.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
           SizedBox(height: 0.5.h),
           Text('Try adjusting your search or date filters',
-              style: TextStyle(fontSize: 10.sp, color: AppColors.textSecondary)),
+              style:
+                  TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
         ],
       ),
     );
@@ -418,7 +422,7 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                   ? 'Database Setup Required'
                   : 'Error Loading History',
               style: TextStyle(
-                  fontSize: 14.sp,
+                  fontSize: 14.rf,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary),
             ),
@@ -429,7 +433,7 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                   : errStr,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 10.sp, color: AppColors.textSecondary, height: 1.5),
+                  fontSize: 10.rf, color: AppColors.textSecondary, height: 1.5),
             ),
             SizedBox(height: 3.h),
             GestureDetector(
@@ -439,12 +443,6 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.teal,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                        color: AppColors.teal.withOpacity(0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4))
-                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -455,7 +453,7 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                         style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
-                            fontSize: 11.sp)),
+                            fontSize: 11.rf)),
                   ],
                 ),
               ),
@@ -506,7 +504,6 @@ class _TransactionCard extends StatelessWidget {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.border),
-          boxShadow: AppColors.subtleShadow,
         ),
         child: Padding(
           padding: EdgeInsets.all(4.w),
@@ -534,16 +531,17 @@ class _TransactionCard extends StatelessWidget {
                         Text(
                           transaction.description,
                           style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 13.rf,
                               fontWeight: FontWeight.w700,
                               color: AppColors.textPrimary),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        SizedBox(height: 0.3.h),
+                        SizedBox(height: 0.5.h),
                         Text(transaction.periodDescription,
                             style: TextStyle(
-                                fontSize: 9.5.sp, color: AppColors.textMuted)),
+                                fontSize: 10.5.rf,
+                                color: AppColors.textSecondary)),
                       ],
                     ),
                   ),
@@ -554,7 +552,7 @@ class _TransactionCard extends StatelessWidget {
                       Text(
                         currencyFormat.format(transaction.amount),
                         style: TextStyle(
-                            fontSize: 12.sp,
+                            fontSize: 13.rf,
                             fontWeight: FontWeight.w800,
                             color: AppColors.teal),
                       ),
@@ -581,7 +579,7 @@ class _TransactionCard extends StatelessWidget {
                     Text(
                       '${dateFormat.format(transaction.paymentDate)}  ${timeFormat.format(transaction.paymentDate)}',
                       style: TextStyle(
-                          fontSize: 9.sp,
+                          fontSize: 10.rf,
                           color: AppColors.textSecondary,
                           fontWeight: FontWeight.w500),
                     ),
@@ -590,8 +588,8 @@ class _TransactionCard extends StatelessWidget {
                       child: Text(
                         transaction.reference,
                         style: TextStyle(
-                            fontSize: 9.sp,
-                            color: AppColors.textMuted,
+                            fontSize: 10.rf,
+                            color: AppColors.textSecondary,
                             fontFamily: 'monospace'),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -640,7 +638,7 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(label,
           style: TextStyle(
-              fontSize: 8.sp,
+              fontSize: 9.rf,
               fontWeight: FontWeight.w800,
               color: color,
               letterSpacing: 0.5)),
@@ -668,20 +666,23 @@ class _DateChip extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.teal.withOpacity(0.07) : AppColors.surface,
+          color:
+              isActive ? AppColors.teal.withOpacity(0.07) : AppColors.surface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: isActive ? AppColors.teal : AppColors.border),
+          border:
+              Border.all(color: isActive ? AppColors.teal : AppColors.border),
         ),
         child: Row(
           children: [
             Icon(Icons.calendar_today_rounded,
-                size: 3.5.w, color: isActive ? AppColors.teal : AppColors.textMuted),
+                size: 3.5.w,
+                color: isActive ? AppColors.teal : AppColors.textMuted),
             SizedBox(width: 1.5.w),
             Expanded(
               child: Text(
                 label,
                 style: TextStyle(
-                  fontSize: 10.sp,
+                  fontSize: 11.rf,
                   color: isActive ? AppColors.teal : AppColors.textSecondary,
                   fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
                 ),
@@ -691,8 +692,8 @@ class _DateChip extends StatelessWidget {
             if (onClear != null)
               GestureDetector(
                 onTap: onClear,
-                child:
-                    Icon(Icons.close_rounded, size: 3.5.w, color: AppColors.textMuted),
+                child: Icon(Icons.close_rounded,
+                    size: 3.5.w, color: AppColors.textMuted),
               ),
           ],
         ),
@@ -729,14 +730,14 @@ class _PaginationButton extends StatelessWidget {
                 SizedBox(width: 1.w),
                 Text(label,
                     style: TextStyle(
-                        fontSize: 10.sp,
+                        fontSize: 11.rf,
                         color: color,
                         fontWeight: FontWeight.w600))
               ]
             : [
                 Text(label,
                     style: TextStyle(
-                        fontSize: 10.sp,
+                        fontSize: 11.rf,
                         color: color,
                         fontWeight: FontWeight.w600)),
                 SizedBox(width: 1.w),
@@ -746,4 +747,3 @@ class _PaginationButton extends StatelessWidget {
     );
   }
 }
-

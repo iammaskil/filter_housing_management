@@ -440,13 +440,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.15),
-                  blurRadius: 30,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -589,16 +583,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                     ? Colors.deepOrange
                                     : AppColors.primary,
                                 shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: (isFromAdmin
-                                            ? Colors.deepOrange
-                                            : AppColors.primary)
-                                        .withOpacity(0.3),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
+
                               ),
                               child: Icon(
                                 Icons.push_pin_rounded,
@@ -814,13 +799,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                               decoration: BoxDecoration(
                                 color: AppColors.primary,
                                 borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primary.withOpacity(0.4),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 6),
-                                  ),
-                                ],
+
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,

@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -73,9 +74,10 @@ class AccessCardsScreen extends ConsumerWidget {
                     SizedBox(height: 1.5.h),
                     unitMembersAsync.when(
                       data: (members) {
-                        if (members.isEmpty)
+                        if (members.isEmpty) {
                           return _buildEmptyState(
                               'No unit members found', Icons.group_outlined);
+                        }
                         return ListView.separated(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
@@ -102,9 +104,10 @@ class AccessCardsScreen extends ConsumerWidget {
                     SizedBox(height: 1.5.h),
                     dependentsAsync.when(
                       data: (dependents) {
-                        if (dependents.isEmpty)
+                        if (dependents.isEmpty) {
                           return _buildEmptyState('No dependents added yet',
                               Icons.family_restroom_outlined);
+                        }
                         return ListView.separated(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
@@ -164,7 +167,6 @@ class AccessCardsScreen extends ConsumerWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radiusLg),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -183,7 +185,7 @@ class AccessCardsScreen extends ConsumerWidget {
             message,
             style: TextStyle(
               color: AppColors.textMuted,
-              fontSize: 10.sp,
+              fontSize: 10.rf,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -209,13 +211,11 @@ class AccessCardsScreen extends ConsumerWidget {
   Widget _buildError(String err) => Padding(
         padding: EdgeInsets.symmetric(vertical: 2.h),
         child: Text('Error: $err',
-            style: TextStyle(color: AppColors.statusBlocked, fontSize: 10.sp)),
+            style: TextStyle(color: AppColors.statusBlocked, fontSize: 10.rf)),
       );
 }
 
 // ── Shared Components ──────────────────────────────────────────────────────────
-
-
 
 class _CircleIconButton extends StatelessWidget {
   final IconData icon;
@@ -233,7 +233,6 @@ class _CircleIconButton extends StatelessWidget {
           color: AppColors.surface,
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.border),
-          boxShadow: AppColors.subtleShadow,
         ),
         child: Icon(icon, color: AppColors.textPrimary, size: 4.w),
       ),
@@ -265,7 +264,7 @@ class _AddDependentButton extends StatelessWidget {
               'Add Dependent',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                fontSize: 10.sp,
+                fontSize: 7.rf,
                 color: AppColors.primary,
               ),
             ),
@@ -281,14 +280,13 @@ class _AddDependentButton extends StatelessWidget {
 class _StatusChip extends StatelessWidget {
   final Color color;
   final String text;
-  final double dotSize;
+  final double? dotSize;
   final double fontSize;
 
   const _StatusChip({
     required this.color,
     required this.text,
-    this.dotSize = 7,
-    this.fontSize = 10,
+    this.fontSize = 9, this.dotSize,
   });
 
   @override
@@ -303,17 +301,19 @@ class _StatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: dotSize,
-            height: dotSize,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-          ),
-          SizedBox(width: 1.5.w),
+          if (dotSize != null) ...[
+            Container(
+              width: dotSize,
+              height: dotSize,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+            ),
+            SizedBox(width: 1.5.w),
+          ],
           Text(
             text,
             style: TextStyle(
                 color: color,
-                fontSize: fontSize.sp,
+                fontSize: fontSize.rf,
                 fontWeight: FontWeight.w600),
           ),
         ],
@@ -427,7 +427,6 @@ class _PrincipalCardsCarouselState
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.primary.withOpacity(0.2)),
-            boxShadow: AppColors.cardShadow,
           ),
           child: Stack(
             children: [
@@ -448,12 +447,6 @@ class _PrincipalCardsCarouselState
                       decoration: BoxDecoration(
                         color: AppColors.primary,
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                              color: AppColors.primary.withOpacity(0.35),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6)),
-                        ],
                       ),
                       child: Icon(Icons.add_rounded,
                           color: Colors.white, size: 7.w),
@@ -464,7 +457,7 @@ class _PrincipalCardsCarouselState
                       style: TextStyle(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.w700,
-                        fontSize: 13.sp,
+                        fontSize: 13.rf,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -475,14 +468,15 @@ class _PrincipalCardsCarouselState
                       decoration: BoxDecoration(
                         color: AppColors.gold.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.gold.withOpacity(0.3)),
+                        border:
+                            Border.all(color: AppColors.gold.withOpacity(0.3)),
                       ),
                       child: Text(
                         '₦5,000 Processing Fee',
                         style: TextStyle(
                           color: AppColors.gold,
                           fontWeight: FontWeight.w600,
-                          fontSize: 9.5.sp,
+                          fontSize: 9.5.rf,
                         ),
                       ),
                     ),
@@ -533,7 +527,6 @@ class _PendingApprovalTile extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radius),
         border: Border.all(color: const Color(0xFFFEF3C7)),
-        boxShadow: AppColors.subtleShadow,
       ),
       child: ListTile(
         onTap: () => context.push('/card-detail', extra: {
@@ -558,18 +551,21 @@ class _PendingApprovalTile extends StatelessWidget {
           request.targetName,
           style: TextStyle(
               fontWeight: FontWeight.w700,
-              fontSize: 12.sp,
+              fontSize: 12.rf,
               color: AppColors.textPrimary),
         ),
         subtitle: Padding(
           padding: EdgeInsets.only(top: 0.3.h),
           child: Text(
             'Requesting access card approval',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 10.sp),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 10.rf),
           ),
         ),
-        trailing:
-            _StatusChip(color: AppColors.statusPending, text: 'Review', fontSize: 9),
+        trailing: _StatusChip(
+          color: AppColors.statusPending,
+          text: 'Review',
+          fontSize: 9,
+        ),
       ),
     );
   }
@@ -590,7 +586,7 @@ class _MemberListTile extends ConsumerWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radius),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
+        //
       ),
       child: ListTile(
         onTap: () => context.push('/card-detail', extra: {
@@ -606,47 +602,63 @@ class _MemberListTile extends ConsumerWidget {
           member.name,
           style: TextStyle(
               fontWeight: FontWeight.w700,
-              fontSize: 12.sp,
+              fontSize: 10.rf,
+              letterSpacing: 0.5,
               color: AppColors.textPrimary),
         ),
-        subtitle: Padding(
-          padding: EdgeInsets.only(top: 0.4.h),
-          child: _buildStatusChip(activeCard, member.restrictedByPrincipal),
-        ),
+        // subtitle: Padding(
+        //   padding: EdgeInsets.only(top: 1.5.h),
+        //   // child: _buildStatusChip(activeCard, member.restrictedByPrincipal),
+        // ),
         trailing: Container(
-          width: 7.w,
-          height: 7.w,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
-          child:
-              Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 4.w),
+          width: 9.w,
+          height: 9.w,
+          decoration:
+              BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
+          child: Icon(Icons.chevron_right_rounded,
+              color: AppColors.textMuted, size: 6.w),
         ),
       ),
     );
   }
 
-  Widget _buildStatusChip(
-      AccessCardRequest? request, bool principalRestricted) {
-    if (request == null) {
-      return _StatusChip(color: AppColors.textMuted, text: 'No Card', fontSize: 9);
-    }
-    final isBlocked = principalRestricted ||
-        (request.status == CardRequestStatus.issued && !request.isActive);
-    if (isBlocked)
-      return _StatusChip(color: AppColors.statusBlocked, text: 'Blocked', fontSize: 9);
-    switch (request.status) {
-      case CardRequestStatus.pendingApproval:
-      case CardRequestStatus.pendingPayment:
-        return _StatusChip(
-            color: AppColors.statusPending, text: 'Pending', fontSize: 9);
-      case CardRequestStatus.paid:
-        return _StatusChip(
-            color: AppColors.statusProcessing, text: 'Processing', fontSize: 9);
-      case CardRequestStatus.issued:
-        return _StatusChip(color: AppColors.statusActive, text: 'Active', fontSize: 9);
-      default:
-        return _StatusChip(color: AppColors.textMuted, text: 'Unknown', fontSize: 9);
-    }
-  }
+  // Widget _buildStatusChip(
+  //     AccessCardRequest? request, bool principalRestricted) {
+  //   if (request == null) {
+  //     return _StatusChip(
+  //         color: AppColors.textMuted, text: 'No Card', fontSize: 9);
+  //   }
+  //   final isBlocked = principalRestricted ||
+  //       (request.status == CardRequestStatus.issued && !request.isActive);
+  //   if (isBlocked)
+  //     return _StatusChip(
+  //       color: AppColors.statusBlocked,
+  //       text: 'Blocked',
+  //     );
+  //   switch (request.status) {
+  //     case CardRequestStatus.pendingApproval:
+  //     case CardRequestStatus.pendingPayment:
+  //       return _StatusChip(
+  //         color: AppColors.statusPending,
+  //         text: 'Pending',
+  //       );
+  //     case CardRequestStatus.paid:
+  //       return _StatusChip(
+  //         color: AppColors.statusProcessing,
+  //         text: 'Processing',
+  //       );
+  //     case CardRequestStatus.issued:
+  //       return _StatusChip(
+  //         color: AppColors.statusActive,
+  //         text: 'Active',
+  //       );
+  //     default:
+  //       return _StatusChip(
+  //         color: AppColors.textMuted,
+  //         text: 'Unknown',
+  //       );
+  //   }
+  // }
 }
 
 // ── Dependent Tile ─────────────────────────────────────────────────────────────
@@ -664,7 +676,7 @@ class _DependentListTile extends ConsumerWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radius),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
+        //
       ),
       child: ListTile(
         onTap: () => context.push('/card-detail', extra: {
@@ -674,68 +686,81 @@ class _DependentListTile extends ConsumerWidget {
           'imageUrl': dependent.imageUrl,
           'requestId': activeCard?.id,
         }),
-        contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 4.w,
+        ),
         leading: _Avatar(imageUrl: dependent.imageUrl, name: dependent.name),
         title: Text(
           dependent.name,
           style: TextStyle(
               fontWeight: FontWeight.w700,
-              fontSize: 12.sp,
-              color: AppColors.textPrimary),
+              fontSize: 10.rf,
+              color: AppColors.textPrimary,
+              letterSpacing: 0.5),
         ),
-        subtitle: Padding(
-          padding: EdgeInsets.only(top: 0.3.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(dependent.role,
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 10.sp)),
-              SizedBox(height: 0.5.h),
-              _buildStatusChip(activeCard, dependent.isRestricted),
-            ],
-          ),
-        ),
+        // subtitle: Column(
+        //   crossAxisAlignment: CrossAxisAlignment.start,
+        //   children: [
+        //     Text(dependent.role,
+        //         style: TextStyle(
+        //             color: AppColors.textSecondary, fontSize: 8.rf)),
+        //     // SizedBox(height: 0.5.h),
+        //     // _buildStatusChip(activeCard, dependent.isRestricted),
+        //   ],
+        // ),
+        subtitle: Text(dependent.role,
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 8.rf)),
         trailing: Container(
           width: 7.w,
           height: 7.w,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
-          child:
-              Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 4.w),
+          decoration:
+              BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
+          child: Icon(Icons.chevron_right_rounded,
+              color: AppColors.textMuted, size: 4.w),
         ),
       ),
     );
   }
 
-  Widget _buildStatusChip(AccessCardRequest? request, bool isRestricted) {
-    if (request == null)
-      return _StatusChip(
-          color: AppColors.textMuted, text: 'No Card', fontSize: 9, dotSize: 6);
-    final isBlocked = isRestricted ||
-        (request.status == CardRequestStatus.issued && !request.isActive);
-    if (isBlocked)
-      return _StatusChip(
-          color: AppColors.statusBlocked, text: 'Blocked', fontSize: 9, dotSize: 6);
-    switch (request.status) {
-      case CardRequestStatus.pendingPayment:
-        return _StatusChip(
-            color: AppColors.statusPending,
-            text: 'Pending Payment',
-            fontSize: 9,
-            dotSize: 6);
-      case CardRequestStatus.paid:
-        return _StatusChip(
-            color: AppColors.statusProcessing,
-            text: 'Processing',
-            fontSize: 9,
-            dotSize: 6);
-      case CardRequestStatus.issued:
-        return _StatusChip(
-            color: AppColors.statusActive, text: 'Active', fontSize: 9, dotSize: 6);
-      default:
-        return _StatusChip(
-            color: AppColors.textMuted, text: 'Unknown', fontSize: 9, dotSize: 6);
-    }
-  }
+  // Widget _buildStatusChip(AccessCardRequest? request, bool isRestricted) {
+  //   if (request == null)
+  //     return _StatusChip(
+  //         color: AppColors.textMuted, text: 'No Card', fontSize: 9, dotSize: 6);
+  //   final isBlocked = isRestricted ||
+  //       (request.status == CardRequestStatus.issued && !request.isActive);
+  //   if (isBlocked)
+  //     return _StatusChip(
+  //         color: AppColors.statusBlocked,
+  //         text: 'Blocked',
+  //         fontSize: 6,
+  //         dotSize: 6);
+  //   switch (request.status) {
+  //     case CardRequestStatus.pendingPayment:
+  //       return _StatusChip(
+  //           color: AppColors.statusPending,
+  //           text: 'Pending Payment',
+  //           fontSize: 9,
+  //           dotSize: 6);
+  //     case CardRequestStatus.paid:
+  //       return _StatusChip(
+  //           color: AppColors.statusProcessing,
+  //           text: 'Processing',
+  //           fontSize: 9,
+  //           dotSize: 6);
+  //     case CardRequestStatus.issued:
+  //       return _StatusChip(
+  //           color: AppColors.statusActive,
+  //           text: 'Active',
+  //           fontSize: 9,
+  //           dotSize: 6);
+  //     default:
+  //       return _StatusChip(
+  //           color: AppColors.textMuted,
+  //           text: 'Unknown',
+  //           fontSize: 9,
+  //           dotSize: 6);
+  //   }
+  // }
 }
 
 // ── Blacklisted Tile ───────────────────────────────────────────────────────────
@@ -751,7 +776,6 @@ class _BlacklistedCardTile extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radius),
         border: Border.all(color: const Color(0xFFFEE2E2)),
-        boxShadow: AppColors.subtleShadow,
       ),
       child: ListTile(
         onTap: () => context.push('/card-detail', extra: {
@@ -769,26 +793,29 @@ class _BlacklistedCardTile extends StatelessWidget {
             color: Color(0xFFFEE2E2),
             shape: BoxShape.circle,
           ),
-          child: Icon(Icons.block_rounded, color: AppColors.statusBlocked, size: 5.w),
+          child: Icon(Icons.block_rounded,
+              color: AppColors.statusBlocked, size: 5.w),
         ),
         title: Text(
           card.targetName,
           style: TextStyle(
               fontWeight: FontWeight.w700,
-              fontSize: 12.sp,
+              fontSize: 12.rf,
               color: AppColors.textPrimary),
         ),
         subtitle: Padding(
           padding: EdgeInsets.only(top: 0.3.h),
           child: Text('Permanently prohibited',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 10.sp)),
+              style:
+                  TextStyle(color: AppColors.textSecondary, fontSize: 10.rf)),
         ),
         trailing: Container(
           width: 7.w,
           height: 7.w,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
-          child:
-              Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 4.w),
+          decoration:
+              BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
+          child: Icon(Icons.chevron_right_rounded,
+              color: AppColors.textMuted, size: 4.w),
         ),
       ),
     );
@@ -813,11 +840,11 @@ class _Avatar extends StatelessWidget {
         .join();
 
     return Container(
-      width: 10.w,
-      height: 10.w,
+      width: 12.w,
+      height: 12.w,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.primaryLight,
+        // color: AppColors.primaryLight,
         border: Border.all(color: AppColors.border, width: 1.5),
         image: hasImage
             ? DecorationImage(image: NetworkImage(imageUrl!), fit: BoxFit.cover)
@@ -829,7 +856,7 @@ class _Avatar extends StatelessWidget {
                 initials,
                 style: TextStyle(
                   color: AppColors.primary,
-                  fontSize: 10.sp,
+                  fontSize: 9.rf,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -838,4 +865,3 @@ class _Avatar extends StatelessWidget {
     );
   }
 }
-

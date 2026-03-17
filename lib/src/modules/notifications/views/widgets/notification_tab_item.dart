@@ -28,7 +28,7 @@ class NotificationTabItem extends StatelessWidget {
             child: Text(
               title,
               style: AppTextStyles.cardTitle.copyWith(
-                // fontSize: 9.sp,
+                // fontSize: 9.rf,
                 fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                 color: !active ? Colors.grey.shade500 : null,
               ),

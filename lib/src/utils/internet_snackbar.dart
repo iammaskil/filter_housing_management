@@ -62,13 +62,7 @@ class _NetworkSnackbar extends StatelessWidget {
       decoration: BoxDecoration(
         color: isOnline ? AppColors.primary : const Color(0xFFF44336),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
+
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: 14,

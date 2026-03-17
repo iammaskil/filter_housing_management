@@ -236,15 +236,7 @@ class _FloatingAddButton extends StatelessWidget {
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: isEnabled
-                  ? AppColors.primary.withOpacity(0.4)
-                  : Colors.grey.withOpacity(0.2),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
+
         ),
         child: Icon(
           Icons.add_rounded,
@@ -576,13 +568,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                             decoration: BoxDecoration(
                               color: AppColors.error,
                               shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.error.withOpacity(0.4),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
+
                             ),
                             child: _isSending
                                 ? Padding(

@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -11,18 +13,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import '../../../common/model/polls.dart';
+
+// ── Model ──────────────────────────────────────────────────────────────────────
 
 class PollSelction {
   final String id;
   bool active;
-  PollSelction({
-    required this.id,
-    required this.active,
-  });
+  PollSelction({required this.id, required this.active});
 }
+
+// ── Screen ─────────────────────────────────────────────────────────────────────
 
 class PollSelectionPage extends ConsumerStatefulWidget {
   final Poll poll;
@@ -40,9 +42,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
   void initState() {
     polldata = widget.poll;
     for (var element in widget.poll.options) {
-      selectedOptions.add(
-        PollSelction(id: element.text, active: false),
-      );
+      selectedOptions.add(PollSelction(id: element.text, active: false));
     }
     super.initState();
   }
@@ -55,48 +55,43 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
     return Stack(
       children: [
         Scaffold(
-          backgroundColor: Colors.grey.shade50,
-          appBar: AppBar(
-            elevation: 0,
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
-            title: Text('Vote on Poll', style: AppTextStyles.appBarTitle),
+          backgroundColor: AppColors.bgBase,
+          appBar: CustomAppBar(
+            title: 'VOTE ON POLL',
+            subtitle: 'Cast Your Vote',
+            onBackPressed: context.pop,
           ),
           body: Column(
             children: [
-              // Header Card
+              // ── Closes strip ──────────────────────────────────
               Container(
                 width: double.infinity,
-                padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
+                color: AppColors.surface,
+                padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.2.h),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.access_time,
-                      size: 16,
-                      color: AppColors.primary,
+                    Container(
+                      width: 7.w,
+                      height: 7.w,
+                      decoration: BoxDecoration(
+                          color: AppColors.tealLight, shape: BoxShape.circle),
+                      child: Icon(Icons.access_time_rounded,
+                          size: 5.w, color: AppColors.teal),
                     ),
                     SizedBox(width: 2.w),
                     Text(
                       'Closes ${widget.poll.createdAt.formatDateExt()}',
-                      style: AppTextStyles.hintText.copyWith(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                      ),
+                      style: TextStyle(
+                          fontSize: 10.rf,
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w500),
                     ),
                   ],
                 ),
               ),
+              Divider(height: 1, thickness: 1, color: AppColors.border),
 
+              // ── Scrollable body ───────────────────────────────
               Expanded(
                 child: StreamBuilder(
                   initialData: widget.poll,
@@ -105,25 +100,19 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                     Poll displayPoll = widget.poll;
 
                     if (snapshot.hasData && snapshot.data is QuerySnapshot) {
-                      QuerySnapshot querySnapshot =
-                          snapshot.data as QuerySnapshot;
-                      List<Poll> pollList = [];
-                      for (var data in querySnapshot.docs) {
-                        final poll =
-                            Poll.fromMap(data.data() as Map<String, dynamic>);
-                        pollList.add(poll);
-                      }
-
+                      final querySnapshot = snapshot.data as QuerySnapshot;
+                      final pollList = querySnapshot.docs
+                          .map((d) =>
+                              Poll.fromMap(d.data() as Map<String, dynamic>))
+                          .toList();
                       displayPoll = pollList.firstWhere(
-                        (element) => element.id == widget.poll.id,
+                        (e) => e.id == widget.poll.id,
                         orElse: () => widget.poll,
                       );
-
                       for (var option in displayPoll.options) {
-                        bool optionExists = selectedOptions.any(
-                            (selectedOption) =>
-                                selectedOption.id == option.text);
-                        if (!optionExists) {
+                        bool exists =
+                            selectedOptions.any((s) => s.id == option.text);
+                        if (!exists) {
                           selectedOptions.add(
                               PollSelction(id: option.text, active: false));
                         }
@@ -133,211 +122,181 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
 
                     return SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 5.w),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (displayPoll.imageUrl!.isNotEmpty) ...[
-                              3.sH(),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(16),
-                                child: Container(
-                                  height: 20.h,
-                                  width: double.infinity,
-                                  decoration: BoxDecoration(
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withOpacity(0.08),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                                  ),
-                                  child: CachedNetworkImage(
-                                    imageUrl: displayPoll.imageUrl!,
-                                    fit: BoxFit.cover,
-                                    placeholder: (context, url) =>
-                                        const LoadingImage(),
-                                    errorWidget: (context, url, error) =>
-                                        const Icon(Icons.error),
-                                  ),
+                      padding: EdgeInsets.symmetric(horizontal: 5.w),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Poll image
+                          if (displayPoll.imageUrl!.isNotEmpty) ...[
+                            SizedBox(height: 2.h),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: SizedBox(
+                                height: 20.h,
+                                width: double.infinity,
+                                child: CachedNetworkImage(
+                                  imageUrl: displayPoll.imageUrl!,
+                                  fit: BoxFit.cover,
+                                  placeholder: (_, __) => const LoadingImage(),
+                                  errorWidget: (_, __, ___) =>
+                                      const Icon(Icons.error),
                                 ),
                               ),
-                            ],
-                            3.sH(),
-                            Text(
-                              displayPoll.question,
-                              style: AppTextStyles.cardTitle.copyWith(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                              ),
                             ),
-                            2.sH(),
-                            Text(
-                              'Select one option',
-                              style: AppTextStyles.hintText.copyWith(
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                            2.sH(),
-                            Column(
-                              children: List.generate(
-                                displayPoll.options.length,
-                                (index) {
-                                  final isSelected =
-                                      selectedOptions[index].active;
-                                  return Padding(
-                                    padding: EdgeInsets.only(bottom: 1.5.h),
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: InkWell(
-                                        onTap: () {
-                                          for (var element in selectedOptions) {
-                                            element.active = false;
-                                          }
-                                          setState(() {
-                                            selectedOptions[index].active =
-                                                true;
-                                          });
-                                        },
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: Container(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: 4.w,
-                                            vertical: 2.h,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            border: Border.all(
-                                              color: isSelected
-                                                  ? AppColors.primary
-                                                  : Colors.grey.shade200,
-                                              width: isSelected ? 2 : 1,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: isSelected
-                                                    ? AppColors.primary
-                                                        .withOpacity(0.1)
-                                                    : Colors.black
-                                                        .withOpacity(0.02),
-                                                blurRadius: 8,
-                                                offset: const Offset(0, 2),
-                                              ),
-                                            ],
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  displayPoll
-                                                      .options[index].text,
-                                                  style: AppTextStyles.cardTitle
-                                                      .copyWith(
-                                                    fontSize: 14,
-                                                    color: isSelected
-                                                        ? AppColors.primary
-                                                        : AppColors.textColor,
-                                                  ),
-                                                ),
-                                              ),
-                                              Container(
-                                                width: 24,
-                                                height: 24,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(
-                                                    color: isSelected
-                                                        ? AppColors.primary
-                                                        : Colors.grey.shade400,
-                                                    width: 2,
-                                                  ),
-                                                  color: isSelected
-                                                      ? AppColors.primary
-                                                      : Colors.transparent,
-                                                ),
-                                                child: isSelected
-                                                    ? const Icon(
-                                                        Icons.check,
-                                                        size: 16,
-                                                        color: Colors.white,
-                                                      )
-                                                    : null,
-                                              ),
-                                            ],
+                          ],
+                          SizedBox(height: 2.5.h),
+
+                          // Question
+                          Text(
+                            displayPoll.question,
+                            style: TextStyle(
+                                fontSize: 14.rf,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                                height: 1.3,
+                                letterSpacing: -0.3),
+                          ),
+                          SizedBox(height: 0.8.h),
+                          Text(
+                            'Select one option',
+                            style: TextStyle(
+                                fontSize: 10.rf,
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w500),
+                          ),
+                          SizedBox(height: 2.h),
+
+                          // Options
+                          ...List.generate(displayPoll.options.length, (index) {
+                            final isSelected = selectedOptions[index].active;
+                            return Padding(
+                              padding: EdgeInsets.only(bottom: 1.5.h),
+                              child: InkWell(
+                                onTap: () {
+                                  for (var e in selectedOptions) {
+                                    e.active = false;
+                                  }
+                                  setState(() =>
+                                      selectedOptions[index].active = true);
+                                },
+                                borderRadius: BorderRadius.circular(14),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 180),
+                                  padding: EdgeInsets.symmetric(
+                                      horizontal: 4.w, vertical: 1.8.h),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.tealLight
+                                        : AppColors.surface,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? AppColors.teal
+                                          : AppColors.border,
+                                      width: isSelected ? 2 : 1,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          displayPoll.options[index].text,
+                                          style: TextStyle(
+                                            fontSize: 12.rf,
+                                            fontWeight: isSelected
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: isSelected
+                                                ? AppColors.teal
+                                                : AppColors.textPrimary,
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  );
-                                },
+                                      AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 180),
+                                        width: 22,
+                                        height: 22,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: isSelected
+                                              ? AppColors.teal
+                                              : Colors.transparent,
+                                          border: Border.all(
+                                              color: isSelected
+                                                  ? AppColors.teal
+                                                  : AppColors.textMuted,
+                                              width: 2),
+                                        ),
+                                        child: isSelected
+                                            ? const Icon(Icons.check_rounded,
+                                                size: 14, color: Colors.white)
+                                            : null,
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            ),
-                            3.sH(),
-                          ],
-                        ),
+                            );
+                          }),
+                          SizedBox(height: 3.h),
+                        ],
                       ),
                     );
                   },
                 ),
               ),
 
-              // Submit Button
+              // ── Submit button ─────────────────────────────────
               Container(
-                padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 3.h),
+                padding: EdgeInsets.fromLTRB(5.w, 1.5.h, 5.w, 1.5.h),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.06),
-                      blurRadius: 12,
-                      offset: const Offset(0, -2),
-                    ),
-                  ],
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.border)),
                 ),
                 child: SafeArea(
                   top: false,
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        bool optionSelected =
-                            selectedOptions.any((element) => element.active);
-                        List<String> userIds = polldata.usersVotedId;
-
-                        if (optionSelected) {
-                          List<PollOption> options = polldata.options;
-                          final selectedOptionIndex = selectedOptions
-                              .indexWhere((element) => element.active);
-                          options[selectedOptionIndex].votes++;
-                          userIds.add(ref.read(userProvider).user.value!.uid);
-                          final newPoll = widget.poll.copyWith(
-                              options: options, usersVotedId: userIds);
-
-                          showSnackBar(
-                              context: context, ref: ref, poll: newPoll);
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: const Text('Please select an option'),
-                              backgroundColor: Colors.red.shade400,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                  child: GestureDetector(
+                    onTap: () {
+                      final optionSelected =
+                          selectedOptions.any((e) => e.active);
+                      if (optionSelected) {
+                        List<PollOption> options = polldata.options;
+                        final selectedIndex =
+                            selectedOptions.indexWhere((e) => e.active);
+                        options[selectedIndex].votes++;
+                        final userIds = polldata.usersVotedId
+                          ..add(ref.read(userProvider).user.value!.uid);
+                        final newPoll = widget.poll
+                            .copyWith(options: options, usersVotedId: userIds);
+                        showSnackBar(context: context, ref: ref, poll: newPoll);
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: const Text('Please select an option'),
+                          backgroundColor: const Color(0xFFDC2626),
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                          margin: EdgeInsets.all(4.w),
+                        ));
+                      }
+                    },
+                    child: Container(
+                      height: 6.5.h,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                            colors: [AppColors.teal, AppColors.tealDark],
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Text('Submit Vote'),
+                      child: const Center(
+                        child: Text('Submit Vote',
+                            style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white)),
+                      ),
                     ),
                   ),
                 ),
@@ -345,125 +304,129 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
             ],
           ),
         ),
-        Visibility(
-          visible: pollState.loadingState == PollLoadingState.loading,
-          child: const LoadingWidget(),
-        )
+        if (pollState.loadingState == PollLoadingState.loading)
+          const LoadingWidget(),
       ],
     );
   }
-}
 
-void showSnackBar({
-  required BuildContext context,
-  required WidgetRef ref,
-  required Poll poll,
-}) {
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: Colors.transparent,
-    builder: (context) {
-      return SafeArea(
-        child: Container(
-          height: 45.h,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(24),
-              topRight: Radius.circular(24),
+// ── Confirmation bottom sheet (logic unchanged) ────────────────────────────────
+
+  void showSnackBar({
+    required BuildContext context,
+    required WidgetRef ref,
+    required Poll poll,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return SafeArea(
+          child: Container(
+            height: 45.h,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
             ),
-          ),
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 2.h),
-                child: Container(
-                  height: 0.5.h,
-                  width: 12.w,
+            child: Column(
+              children: [
+                // Drag handle
+                Container(
+                  margin: EdgeInsets.only(top: 1.5.h, bottom: 1.h),
+                  width: 40,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(2)),
                 ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      height: 14.h,
-                      width: 14.h,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.primary.withOpacity(0.1),
+
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // Success icon
+                      Container(
+                        width: 14.h,
+                        height: 14.h,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFF059669).withOpacity(0.1),
+                          border: Border.all(
+                              color: const Color(0xFF059669).withOpacity(0.2),
+                              width: 2),
+                        ),
+                        child: Icon(Icons.check_circle_rounded,
+                            size: 8.h, color: const Color(0xFF059669)),
                       ),
-                      child: Center(
-                        child: Icon(
-                          Icons.check_circle,
-                          size: 8.h,
-                          color: AppColors.primary,
+                      SizedBox(height: 3.h),
+                      Text(
+                        'Vote Submitted!',
+                        style: TextStyle(
+                            fontSize: 16.rf,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary),
+                      ),
+                      SizedBox(height: 1.h),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 10.w),
+                        child: Text(
+                          'Your vote has been successfully recorded',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 11.rf,
+                              color: AppColors.textSecondary,
+                              height: 1.5),
                         ),
                       ),
-                    ),
-                    4.sH(),
-                    Text(
-                      'Vote Submitted!',
-                      style: AppTextStyles.cardTitle.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    1.5.sH(),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10.w),
-                      child: Text(
-                        'Your vote has been successfully recorded',
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.hintText.copyWith(
-                          fontSize: 13,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                    ),
-                    4.sH(),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 5.w),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: ElevatedButton(
-                          onPressed: () {
+                      SizedBox(height: 4.h),
+
+                      // View results button
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 5.w),
+                        child: GestureDetector(
+                          onTap: () {
                             ref
                                 .read(pollControllerProvider.notifier)
                                 .updatePoll(poll, context);
                             Future.delayed(Duration.zero, () => context.pop())
-                                .then((value) =>
+                                .then((_) =>
                                     Navigator.of(context).pushReplacement(
                                       MaterialPageRoute(
-                                        builder: (context) =>
-                                            PollResultScreen(poll.id),
-                                      ),
+                                          builder: (_) =>
+                                              PollResultScreen(poll.id)),
                                     ));
                           },
-                          style: ElevatedButton.styleFrom(
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            height: 6.5.h,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                    colors: [
+                                      AppColors.teal,
+                                      AppColors.tealDark
+                                    ],
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight),
+                                borderRadius: BorderRadius.circular(14)),
+                            child: const Center(
+                              child: Text('View Results',
+                                  style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white)),
                             ),
                           ),
-                          child: const Text('View Results'),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 }
-

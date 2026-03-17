@@ -1,29 +1,26 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/duration_model.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
-import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/state/invitation_state.dart';
+import 'package:filter_housing_management_app/src/modules/invitations/view/widget/invite_form_helpers.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../utils/utils.dart';
-import 'multiple_invite_screen.dart';
+// ════════════════════════════════════════════════════════════════════════════
+//  RecreateInvite
+// ════════════════════════════════════════════════════════════════════════════
 
 class RecreateInvite extends ConsumerStatefulWidget {
   final Invite invite;
-
-  const RecreateInvite({
-    super.key,
-    required this.invite,
-  });
+  const RecreateInvite({super.key, required this.invite});
 
   @override
   ConsumerState<RecreateInvite> createState() => _RecreateInviteState();
@@ -31,740 +28,158 @@ class RecreateInvite extends ConsumerStatefulWidget {
 
 class _RecreateInviteState extends ConsumerState<RecreateInvite> {
   bool durationError = false;
-
   late bool showDurationWidget;
   late String duration;
 
   final durationList = [
-    DurationModel(duration: '10M', selected: false),
-    DurationModel(duration: '15M', selected: false),
-    DurationModel(duration: '30M', selected: false),
-    DurationModel(duration: '45M', selected: false),
-    DurationModel(duration: '1HR', selected: false),
-    DurationModel(duration: '75M', selected: false),
-    DurationModel(duration: '90M', selected: false),
+    DurationModel(duration: '10M',  selected: false),
+    DurationModel(duration: '15M',  selected: false),
+    DurationModel(duration: '30M',  selected: false),
+    DurationModel(duration: '45M',  selected: false),
+    DurationModel(duration: '1HR',  selected: false),
+    DurationModel(duration: '75M',  selected: false),
+    DurationModel(duration: '90M',  selected: false),
     DurationModel(duration: '105M', selected: false),
-    DurationModel(duration: '2HR', selected: false),
+    DurationModel(duration: '2HR',  selected: false),
     DurationModel(duration: '135M', selected: false),
     DurationModel(duration: '150M', selected: false),
     DurationModel(duration: '165M', selected: false),
-    DurationModel(duration: '3HR', selected: false),
+    DurationModel(duration: '3HR',  selected: false),
   ];
-  final formkey = GlobalKey<FormState>();
+
+  final formkey    = GlobalKey<FormState>();
   late DateTime startDateTime;
   late DateTime endDateTime;
   late DateTime startTimeValue;
   late DateTime endTimeValue;
-  RangeValues values = const RangeValues(0, 10);
-  RangeLabels labels = const RangeLabels('0', "10");
   RangeValues nopvalues = const RangeValues(0, 1);
-  RangeLabels noplabels = const RangeLabels('0', "10");
+  RangeLabels noplabels = const RangeLabels('0', '1');
 
-  late TextEditingController startDate;
-  late TextEditingController endDate;
-  late TextEditingController noteToGate;
-  late TextEditingController startTime;
-  late TextEditingController endTime;
-
-  late TextEditingController guestName;
+  late TextEditingController startDate, endDate, noteToGate, startTime, endTime, guestName;
 
   @override
   void initState() {
-    Invite invite = widget.invite;
-
-    duration = invite.duration ?? '';
-
-    showDurationWidget = invite.duration != null ? true : false;
-
+    final inv       = widget.invite;
+    duration        = inv.duration ?? '';
+    showDurationWidget = inv.duration != null;
     if (duration.isNotEmpty) {
-      for (var element in durationList) {
-        if (element.duration == duration) {
-          element.selected = true;
-        }
-      }
+      for (var e in durationList) { if (e.duration == duration) e.selected = true; }
     }
-
-    startDate = TextEditingController(
-        text: DateFormat('dd-MM-yyyy').format(invite.startDateTime));
-
-    endDate = TextEditingController(
-      text: DateFormat('dd-MM-yyyy').format(invite.endDateTime),
-    );
-
-    noteToGate = TextEditingController(text: invite.noteToGate);
-
-    startTime =
-        TextEditingController(text: invite.startDateTime.getTimeInAmAndPm());
-    endTime =
-        TextEditingController(text: invite.endDateTime.getTimeInAmAndPm());
-    guestName = TextEditingController(text: invite.guestName);
-    guestName = TextEditingController(text: invite.guestName);
-
+    startDate  = TextEditingController(text: DateFormat('dd-MM-yyyy').format(inv.startDateTime));
+    endDate    = TextEditingController(text: DateFormat('dd-MM-yyyy').format(inv.endDateTime));
+    noteToGate = TextEditingController(text: inv.noteToGate);
+    startTime  = TextEditingController(text: inv.startDateTime.getTimeInAmAndPm());
+    endTime    = TextEditingController(text: inv.endDateTime.getTimeInAmAndPm());
+    guestName  = TextEditingController(text: inv.guestName);
     super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
     final inviteNotifier = ref.read(invitationControllerProvider.notifier);
-    final invite = ref.watch(invitationControllerProvider);
+    final inviteState    = ref.watch(invitationControllerProvider);
+
     return Stack(
       children: [
         Scaffold(
-            appBar: AppBar(
-              title: Text('Recreate invite', style: AppTextStyles.appBarTitle),
-            ),
-            body: SingleChildScrollView(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5.w),
-                child: Form(
-                  key: formkey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      showDurationWidget
-                          ? Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                2.sH(),
-                                Text(
-                                  'Duration',
-                                  style: AppTextStyles.estateInfoCardText,
-                                ),
-                                0.5.sH(),
-                                Container(
-                                  padding: const EdgeInsets.all(5),
-                                  height: 52,
-                                  width: double.infinity,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.greyExtremeLight,
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: AppColors.greyStroke,
-                                    ),
-                                  ),
-                                  child: SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(children: [
-                                      ...List.generate(
-                                        durationList.length,
-                                        (index) => InkWell(
-                                          onTap: () {
-                                            for (var element in durationList) {
-                                              element.selected = false;
-                                            }
-                                            durationList[index].selected = true;
-                                            duration =
-                                                durationList[index].duration;
-                                            setState(() {});
-                                          },
-                                          child: Container(
-                                            height: double.infinity,
-                                            width: 45,
-                                            decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(5),
-                                              color:
-                                                  durationList[index].selected
-                                                      ? AppColors.primary
-                                                      : Colors.transparent,
-                                            ),
-                                            margin: const EdgeInsets.only(
-                                                right: 10),
-                                            child: Center(
-                                              child: Text(
-                                                durationList[index].duration,
-                                                style: AppTextStyles
-                                                    .estateInfoCardText
-                                                    .copyWith(
-                                                  color: durationList[index]
-                                                          .selected
-                                                      ? AppColors.white
-                                                      : AppColors.greyText,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                    ]),
-                                  ),
-                                ),
-                                0.5.sH(),
-                                Visibility(
-                                  visible: durationError,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(left: 16),
-                                    child: Text(
-                                      'Select a duration',
-                                      style: AppTextStyles.error
-                                          .copyWith(fontSize: 12.rf),
-                                    ),
-                                  ),
-                                )
-                              ],
-                            )
-                          : Column(
-                              children: [
-                                2.sH(),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                        child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Start Date',
-                                          style:
-                                              AppTextStyles.estateInfoCardText,
-                                        ),
-                                        0.5.sH(),
-                                        InkWell(
-                                          onTap: () async {
-                                            DateTime? pickedDate =
-                                                await showDatePicker(
-                                              context: context,
-                                              initialDate: DateTime.now(),
-                                              firstDate: DateTime.now(),
-                                              lastDate: DateTime(
-                                                  DateTime.now().year + 10),
-                                            );
-
-                                            if (pickedDate != null) {
-                                              String formattedDate =
-                                                  DateFormat('dd-MM-yyyy')
-                                                      .format(pickedDate);
-                                              startDateTime = pickedDate;
-                                              setState(() {
-                                                startDate.text =
-                                                    formattedDate; //set foratted date to TextField value.
-                                              });
-
-                                              print(startDateTime);
-                                            } else {
-                                              print("Date is not selected");
-                                            }
-                                          },
-                                          child: TextFormField(
-                                              style: AppTextStyles.subHeadings
-                                                  .copyWith(
-                                                color: AppColors.textColor,
-                                              ),
-                                              controller: startDate,
-                                              decoration: InputDecoration(
-                                                suffixIcon: const Icon(
-                                                    Icons.calendar_month),
-                                                enabled: false,
-                                                errorStyle: AppTextStyles.error,
-                                                errorMaxLines: 2,
-                                                filled: true,
-                                                enabledBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                errorBorder: OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                focusedErrorBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                disabledBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                focusedBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                contentPadding:
-                                                    EdgeInsets.symmetric(
-                                                  horizontal: 5.w,
-                                                  vertical: 2.h,
-                                                ),
-                                                hintStyle:
-                                                    AppTextStyles.hintText,
-                                                hintText: 'dd/mm/yy',
-                                              ),
-                                              validator: (val) {
-                                                if (val!.isEmpty) {
-                                                  return 'Start date can not be empty';
-                                                }
-                                                return null;
-                                              }),
-                                        ),
-                                      ],
-                                    )),
-                                    5.sW(),
-                                    Expanded(
-                                        child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Start Time',
-                                          style:
-                                              AppTextStyles.estateInfoCardText,
-                                        ),
-                                        0.5.sH(),
-                                        InkWell(
-                                          onTap: () async {
-                                            TimeOfDay? pickedTime =
-                                                await showTimePicker(
-                                              initialTime: TimeOfDay.now(),
-                                              context:
-                                                  context, //context of current state
-                                            );
-
-                                            if (pickedTime != null) {
-                                              print(pickedTime.format(
-                                                  context)); //output 10:51 PM
-
-                                              setState(() {
-                                                startTime.text =
-                                                    pickedTime.format(context);
-                                              });
-                                              startTimeValue =
-                                                  pickedTime.applied();
-                                            } else {
-                                              print("Time is not selected");
-                                            }
-                                          },
-                                          child: TextFormField(
-                                              style: AppTextStyles.subHeadings
-                                                  .copyWith(
-                                                      color:
-                                                          AppColors.textColor),
-                                              controller: startTime,
-                                              decoration: InputDecoration(
-                                                suffixIcon: const Icon(
-                                                    CupertinoIcons.clock),
-                                                enabled: false,
-                                                errorStyle: AppTextStyles.error,
-                                                errorMaxLines: 2,
-                                                filled: true,
-                                                enabledBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                errorBorder: OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                focusedErrorBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                disabledBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                focusedBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                contentPadding:
-                                                    EdgeInsets.symmetric(
-                                                  horizontal: 5.w,
-                                                  vertical: 2.h,
-                                                ),
-                                                hintStyle:
-                                                    AppTextStyles.hintText,
-                                                hintText: '00:00 am',
-                                              ),
-                                              validator: (val) {
-                                                if (val!.isEmpty) {
-                                                  return 'Start time can not be empty';
-                                                }
-                                                return null;
-                                              }),
-                                        ),
-                                      ],
-                                    )),
-                                  ],
-                                ),
-                                0.5.sH(),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                        child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'End Date',
-                                          style:
-                                              AppTextStyles.estateInfoCardText,
-                                        ),
-                                        0.5.sH(),
-                                        InkWell(
-                                          onTap: () async {
-                                            DateTime? pickedDate =
-                                                await showDatePicker(
-                                              context: context,
-                                              initialDate: DateTime.now(),
-                                              firstDate: DateTime.now(),
-                                              lastDate: DateTime(
-                                                  DateTime.now().year + 10),
-                                            );
-
-                                            if (pickedDate != null) {
-                                              String formattedDate =
-                                                  DateFormat('dd-MM-yyyy')
-                                                      .format(pickedDate);
-                                              endDateTime = pickedDate;
-                                              setState(() {
-                                                endDate.text =
-                                                    formattedDate; //set foratted date to TextField value.
-                                              });
-
-                                              print(endDateTime);
-                                            } else {
-                                              print("Date is not selected");
-                                            }
-                                          },
-                                          child: TextFormField(
-                                              style: AppTextStyles.subHeadings
-                                                  .copyWith(
-                                                color: AppColors.textColor,
-                                              ),
-                                              controller: endDate,
-                                              decoration: InputDecoration(
-                                                suffixIcon: const Icon(
-                                                    Icons.calendar_month),
-                                                enabled: false,
-                                                errorStyle: AppTextStyles.error,
-                                                errorMaxLines: 2,
-                                                filled: true,
-                                                enabledBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                errorBorder: OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                focusedErrorBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                disabledBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                focusedBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                contentPadding:
-                                                    EdgeInsets.symmetric(
-                                                  horizontal: 5.w,
-                                                  vertical: 2.h,
-                                                ),
-                                                hintStyle:
-                                                    AppTextStyles.hintText,
-                                                hintText: 'dd/mm/yy',
-                                              ),
-                                              validator: (val) {
-                                                if (val!.isEmpty) {
-                                                  return 'Start date can not be empty';
-                                                }
-                                                return null;
-                                              }),
-                                        ),
-                                      ],
-                                    )),
-                                    5.sW(),
-                                    Expanded(
-                                        child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'End Time',
-                                          style:
-                                              AppTextStyles.estateInfoCardText,
-                                        ),
-                                        0.5.sH(),
-                                        InkWell(
-                                          onTap: () async {
-                                            TimeOfDay? pickedTime =
-                                                await showTimePicker(
-                                              initialTime: TimeOfDay.now(),
-                                              context:
-                                                  context, //context of current state
-                                            );
-
-                                            if (pickedTime != null) {
-                                              print(
-                                                pickedTime.format(
-                                                  context,
-                                                ),
-                                              ); //output 10:51 PM
-
-                                              setState(() {
-                                                endTime.text =
-                                                    pickedTime.format(context);
-                                              });
-                                              endTimeValue =
-                                                  pickedTime.applied();
-                                            } else {
-                                              print("Time is not selected");
-                                            }
-                                          },
-                                          child: TextFormField(
-                                              style: AppTextStyles.subHeadings
-                                                  .copyWith(
-                                                      color:
-                                                          AppColors.textColor),
-                                              controller: endTime,
-                                              decoration: InputDecoration(
-                                                suffixIcon: const Icon(
-                                                    CupertinoIcons.clock),
-                                                enabled: false,
-                                                errorStyle: AppTextStyles.error,
-                                                errorMaxLines: 2,
-                                                filled: true,
-                                                enabledBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                errorBorder: OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                focusedErrorBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                disabledBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                focusedBorder:
-                                                    OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: AppColors.greyStroke,
-                                                  ),
-                                                ),
-                                                contentPadding:
-                                                    EdgeInsets.symmetric(
-                                                  horizontal: 5.w,
-                                                  vertical: 2.h,
-                                                ),
-                                                hintStyle:
-                                                    AppTextStyles.hintText,
-                                                hintText: '00:00 am',
-                                              ),
-                                              validator: (val) {
-                                                if (val!.isEmpty) {
-                                                  return 'Start time can not be empty';
-                                                }
-                                                return null;
-                                              }),
-                                        ),
-                                      ],
-                                    )),
-                                  ],
-                                ),
-                                0.5.sH()
-                              ],
-                            ),
-                      2.sH(),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          child: Text(
-                            !showDurationWidget
-                                ? 'Set Time Only'
-                                : 'Custom Date',
-                            style: AppTextStyles.buttonTextStyle.copyWith(
-                              // fontSize: 10.sp,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              if (showDurationWidget) {
-                                showDurationWidget = false;
-                                duration = '';
-                                durationError = false;
-                                for (var element in durationList) {
-                                  element.selected = false;
-                                }
-                              } else {
-                                showDurationWidget = true;
-
-                                startDate.clear();
-                                startTime.clear();
-                                endTime.clear();
-                                endTime.clear();
-                              }
-                            });
-                          },
-                        ),
-                      ),
-                      2.sH(),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'Number of Persons: ',
-                              style: AppTextStyles.estateInfoCardText,
-                            ),
-                            TextSpan(
-                              text:
-                                  '${nopvalues.start.floor()} to ${nopvalues.end.floor()} persons expected',
-                              style: AppTextStyles.estateInfoCardText.copyWith(
-                                fontWeight: FontWeight.w300,
-                                color: AppColors.greyText.withOpacity(0.6),
-                              ),
-                            )
-                          ],
-                        ),
-                      ),
-                      0.5.sH(),
-                      SliderTheme(
-                        data: themeData,
-                        child: RangeSlider(
-                          divisions: 10,
-                          min: 0,
-                          max: 10,
-                          values: nopvalues,
-                          labels: noplabels,
-                          onChanged: (value) {
-                            print("START: ${value.start}, End: ${value.end}");
-                            setState(() {
-                              nopvalues = value;
-                              noplabels = RangeLabels(
-                                  value.start.toInt().toString(),
-                                  value.end.toInt().toString());
-                            });
-                          },
-                        ),
-                      ),
-                      2.sH(),
-                      AppTextFormField(
-                        minLines: 5,
-                        title: 'Note to Gate',
-                        hint: 'You can leave a note here for the gate',
-                        controller: noteToGate,
-                      ),
-                      2.sH(),
-                      ElevatedButton(
-                        onPressed: () {
-                          closeKeyboard(context);
-
-                          print(startTime.text);
-                          print(startTime.text);
-
-                          if (showDurationWidget) {
-                            setState(() {
-                              if (duration.isEmpty) {
-                                durationError = true;
-                              } else {
-                                durationError = false;
-                              }
-                            });
-                            // if duration is true it should validate both duration and normal validation
-                            if (formkey.currentState!.validate() &&
-                                !durationError) {
-                              final invite = widget.invite.copyWith(
-                                createdAt: DateTime.now(),
-                                duration: showDurationWidget ? duration : null,
-                                userCount: nopvalues.end.toInt(),
-                                guestName: guestName.text,
-                                startDateTime: DateTime.now(),
-                                endDateTime: addTimeToCurrent(duration),
-                                noteToGate: noteToGate.text,
-                              );
-
-                              inviteNotifier.createInvitation(
-                                invite,
-                                context,
-                                ref,
-                              );
-                            } else {}
-                          } else {
-                            final endTimeFinalValue = DateTime(
-                              endDateTime.year,
-                              endDateTime.month,
-                              endDateTime.day,
-                              endTimeValue.hour,
-                              endTimeValue.minute,
-                            );
-
-                            final startTimeFinalValue = DateTime(
-                              startDateTime.year,
-                              startDateTime.month,
-                              startDateTime.day,
-                              startTimeValue.hour,
-                              startTimeValue.minute,
-                            );
-                            if (formkey.currentState!.validate()) {
-                              final invite = widget.invite.copyWith(
-                                createdAt: DateTime.now(),
-                                duration: showDurationWidget ? duration : null,
-                                userCount: nopvalues.end.toInt(),
-                                guestName: guestName.text,
-                                startDateTime: startTimeFinalValue,
-                                endDateTime: endTimeFinalValue,
-                                noteToGate: noteToGate.text,
-                              );
-
-                              inviteNotifier.createInvitation(
-                                  invite, context, ref);
-                            } else {}
+          backgroundColor: AppColors.bgBase,
+          appBar: CustomAppBar(title: 'RECREATE INVITE', subtitle: 'Renew guest access'),
+          body: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+                child: const ScreenNote(
+                  text: 'Review and update the details to recreate this visitor invitation.',
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(horizontal: 5.w),
+                  child: Form(
+                    key: formkey,
+                    child: InviteFormBody(
+                      showDurationWidget: showDurationWidget,
+                      durationList: durationList,
+                      durationError: durationError,
+                      nopvalues: nopvalues,
+                      noplabels: noplabels,
+                      noteToGate: noteToGate,
+                      startDate: startDate, startTime: startTime,
+                      endDate: endDate,     endTime: endTime,
+                      onDurationSelect: (i) {
+                        for (var e in durationList) {
+                          e.selected = false;
+                        }
+                        durationList[i].selected = true;
+                        duration = durationList[i].duration;
+                        setState(() {});
+                      },
+                      onStartDatePicked: (d) { startDateTime = d; setState(() => startDate.text = DateFormat('dd-MM-yyyy').format(d)); },
+                      onStartTimePicked: (t) { startTimeValue = t.applied(); setState(() => startTime.text = t.format(context)); },
+                      onEndDatePicked:   (d) { endDateTime = d;   setState(() => endDate.text   = DateFormat('dd-MM-yyyy').format(d)); },
+                      onEndTimePicked:   (t) { endTimeValue   = t.applied(); setState(() => endTime.text   = t.format(context)); },
+                      onToggleMode: () => setState(() {
+                        if (showDurationWidget) {
+                          showDurationWidget = false; duration = ''; durationError = false;
+                          for (var e in durationList) {
+                            e.selected = false;
                           }
-                        },
-                        child: const Text('Recreate Invite'),
-                      ),
-                      2.sH(),
-                    ],
+                        } else {
+                          showDurationWidget = true;
+                          startDate.clear(); startTime.clear(); endTime.clear();
+                        }
+                      }),
+                      onNopChanged: (v) => setState(() {
+                        nopvalues = v;
+                        noplabels = RangeLabels(v.start.toInt().toString(), v.end.toInt().toString());
+                      }),
+                    ),
                   ),
                 ),
               ),
-            )),
-        Visibility(
-          visible:
-              invite.invitationLoadingState == InvitationLoadingState.loading,
-          child: const LoadingWidget(),
-        )
+
+              // ── CTA ──────────────────────────────────────────────────────
+              Container(
+                color: AppColors.bgBase,
+                padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),
+                child: InviteCTA(
+                  label: 'Recreate Invite',
+                  onTap: () {
+                    closeKeyboard(context);
+                    if (showDurationWidget) {
+                      setState(() => durationError = duration.isEmpty);
+                      if (formkey.currentState!.validate() && !durationError) {
+                        inviteNotifier.createInvitation(
+                          widget.invite.copyWith(
+                            createdAt: DateTime.now(), duration: duration,
+                            userCount: nopvalues.end.toInt(), guestName: guestName.text,
+                            startDateTime: DateTime.now(), endDateTime: addTimeToCurrent(duration),
+                            noteToGate: noteToGate.text,
+                          ),
+                          context, ref,
+                        );
+                      }
+                    } else {
+                      if (formkey.currentState!.validate()) {
+                        inviteNotifier.createInvitation(
+                          widget.invite.copyWith(
+                            createdAt: DateTime.now(), duration: null,
+                            userCount: nopvalues.end.toInt(), guestName: guestName.text,
+                            startDateTime: DateTime(startDateTime.year, startDateTime.month, startDateTime.day, startTimeValue.hour, startTimeValue.minute),
+                            endDateTime:   DateTime(endDateTime.year,   endDateTime.month,   endDateTime.day,   endTimeValue.hour,   endTimeValue.minute),
+                            noteToGate: noteToGate.text,
+                          ),
+                          context, ref,
+                        );
+                      }
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (inviteState.invitationLoadingState == InvitationLoadingState.loading) const LoadingWidget(),
       ],
     );
   }

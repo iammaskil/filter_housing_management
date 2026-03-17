@@ -72,11 +72,15 @@ class PollController extends StateNotifier<PollState> {
 
     final result = await _repository.createPoll(pollWithId);
 
+    if (!mounted) return;
+
     state = PollState(
       poll: result.fold((_) {
-        state.file != null
-            ? uploadImage(poll: pollWithId, context: context)
-            : context.pop();
+        if (state.file != null) {
+          uploadImage(poll: pollWithId, context: context);
+        } else if (context.mounted) {
+          context.pop();
+        }
 
         return AsyncData(pollWithId);
       }, (failure) => AsyncError(failure.message, StackTrace.current)),
@@ -94,10 +98,14 @@ class PollController extends StateNotifier<PollState> {
 
     final result = await _repository.updatePoll(poll);
 
+    if (!mounted) return;
+
     state = PollState(
       poll: result.fold(
         (_) {
-          context.pushReplacement(AppRoutes.poll);
+          if (context.mounted) {
+            context.pushReplacement(AppRoutes.poll);
+          }
           return AsyncData(poll);
         },
         (failure) => AsyncError(failure.message, StackTrace.current),
@@ -118,10 +126,14 @@ class PollController extends StateNotifier<PollState> {
 
     final result = await _repository.uploadImage(state.file!, poll);
 
+    if (!mounted) return;
+
     state = PollState(
       poll: result.fold(
         (downlaodUrl) {
-          updatePoll(poll.copyWith(imageUrl: downlaodUrl), context);
+          if (context.mounted) {
+            updatePoll(poll.copyWith(imageUrl: downlaodUrl), context);
+          }
           return AsyncData(poll);
         },
         (failure) => AsyncValue.error(failure.message, StackTrace.current),

@@ -113,9 +113,9 @@ class AppTextStyles {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 11.sp),
-      labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 11.sp, fontWeight: FontWeight.w500),
-      floatingLabelStyle: TextStyle(color: AppColors.accent, fontSize: 11.sp, fontWeight: FontWeight.w600),
+      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 11.rf),
+      labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 11.rf, fontWeight: FontWeight.w500),
+      floatingLabelStyle: TextStyle(color: AppColors.accent, fontSize: 11.rf, fontWeight: FontWeight.w600),
       prefixIcon: Padding(
         padding: EdgeInsets.symmetric(horizontal: 3.w),
         child: Icon(icon, color: AppColors.textMuted, size: 4.5.w),

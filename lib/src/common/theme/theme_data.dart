@@ -14,6 +14,7 @@ ThemeData themeData() => ThemeData(
         centerTitle: true,
         backgroundColor: AppColors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
         iconTheme: IconThemeData(
           color: AppColors.textColor,
         ),
@@ -23,7 +24,7 @@ ThemeData themeData() => ThemeData(
         style: ElevatedButton.styleFrom(
           fixedSize: const Size(double.infinity, 50),
           backgroundColor: AppColors.primary,
-          elevation: 1,
+
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
           ),

@@ -59,7 +59,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        elevation: 0,
+
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         title: Row(
@@ -69,13 +69,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               width: 5.h,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+
               ),
               child: ClipOval(
                 child: estate.imageUrl.isNotEmpty
@@ -125,13 +119,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
             decoration: BoxDecoration(
               color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,13 +236,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, -2),
-                ),
-              ],
+
             ),
             padding: EdgeInsets.fromLTRB(3.w, 1.5.h, 3.w, 2.h),
             child: SafeArea(
@@ -268,12 +250,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                       height: 12.h,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            blurRadius: 8,
-                            color: Colors.black.withOpacity(0.1),
-                          ),
-                        ],
+
                       ),
                       child: Stack(
                         children: [
@@ -381,13 +358,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                         decoration: BoxDecoration(
                           color: AppColors.primary,
                           shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withOpacity(0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+
                         ),
                         child: IconButton(
                           onPressed: () async {

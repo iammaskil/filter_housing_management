@@ -51,6 +51,7 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
           style: AppTextStyles.subHeadings.copyWith(color: AppColors.textColor),
           controller: widget.controller,
           decoration: InputDecoration(
+            fillColor: AppColors.border.withOpacity(0.6),
             suffixIcon: widget.obscureText
                 ? InkWell(
                     onTap: () {
@@ -67,26 +68,31 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
                 : null,
             filled: true,
             disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
                 color: AppColors.greyStroke,
               ),
             ),
             enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
                 color: AppColors.greyStroke,
               ),
             ),
             focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
                 color: AppColors.greyStroke,
               ),
             ),
             focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
                 color: AppColors.greyStroke,
               ),
             ),
             errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
                 color: AppColors.greyStroke,
               ),
@@ -100,8 +106,6 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
           ),
           validator: widget.validator,
         ),
-     
-     
       ],
     );
   }

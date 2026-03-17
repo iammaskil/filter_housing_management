@@ -1,8 +1,8 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
+import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_details.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_screen.dart';
@@ -16,22 +16,6 @@ import 'package:sizer/sizer.dart';
 import '../../../estate/provider/user_provider.dart';
 
 // ── Design Tokens ──────────────────────────────────────────────────────────────
-
-class _DS {
-  static const bgBase        = Color(0xFFF7F8FC);
-  static const surface       = Colors.white;
-  static const navy          = Color(0xFF0D1B2A);
-  static const teal          = Color(0xFF2FB9B1);
-  static const textPrimary   = Color(0xFF0D1B2A);
-  static const textSecondary = Color(0xFF64748B);
-  static const textMuted     = Color(0xFFADB8C7);
-  static const border        = Color(0xFFE8EDF4);
-
-  static List<BoxShadow> cardShadow = [
-    BoxShadow(color: const Color(0xFF0D1B2A).withOpacity(0.06), blurRadius: 16, offset: const Offset(0, 4)),
-    BoxShadow(color: const Color(0xFF0D1B2A).withOpacity(0.02), blurRadius: 4,  offset: const Offset(0, 1)),
-  ];
-}
 
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
@@ -95,10 +79,12 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                   padding: EdgeInsets.only(right: 2.w, top: 1.4.h),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 250),
-                    height: 7, width: 7,
+                    height: 7,
+                    width: 7,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: userHasViewed ? Colors.transparent : _DS.teal,
+                      color:
+                          userHasViewed ? Colors.transparent : AppColors.teal,
                     ),
                   ),
                 ),
@@ -109,6 +95,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                   child: leadingNotification(
                     notificationTypeFromString(notification.notificationType),
                     notification.source == 'admin',
+                    notification.title.contains('Entry') ? 'Entry' : 'Exit',
                   ),
                 ),
 
@@ -121,8 +108,11 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                         notification.title,
                         style: TextStyle(
                           fontSize: 12.5.rf,
-                          fontWeight: userHasViewed ? FontWeight.w500 : FontWeight.w700,
-                          color: userHasViewed ? _DS.textSecondary : _DS.textPrimary,
+                          fontWeight:
+                              userHasViewed ? FontWeight.w500 : FontWeight.w700,
+                          color: userHasViewed
+                              ? AppColors.textSecondary
+                              : AppColors.textPrimary,
                           height: 1.3,
                         ),
                       ),
@@ -133,7 +123,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11.rf,
-                          color: _DS.textMuted,
+                          color: AppColors.textSecondary,
                           height: 1.4,
                           fontWeight: FontWeight.w400,
                         ),
@@ -143,7 +133,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                         notification.createdDate.getTimeInAmAndPm(),
                         style: TextStyle(
                           fontSize: 10.rf,
-                          color: _DS.textMuted,
+                          color: AppColors.textMuted,
                           letterSpacing: 0.1,
                         ),
                       ),
@@ -154,7 +144,8 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                 // ── Chevron ───────────────────────────────────
                 Padding(
                   padding: EdgeInsets.only(top: 1.h),
-                  child: Icon(Icons.chevron_right_rounded, size: 4.5.w, color: _DS.textMuted),
+                  child: Icon(Icons.chevron_right_rounded,
+                      size: 4.5.w, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -163,7 +154,8 @@ class _NotificationListState extends ConsumerState<NotificationList> {
       );
 
       if (i != notifications.length - 1) {
-        children.add(FadingDivider(horizontalPadding: 3.w, verticalPadding: 0.4.h));
+        children
+            .add(FadingDivider(horizontalPadding: 3.w, verticalPadding: 0.4.h));
       }
     }
 
@@ -178,16 +170,22 @@ class _NotificationListState extends ConsumerState<NotificationList> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 14.w, height: 14.w,
+              width: 14.w,
+              height: 14.w,
               decoration: BoxDecoration(
                 color: const Color(0xFFF7F8FC),
                 shape: BoxShape.circle,
-                border: Border.all(color: _DS.border),
+                border: Border.all(color: AppColors.border),
               ),
-              child: Icon(Icons.notifications_none_rounded, size: 6.w, color: _DS.textMuted),
+              child: Icon(Icons.notifications_none_rounded,
+                  size: 6.w, color: AppColors.textMuted),
             ),
             SizedBox(height: 1.5.h),
-            Text('Nothing here yet', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: _DS.textSecondary)),
+            Text('Nothing here yet',
+                style: TextStyle(
+                    fontSize: 12.rf,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary)),
           ],
         ),
       );
@@ -198,85 +196,80 @@ class _NotificationListState extends ConsumerState<NotificationList> {
       padding: EdgeInsets.only(top: 0.5.h, bottom: 3.h),
       itemCount: widget.notifications.sortList().length,
       itemBuilder: (context, index) {
-        final date                = widget.notifications.sortList()[index].keys.first;
-        final notificationsForDate = widget.notifications.sortList()[index][date]!;
-        final bool isExpanded     = _expandedDates.contains(date);
-        final bool hasMore        = notificationsForDate.length > 4;
+        final date = widget.notifications.sortList()[index].keys.first;
+        final notificationsForDate =
+            widget.notifications.sortList()[index][date]!;
+        final bool isExpanded = _expandedDates.contains(date);
+        final bool hasMore = notificationsForDate.length > 4;
         final notificationsToShow = isExpanded
             ? notificationsForDate
-            : hasMore ? notificationsForDate.sublist(0, 4) : notificationsForDate;
+            : hasMore
+                ? notificationsForDate.sublist(0, 4)
+                : notificationsForDate;
 
         return Padding(
-          padding: EdgeInsets.symmetric(horizontal: 5.w),
-          child: Container(
-            margin: EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
-            decoration: BoxDecoration(
-              color: _DS.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _DS.border),
-              boxShadow: _DS.cardShadow,
-            ),
-            padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Date header ──────────────────────────────
-                Padding(
-                  padding: EdgeInsets.only(left: 1.w, bottom: 1.h),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Container(width: 3, height: 13, decoration: BoxDecoration(color: _DS.teal, borderRadius: BorderRadius.circular(2))),
-                          SizedBox(width: 2.w),
-                          Text(
-                            date,
-                            style: TextStyle(
-                              fontSize: 10.5.rf,
-                              fontWeight: FontWeight.w700,
-                              color: _DS.textSecondary,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (hasMore)
-                        GestureDetector(
-                          onTap: () => _toggleDateExpansion(date),
-                          child: Text(
-                            isExpanded ? 'See less' : 'See more',
-                            style: TextStyle(
-                              fontSize: 10.5.rf,
-                              fontWeight: FontWeight.w600,
-                              color: _DS.teal,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 0.5.h),
+          child: Column(
+            children: [
+              SectionLabel(
+                title: date,
+              ),
+              Container(
+                margin: EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                  //
                 ),
+                padding:
+                    EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Notification items ────────────────────────
+                    ..._buildNotificationItems(notificationsToShow),
 
-                // ── Notification items ────────────────────────
-                ..._buildNotificationItems(notificationsToShow),
-
-                // ── Overflow count ────────────────────────────
-                if (!isExpanded && hasMore)
-                  Padding(
-                    padding: EdgeInsets.only(top: 1.h),
-                    child: Center(
-                      child: Text(
-                        '+ ${notificationsForDate.length - 4} more',
-                        style: TextStyle(
-                          fontSize: 11.rf,
-                          fontWeight: FontWeight.w600,
-                          color: _DS.teal,
+                    // ── Overflow count ────────────────────────────
+                    if (!isExpanded && hasMore)
+                      InkWell(
+                        onTap: () => _toggleDateExpansion(date),
+                        child: Padding(
+                          padding: EdgeInsets.only(top: 1.h, bottom: 1.h),
+                          child: Center(
+                            child: Text(
+                              '+ ${notificationsForDate.length - 4} more',
+                              style: TextStyle(
+                                fontSize: 11.rf,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.teal,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-              ],
-            ),
+                    // ── See less ────────────────────────────
+                    if (isExpanded && hasMore)
+                      InkWell(
+                        onTap: () => _toggleDateExpansion(date),
+                        child: Padding(
+                          padding: EdgeInsets.only(top: 1.h, bottom: 1.h),
+                          child: Center(
+                            child: Text(
+                              'See less',
+                              style: TextStyle(
+                                fontSize: 11.rf,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.teal,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
         );
       },

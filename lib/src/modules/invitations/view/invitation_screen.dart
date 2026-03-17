@@ -2,10 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
+import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:filter_housing_management_app/src/common/model/invite_code.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart'; // Add this import
+import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_tile_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
@@ -16,6 +17,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+
+// ── Screen ─────────────────────────────────────────────────────────────────────
 
 class InvitationScreen extends ConsumerStatefulWidget {
   const InvitationScreen({super.key});
@@ -25,7 +29,6 @@ class InvitationScreen extends ConsumerStatefulWidget {
 }
 
 class _InvitationScreenState extends ConsumerState<InvitationScreen> {
-  // Track expanded state for each date
   final Set<String> _expandedDates = {};
 
   void _toggleDateExpansion(String date) {
@@ -52,20 +55,14 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
 
       children.add(
         Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: 1.h,
-          ),
-          child: InvitationTile(
-            inviteCode: inviteCode,
-            invite: invite,
-          ),
+          padding: EdgeInsets.symmetric(vertical: 1.h),
+          child: InvitationTile(inviteCode: inviteCode, invite: invite),
         ),
       );
 
       if (i != invites.length - 1) {
-        children.add(
-          FadingDivider(horizontalPadding: 3.w, verticalPadding: 0.8.h),
-        );
+        children
+            .add(FadingDivider(horizontalPadding: 0, verticalPadding: 0.3.h));
       }
     }
 
@@ -75,17 +72,27 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   @override
   Widget build(BuildContext context) {
     final inviteNotifier = ref.read(invitationControllerProvider.notifier);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Invitation', style: AppTextStyles.appBarTitle),
-        actions: [
+      backgroundColor: AppColors.bgBase,
+      appBar: CustomAppBar(
+        title: "INVITATIONS",
+        subtitle: "Manage Guest Access",
+        action: [
           Padding(
             padding: EdgeInsets.only(right: 3.w),
-            child: IconButton(
-              onPressed: () {
-                context.push(AppRoutes.createInvitation);
-              },
-              icon: const Icon(Icons.add),
+            child: GestureDetector(
+              onTap: () => context.push(AppRoutes.createInvitation),
+              child: Container(
+                width: 9.w,
+                height: 9.w,
+                decoration: BoxDecoration(
+                  color: AppColors.teal,
+                  shape: BoxShape.circle,
+                ),
+                child:
+                    Icon(Icons.add_rounded, color: Colors.white, size: 4.5.w),
+              ),
             ),
           ),
         ],
@@ -95,42 +102,40 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
         child: SafeArea(
           child: StreamBuilder<QuerySnapshot>(
             stream: inviteNotifier.inviteCodes,
-            builder: ((context, codeSnapshot) {
+            builder: (context, codeSnapshot) {
               if (codeSnapshot.hasData) {
-                List<InviteCode> invitationCodes = [];
+                final invitationCodes = codeSnapshot.data!.docs
+                    .map((d) =>
+                        InviteCode.fromMap(d.data() as Map<String, dynamic>))
+                    .toList();
 
-                for (var data in codeSnapshot.data!.docs) {
-                  invitationCodes.add(
-                    InviteCode.fromMap(data.data() as Map<String, dynamic>),
-                  );
-                }
-
-                return StreamBuilder(
+                return StreamBuilder<QuerySnapshot>(
                   stream: inviteNotifier.inviteStream,
-                  builder: (BuildContext context,
-                      AsyncSnapshot<QuerySnapshot> snapshot) {
+                  builder: (context, snapshot) {
                     if (snapshot.hasData) {
-                      List<Invite> invitations = [];
-                      for (var data in snapshot.data!.docs) {
-                        invitations.add(Invite.fromMap(
-                            data.data() as Map<String, dynamic>));
-                      }
+                      final invitations = snapshot.data!.docs
+                          .map((d) =>
+                              Invite.fromMap(d.data() as Map<String, dynamic>))
+                          .toList();
 
                       return Column(
                         children: [
-                          const ScreenNote(
-                              text:
-                                  'View and manage invitations. Tap + to create a new invitation.'),
+                          // ── Info banner ────────────────────────
+
+                          ScreenNote(
+                            text:
+                                'View and manage invitations. Tap + to create a new invitation.',
+                            icon: Icons.info_outline_rounded,
+                            margin: EdgeInsets.symmetric(
+                                horizontal: 5.w, vertical: 1.5.h),
+                          ),
                           Expanded(
                             child: invitations.isEmpty
-                                ? Center(
-                                    child: Text(
-                                      'No invitations found',
-                                      style: AppTextStyles.cardTitle,
-                                    ),
-                                  )
+                                ? _buildEmptyState(context)
                                 : ListView.builder(
                                     physics: const BouncingScrollPhysics(),
+                                    padding: EdgeInsets.only(
+                                        top: 0.5.h, bottom: 3.h),
                                     itemCount: invitations.sortList().length,
                                     itemBuilder: (context, index) {
                                       final date = invitations
@@ -139,117 +144,134 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                                           .first;
                                       final invites =
                                           invitations.sortList()[index][date]!;
-
-                                      final bool isExpanded =
+                                      final isExpanded =
                                           _expandedDates.contains(date);
-                                      final bool hasMoreThanFour =
-                                          invites.length > 4;
-
-                                      // Determine which invitations to show
+                                      final hasMore = invites.length > 4;
                                       final invitesToShow = isExpanded
                                           ? invites
-                                          : hasMoreThanFour
+                                          : hasMore
                                               ? invites.sublist(0, 4)
                                               : invites;
 
                                       return Padding(
                                         padding: EdgeInsets.symmetric(
-                                          horizontal: 5.w,
-                                        ),
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            borderRadius:
-                                                BorderRadius.circular(15),
-                                            color: Colors.white,
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.black
-                                                    .withOpacity(0.08),
-                                                offset: const Offset(0, 2),
-                                                blurRadius: 8,
+                                            horizontal: 5.w),
+                                        child: Column(
+                                          children: [
+                                            SectionLabel(title: date),
+                                            SizedBox(
+                                              height: 0.2.h,
+                                            ),
+                                            Container(
+                                              margin: EdgeInsets.only(
+                                                  bottom: 1.8.h, top: 0.5.h),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.surface,
+                                                borderRadius:
+                                                    BorderRadius.circular(16),
+                                                border: Border.all(
+                                                    color: AppColors.border),
+                                                //
                                               ),
-                                            ],
-                                          ),
-                                          margin: EdgeInsets.only(
-                                              bottom: 1.8.h, top: 0.5.h),
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: 3.w,
-                                            vertical: 1.h,
-                                          ),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              1.sH(),
-                                              Padding(
-                                                padding: EdgeInsets.only(
-                                                  left: 2.w,
-                                                  bottom: 1.2.h,
-                                                ),
-                                                child: Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment
-                                                          .spaceBetween,
-                                                  children: [
-                                                    Text(
-                                                      date,
-                                                      style: AppTextStyles
-                                                          .cardTitle
-                                                          .copyWith(
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color:
-                                                            AppColors.greyText,
-                                                        letterSpacing: -0.1,
-                                                      ),
+                                              padding: EdgeInsets.symmetric(
+                                                  horizontal: 3.5.w,
+                                                  vertical: 1.2.h),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Padding(
+                                                    padding: EdgeInsets.only(
+                                                        bottom: 1.h),
+                                                    child: Row(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .spaceBetween,
+                                                      children: [
+                                                        if (hasMore)
+                                                          GestureDetector(
+                                                            onTap: () =>
+                                                                _toggleDateExpansion(
+                                                                    date),
+                                                            child: Text(
+                                                              isExpanded
+                                                                  ? 'See less'
+                                                                  : 'See more',
+                                                              style: TextStyle(
+                                                                  fontSize:
+                                                                      10.5.rf,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600,
+                                                                  color:
+                                                                      AppColors
+                                                                          .teal),
+                                                            ),
+                                                          ),
+                                                      ],
                                                     ),
-                                                    if (hasMoreThanFour)
-                                                      InkWell(
-                                                        onTap: () =>
-                                                            _toggleDateExpansion(
-                                                                date),
-                                                        child: Text(
-                                                          isExpanded
-                                                              ? 'See less'
-                                                              : 'See more',
-                                                          style: AppTextStyles
-                                                              .textButton,
+                                                  ),
+
+                                                  // ── Items ────────────────────
+                                                  if (invitations.length ==
+                                                      invitationCodes.length)
+                                                    Column(
+                                                        children:
+                                                            _buildInvitationItems(
+                                                                invitesToShow,
+                                                                invitationCodes)),
+
+                                                  // ── Overflow count ────────────
+                                                  if (!isExpanded && hasMore)
+                                                    InkWell(
+                                                      onTap: () =>
+                                                          _toggleDateExpansion(
+                                                              date),
+                                                      child: Padding(
+                                                        padding:
+                                                            EdgeInsets.only(
+                                                                top: 1.h),
+                                                        child: Center(
+                                                          child: Text(
+                                                            '+ ${invites.length - 4} more',
+                                                            style: TextStyle(
+                                                                fontSize: 11.rf,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                                color: AppColors
+                                                                    .teal),
+                                                          ),
                                                         ),
                                                       ),
-                                                  ],
-                                                ),
-                                              ),
-                                              if (invitations.length ==
-                                                  invitationCodes.length)
-                                                Column(
-                                                  children:
-                                                      _buildInvitationItems(
-                                                    invitesToShow,
-                                                    invitationCodes,
-                                                  ),
-                                                ),
-                                              // Show count when collapsed
-                                              if (!isExpanded &&
-                                                  hasMoreThanFour)
-                                                Padding(
-                                                  padding: EdgeInsets.only(
-                                                      top: 0.8.h),
-                                                  child: Center(
-                                                    child: Text(
-                                                      '+ ${invites.length - 4} more invitations',
-                                                      style: AppTextStyles
-                                                          .smallLabel
-                                                          .copyWith(
-                                                        color:
-                                                            AppColors.primary,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                      ),
                                                     ),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
+                                                  if (isExpanded && hasMore)
+                                                    InkWell(
+                                                      onTap: () =>
+                                                          _toggleDateExpansion(
+                                                              date),
+                                                      child: Padding(
+                                                        padding:
+                                                            EdgeInsets.only(
+                                                                top: 1.h),
+                                                        child: Center(
+                                                          child: Text(
+                                                            'See more',
+                                                            style: TextStyle(
+                                                                fontSize: 11.rf,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                                color: AppColors
+                                                                    .teal),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    )
+                                                ],
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       );
                                     },
@@ -263,13 +285,68 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                   },
                 );
               } else if (codeSnapshot.hasError) {
-                return Text('ERROR ${codeSnapshot.error}');
+                return Center(
+                    child: Text('ERROR ${codeSnapshot.error}',
+                        style: TextStyle(color: Colors.red.shade700)));
               } else {
                 return const LoadingTileWidget();
               }
-            }),
+            },
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 18.w,
+            height: 18.w,
+            decoration: BoxDecoration(
+                color: AppColors.tealLight,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.teal.withOpacity(0.3))),
+            child: Icon(Icons.mail_outline_rounded,
+                size: 8.w, color: AppColors.teal),
+          ),
+          SizedBox(height: 2.h),
+          Text('No invitations yet',
+              style: TextStyle(
+                  fontSize: 13.rf,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary)),
+          SizedBox(height: 0.8.h),
+          Text('Tap + to create a new invitation',
+              style:
+                  TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
+          SizedBox(height: 2.h),
+          GestureDetector(
+            onTap: () => context.push(AppRoutes.createInvitation),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.2.h),
+              decoration: BoxDecoration(
+                color: AppColors.teal,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.add_rounded, color: Colors.white, size: 4.5.w),
+                  SizedBox(width: 1.5.w),
+                  Text('Create Invitation',
+                      style: TextStyle(
+                          fontSize: 11.rf,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white)),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

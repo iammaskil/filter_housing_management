@@ -1,27 +1,10 @@
+import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
-
-// ── Design Tokens ──────────────────────────────────────────────────────────────
-
-class _DS {
-  static const bgBase        = Color(0xFFF7F8FC);
-  static const surface       = Colors.white;
-  static const teal          = Color(0xFF2FB9B1);
-  static const tealLight     = Color(0xFFEBFAF9);
-  static const navy          = Color(0xFF0D1B2A);
-  static const textPrimary   = Color(0xFF0D1B2A);
-  static const textSecondary = Color(0xFF64748B);
-  static const textMuted     = Color(0xFFADB8C7);
-  static const border        = Color(0xFFE8EDF4);
-
-  static List<BoxShadow> subtleShadow = [
-    BoxShadow(color: const Color(0xFF0D1B2A).withOpacity(0.04), blurRadius: 12, offset: const Offset(0, 4)),
-  ];
-}
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -32,7 +15,7 @@ class NotificationDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _DS.bgBase,
+      backgroundColor: AppColors.bgBase,
       appBar: _buildAppBar(context),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,24 +23,30 @@ class NotificationDetails extends StatelessWidget {
           // ── Meta banner ───────────────────────────────────────
           Container(
             width: double.infinity,
-            color: _DS.surface,
+            color: AppColors.surface,
             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
             child: Row(
               children: [
                 Container(
-                  width: 8.w, height: 8.w,
-                  decoration: BoxDecoration(color: _DS.tealLight, shape: BoxShape.circle),
-                  child: Icon(Icons.access_time_rounded, size: 3.5.w, color: _DS.teal),
+                  width: 8.w,
+                  height: 8.w,
+                  decoration: BoxDecoration(
+                      color: AppColors.tealLight, shape: BoxShape.circle),
+                  child: Icon(Icons.access_time_rounded,
+                      size: 3.5.w, color: AppColors.teal),
                 ),
                 SizedBox(width: 2.5.w),
                 Text(
                   '${model.createdDate.formatDateMMMDYYY()}  ·  ${model.createdDate.getTimeInAmAndPm()}',
-                  style: TextStyle(fontSize: 10.sp, color: _DS.textSecondary, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                      fontSize: 10.rf,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500),
                 ),
               ],
             ),
           ),
-          Divider(height: 1, thickness: 1, color: _DS.border),
+          Divider(height: 1, thickness: 1, color: AppColors.border),
 
           // ── Body ──────────────────────────────────────────────
           Expanded(
@@ -67,35 +56,31 @@ class NotificationDetails extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Sectional header
+                  SectionLabel(title: "Title"),
+                  SizedBox(height: 1.5.h),
                   // Title
                   Text(
                     model.title,
                     style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w800,
-                      color: _DS.textPrimary,
+                      fontSize: 13.rf,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
                       height: 1.3,
                       letterSpacing: -0.3,
                     ),
                   ),
-                  SizedBox(height: 2.5.h),
+                  SizedBox(height: 5.h),
 
-                  // Divider with label
-                  Row(
-                    children: [
-                      Container(width: 3, height: 12, decoration: BoxDecoration(color: _DS.teal, borderRadius: BorderRadius.circular(2))),
-                      SizedBox(width: 2.w),
-                      Text('MESSAGE', style: TextStyle(fontSize: 9.sp, fontWeight: FontWeight.w700, color: _DS.textMuted, letterSpacing: 1.5)),
-                    ],
-                  ),
+                  SectionLabel(title: "Message"),
                   SizedBox(height: 1.5.h),
 
                   // Details body
                   Text(
                     model.details,
                     style: TextStyle(
-                      fontSize: 12.sp,
-                      color: _DS.textSecondary,
+                      fontSize: 12.rf,
+                      color: AppColors.textSecondary,
                       fontWeight: FontWeight.w400,
                       height: 1.7,
                     ),
@@ -112,8 +97,8 @@ class NotificationDetails extends StatelessWidget {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor: _DS.surface,
-      elevation: 0,
+      backgroundColor: AppColors.surface,
+
       scrolledUnderElevation: 0,
       centerTitle: true,
       titleSpacing: 0,
@@ -122,20 +107,33 @@ class NotificationDetails extends StatelessWidget {
         child: GestureDetector(
           onTap: () => Navigator.pop(context),
           child: Container(
-            width: 9.w, height: 9.w,
+            width: 9.w,
+            height: 9.w,
             decoration: BoxDecoration(
-              color: _DS.bgBase, shape: BoxShape.circle,
-              border: Border.all(color: _DS.border),
-              boxShadow: _DS.subtleShadow,
+              color: AppColors.bgBase,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.border),
+
             ),
-            child: Icon(Icons.arrow_back_ios_new_rounded, color: _DS.textPrimary, size: 4.w),
+            child: Icon(Icons.arrow_back_ios_new_rounded,
+                color: AppColors.textPrimary, size: 4.w),
           ),
         ),
       ),
       title: Column(
         children: [
-          Text('NOTIFICATION', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.sp, color: _DS.textPrimary, letterSpacing: 2.5)),
-          Text('Details', style: TextStyle(fontSize: 9.sp, color: _DS.textSecondary, fontWeight: FontWeight.w400, letterSpacing: 0.5)),
+          Text('NOTIFICATION',
+              style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 10.rf,
+                  color: AppColors.textPrimary,
+                  letterSpacing: 2.5)),
+          Text('Details',
+              style: TextStyle(
+                  fontSize: 8.rf,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: 0.5)),
         ],
       ),
     );

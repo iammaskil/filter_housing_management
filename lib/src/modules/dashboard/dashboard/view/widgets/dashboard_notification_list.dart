@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_details.dart';
@@ -12,20 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
-
-// ── Design Tokens ──────────────────────────────────────────────────────────────
-
-class _DS {
-  static const bgBase        = Color(0xFFF7F8FC);
-  static const surface       = Colors.white;
-  static const teal          = Color(0xFF2FB9B1);
-  static const tealLight     = Color(0xFFEBFAF9);
-  static const navy          = Color(0xFF0D1B2A);
-  static const textPrimary   = Color(0xFF0D1B2A);
-  static const textSecondary = Color(0xFF64748B);
-  static const textMuted     = Color(0xFFADB8C7);
-  static const border        = Color(0xFFE8EDF4);
-}
 
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
@@ -81,7 +66,7 @@ class DashboardNotificationList extends ConsumerWidget {
         child: Center(
           child: Text(
             'No notifications',
-            style: TextStyle(fontSize: 11.5.rf, fontWeight: FontWeight.w500, color: _DS.textMuted),
+            style: TextStyle(fontSize: 11.5.rf, fontWeight: FontWeight.w500, color: AppColors.textMuted),
           ),
         ),
       );
@@ -98,11 +83,11 @@ class DashboardNotificationList extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Container(width: 3, height: 14, decoration: BoxDecoration(color: _DS.teal, borderRadius: BorderRadius.circular(2))),
+                  Container(width: 3, height: 14, decoration: BoxDecoration(color: AppColors.teal, borderRadius: BorderRadius.circular(2))),
                   SizedBox(width: 2.w),
                   Text(
                     'Notifications',
-                    style: TextStyle(fontSize: 13.5.rf, fontWeight: FontWeight.w800, color: _DS.textPrimary, letterSpacing: -0.2),
+                    style: TextStyle(fontSize: 13.5.rf, fontWeight: FontWeight.w800, color: AppColors.textPrimary, letterSpacing: -0.2),
                   ),
                 ],
               ),
@@ -111,13 +96,13 @@ class DashboardNotificationList extends ConsumerWidget {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
                   decoration: BoxDecoration(
-                    color: _DS.tealLight,
+                    color: AppColors.tealLight,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _DS.teal.withOpacity(0.3)),
+                    border: Border.all(color: AppColors.teal.withOpacity(0.3)),
                   ),
                   child: Text(
                     'View all',
-                    style: TextStyle(fontSize: 10.rf, fontWeight: FontWeight.w700, color: _DS.teal),
+                    style: TextStyle(fontSize: 10.rf, fontWeight: FontWeight.w700, color: AppColors.teal),
                   ),
                 ),
               ),
@@ -159,6 +144,9 @@ class DashboardNotificationList extends ConsumerWidget {
                   child: leadingNotification(
                     notificationTypeFromString(notification.notificationType),
                     notification.source == 'admin',
+                    notification.title.contains('Entry')
+                        ? 'Entry'
+                        : 'Exit',
                   ),
                 ),
 
@@ -173,13 +161,13 @@ class DashboardNotificationList extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               notification.title,
-                              style: TextStyle(fontSize: 12.5.rf, fontWeight: FontWeight.w700, color: _DS.textPrimary, height: 1.25),
+                              style: TextStyle(fontSize: 12.5.rf, fontWeight: FontWeight.w700, color: AppColors.textPrimary, height: 1.25),
                             ),
                           ),
                           SizedBox(width: 2.w),
                           Text(
                             _formatDate(notification.createdDate),
-                            style: TextStyle(fontSize: 9.5.rf, fontWeight: FontWeight.w500, color: _DS.textMuted),
+                            style: TextStyle(fontSize: 9.5.rf, fontWeight: FontWeight.w500, color: AppColors.textMuted),
                           ),
                         ],
                       ),
@@ -188,7 +176,7 @@ class DashboardNotificationList extends ConsumerWidget {
                         notification.details,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.rf, fontWeight: FontWeight.w400, color: _DS.textSecondary, height: 1.4),
+                        style: TextStyle(fontSize: 11.rf, fontWeight: FontWeight.w400, color: AppColors.textSecondary, height: 1.4),
                       ),
                     ],
                   ),

@@ -78,13 +78,7 @@ class UserBubble extends StatelessWidget {
                         color: Colors.grey.shade200,
                         width: 1,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

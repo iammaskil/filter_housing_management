@@ -48,10 +48,7 @@ class ReceiptDialog extends StatelessWidget {
         decoration: BoxDecoration(
           color: _DS.surface,
           borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(color: _DS.navy.withOpacity(0.14), blurRadius: 32, offset: const Offset(0, 12)),
-            BoxShadow(color: _DS.navy.withOpacity(0.05), blurRadius: 8,  offset: const Offset(0, 2)),
-          ],
+
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -75,7 +76,7 @@ class _MainCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.cardShadow,
+
       ),
       child: Column(
         children: [
@@ -103,12 +104,7 @@ class _MainCard extends StatelessWidget {
                     color: Colors.white.withOpacity(0.08),
                     border: Border.all(
                         color: Colors.white.withOpacity(0.15), width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                          color: AppColors.primary.withOpacity(0.4),
-                          blurRadius: 24,
-                          spreadRadius: 2),
-                    ],
+
                   ),
                   child:
                       Icon(Icons.nfc_rounded, color: Colors.white, size: 9.w),
@@ -117,7 +113,7 @@ class _MainCard extends StatelessWidget {
                 Text(
                   'Personal Access Card',
                   style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: 15.rf,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                     letterSpacing: -0.3,
@@ -130,7 +126,7 @@ class _MainCard extends StatelessWidget {
                     'A physical card linked to your profile for secure estate entry.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 10.5.sp,
+                      fontSize: 10.5.rf,
                       color: Colors.white.withOpacity(0.65),
                       height: 1.5,
                     ),
@@ -169,7 +165,7 @@ class _MainCard extends StatelessWidget {
                       Text(
                         'Processing Fee',
                         style: TextStyle(
-                            fontSize: 11.sp,
+                            fontSize: 11.rf,
                             color: AppColors.textSecondary,
                             fontWeight: FontWeight.w600),
                       ),
@@ -178,7 +174,7 @@ class _MainCard extends StatelessWidget {
                   Text(
                     '₦5,000',
                     style: TextStyle(
-                      fontSize: 16.sp,
+                      fontSize: 16.rf,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
                       letterSpacing: -0.5,
@@ -223,7 +219,7 @@ class _StepsSection extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
+
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,7 +236,7 @@ class _StepsSection extends StatelessWidget {
               Text('What Happens Next',
                   style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 12.sp,
+                      fontSize: 12.rf,
                       color: AppColors.textPrimary)),
             ],
           ),
@@ -293,19 +289,14 @@ class _StepRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                        color: AppColors.primary.withOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3))
-                  ],
+
                 ),
                 child: Center(
                   child: Text(
                     '$stepNumber',
                     style: TextStyle(
                         color: Colors.white,
-                        fontSize: 10.sp,
+                        fontSize: 10.rf,
                         fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -331,12 +322,12 @@ class _StepRow extends StatelessWidget {
                   Text(title,
                       style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 12.sp,
+                          fontSize: 12.rf,
                           color: AppColors.textPrimary)),
                   SizedBox(height: 0.3.h),
                   Text(subtitle,
                       style: TextStyle(
-                          fontSize: 10.sp,
+                          fontSize: 10.rf,
                           color: AppColors.textSecondary,
                           height: 1.4)),
                 ],
@@ -367,8 +358,8 @@ class _SubmitButton extends StatelessWidget {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
-          elevation: 6,
-          shadowColor: AppColors.primary.withOpacity(0.35),
+
+
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
@@ -392,7 +383,7 @@ class _SubmitButton extends StatelessWidget {
                       'Confirm Request',
                       style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 12.sp,
+                          fontSize: 12.rf,
                           letterSpacing: 0.2),
                     ),
                   ],

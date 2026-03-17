@@ -1,15 +1,15 @@
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
+import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
 import 'package:filter_housing_management_app/src/modules/settings/state/seetings_state.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:path/path.dart';
 import 'package:sizer/sizer.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/loading_widget.dart';
-import '../../../utils/extentions.dart';
 
 class ForgotPasswordScreen extends ConsumerWidget {
   final bool isLoginScreen;
@@ -22,25 +22,14 @@ class ForgotPasswordScreen extends ConsumerWidget {
         ref.read(passwordResetStateProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Forgot Password',
-          style: AppTextStyles.appBarTitle.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+      backgroundColor: AppColors.bgBase,
+      appBar: CustomAppBar(
+        title: 'FORGOT PASSWORD',
+        subtitle: 'Account Recovery',
       ),
       body: passwordResetState.isEmailSent
-          ? _buildSuccessView(
-              ref,
-              passwordResetState,
-              isLoginScreen,
-            )
-          : _buildFormView(
-              ref,
-              passwordResetState,
-              passwordResetController,
-            ),
+          ? _buildSuccessView(ref, passwordResetState, isLoginScreen)
+          : _buildFormView(ref, passwordResetState, passwordResetController),
     );
   }
 
@@ -55,65 +44,81 @@ class ForgotPasswordScreen extends ConsumerWidget {
     // Show error toast when there's an error
     if (state.error != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        // Use your global toast here
         showToastMessage(state.error!, true);
-        // Clear error after showing
-        ref.read(passwordResetStateProvider.notifier).state = state.copyWith(error: null);   
+        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+        ref.read(passwordResetStateProvider.notifier).state =
+            state.copyWith(error: null);
       });
     }
 
     return Stack(
       children: [
         SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8.0.w),
-            child: Form(
-              key: formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  4.sH(),
-                  Icon(
-                    Icons.lock_reset,
-                    size: 80,
-                    color: Theme.of(ref.context).primaryColor,
-                  ),
-                  3.sH(),
-                  Text(
-                    'Reset Your Password',
-                    style: AppTextStyles.headings.copyWith(
-                      fontSize: (20 * AppTextStyles.fontScale).rf,
-                      fontWeight: FontWeight.w700,
+          physics: const BouncingScrollPhysics(),
+          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+          child: Form(
+            key: formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ScreenNote(
+                  icon: Icons.lock_reset_rounded,
+                  iconColor: AppColors.teal,
+                  backgroundColor: AppColors.tealLight,
+                  text:
+                      'Enter your email address and we\'ll send you a link to reset your password.',
+                ),
+                SizedBox(height: 3.h),
+
+                // ── Icon ──────────────────────────────────
+                Center(
+                  child: Container(
+                    width: 20.w,
+                    height: 20.w,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.tealLight,
                     ),
-                    textAlign: TextAlign.center,
+                    child:
+                        Icon(Icons.lock_reset, size: 10.w, color: AppColors.teal),
                   ),
-                  2.sH(),
-                  Text(
-                    'Enter your email address and we\'ll send you a link to reset your password.',
-                    style: AppTextStyles.smallLabel.copyWith(
-                      color: Colors.grey[600],
-                    ),
-                    textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 3.h),
+
+                Text(
+                  'Reset Your Password',
+                  style: TextStyle(
+                    fontSize: 17.rf,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.3,
                   ),
-                  4.sH(),
-                  AppTextFormField(
-                    title: 'Email Address',
-                    hint: 'Enter your email',
-                    controller: emailController,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your email';
-                      }
-                      final emailRegex =
-                          RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-                      if (!emailRegex.hasMatch(value)) {
-                        return 'Please enter a valid email';
-                      }
-                      return null;
-                    },
-                  ),
-                  3.sH(),
-                  ElevatedButton(
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 3.h),
+
+                AppTextFormField(
+                  title: 'Email Address',
+                  hint: 'Enter your email',
+                  controller: emailController,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your email';
+                    }
+                    final emailRegex =
+                        RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                    if (!emailRegex.hasMatch(value)) {
+                      return 'Please enter a valid email';
+                    }
+                    return null;
+                  },
+                ),
+                SizedBox(height: 3.h),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 6.5.h,
+                  child: ElevatedButton(
                     onPressed: state.isLoading
                         ? null
                         : () {
@@ -123,10 +128,22 @@ class ForgotPasswordScreen extends ConsumerWidget {
                               );
                             }
                           },
-                    child: const Text('Send Reset Link'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.teal,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: Text(
+                      'Send Reset Link',
+                      style: TextStyle(
+                          fontSize: 13.rf,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2),
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -140,57 +157,96 @@ class ForgotPasswordScreen extends ConsumerWidget {
     PasswordResetState state,
     bool isLoginScreen,
   ) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8.0.w),
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 4.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            Icons.mark_email_read,
-            size: 100,
-            color: Colors.green,
+          // ── Success Icon ──────────────────────────
+          Center(
+            child: Container(
+              width: 22.w,
+              height: 22.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.tealLight,
+              ),
+              child: Icon(Icons.mark_email_read_rounded,
+                  size: 10.w, color: AppColors.teal),
+            ),
           ),
-          3.sH(),
+          SizedBox(height: 3.h),
+
           Text(
-            'Check Your Email/Spam Folder',
-            style: AppTextStyles.headings.copyWith(
-              fontSize: (19 * AppTextStyles.fontScale).rf,
-              fontWeight: FontWeight.w700,
+            'Check Your Email',
+            style: TextStyle(
+              fontSize: 17.rf,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+              letterSpacing: -0.3,
             ),
             textAlign: TextAlign.center,
           ),
-          2.sH(),
+          SizedBox(height: 2.h),
+
           Text(
-            'We\'ve sent a password reset link to:',
-            style: AppTextStyles.smallLabel.copyWith(
-              color: Colors.grey[600],
+            'We\'ve sent a password reset link to your email. Check your inbox and spam folder.',
+            style: TextStyle(
+              fontSize: 11.rf,
+              color: AppColors.textSecondary,
+              height: 1.6,
             ),
             textAlign: TextAlign.center,
           ),
-          3.sH(),
+          SizedBox(height: 1.h),
+
           Text(
-            'Click the link in the email to reset your password. The link will expire in 1 hour.',
-            style: AppTextStyles.smallLabel.copyWith(
-              color: Colors.grey[600],
+            'The link will expire in 1 hour.',
+            style: TextStyle(
+              fontSize: 10.rf,
+              color: AppColors.textMuted,
+              fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,
           ),
-          4.sH(),
-          isLoginScreen
-              ? ElevatedButton(
-                  onPressed: () => Navigator.pop(ref.context),
-                  child: const Text('Back to Login'),
-                )
-              : SizedBox.shrink(),
-          2.sH(),
-          TextButton(
-            onPressed: () {
-              ref.read(passwordResetStateProvider.notifier).resetState();
-            },
-            child: Text(
-              'Try Another Email',
-              style: AppTextStyles.textButton.copyWith(
-                fontWeight: FontWeight.w500,
+          SizedBox(height: 4.h),
+
+          if (isLoginScreen)
+            SizedBox(
+              width: double.infinity,
+              height: 6.5.h,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(ref.context),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.teal,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                ),
+                child: Text(
+                  'Back to Login',
+                  style: TextStyle(
+                      fontSize: 13.rf,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2),
+                ),
+              ),
+            ),
+          SizedBox(height: 1.5.h),
+
+          Center(
+            child: TextButton(
+              onPressed: () {
+                ref.read(passwordResetStateProvider.notifier).resetState();
+              },
+              child: Text(
+                'Try Another Email',
+                style: TextStyle(
+                  fontSize: 11.rf,
+                  color: AppColors.teal,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),

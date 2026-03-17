@@ -2,7 +2,6 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'dart:io';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/widgets/circle_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -126,7 +126,7 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
                     TextFormField(
                       controller: _nameController,
                       style: TextStyle(
-                          fontSize: 12.sp,
+                          fontSize: 12.rf,
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w500),
                       decoration: AppTextStyles.inputDecoration(
@@ -142,7 +142,7 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
                     TextFormField(
                       controller: _roleController,
                       style: TextStyle(
-                          fontSize: 12.sp,
+                          fontSize: 12.rf,
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w500),
                       decoration: AppTextStyles.inputDecoration(
@@ -188,7 +188,7 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
           label,
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            fontSize: 13.sp,
+            fontSize: 13.rf,
             color: AppColors.textPrimary,
             letterSpacing: -0.3,
           ),
@@ -198,7 +198,7 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
           Text('*',
               style: TextStyle(
                   color: AppColors.error,
-                  fontSize: 13.sp,
+                  fontSize: 13.rf,
                   fontWeight: FontWeight.w700)),
         ],
       ],
@@ -246,7 +246,7 @@ class _PhotoPicker extends StatelessWidget {
                       SizedBox(height: 0.5.h),
                       Text('Photo',
                           style: TextStyle(
-                              fontSize: 9.sp,
+                              fontSize: 9.rf,
                               color: AppColors.textMuted,
                               fontWeight: FontWeight.w500)),
                     ],
@@ -283,7 +283,7 @@ class _PhotoPicker extends StatelessWidget {
                   hasImage ? 'Change Photo' : 'Upload Photo',
                   style: TextStyle(
                     color: hasImage ? Colors.white : AppColors.textSecondary,
-                    fontSize: 10.sp,
+                    fontSize: 10.rf,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -310,7 +310,7 @@ class _FieldCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
+
       ),
       child: Column(children: children),
     );
@@ -336,7 +336,7 @@ class _SubmitButton extends StatelessWidget {
           foregroundColor: Colors.white,
           disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
           elevation: isLoading ? 0 : 6,
-          shadowColor: AppColors.primary.withOpacity(0.35),
+
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
@@ -362,7 +362,7 @@ class _SubmitButton extends StatelessWidget {
                       'Save Dependent',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 12.sp,
+                        fontSize: 12.rf,
                         letterSpacing: 0.3,
                       ),
                     ),

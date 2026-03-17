@@ -4,7 +4,7 @@ class CircleThumbShape extends RangeSliderThumbShape {
   final double thumbRadius;
 
   const CircleThumbShape({
-    this.thumbRadius = 6.0,
+    this.thumbRadius = 8.0,
   });
 
   @override
@@ -28,22 +28,34 @@ class CircleThumbShape extends RangeSliderThumbShape {
   }) {
     final Canvas canvas = context.canvas;
 
+    // ── Drop shadow ────────────────────────────────────────────────────────────
+    final shadowPaint = Paint()
+      ..color = const Color(0xFF2FB9B1).withOpacity(0.30)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+    canvas.drawCircle(center.translate(0, 2), thumbRadius, shadowPaint);
+
+    // ── White fill ─────────────────────────────────────────────────────────────
     final fillPaint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.fill;
-
-    final borderPaint = Paint()
-      ..color = sliderTheme.thumbColor!
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-
     canvas.drawCircle(center, thumbRadius, fillPaint);
+
+    // ── Teal border ────────────────────────────────────────────────────────────
+    final borderPaint = Paint()
+      ..color = sliderTheme.thumbColor ?? const Color(0xFF2FB9B1)
+      ..strokeWidth = isPressed == true ? 3.0 : 2.0
+      ..style = PaintingStyle.stroke;
     canvas.drawCircle(center, thumbRadius, borderPaint);
+
+    // ── Inner teal dot (pressed state) ─────────────────────────────────────────
+    if (isPressed == true) {
+      final dotPaint = Paint()
+        ..color = (sliderTheme.thumbColor ?? const Color(0xFF2FB9B1)).withOpacity(0.25)
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(center, thumbRadius * 0.45, dotPaint);
+    }
   }
 }
-
-
-
 
   // @override
   // void paint(PaintingContext context, Offset center,
@@ -69,5 +81,3 @@ class CircleThumbShape extends RangeSliderThumbShape {
   //   canvas.drawCircle(center, thumbRadius, fillPaint);
   //   canvas.drawCircle(center, thumbRadius, borderPaint);
   // }
-
-

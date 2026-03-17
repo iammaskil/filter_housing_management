@@ -10,6 +10,7 @@ enum NotificationType {
   admin,
   invitation,
   feature,
+  access,
   // Payment-related notification types
   paymentDue,
   graceStarted,

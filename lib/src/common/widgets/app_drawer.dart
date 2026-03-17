@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -34,7 +35,6 @@ class AppDrawer extends ConsumerWidget {
           width: 80.w,
           backgroundColor: const Color(0xFFF8F9FA),
           surfaceTintColor: Colors.transparent,
-          elevation: 8,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
@@ -50,13 +50,6 @@ class AppDrawer extends ConsumerWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: Colors.grey.shade200),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
                   ),
                   child: StreamBuilder(
                     stream: settingsController.residentStream,
@@ -92,11 +85,11 @@ class AppDrawer extends ConsumerWidget {
                                           ),
                                         )
                                       : Container(
-                                          color: Colors.grey.shade300,
+                                          color: AppColors.pofileImageCard,
                                           child: Icon(
                                             Icons.person,
                                             size: 3.5.h,
-                                            color: Colors.grey.shade600,
+                                            color: AppColors.primary,
                                           ),
                                         ),
                                 ),
@@ -111,7 +104,7 @@ class AppDrawer extends ConsumerWidget {
                                     user.name,
                                     style: AppTextStyles.cardTitle.copyWith(
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 15.sp,
+                                      fontSize: 15.rf,
                                       color: const Color(0xFF1A1D1E),
                                     ),
                                     maxLines: 1,
@@ -121,8 +114,8 @@ class AppDrawer extends ConsumerWidget {
                                   Text(
                                     user.address,
                                     style: AppTextStyles.smallLabel.copyWith(
-                                      color: Colors.grey.shade500,
-                                      fontSize: 12.sp,
+                                      color: AppColors.textSecondary,
+                                      fontSize: 12.rf,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -144,7 +137,7 @@ class AppDrawer extends ConsumerWidget {
                     'MAIN MENU',
                     style: TextStyle(
                       color: Colors.grey.shade500,
-                      fontSize: 12.5.sp,
+                      fontSize: 10.5.rf,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.2,
                     ),
@@ -259,7 +252,7 @@ class AppDrawer extends ConsumerWidget {
                               style: TextStyle(
                                 color: AppColors.error,
                                 fontWeight: FontWeight.w600,
-                                fontSize: 15.sp,
+                                fontSize: 15.rf,
                               ),
                             ),
                           ],
@@ -369,7 +362,7 @@ class _SidebarItem extends StatelessWidget {
                     style: AppTextStyles.cardTitle.copyWith(
                       color: const Color(0xFF344054),
                       fontWeight: FontWeight.w500,
-                      fontSize: 14.sp,
+                      fontSize: 12.rf,
                     ),
                   ),
                 ),

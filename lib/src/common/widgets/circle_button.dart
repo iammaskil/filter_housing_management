@@ -4,7 +4,7 @@ import 'package:sizer/sizer.dart';
 
 class CircleBackButton extends StatelessWidget {
   final VoidCallback onTap;
-  const CircleBackButton({required this.onTap});
+  const CircleBackButton({super.key, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +17,7 @@ class CircleBackButton extends StatelessWidget {
           color: AppColors.surface,
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.border),
-          boxShadow: AppColors.subtleShadow,
+          //
         ),
         child: Icon(Icons.arrow_back_ios_new_rounded,
             color: AppColors.textPrimary, size: 4.w),

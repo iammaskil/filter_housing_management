@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
@@ -50,15 +51,7 @@ class AccessCardVisual extends StatelessWidget {
                     const Color(0xFF334155)
                   ], // Deep navy/charcoal for active
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isInactive
-                  ? Colors.black.withOpacity(0.1)
-                  : Colors.black.withOpacity(0.3),
-              blurRadius: 15,
-              offset: const Offset(0, 8),
-            ),
-          ],
+
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
@@ -147,7 +140,7 @@ class AccessCardVisual extends StatelessWidget {
                                 color: isInactive
                                     ? Colors.white30
                                     : Colors.white54,
-                                fontSize: 8.sp,
+                                fontSize: 8.rf,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.5,
                               ),
@@ -163,7 +156,7 @@ class AccessCardVisual extends StatelessWidget {
                       targetName.toUpperCase(),
                       style: TextStyle(
                         color: isInactive ? Colors.white60 : Colors.white,
-                        fontSize: 14.sp,
+                        fontSize: 14.rf,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 2.0,
                         shadows: isInactive
@@ -192,7 +185,7 @@ class AccessCardVisual extends StatelessWidget {
                                 color: isInactive
                                     ? Colors.white30
                                     : AppColors.primaryLight.withOpacity(0.8),
-                                fontSize: 9.sp,
+                                fontSize: 9.rf,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 1.2,
                               ),
@@ -207,7 +200,7 @@ class AccessCardVisual extends StatelessWidget {
                               : '---- ---- ---- ----',
                           style: TextStyle(
                             color: isInactive ? Colors.white30 : Colors.white60,
-                            fontSize: 10.sp,
+                            fontSize: 8.rf,
                             fontWeight: FontWeight.w500,
                             fontFamily: 'monospace',
                             letterSpacing: 2.0,
@@ -243,7 +236,7 @@ class AccessCardVisual extends StatelessWidget {
                             'BLOCKED',
                             style: TextStyle(
                               color: Colors.red.withOpacity(0.8),
-                              fontSize: 18.sp,
+                              fontSize: 18.rf,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 4.0,
                             ),
@@ -274,12 +267,7 @@ class AccessCardVisual extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: const Color(0xFF10B981),
-                          boxShadow: [
-                            BoxShadow(
-                                color: const Color(0xFF10B981).withOpacity(0.5),
-                                blurRadius: 6,
-                                spreadRadius: 2),
-                          ],
+
                         ),
                       ),
                     ],
@@ -320,7 +308,7 @@ class AccessCardVisual extends StatelessWidget {
                         text,
                         style: TextStyle(
                           color: color,
-                          fontSize: 10.sp,
+                          fontSize: 10.rf,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.0,
                         ),

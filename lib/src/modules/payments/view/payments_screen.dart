@@ -167,13 +167,7 @@
 //         color: Colors.white,
 //         borderRadius: BorderRadius.circular(12),
 //         border: Border.all(color: Colors.grey.shade200),
-//         boxShadow: [
-//           BoxShadow(
-//             color: Colors.black.withOpacity(0.05),
-//             blurRadius: 8,
-//             offset: const Offset(0, 2),
-//           ),
-//         ],
+//
 //       ),
 //       child: Column(
 //         crossAxisAlignment: CrossAxisAlignment.start,
@@ -311,13 +305,7 @@
 //           end: Alignment.bottomRight,
 //         ),
 //         borderRadius: BorderRadius.circular(16),
-//         boxShadow: [
-//           BoxShadow(
-//             color: statusColor.withOpacity(0.3),
-//             blurRadius: 10,
-//             offset: const Offset(0, 4),
-//           ),
-//         ],
+//
 //       ),
 //       child: Row(
 //         children: [
@@ -426,13 +414,7 @@
 //         color: Colors.white,
 //         borderRadius: BorderRadius.circular(12),
 //         border: Border.all(color: Colors.grey.shade200),
-//         boxShadow: [
-//           BoxShadow(
-//             color: Colors.black.withOpacity(0.05),
-//             blurRadius: 10,
-//             offset: const Offset(0, 2),
-//           ),
-//         ],
+//
 //       ),
 //       child: InkWell(
 //         onTap: () {

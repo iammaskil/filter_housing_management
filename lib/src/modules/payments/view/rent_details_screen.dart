@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -37,7 +38,7 @@ class RentDetailsScreen extends ConsumerWidget {
                     CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal))),
         error: (err, _) => Center(
             child: Text('Error: $err',
-                style: TextStyle(color: AppColors.error, fontSize: 11.sp))),
+                style: TextStyle(color: AppColors.error, fontSize: 11.rf))),
       ),
     );
   }
@@ -136,12 +137,12 @@ class RentDetailsScreen extends ConsumerWidget {
           SizedBox(height: 2.h),
           Text('Rent Not Configured',
               style: TextStyle(
-                  fontSize: 13.sp,
+                  fontSize: 13.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
           SizedBox(height: 0.8.h),
           Text('Your estate admin has not configured rent yet.',
-              style: TextStyle(fontSize: 10.sp, color: AppColors.textSecondary)),
+              style: TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
         ],
       ),
     );
@@ -172,7 +173,6 @@ class _HeroAmountCard extends StatelessWidget {
     final gradientColors = isRestricted
         ? [AppColors.error, const Color(0xFFB91C1C)]
         : [AppColors.teal, AppColors.tealDark];
-    final glowColor = isRestricted ? AppColors.error : AppColors.teal;
 
     return Container(
       width: double.infinity,
@@ -182,12 +182,6 @@ class _HeroAmountCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-              color: glowColor.withOpacity(0.35),
-              blurRadius: 24,
-              offset: const Offset(0, 8))
-        ],
       ),
       child: Stack(
         children: [
@@ -219,7 +213,7 @@ class _HeroAmountCard extends StatelessWidget {
                       Text(statusLabel,
                           style: TextStyle(
                               color: Colors.white,
-                              fontSize: 10.sp,
+                              fontSize: 10.rf,
                               fontWeight: FontWeight.w700)),
                     ],
                   ),
@@ -228,14 +222,14 @@ class _HeroAmountCard extends StatelessWidget {
                 Text('TOTAL PAYABLE',
                     style: TextStyle(
                         color: Colors.white.withOpacity(0.75),
-                        fontSize: 9.sp,
+                        fontSize: 9.rf,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 2)),
                 SizedBox(height: 0.8.h),
                 Text(
                   currencyFormat.format(displayAmount),
                   style: TextStyle(
-                      fontSize: 28.sp,
+                      fontSize: 28.rf,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                       letterSpacing: -1),
@@ -268,7 +262,7 @@ class _BreakdownCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
+        //
       ),
       child: Column(
         children: [
@@ -319,12 +313,12 @@ class _DetailRow extends StatelessWidget {
         Expanded(
             child: Text(label,
                 style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 11.rf,
                     color: AppColors.textSecondary,
                     fontWeight: FontWeight.w500))),
         Text(value,
             style: TextStyle(
-                fontSize: 11.sp,
+                fontSize: 11.rf,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary)),
       ],
@@ -362,12 +356,6 @@ class _BottomAction extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
-        boxShadow: [
-          BoxShadow(
-              color: AppColors.navy.withOpacity(0.06),
-              blurRadius: 16,
-              offset: const Offset(0, -4))
-        ],
       ),
       child: SizedBox(
         width: double.infinity,
@@ -384,8 +372,6 @@ class _BottomAction extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             backgroundColor: buttonColor,
             foregroundColor: Colors.white,
-            elevation: 6,
-            shadowColor: buttonColor.withOpacity(0.35),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
@@ -397,7 +383,7 @@ class _BottomAction extends StatelessWidget {
               Text(
                 needsPayment ? 'Pay Overdue Amount' : 'Pay Rent Now',
                 style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 13.rf,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.2),
               ),

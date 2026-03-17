@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -150,8 +151,6 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
 
 // ── Subwidgets ─────────────────────────────────────────────────────────────────
 
-
-
 class _HeroCard extends StatelessWidget {
   final String title;
   final int displayAmount;
@@ -180,12 +179,6 @@ class _HeroCard extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-              color: statusColor.withOpacity(0.35),
-              blurRadius: 24,
-              offset: const Offset(0, 8))
-        ],
       ),
       child: Stack(
         children: [
@@ -209,7 +202,7 @@ class _HeroCard extends StatelessWidget {
                         title,
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: 15.sp,
+                            fontSize: 15.rf,
                             fontWeight: FontWeight.w800,
                             height: 1.3),
                         maxLines: 2,
@@ -234,7 +227,7 @@ class _HeroCard extends StatelessWidget {
                           Text(statusLabel,
                               style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 9.sp,
+                                  fontSize: 10.rf,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.3)),
                         ],
@@ -246,14 +239,14 @@ class _HeroCard extends StatelessWidget {
                 Text('Total Amount',
                     style: TextStyle(
                         color: Colors.white.withOpacity(0.7),
-                        fontSize: 9.sp,
+                        fontSize: 10.rf,
                         fontWeight: FontWeight.w500,
                         letterSpacing: 0.5)),
                 SizedBox(height: 0.5.h),
                 Text(
                   currencyFormat.format(displayAmount),
                   style: TextStyle(
-                      fontSize: 26.sp,
+                      fontSize: 28.rf,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                       height: 1.0,
@@ -288,7 +281,7 @@ class _DetailsCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.subtleShadow,
+        //
       ),
       child: Column(
         children: [
@@ -361,7 +354,8 @@ class _DetailRow extends StatelessWidget {
             width: 9.w,
             height: 9.w,
             decoration: BoxDecoration(
-                color: AppColors.tealLight, borderRadius: BorderRadius.circular(10)),
+                color: AppColors.tealLight,
+                borderRadius: BorderRadius.circular(10)),
             child: Icon(icon, size: 4.w, color: AppColors.teal),
           ),
           SizedBox(width: 3.w),
@@ -371,15 +365,15 @@ class _DetailRow extends StatelessWidget {
               children: [
                 Text(label,
                     style: TextStyle(
-                        fontSize: 9.sp,
-                        color: AppColors.textMuted,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 11.rf,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 0.5)),
                 SizedBox(height: 0.3.h),
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 11.5.sp,
+                    fontSize: 11.rf,
                     fontWeight: FontWeight.w700,
                     color: valueColor ?? AppColors.textPrimary,
                     height: 1.4,
@@ -430,12 +424,6 @@ class _BottomAction extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
-        boxShadow: [
-          BoxShadow(
-              color: AppColors.navy.withOpacity(0.06),
-              blurRadius: 16,
-              offset: const Offset(0, -4))
-        ],
       ),
       child: isPaid
           ? Container(
@@ -444,7 +432,8 @@ class _BottomAction extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.statusPaid.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.statusPaid.withOpacity(0.25)),
+                border:
+                    Border.all(color: AppColors.statusPaid.withOpacity(0.25)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -456,7 +445,7 @@ class _BottomAction extends StatelessWidget {
                       style: TextStyle(
                           color: AppColors.statusPaid,
                           fontWeight: FontWeight.w700,
-                          fontSize: 12.sp)),
+                          fontSize: 13.rf)),
                 ],
               ),
             )
@@ -478,12 +467,11 @@ class _BottomAction extends StatelessWidget {
                         )
                     : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: isExpired ? AppColors.textMuted : statusColor,
+                  backgroundColor:
+                      isExpired ? AppColors.textMuted : statusColor,
                   foregroundColor: Colors.white,
                   disabledBackgroundColor: AppColors.border,
                   disabledForegroundColor: AppColors.textMuted,
-                  elevation: isExpired ? 0 : 6,
-                  shadowColor: statusColor.withOpacity(0.35),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14)),
                 ),
@@ -492,7 +480,7 @@ class _BottomAction extends StatelessWidget {
                       ? 'Bill Expired'
                       : 'Pay ${currencyFormat.format(displayAmount)}',
                   style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 13.rf,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.3),
                 ),
@@ -501,5 +489,3 @@ class _BottomAction extends StatelessWidget {
     );
   }
 }
-
-
