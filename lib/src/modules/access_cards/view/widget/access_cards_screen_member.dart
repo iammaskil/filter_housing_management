@@ -1,7 +1,9 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
+import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -32,37 +34,40 @@ class AccessCardsMemberScreen extends ConsumerWidget {
       body: SafeArea(
         child: statusAsync.when(
           data: (requests) {
-            return Stack(
-              children: [
-                if (requests.isEmpty)
-                  _buildEmptyState(context, user)
-                else
-                  ListView.separated(
-                    padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 10.h),
-                    itemCount: requests.length,
-                    separatorBuilder: (_, __) => SizedBox(height: 1.5.h),
-                    itemBuilder: (context, index) {
-                      final req = requests[index];
-                      return _MemberCardTile(
-                          request: req,
-                          userName: user?.name,
-                          userImage: user?.imageUrl);
-                    },
-                  ),
-
-                // Floating "Request New Card" button
-                if (user != null)
-                  Positioned(
-                    bottom: 3.h,
-                    left: 5.w,
-                    right: 5.w,
-                    child: _buildRequestCardButton(
-                      context,
-                      user,
-                      requests,
+            return FeatureAccessGuard(
+              feature: FeatureName.accessCards,
+              child: Stack(
+                children: [
+                  if (requests.isEmpty)
+                    _buildEmptyState(context, user)
+                  else
+                    ListView.separated(
+                      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 10.h),
+                      itemCount: requests.length,
+                      separatorBuilder: (_, __) => SizedBox(height: 1.5.h),
+                      itemBuilder: (context, index) {
+                        final req = requests[index];
+                        return _MemberCardTile(
+                            request: req,
+                            userName: user?.name,
+                            userImage: user?.imageUrl);
+                      },
                     ),
-                  ),
-              ],
+              
+                  // Floating "Request New Card" button
+                  if (user != null)
+                    Positioned(
+                      bottom: 3.h,
+                      left: 5.w,
+                      right: 5.w,
+                      child: _buildRequestCardButton(
+                        context,
+                        user,
+                        requests,
+                      ),
+                    ),
+                ],
+              ),
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),

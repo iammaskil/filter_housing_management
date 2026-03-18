@@ -143,39 +143,110 @@ class SettingsRepository {
     }
   }
 
-  // Request account deletion
+  // Request account deletion (30-day grace period, resident-initiated)
   Future<Either<Failure, void>> requestAccountDeletion() async {
     try {
       final user = _auth.currentUser;
-      if (user == null) {
-        return Left(Failure(message: 'No user logged in'));
-      }
+      if (user == null) return Left(Failure(message: 'No user logged in'));
 
       final estateUser = _reader(userProvider).user.value!;
+      final batch = _db.batch();
+      final now = Timestamp.now();
 
-      await _db.collection('deletion_requests').doc(user.uid).set({
-        'uid': user.uid,
-        'email': user.email,
-        'estateId': estateUser.estateId,
-        'name': estateUser.name,
-        'requestedAt': FieldValue.serverTimestamp(),
-        'status': 'pending',
-        'scheduledDeletionAt':
-            DateTime.now().add(const Duration(days: 30)).toIso8601String(),
+      // 1. Mark this resident as deactivated
+      batch.update(_db.collection('users').doc(user.uid), {
+        'is_deactivated': true,
+        'deactivated_at': now,
       });
 
+      // 2. Block their active cards
+      final myCards = await _db
+          .collection('active_cards')
+          .where('user_id', isEqualTo: user.uid)
+          .get();
+      for (final card in myCards.docs) {
+        batch.update(card.reference, {'is_blocked': true});
+      }
+
+      // 3. If principal, deactivate and block all member accounts + cards
+      if (estateUser.isPrincipal && estateUser.unitMembers != null) {
+        for (final memberId in estateUser.unitMembers!) {
+          batch.update(_db.collection('users').doc(memberId), {
+            'is_deactivated': true,
+            'deactivated_at': now,
+          });
+          final memberCards = await _db
+              .collection('active_cards')
+              .where('user_id', isEqualTo: memberId)
+              .get();
+          for (final card in memberCards.docs) {
+            batch.update(card.reference, {'is_blocked': true});
+          }
+        }
+      }
+
+      await batch.commit();
+      await _auth.signOut();
       return const Right(null);
     } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        print("${e.message}🔴");
-      }
-      return Left(
-          Failure(message: e.message ?? 'Failed to submit deletion request'));
+      if (kDebugMode) print('${e.message}🔴');
+      return Left(Failure(message: e.message ?? 'Failed to submit deletion request'));
     } catch (e) {
-      if (kDebugMode) {
-        print("$e🔴");
-      }
+      if (kDebugMode) print('$e🔴');
       return Left(Failure(message: 'Failed to submit deletion request'));
     }
   }
+
+  // Restore a deactivated account (resident logs back in within 30 days)
+  Future<Either<Failure, void>> restoreDeactivatedAccount(String uid) async {
+    try {
+      final batch = _db.batch();
+      final userDoc = await _db.collection('users').doc(uid).get();
+      if (!userDoc.exists) return Left(Failure(message: 'Account does not exist'));
+
+      final estateUser = EstateUser.fromMap(userDoc.data()!);
+
+      // 1. Restore this resident
+      batch.update(_db.collection('users').doc(uid), {
+        'is_deactivated': false,
+        'deactivated_at': null,
+      });
+
+      // 2. Unblock their active cards
+      final myCards = await _db
+          .collection('active_cards')
+          .where('user_id', isEqualTo: uid)
+          .get();
+      for (final card in myCards.docs) {
+        batch.update(card.reference, {'is_blocked': false});
+      }
+
+      // 3. If principal, restore all members + cards
+      if (estateUser.isPrincipal && estateUser.unitMembers != null) {
+        for (final memberId in estateUser.unitMembers!) {
+          batch.update(_db.collection('users').doc(memberId), {
+            'is_deactivated': false,
+            'deactivated_at': null,
+          });
+          final memberCards = await _db
+              .collection('active_cards')
+              .where('user_id', isEqualTo: memberId)
+              .get();
+          for (final card in memberCards.docs) {
+            batch.update(card.reference, {'is_blocked': false});
+          }
+        }
+      }
+
+      await batch.commit();
+      return const Right(null);
+    } on FirebaseException catch (e) {
+      if (kDebugMode) print('${e.message}🔴');
+      return Left(Failure(message: e.message ?? 'Failed to restore account'));
+    } catch (e) {
+      if (kDebugMode) print('$e🔴');
+      return Left(Failure(message: 'Failed to restore account'));
+    }
+  }
 }
+

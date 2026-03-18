@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
@@ -5,6 +6,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,126 +35,129 @@ class AccessCardsScreen extends ConsumerWidget {
       backgroundColor: AppColors.bgBase,
       appBar: CustomAppBar(title: 'ACCESS CARDS', subtitle: 'Management'),
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Carousel ─────────────────────────────────────
-              const _PrincipalCardsCarousel(),
+        child: FeatureAccessGuard(
+          feature: FeatureName.accessCards,
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Carousel ─────────────────────────────────────
+                const _PrincipalCardsCarousel(),
 
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ── Pending Approvals ──────────────────────
-                    pendingApprovalsAsync.when(
-                      data: (requests) {
-                        if (requests.isEmpty) return const SizedBox.shrink();
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(height: 3.5.h),
-                            SectionLabel(
-                              title: 'Pending Approvals',
-                              badgeCount: requests.length,
-                            ),
-                            SizedBox(height: 1.5.h),
-                            ...requests
-                                .map((r) => _PendingApprovalTile(request: r)),
-                          ],
-                        );
-                      },
-                      loading: () => const SizedBox.shrink(),
-                      error: (_, __) => const SizedBox.shrink(),
-                    ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 5.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ── Pending Approvals ──────────────────────
+                      pendingApprovalsAsync.when(
+                        data: (requests) {
+                          if (requests.isEmpty) return const SizedBox.shrink();
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(height: 3.5.h),
+                              SectionLabel(
+                                title: 'Pending Approvals',
+                                badgeCount: requests.length,
+                              ),
+                              SizedBox(height: 1.5.h),
+                              ...requests
+                                  .map((r) => _PendingApprovalTile(request: r)),
+                            ],
+                          );
+                        },
+                        loading: () => const SizedBox.shrink(),
+                        error: (_, __) => const SizedBox.shrink(),
+                      ),
 
-                    // ── Members ────────────────────────────────
-                    SizedBox(height: 3.5.h),
-                    const SectionLabel(title: 'Members'),
-                    SizedBox(height: 1.5.h),
-                    unitMembersAsync.when(
-                      data: (members) {
-                        if (members.isEmpty) {
-                          return _buildEmptyState(
-                              'No unit members found', Icons.group_outlined);
-                        }
-                        return ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: members.length,
-                          separatorBuilder: (_, __) => SizedBox(height: 1.h),
-                          itemBuilder: (_, i) =>
-                              _MemberListTile(member: members[i]),
-                        );
-                      },
-                      loading: () => _buildLoader(),
-                      error: (err, _) => _buildError('$err'),
-                    ),
+                      // ── Members ────────────────────────────────
+                      SizedBox(height: 3.5.h),
+                      const SectionLabel(title: 'Members'),
+                      SizedBox(height: 1.5.h),
+                      unitMembersAsync.when(
+                        data: (members) {
+                          if (members.isEmpty) {
+                            return _buildEmptyState(
+                                'No unit members found', Icons.group_outlined);
+                          }
+                          return ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: members.length,
+                            separatorBuilder: (_, __) => SizedBox(height: 1.h),
+                            itemBuilder: (_, i) =>
+                                _MemberListTile(member: members[i]),
+                          );
+                        },
+                        loading: () => _buildLoader(),
+                        error: (err, _) => _buildError('$err'),
+                      ),
 
-                    // ── Dependents ─────────────────────────────
-                    SizedBox(height: 3.5.h),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const SectionLabel(title: 'Dependents'),
-                        _AddDependentButton(
-                            onTap: () => context.push('/add-dependent')),
-                      ],
-                    ),
-                    SizedBox(height: 1.5.h),
-                    dependentsAsync.when(
-                      data: (dependents) {
-                        if (dependents.isEmpty) {
-                          return _buildEmptyState('No dependents added yet',
-                              Icons.family_restroom_outlined);
-                        }
-                        return ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: dependents.length,
-                          separatorBuilder: (_, __) => SizedBox(height: 1.h),
-                          itemBuilder: (_, i) =>
-                              _DependentListTile(dependent: dependents[i]),
-                        );
-                      },
-                      loading: () => _buildLoader(),
-                      error: (err, _) => _buildError('$err'),
-                    ),
+                      // ── Dependents ─────────────────────────────
+                      SizedBox(height: 3.5.h),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const SectionLabel(title: 'Dependents'),
+                          _AddDependentButton(
+                              onTap: () => context.push('/add-dependent')),
+                        ],
+                      ),
+                      SizedBox(height: 1.5.h),
+                      dependentsAsync.when(
+                        data: (dependents) {
+                          if (dependents.isEmpty) {
+                            return _buildEmptyState('No dependents added yet',
+                                Icons.family_restroom_outlined);
+                          }
+                          return ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: dependents.length,
+                            separatorBuilder: (_, __) => SizedBox(height: 1.h),
+                            itemBuilder: (_, i) =>
+                                _DependentListTile(dependent: dependents[i]),
+                          );
+                        },
+                        loading: () => _buildLoader(),
+                        error: (err, _) => _buildError('$err'),
+                      ),
 
-                    // ── Blacklisted Cards ──────────────────────
-                    SizedBox(height: 1.5.h),
-                    blacklistedCardsAsync.when(
-                      data: (cards) {
-                        if (cards.isEmpty) return const SizedBox.shrink();
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(height: 2.h),
-                            const SectionLabel(title: 'Blacklisted Cards'),
-                            SizedBox(height: 1.5.h),
-                            ListView.separated(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: cards.length,
-                              separatorBuilder: (_, __) =>
-                                  SizedBox(height: 1.h),
-                              itemBuilder: (_, i) =>
-                                  _BlacklistedCardTile(card: cards[i]),
-                            ),
-                          ],
-                        );
-                      },
-                      loading: () => const SizedBox.shrink(),
-                      error: (_, __) => const SizedBox.shrink(),
-                    ),
+                      // ── Blacklisted Cards ──────────────────────
+                      SizedBox(height: 1.5.h),
+                      blacklistedCardsAsync.when(
+                        data: (cards) {
+                          if (cards.isEmpty) return const SizedBox.shrink();
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(height: 2.h),
+                              const SectionLabel(title: 'Blacklisted Cards'),
+                              SizedBox(height: 1.5.h),
+                              ListView.separated(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: cards.length,
+                                separatorBuilder: (_, __) =>
+                                    SizedBox(height: 1.h),
+                                itemBuilder: (_, i) =>
+                                    _BlacklistedCardTile(card: cards[i]),
+                              ),
+                            ],
+                          );
+                        },
+                        loading: () => const SizedBox.shrink(),
+                        error: (_, __) => const SizedBox.shrink(),
+                      ),
 
-                    SizedBox(height: 5.h),
-                  ],
+                      SizedBox(height: 5.h),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -286,7 +291,8 @@ class _StatusChip extends StatelessWidget {
   const _StatusChip({
     required this.color,
     required this.text,
-    this.fontSize = 9, this.dotSize,
+    this.fontSize = 9,
+    this.dotSize,
   });
 
   @override

@@ -7,6 +7,7 @@ import 'package:filter_housing_management_app/src/modules/invitations/view/invit
 import 'package:filter_housing_management_app/src/modules/meetings/view/meeting_screen.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_screen.dart';
 import 'package:filter_housing_management_app/src/modules/onboarding/view/onboarding_screen.dart';
+import 'package:filter_housing_management_app/src/modules/payments/view/resident_bills_screen.dart';
 import 'package:filter_housing_management_app/src/modules/polls/view/poll_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/forget_password_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/settings_screen.dart';
@@ -49,6 +50,7 @@ const _forgetPassword = '/forgetPassword';
 const _myUnit = '/myUnit';
 const _accessCards = '/access-cards';
 const _addDependent = '/add-dependent';
+const _payments = '/payments';
 
 abstract class AppRoutes {
   static String get dashboard => _dashboard;
@@ -185,6 +187,10 @@ final router = GoRouter(
     GoRoute(
       path: '/card-request',
       builder: (context, state) => const CardRequestScreen(),
+    ),
+    GoRoute(
+      path: _payments,
+      builder: (context, state) => const ResidentBillsScreen(),
     ),
   ],
 );

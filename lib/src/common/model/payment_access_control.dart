@@ -22,6 +22,9 @@ enum FeatureName {
 
   /// Invitations - disabled when restricted
   invitations,
+
+  /// Access cards - disabled when restricted
+  accessCards,
 }
 
 /// Feature access control logic based on payment status.
@@ -71,6 +74,8 @@ class PaymentAccessControl {
           return true; // Allowed, but UI should enforce read-only
         case FeatureName.invitations:
           return true; // Allowed, but UI should enforce read-only
+        case FeatureName.accessCards:
+          return false; // Restricted
       }
     }
 
@@ -115,9 +120,9 @@ class PaymentAccessControl {
       case PaymentStatusType.active:
         return 'Your payment is up to date.';
       case PaymentStatusType.grace:
-        return 'Your payment is overdue. Please pay to avoid feature restrictions.';
+        return 'Your bills are overdue. Please pay to avoid feature restrictions.';
       case PaymentStatusType.restricted:
-        return 'Your access is restricted due to unpaid dues. Some features are limited.';
+        return 'Your access is restricted due to bills being overdue. Some features are limited.';
     }
   }
 

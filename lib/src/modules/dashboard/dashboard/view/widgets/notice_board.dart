@@ -283,7 +283,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                               ref
                                                   .read(estateProvider)
                                                   .estate
-                                                  .value!
+                                                  .value  !
                                                   .name,
                                               style: TextStyle(
                                                 fontSize: (8.5).rf,

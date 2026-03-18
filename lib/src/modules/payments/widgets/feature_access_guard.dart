@@ -1,6 +1,7 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,7 +123,7 @@ class FeatureAccessGuard extends ConsumerWidget {
               Text(
                 'Feature Restricted',
                 style: TextStyle(
-                  fontSize: 17.sp,
+                  fontSize: 17.rf,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary,
                 ),
@@ -133,7 +134,7 @@ class FeatureAccessGuard extends ConsumerWidget {
                     PaymentAccessControl.getStatusMessage(status),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 11.5.sp,
+                  fontSize: 11.5.rf,
                   color: AppColors.textSecondary,
                   height: 1.55,
                 ),
@@ -166,8 +167,8 @@ class FeatureAccessGuard extends ConsumerWidget {
                     Text(
                       'Please complete your outstanding payments to regain access.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 13,
+                      style: TextStyle(
+                        fontSize: 13.rf,
                         color: Color(0xFF92400E),
                         fontWeight: FontWeight.w500,
                         height: 1.5,
@@ -197,11 +198,11 @@ class FeatureAccessGuard extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Text(
                             'Pay Now',
                             style: TextStyle(
-                              fontSize: 15,
+                              fontSize: 15.rf,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
                             ),
@@ -251,8 +252,8 @@ class FeatureAccessGuard extends ConsumerWidget {
                   'Your payment is overdue. '
                       '${daysRemaining != null ? '$daysRemaining days' : 'Limited time'} '
                       'remaining before feature restrictions apply.',
-              style: const TextStyle(
-                fontSize: 13,
+              style: TextStyle(
+                fontSize: 13.rf,
                 color: Color(0xFF92400E),
                 fontWeight: FontWeight.w500,
                 height: 1.45,
@@ -282,9 +283,10 @@ class FeatureAccessGuard extends ConsumerWidget {
           SizedBox(width: 2.5.w),
           Expanded(
             child: Text(
-              'Features restricted due to payment.',
+              'Feature restricted due to overdue payments.',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 11
+                .rf,
                 color: AppColors.statusError,
                 fontWeight: FontWeight.w600,
               ),
@@ -302,7 +304,7 @@ class FeatureAccessGuard extends ConsumerWidget {
               child: Text(
                 'Pay Now',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 12.rf,
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
                 ),

@@ -92,6 +92,12 @@ class EstateUser {
   /// Backfilled from Firebase Auth metadata for existing users.
   final DateTime? createdAt;
 
+  /// Whether this resident has requested account deletion and is pending removal.
+  final bool isDeactivated;
+
+  /// When this resident's deactivation was requested.
+  final DateTime? deactivatedAt;
+
   EstateUser({
     required this.uid,
     required this.phoneNumber,
@@ -116,6 +122,8 @@ class EstateUser {
     this.unitInviteStatus,
     this.restrictedByPrincipal = false,
     this.createdAt,
+    this.isDeactivated = false,
+    this.deactivatedAt,
   });
 
   /// Whether this resident is a tenant (convenience getter)
@@ -133,6 +141,9 @@ class EstateUser {
   /// Whether this resident is the principal of a unit.
   /// Principals remain principals even if they have zero members (all members left/kicked out).
   bool get isPrincipal => unitMembers != null;
+
+  /// Whether this resident has scheduled their account for deletion.
+  bool get isPendingDeletion => isDeactivated;
 
   /// Whether this sub-tenant is currently restricted by their principal.
   bool get isRestrictedByPrincipal => isInUnit && restrictedByPrincipal;
@@ -165,6 +176,8 @@ class EstateUser {
     String? unitInviteStatus,
     bool? restrictedByPrincipal,
     DateTime? createdAt,
+    bool? isDeactivated,
+    DateTime? deactivatedAt,
   }) {
     return EstateUser(
       uid: uid ?? this.uid,
@@ -188,9 +201,10 @@ class EstateUser {
       originalDueDate: originalDueDate ?? this.originalDueDate,
       unitMembers: unitMembers ?? this.unitMembers,
       unitInviteStatus: unitInviteStatus ?? this.unitInviteStatus,
-      restrictedByPrincipal:
-          restrictedByPrincipal ?? this.restrictedByPrincipal,
+      restrictedByPrincipal: restrictedByPrincipal ?? this.restrictedByPrincipal,
       createdAt: createdAt ?? this.createdAt,
+      isDeactivated: isDeactivated ?? this.isDeactivated,
+      deactivatedAt: deactivatedAt ?? this.deactivatedAt,
     );
   }
 
@@ -219,6 +233,8 @@ class EstateUser {
       'unit_invite_status': unitInviteStatus,
       'restricted_by_principal': restrictedByPrincipal,
       'created_at': createdAt != null ? Timestamp.fromDate(createdAt!) : null,
+      'is_deactivated': isDeactivated,
+      'deactivated_at': deactivatedAt != null ? Timestamp.fromDate(deactivatedAt!) : null,
     };
   }
 
@@ -270,6 +286,8 @@ class EstateUser {
       unitInviteStatus: map['unit_invite_status'] as String?,
       restrictedByPrincipal: map['restricted_by_principal'] as bool? ?? false,
       createdAt: _parseDateTime(map['created_at']),
+      isDeactivated: map['is_deactivated'] as bool? ?? false,
+      deactivatedAt: _parseDateTime(map['deactivated_at']),
     );
   }
 

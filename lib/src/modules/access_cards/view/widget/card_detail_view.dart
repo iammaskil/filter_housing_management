@@ -92,6 +92,7 @@ class CardDetailScreen extends ConsumerWidget {
     final isBlocked =
         isBlacklisted || (isIssued && !(request?.isActive ?? true));
     final primaryBlockReason = request?.primaryBlockReason;
+    final isActive = request?.isActive ?? true;
 
     final controller = ref.watch(accessCardsControllerProvider);
 
@@ -222,7 +223,8 @@ class CardDetailScreen extends ConsumerWidget {
                   isBlacklisted,
                   primaryBlockReason,
                   isPrincipalViewing,
-                  myCurrentUserId),
+                  myCurrentUserId,
+                  isActive),
               SizedBox(height: 4.h),
             ],
           ),
@@ -245,6 +247,7 @@ class CardDetailScreen extends ConsumerWidget {
     String? primaryBlockReason,
     bool isPrincipalViewing,
     String? currentUserId,
+    bool isActive,
   ) {
     // 1. No card at all -> Request
     if (request == null || request.status == CardRequestStatus.rejected) {
@@ -506,29 +509,29 @@ class CardDetailScreen extends ConsumerWidget {
             ),
             SizedBox(height: 1.h),
           ],
-          if (isPrincipalViewing)
-            SizedBox(
-              width: double.infinity,
-              child: TextButton.icon(
-                onPressed: controller.isLoading
-                    ? null
-                    : () => _confirmDeleteCard(
-                        context, ref, controller, request.id),
-                icon: const Icon(Icons.delete_outline),
-                label: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                  child: Text('Delete Request & Data',
-                      style: TextStyle(
-                          fontSize: 12.sp, fontWeight: FontWeight.w700)),
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFEF4444),
-                  backgroundColor: const Color(0xFFFEF2F2),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                ),
-              ),
-            ),
+          // if (isPrincipalViewing)
+          //   SizedBox(
+          //     width: double.infinity,
+          //     child: TextButton.icon(
+          //       onPressed: controller.isLoading
+          //           ? null
+          //           : () => _confirmDeleteCard(
+          //               context, ref, controller, request.id),
+          //       icon: const Icon(Icons.delete_outline),
+          //       label: Padding(
+          //         padding: EdgeInsets.symmetric(vertical: 1.5.h),
+          //         child: Text('Delete Card',
+          //             style: TextStyle(
+          //                 fontSize: 12.sp, fontWeight: FontWeight.w700)),
+          //       ),
+          //       style: TextButton.styleFrom(
+          //         foregroundColor: const Color(0xFFEF4444),
+          //         backgroundColor: const Color(0xFFFEF2F2),
+          //         shape: RoundedRectangleBorder(
+          //             borderRadius: BorderRadius.circular(16)),
+          //       ),
+          //     ),
+          //   ),
           if (isBlocked &&
               (!isPrincipalViewing || targetType == 'principal')) ...[
             SizedBox(height: 2.h),

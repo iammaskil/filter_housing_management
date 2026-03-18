@@ -22,6 +22,16 @@ class ResidentResult {
       {required this.estate, required this.user, this.failure, this.email});
 }
 
+/// Signals that a resident's account is deactivated and awaiting deletion.
+/// If [canRestore] is true, the logged-in user themselves deactivated their
+/// account and can restore it in the prompt. If false, their principal
+/// deactivated the household and only the principal can restore it.
+class DeactivatedResult {
+  final EstateUser user;
+  final bool canRestore;
+  DeactivatedResult({required this.user, required this.canRestore});
+}
+
 class AuthRepository {
   const AuthRepository(this._reader);
 
@@ -89,42 +99,60 @@ class AuthRepository {
   }) async {
     try {
       final estates = await getEstateList();
-
       final userResult = await getUsersList();
 
-      if (estates != null) {
-        return userResult.fold((users) {
-          final user =
-              users.firstWhere((user) => user.phoneNumber == phoneNumber);
+      if (estates == null) return Right(Failure(message: 'An error occurred'));
 
-          final email = user.email;
-          if (email == null) {
-            return Right(Failure(message: 'Email not found for user'));
-          }
-
-          Estate estate = estates
-              .firstWhere((element) => element.estateId == user.estateId);
-
-          if (estate.activated) {
-            return Left(
-              ResidentResult(
-                  estate: estate, user: user, email: email, failure: null),
-            );
-          } else {
-            return Right(
-              Failure(message: 'Estate has been deactivated'),
-            );
-          }
-        }, (failure) {
-          return Right(Failure(message: 'An error occured'));
-        });
-      } else {
-        return Right(Failure(message: 'An error occured'));
-      }
-    } catch (e) {
-      if (e is StateError) {
+      // Find user by phone
+      final users = userResult.fold((u) => u, (_) => <EstateUser>[]);
+      EstateUser? user;
+      try {
+        user = users.firstWhere((u) => u.phoneNumber == phoneNumber);
+      } catch (_) {
         return Right(Failure(message: 'Wrong phone number'));
       }
+
+      final email = user.email;
+      if (email == null) return Right(Failure(message: 'Email not found for user'));
+
+      // ── Deactivation check ─────────────────────────────────────────────
+      if (user.isDeactivated) {
+        bool canRestore;
+        if (!user.isMember) {
+          // Principal or standalone — they triggered it themselves
+          canRestore = true;
+        } else {
+          // Member — check if their principal also deactivated
+          final principalDoc = await _db
+              .collection('users')
+              .doc(user.principalResidentId)
+              .get();
+          final principalDeactivated = principalDoc.exists &&
+              (principalDoc.data()!['is_deactivated'] as bool? ?? false);
+          canRestore = !principalDeactivated;
+        }
+        final estate = estates.firstWhere((e) => e.estateId == user!.estateId);
+        return Left(ResidentResult(
+          estate: estate,
+          user: user,
+          email: email,
+          failure: Failure(
+            message: canRestore
+                ? 'account_deactivated_restorable'
+                : 'account_deactivated_principal',
+          ),
+        ));
+      }
+      // ──────────────────────────────────────────────────────────────────
+
+      final estate = estates.firstWhere((e) => e.estateId == user!.estateId);
+      if (estate.activated) {
+        return Left(ResidentResult(estate: estate, user: user, email: email, failure: null));
+      } else {
+        return Right(Failure(message: 'Estate has been deactivated'));
+      }
+    } catch (e) {
+      if (e is StateError) return Right(Failure(message: 'Wrong phone number'));
       return Right(Failure(message: e.toString()));
     }
   }

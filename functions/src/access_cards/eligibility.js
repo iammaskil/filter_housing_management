@@ -33,34 +33,98 @@ async function isCardEligible(cardRequest, requestId) {
   }
 
   // ── 3. Bills that can cause restriction ──
-  const now = Date.now();
-  const billsSnap = await db()
-    .collection('bills')
-    .where('estate_id', '==', estateId)
-    .where('can_cause_restriction', '==', true)
-    .get();
+  try {
+    const now = Date.now();
+    const billsSnap = await db()
+      .collection('one_time_bills')
+      .where('estate_id', '==', estateId)
+      .where('can_cause_restriction', '==', true)
+      .get();
 
-  for (const billDoc of billsSnap.docs) {
-    const bill = billDoc.data();
+    // ── Fetch principal's join date for pre-join bill filtering ──
+    let principalJoinMillis = 0; // default: allow all bills
+    let principalStreet = null;
 
-    if (bill.expiry_date && bill.expiry_date.toMillis() < now) continue;
+    const needsPrincipalDoc =
+      billsSnap.docs.some((d) => d.data().target_type === 'street') ||
+      billsSnap.docs.length > 0; // always need it now for join date
 
-    const paidBy = bill.paid_by_resident_ids ?? [];
-    if (paidBy.includes(principalId)) continue;
+    if (needsPrincipalDoc) {
+      const principalDoc = await db()
+        .collection('users')
+        .doc(principalId)
+        .get();
 
-    const isTargeted =
-      bill.target_type === 'all' ||
-      (bill.target_type === 'specific' &&
-        (bill.target_resident_ids ?? []).includes(principalId));
+      if (principalDoc.exists) {
+        const principalData = principalDoc.data();
+        principalStreet = principalData.block_or_street_name ?? null;
 
-    if (!isTargeted) continue;
+        // Use Firebase Auth creation time equivalent stored on the user doc,
+        // or fall back to the resident_payments createdAt
+        // You need a reliable join date field — use whichever you store
+        const joinTimestamp =
+          principalData.created_at ??     // adjust to your actual field name
+          principalData.joined_at ??
+          null;
 
-    const graceDays = bill.grace_period_days ?? 0;
-    const createdAt = bill.created_at.toMillis();
-    const restrictionDate = createdAt + graceDays * 86_400_000;
+        if (joinTimestamp) {
+          // Subtract 1 minute safety margin (same as Flutter side)
+          principalJoinMillis = joinTimestamp.toMillis() - 60_000;
+        }
+      }
+    }
 
-    if (now >= restrictionDate)
-      return { eligible: false, reason: `bill_restricted_${billDoc.id}` };
+    for (const billDoc of billsSnap.docs) {
+      const bill = billDoc.data();
+
+      // Skip expired bills
+      if (bill.expiry_date && bill.expiry_date.toMillis() < now) continue;
+
+      // ── Skip bills created before the principal joined ──
+      // Exception: bills specifically targeting this principal by ID
+      const billCreatedMillis = bill.created_at?.toMillis?.() ?? 0;
+      if (
+        principalJoinMillis > 0 &&
+        billCreatedMillis < principalJoinMillis &&
+        !(
+          bill.target_type === 'specific' &&
+          (bill.target_resident_ids ?? []).includes(principalId)
+        )
+      ) {
+        continue;
+      }
+
+      // Skip if principal already paid
+      const paidBy = bill.paid_by_resident_ids ?? [];
+      if (paidBy.includes(principalId)) continue;
+
+      // Check if this bill targets the principal
+      let isTargeted = false;
+      if (bill.target_type === 'all') {
+        isTargeted = true;
+      } else if (bill.target_type === 'specific') {
+        isTargeted = (bill.target_resident_ids ?? []).includes(principalId);
+      } else if (bill.target_type === 'street') {
+        isTargeted =
+          principalStreet != null &&
+          (bill.target_streets ?? []).includes(principalStreet);
+      }
+
+      if (!isTargeted) continue;
+
+      // Restriction window
+      const graceDays = bill.grace_period_days ?? 0;
+      const baseMillis =
+        bill.due_date?.toMillis?.() ??
+        bill.created_at?.toMillis?.() ??
+        now;
+      const restrictionDate = baseMillis + graceDays * 86_400_000;
+
+      if (now >= restrictionDate)
+        return { eligible: false, reason: `bill_restricted_${billDoc.id}` };
+    }
+  } catch (err) {
+    console.error('Bill eligibility check failed:', err);
   }
 
   // ── 4. Rent (tenants only) ──

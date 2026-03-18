@@ -48,8 +48,8 @@ class AccessCardRequest {
   /// Date the card was physically issued.
   final DateTime? issueDate;
 
-  /// Whether the card is currently active.
-  final bool isActive;
+  /// Whether the card is currently active (issued, not blocked, not blacklisted).
+  bool get isActive => status == CardRequestStatus.issued && !isBlocked && !isBlacklisted;
 
   /// Whether the card is permanently blacklisted (manually by principal).
   final bool isBlacklisted;
@@ -75,7 +75,7 @@ class AccessCardRequest {
     required this.residentId,
     this.nfcUid,
     this.issueDate,
-    this.isActive = true,
+
     this.isBlacklisted = false,
     Map<String, int>? blockReasons,
   }) : blockReasons = blockReasons ?? {};
@@ -123,7 +123,7 @@ class AccessCardRequest {
     String? residentId,
     String? nfcUid,
     DateTime? issueDate,
-    bool? isActive,
+
     bool? isBlacklisted,
     Map<String, int>? blockReasons,
   }) {
@@ -142,7 +142,7 @@ class AccessCardRequest {
       residentId: residentId ?? this.residentId,
       nfcUid: nfcUid ?? this.nfcUid,
       issueDate: issueDate ?? this.issueDate,
-      isActive: isActive ?? this.isActive,
+
       isBlacklisted: isBlacklisted ?? this.isBlacklisted,
       blockReasons: blockReasons ?? this.blockReasons,
     );
@@ -199,7 +199,7 @@ class AccessCardRequest {
       issueDate: map['issue_date'] != null
           ? (map['issue_date'] as Timestamp).toDate()
           : null,
-      isActive: map['is_active'] as bool? ?? true,
+
       isBlacklisted: map['is_blacklisted'] as bool? ?? false,
       blockReasons: parsedBlockReasons,
     );

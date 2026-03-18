@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/services/notification_service.dart';
+import 'package:filter_housing_management_app/src/common/services/session_manager.dart';
 
 import 'common/theme/theme_data.dart';
 
@@ -24,7 +25,14 @@ class _FilterResidentAppState extends ConsumerState<FilterResidentApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       NotificationService.initializeNotification();
       FirebaseAuth.instance;
+      ref.read(sessionManagerProvider).startListening();
     });
+  }
+
+  @override
+  void dispose() {
+    ref.read(sessionManagerProvider).stopListening();
+    super.dispose();
   }
 
   @override

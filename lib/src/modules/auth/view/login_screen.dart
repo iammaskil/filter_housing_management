@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../../common/widgets/loading_widget.dart';
 import '../../../utils/utils.dart';
 import '../controller/auth_controller.dart';
 import '../state/auth_state.dart';
+import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -30,10 +32,81 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  bool _biometricsEnabled = false;
+  bool _showPasswordForm = true;
+
   @override
   void initState() {
-    // NotificationProvider.display();
     super.initState();
+    _checkBiometrics();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _attemptBiometricLogin();
+    });
+  }
+
+  Future<void> _checkBiometrics() async {
+    final service = ref.read(biometricServiceProvider);
+    final enabled = await service.isBiometricEnabled();
+    final creds = enabled ? await service.getStoredCredentials() : null;
+
+    if (mounted) {
+      setState(() {
+        _biometricsEnabled = enabled && creds != null;
+        _showPasswordForm = !_biometricsEnabled;
+      });
+    }
+  }
+
+  Future<void> _attemptBiometricLogin() async {
+    final service = ref.read(biometricServiceProvider);
+    final enabled = await service.isBiometricEnabled();
+    if (!enabled) return;
+
+    final creds = await service.getStoredCredentials();
+    if (creds == null) {
+      if (mounted) {
+        showToastMessage('No biometric credentials found. Please login with password first.', true);
+      }
+      return;
+    }
+
+    final authenticated = await service.authenticate();
+    if (authenticated && mounted) {
+      ref.read(authControllerProvider.notifier).authenticate(
+        context: context,
+        phoneNumber: creds['phone']!,
+        password: creds['password']!,
+        ref: ref,
+      );
+    }
+  }
+
+  Widget _buildBiometricView() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text('Welcome Back!', style: AppTextStyles.headings),
+        1.sH(),
+        Text('Use your biometrics to login quickly', style: AppTextStyles.subHeadings),
+        5.sH(),
+        InkWell(
+          onTap: () => _attemptBiometricLogin(),
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: EdgeInsets.all(4.w),
+            child: Column(
+              children: [
+                Icon(Icons.fingerprint_rounded, size: 25.w, color: AppColors.teal),
+                2.sH(),
+                Text('Tap to login with Biometrics',
+                    style: AppTextStyles.cardTitle.copyWith(color: AppColors.teal, fontSize: 16.rf)),
+              ],
+            ),
+          ),
+        ),
+        3.sH(),
+      ],
+    );
   }
 
   @override
@@ -49,111 +122,137 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               gradient: AppColors.backgroundGradient,
             ),
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Form(
-                    key: _formkey,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(horizontal: 8.w),
+                physics: const BouncingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'Welcome !',
-                          style: AppTextStyles.headings,
+                        Expanded(
+                          child: _showPasswordForm
+                              ? Form(
+                                  key: _formkey,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Welcome !',
+                                        style: AppTextStyles.headings,
+                                      ),
+                                      1.sH(),
+                                      Text(
+                                        'Please login to continue on this app',
+                                        style: AppTextStyles.subHeadings,
+                                      ),
+                                      3.sH(),
+                                      TextFormField(
+                                        controller: _phoneNumberController,
+                                        decoration: const InputDecoration(
+                                          label: Text('Phone number'),
+                                        ),
+                                        validator: (value) {
+                                          if (value!.length < 10) {
+                                            return 'Enter a valid number';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      2.5.sH(),
+                                      TextFormField(
+                                        controller: _passwordController,
+                                        obscureText: passwordHidden,
+                                        decoration: InputDecoration(
+                                          suffixIcon: InkWell(
+                                            onTap: () {
+                                              setState(() {
+                                                passwordHidden = !passwordHidden;
+                                              });
+                                            },
+                                            child: Icon(
+                                              passwordHidden == true
+                                                  ? Icons.visibility
+                                                  : Icons.visibility_off,
+                                              size: 20,
+                                            ),
+                                          ),
+                                          label: const Text('Password'),
+                                        ),
+                                        validator: (value) {
+                                          if (value!.isEmpty) {
+                                            return 'Password can not be empty';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Padding(
+                                          padding: EdgeInsets.only(top: 1.h),
+                                          child: TextButton(
+                                            onPressed: () {
+                                              context.push('/forgetPassword');
+                                            },
+                                            child: Text(
+                                              'Forgot Password?',
+                                              style: AppTextStyles.textButton,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      3.sH(),
+                                    ],
+                                  ),
+                                )
+                              : _buildBiometricView(),
                         ),
-                        1.sH(),
-                        Text(
-                          'Please login to continue on this app',
-                          style: AppTextStyles.subHeadings,
-                        ),
-                        3.sH(),
-                        TextFormField(
-                          controller: _phoneNumberController,
-                          decoration: const InputDecoration(
-                            label: Text('Phone number'),
+                        if (_showPasswordForm)
+                          ElevatedButton(
+                            onPressed: () {
+                              closeKeyboard(context);
+                              if (_formkey.currentState!.validate()) {
+                                authNotifier.authenticate(
+                                    context: context,
+                                    phoneNumber: _phoneNumberController.text,
+                                    password: _passwordController.text,
+                                    ref: ref);
+                              }
+                            },
+                            child: const Text('Login'),
                           ),
-                          validator: (value) {
-                            if (value!.length < 10) {
-                              return 'Enter a valid number';
-                            }
-                            return null;
-                          },
-                        ),
-                        2.5.sH(),
-                        TextFormField(
-                          controller: _passwordController,
-                          obscureText: passwordHidden,
-                          decoration: InputDecoration(
-                            suffixIcon: InkWell(
-                              onTap: () {
-                                passwordHidden = !passwordHidden;
-                                setState(() {});
-                              },
-                              child: Icon(
-                                passwordHidden == true
-                                    ? Icons.visibility
-                                    : Icons.visibility_off,
-                                size: 20,
-                              ),
-                            ),
-                            label: const Text('Password'),
-                          ),
-                          validator: (value) {
-                            if (value!.isEmpty) {
-                              return 'Password can not be empty';
-                            }
-                            return null;
-                          },
-                        ),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Padding(
-                            padding: EdgeInsets.only(top: 1.h),
+                        if (_biometricsEnabled) ...[
+                          3.sH(),
+                          Center(
                             child: TextButton(
                               onPressed: () {
-                                context.push('/forgetPassword');
+                                setState(() {
+                                  _showPasswordForm = !_showPasswordForm;
+                                });
                               },
                               child: Text(
-                                'Forgot Password?',
-                                style: AppTextStyles.textButton.copyWith(
-                                    // decoration: TextDecoration.underline,
-                                    ),
+                                _showPasswordForm
+                                    ? 'Login with Biometrics instead'
+                                    : 'Login with Password instead',
+                                style: AppTextStyles.textButton.copyWith(color: AppColors.teal),
                               ),
                             ),
                           ),
-                        ),
-                        3.sH(),
+                        ],
+                        5.sH()
                       ],
                     ),
                   ),
                 ),
-                ElevatedButton(
-                  onPressed: () {
-                    closeKeyboard(context);
-                    // NotificationService().showNotification(
-                    //     title: 'Sample title', body: 'It works!');
-
-                    if (_formkey.currentState!.validate()) {
-                      authNotifier.authenticate(
-                          context: context,
-                          phoneNumber: _phoneNumberController.text,
-                          password: _passwordController.text,
-                          ref: ref);
-                    }
-                  },
-                  child: const Text('Login'),
-                ),
-                5.sH()
-              ],
-            ),
+              );
+            },
           ),
-          authState.loadingState == AuthLoadingState.loading
-              ? const LoadingWidget()
-              : const SizedBox()
+          if (authState.loadingState == AuthLoadingState.loading)
+            const LoadingWidget()
         ]),
       ),
     );

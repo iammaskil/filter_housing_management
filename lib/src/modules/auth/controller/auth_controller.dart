@@ -12,6 +12,8 @@ import '../../../routes/app_routes.dart';
 // import '../../../utils/app_snackbar.dart';
 import '../repository/auth_repository.dart';
 import '../state/auth_state.dart';
+import 'package:filter_housing_management_app/src/modules/settings/repository/settings_repository.dart' as filter_settings;
+import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
 
 final authControllerProvider =
     StateNotifierProvider<AuthController, AuthState>((ref) {
@@ -50,15 +52,37 @@ class AuthController extends StateNotifier<AuthState> {
 
     try {
       result.fold(
-        (result) async {
+        (residentResult) async {
+          // ── Deactivation intercept ────────────────────────────────────
+          final sentinelMsg = residentResult.failure?.message;
+          if (sentinelMsg == 'account_deactivated_restorable') {
+            state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
+            if (context.mounted) {
+              _showRestoreDialog(context, ref, residentResult.user.uid, token, residentResult);
+            }
+            return;
+          } else if (sentinelMsg == 'account_deactivated_principal') {
+            state = AuthState(
+              AsyncValue.error('Deactivated by principal', StackTrace.current),
+              AuthLoadingState.idle,
+            );
+            if (context.mounted) {
+              _showBlockedDialog(context);
+            }
+            return;
+          }
+          // ─────────────────────────────────────────────────────────────
+
           await _authRepository.saveToken(
-              result.estate.estateId, result.user.uid);
+              residentResult.estate.estateId, residentResult.user.uid);
           await _userProvider.getUser();
+
+          ref.read(biometricServiceProvider).saveCredentials(phoneNumber, password);
 
           if (token != null) {
             ref
                 .read(tokenControllerProvider)
-                .addTokenIfNotExists(uid: result.user.uid, fcmToken: token);
+                .addTokenIfNotExists(uid: residentResult.user.uid, fcmToken: token);
           }
 
           if (context.mounted) {
@@ -66,7 +90,7 @@ class AuthController extends StateNotifier<AuthState> {
           }
 
           state = AuthState(
-            AsyncValue.data(result.estate),
+            AsyncValue.data(residentResult.estate),
             AuthLoadingState.idle,
           );
         },
@@ -84,40 +108,79 @@ class AuthController extends StateNotifier<AuthState> {
         AuthLoadingState.idle,
       );
     }
-
-    // try {
-    //   if (result. == null) {
-    //     _userProvider.getUser();
-
-    //     final token = await FirebaseMessaging.instance.getToken();
-
-    //     if (token != null) {
-    //       ref.read(tokenControllerProvider).addTokenIfNotExists(
-    //           uid: result.user!.uid, fcmToken: token);
-    //     }
-    //     context.go(AppRoutes.dashboard);
-
-    //     _authRepository.saveToken(
-    //       result.estate!.estateId,
-    //       result.user!.uid,
-    //     );
-
-    //     state =
-    //         AuthState(AsyncValue.data(result.estate!), AuthLoadingState.idle);
-    //   } else {
-    //     showErrorSnack(context: context, errorMessage: result.failure!.message);
-    //     state = AuthState(
-    //         AsyncValue.error(result.failure!.message, StackTrace.current),
-    //         AuthLoadingState.idle);
-    //   }
-    // } catch (E) {
-    //   print(E);
-    //   state = AuthState(
-    //       AsyncValue.error(E, StackTrace.current), AuthLoadingState.idle);
-    // }
   }
 
-  Future<void> signOut(WidgetRef ref) async {
+  void _showRestoreDialog(BuildContext context, WidgetRef ref, String uid,
+      String? token, dynamic residentResult) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Account Deactivated'),
+        content: const Text(
+          'Your account is currently deactivated and scheduled for deletion.\n\n'
+          'Would you like to restore your account and continue using the app?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.green),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              state = AuthState(const AsyncValue.loading(), AuthLoadingState.loading);
+              
+              // We'll require SettingsRepository via Riverpod inside here:
+              final repo = ref.read(
+                  filter_settings.settingRepositoryProvider); // requires an import alias
+              
+              final restoreResult = await repo.restoreDeactivatedAccount(uid);
+              restoreResult.fold(
+                (failure) {
+                  showToastMessage(failure.message, true);
+                  state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
+                },
+                (_) async {
+                  await _authRepository.saveToken(residentResult.estate.estateId, uid);
+                  await _userProvider.getUser();
+                  if (token != null) {
+                    ref.read(tokenControllerProvider).addTokenIfNotExists(uid: uid, fcmToken: token);
+                  }
+                  if (context.mounted) context.go(AppRoutes.dashboard);
+                  state = AuthState(AsyncValue.data(residentResult.estate), AuthLoadingState.idle);
+                },
+              );
+            },
+            child: const Text('Restore Account'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showBlockedDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Account Unavailable'),
+        content: const Text(
+          'Your account is currently deactivated because the principal '
+          'resident in your unit has requested account deletion.\n\n'
+          'Please ask the principal resident to log in and restore the account if you wish to continue.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> signOut(dynamic ref) async {
     state = AuthState(const AsyncValue.loading(), AuthLoadingState.loading);
     await ref
         .read(tokenControllerProvider)
@@ -125,12 +188,7 @@ class AuthController extends StateNotifier<AuthState> {
     await _authRepository.signOut();
     OneSignal.logout();
 
-    // Clear the user provider state back to loading.
-    // This triggers all reactive StreamProviders (bills, access cards, etc.)
-    // to cleanly disconnect their Firestore streams since they now watch userProvider.
     ref.read(userProvider.notifier).clearUser();
-    // ref.invalidate()
-
     state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
   }
 }

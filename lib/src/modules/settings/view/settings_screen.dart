@@ -11,8 +11,10 @@ import 'package:filter_housing_management_app/src/modules/settings/controller/se
 import 'package:filter_housing_management_app/src/modules/settings/view/account_information.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/delete_account_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/edit_password_screen.dart';
+import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
@@ -68,7 +70,8 @@ class SettingsScreen extends ConsumerWidget {
 
                   SizedBox(height: 3.h),
                   const ScreenNote(
-                    text: 'Manage your profile, preferences, and account security.',
+                    text:
+                        'Manage your profile, preferences, and account security.',
                   ),
                   SizedBox(height: 3.h),
 
@@ -95,6 +98,10 @@ class SettingsScreen extends ConsumerWidget {
                           MaterialPageRoute(
                               builder: (_) => ChangePasswordScreen()),
                         ),
+                      ),
+                      const _SettingsToggleItem(
+                        icon: Icons.fingerprint_rounded,
+                        label: 'Biometric Login',
                       ),
                       _SettingsItem(
                         icon: Icons.call_outlined,
@@ -301,7 +308,7 @@ class _ProfileHeaderShimmer extends StatelessWidget {
 // ── Settings Card ──────────────────────────────────────────────────────────────
 
 class _SettingsCard extends StatelessWidget {
-  final List<_SettingsItem> items;
+  final List<Widget> items;
   const _SettingsCard({required this.items});
 
   @override
@@ -381,6 +388,82 @@ class _SettingsItem extends StatelessWidget {
                 size: 5.w),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SettingsToggleItem extends ConsumerStatefulWidget {
+  final IconData icon;
+  final String label;
+
+  const _SettingsToggleItem({required this.icon, required this.label});
+
+  @override
+  ConsumerState<_SettingsToggleItem> createState() =>
+      _SettingsToggleItemState();
+}
+
+class _SettingsToggleItemState extends ConsumerState<_SettingsToggleItem> {
+  bool isEnabled = false;
+  bool visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkStatus();
+  }
+
+  void visibility() {
+    setState(() {
+      visible = !visible;
+    });
+  }
+
+  Future<void> _checkStatus() async {
+    final service = ref.read(biometricServiceProvider);
+    final enabled = await service.isBiometricEnabled();
+    if (mounted) setState(() => isEnabled = enabled);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
+      child: Row(
+        children: [
+          Container(
+            width: 9.w,
+            height: 9.w,
+            decoration: BoxDecoration(
+                color: AppColors.tealLight, shape: BoxShape.circle),
+            child: Icon(widget.icon, color: AppColors.teal, size: 4.5.w),
+          ),
+          SizedBox(width: 3.5.w),
+          Expanded(
+            child: Text(
+              widget.label,
+              style: TextStyle(
+                  fontSize: 12.rf,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary),
+            ),
+          ),
+          Switch(
+            value: isEnabled,
+            activeColor: AppColors.teal,
+            onChanged: (val) async {
+              final service = ref.read(biometricServiceProvider);
+              if (val) {
+                final success = await service.enableBiometrics();
+                if (success && mounted) setState(() => isEnabled = true);
+              } else {
+                await service.disableBiometrics();
+                if (mounted) setState(() => isEnabled = false);
+              }
+            },
+          ),
+        ],
       ),
     );
   }

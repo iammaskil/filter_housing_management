@@ -515,8 +515,10 @@ class AccessCardsRepository {
 
       blockReasons.remove('member_restriction');
       
+      bool newIsActive = (data['status'] == CardRequestStatus.issued) && blockReasons.isEmpty && !isBlacklisted;
+      
       await _cardRequestsCollection.doc(requestId).update({
-        'is_active': blockReasons.isEmpty,
+        'is_active': newIsActive,
         'block_reasons': blockReasons,
       });
       
