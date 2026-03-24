@@ -501,7 +501,8 @@ class UnitRepository {
     createNotification(
       notificationId: 'removed_from_unit_$residentId',
       title: 'Removed from Unit',
-      details: 'You have been removed from $principalName\'s billing unit. Your access cards have been deactivated.',
+      details:
+          'You have been removed from $principalName\'s billing unit. Your access cards have been deactivated.',
       notificationType: NotificationType.restrictionApplied,
       targetUid: residentId,
       estateId: memberData['estate_id'],
@@ -632,11 +633,16 @@ class UnitRepository {
   /// Streams the unit members for the current principal.
   /// Returns a list of EstateUser records for each sub-tenant.
   Stream<List<EstateUser>> watchUnitMembers() {
-    final userId = _currentUserId;
-    if (userId == null) return Stream.value([]);
+    final user = _currentUser;
+    if (user == null) return Stream.value([]);
+
+    // Logic:
+    // If I am a member, my principal is user.principalResidentId.
+    // If I am a principal (owner/tenant), my principal is my own uid.
+    final effectivePrincipalId = user.principalResidentId ?? user.uid;
 
     return _usersCollection
-        .where('principal_resident_id', isEqualTo: userId)
+        .where('principal_resident_id', isEqualTo: effectivePrincipalId)
         .snapshots()
         .map((snapshot) {
       return snapshot.docs

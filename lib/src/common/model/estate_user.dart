@@ -140,7 +140,7 @@ class EstateUser {
 
   /// Whether this resident is the principal of a unit.
   /// Principals remain principals even if they have zero members (all members left/kicked out).
-  bool get isPrincipal => unitMembers != null;
+  bool get isPrincipal => unitMembers != null ;
 
   /// Whether this resident has scheduled their account for deletion.
   bool get isPendingDeletion => isDeactivated;

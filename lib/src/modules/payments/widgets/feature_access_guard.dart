@@ -26,6 +26,7 @@ class FeatureAccessGuard extends ConsumerWidget {
     this.showWarningBanner = true,
     this.restrictedMessage,
     this.gracePeriodMessage,
+    required this.isMember,
   });
 
   /// The feature being accessed
@@ -42,6 +43,9 @@ class FeatureAccessGuard extends ConsumerWidget {
 
   /// Custom message to show during grace period
   final String? gracePeriodMessage;
+
+  /// Whether the current user is a member (not a sub-tenant)
+  final bool isMember;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -165,7 +169,9 @@ class FeatureAccessGuard extends ConsumerWidget {
                     ),
                     SizedBox(height: 1.2.h),
                     Text(
-                      'Please complete your outstanding payments to regain access.',
+                      isMember
+                          ? 'Please ask the principal member to complete their outstanding payments to regain access.'
+                          : 'Please complete your outstanding payments to regain access.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13.rf,
@@ -178,38 +184,39 @@ class FeatureAccessGuard extends ConsumerWidget {
 
                     // Pay Now CTA — matches system 6.5.h teal-gradient button pattern,
                     // amber-coloured here to reinforce the payment urgency.
-                    GestureDetector(
-                      onTap: () => context.push('/payments'),
-                      child: Container(
-                        width: double.infinity,
-                        height: 6.5.h,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          ),
-                          borderRadius: BorderRadius.circular(13),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.amber.withOpacity(0.35),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
+                    if (!isMember)
+                      GestureDetector(
+                        onTap: () => context.push('/payments'),
+                        child: Container(
+                          width: double.infinity,
+                          height: 6.5.h,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
                             ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Pay Now',
-                            style: TextStyle(
-                              fontSize: 15.rf,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
+                            borderRadius: BorderRadius.circular(13),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.amber.withOpacity(0.35),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Text(
+                              'Pay Now',
+                              style: TextStyle(
+                                fontSize: 15.rf,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -248,10 +255,11 @@ class FeatureAccessGuard extends ConsumerWidget {
           SizedBox(width: 2.5.w),
           Expanded(
             child: Text(
-              gracePeriodMessage ??
-                  'Your payment is overdue. '
-                      '${daysRemaining != null ? '$daysRemaining days' : 'Limited time'} '
-                      'remaining before feature restrictions apply.',
+              !isMember
+                  ? 'Your payment is overdue. '
+                    '${daysRemaining != null ? '$daysRemaining days' : 'Limited time'} '
+                    'remaining before feature restrictions apply.'
+                  : 'Please ask the principal member to complete their outstanding payments to regain access.',
               style: TextStyle(
                 fontSize: 13.rf,
                 color: Color(0xFF92400E),
@@ -283,17 +291,16 @@ class FeatureAccessGuard extends ConsumerWidget {
           SizedBox(width: 2.5.w),
           Expanded(
             child: Text(
-              'Feature restricted due to overdue payments.',
+              !isMember ?'Feature restricted due to overdue payments.': 'Please ask the principal member to complete their outstanding payments to regain access.',
               style: TextStyle(
-                fontSize: 11
-                .rf,
+                fontSize: 11.rf,
                 color: AppColors.statusError,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           SizedBox(width: 2.w),
-          GestureDetector(
+          !isMember ? GestureDetector(
             onTap: () => context.push('/payments'),
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
@@ -310,7 +317,7 @@ class FeatureAccessGuard extends ConsumerWidget {
                 ),
               ),
             ),
-          ),
+          ): SizedBox(),
         ],
       ),
     );

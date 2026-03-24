@@ -8,6 +8,7 @@ import 'package:filter_housing_management_app/src/common/model/resident_payment_
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/view/dues_details_screen.dart';
@@ -89,12 +90,7 @@ class ResidentBillsScreen extends ConsumerWidget {
             ),
           ),
         ),
-        loading: () => Center(
-            child: SizedBox(
-                width: 5.w,
-                height: 5.w,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: AppColors.teal))),
+        loading: () => _buildBillsShimmer(),
         error: (error, _) => _buildErrorState(ref, error),
       ),
     );
@@ -115,7 +111,17 @@ class ResidentBillsScreen extends ConsumerWidget {
           child: _buildRentSection(context, config),
         );
       },
-      loading: () => const SizedBox.shrink(),
+      loading: () => Padding(
+        padding: EdgeInsets.only(top: 3.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ShimmerSectionLabel(),
+            SizedBox(height: 0.5.h),
+            const ShimmerBillCard(),
+          ],
+        ),
+      ),
       error: (_, __) => const SizedBox.shrink(),
     );
   }
@@ -242,6 +248,8 @@ class ResidentBillsScreen extends ConsumerWidget {
     final List<EstateUser> members = [];
 
     return billsAsync.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
       data: (allBills) {
         final bills = allBills.where((bill) {
           final isResidentTargeted =
@@ -264,8 +272,6 @@ class ResidentBillsScreen extends ConsumerWidget {
           ],
         );
       },
-      loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
     );
   }
 
@@ -404,6 +410,29 @@ class ResidentBillsScreen extends ConsumerWidget {
         return (AppColors.textMuted, 'Unknown', Icons.help_outline);
     }
   }
+
+  Widget _buildBillsShimmer() => SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.5.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Screen note placeholder
+            AppShimmer(child: ShimmerBox(width: double.infinity, height: 7.h, radius: 14)),
+            SizedBox(height: 3.h),
+            // Dues section
+            const ShimmerSectionLabel(),
+            SizedBox(height: 0.5.h),
+            const ShimmerBillCard(),
+            // Rent section
+            SizedBox(height: 3.h),
+            const ShimmerSectionLabel(),
+            SizedBox(height: 0.5.h),
+            const ShimmerBillCard(),
+            SizedBox(height: 3.h),
+          ],
+        ),
+      );
 
   Widget _buildLoader() => Padding(
         padding: EdgeInsets.symmetric(vertical: 4.h),

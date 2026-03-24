@@ -1,4 +1,5 @@
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
+import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
@@ -18,6 +19,21 @@ final myPaymentStatusProvider = StreamProvider<ResidentPaymentStatus?>((ref) {
   if (user == null) return Stream.value(null);
   final repo = ref.watch(paymentStatusRepositoryProvider);
   return repo.watchMyPaymentStatus();
+});
+
+/// Provides the effective payment status (my own, or principal's if I am a member).
+final effectivePaymentStatusProvider =
+    StreamProvider<ResidentPaymentStatus?>((ref) {
+  final user = ref.watch(userProvider).user.value;
+  if (user == null) return Stream.value(null);
+
+  if (user.isMember && user.linkedPrincipalId != null) {
+    // ignore: deprecated_member_use
+    return ref.watch(principalPaymentStatusProvider.stream);
+  }
+
+  // ignore: deprecated_member_use
+  return ref.watch(myPaymentStatusProvider.stream);
 });
 
 /// Provides the current resident's rent config (null if not a tenant).
@@ -75,7 +91,7 @@ final myBillsProvider = StreamProvider<List<OneTimeBill>>((ref) async* {
   final repo = ref.watch(billRepositoryProvider);
   final userState = ref.watch(userProvider);
   final user = userState.user.value;
-  final isMember = user?.principalResidentId != null;
+  final isMember = user?.occupancyType == OccupancyType.member;
 
   DateTime? principalCreationTime;
   if (isMember) {
@@ -511,4 +527,3 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
     error: (_, __) => null,
   );
 });
-

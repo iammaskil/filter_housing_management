@@ -8,6 +8,7 @@ import 'package:filter_housing_management_app/src/modules/estate/provider/user_p
 import 'package:filter_housing_management_app/src/modules/polls/controller/poll_controller.dart';
 import 'package:filter_housing_management_app/src/modules/polls/view/poll_result_screen.dart';
 import 'package:filter_housing_management_app/src/modules/polls/view/poll_selection_page.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -169,12 +170,14 @@ class _PollScreenState extends ConsumerState<PollScreen> {
   @override
   Widget build(BuildContext context) {
     final pollNotifier = ref.read(pollControllerProvider.notifier);
+    final isMember = ref.read(isMemberProvider);
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
       appBar: CustomAppBar(title: 'POLLS', subtitle: 'Community Decisions'),
       body: FeatureAccessGuard(
         feature: FeatureName.polls,
+        isMember: isMember,
         child: SafeArea(
           child: StreamBuilder<QuerySnapshot>(
             stream: pollNotifier.pollStream,

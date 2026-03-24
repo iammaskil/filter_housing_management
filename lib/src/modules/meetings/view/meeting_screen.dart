@@ -6,10 +6,12 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/controller/meeting_controller.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/view/meeting_details.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +32,8 @@ class MeetingScreen extends ConsumerStatefulWidget {
 
 class _MeetingScreenState extends ConsumerState<MeetingScreen> {
   final Set<String> _expandedDates = {};
+  // read user role from provider
+  
 
   void _toggleDateExpansion(String date) {
     setState(() {
@@ -124,6 +128,8 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
   @override
   Widget build(BuildContext context) {
     final meetingNotifier = ref.read(meetingControllerProvider.notifier);
+    // final user = ref.read(userProvider);
+    final isMember = ref.read(isMemberProvider);
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
@@ -134,6 +140,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
       ),
       body: FeatureAccessGuard(
         feature: FeatureName.meetings,
+        isMember: isMember,
         child: StreamBuilder<QuerySnapshot>(
           stream: meetingNotifier.getMeetings,
           builder:

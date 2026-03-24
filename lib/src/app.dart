@@ -5,9 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/services/notification_service.dart';
-import 'package:filter_housing_management_app/src/common/services/session_manager.dart';
 
 import 'common/theme/theme_data.dart';
+import 'common/widgets/app_lock_guard.dart';
 
 class FilterResidentApp extends ConsumerStatefulWidget {
   const FilterResidentApp({super.key});
@@ -25,13 +25,11 @@ class _FilterResidentAppState extends ConsumerState<FilterResidentApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       NotificationService.initializeNotification();
       FirebaseAuth.instance;
-      ref.read(sessionManagerProvider).startListening();
     });
   }
 
   @override
   void dispose() {
-    ref.read(sessionManagerProvider).stopListening();
     super.dispose();
   }
 
@@ -49,7 +47,11 @@ class _FilterResidentAppState extends ConsumerState<FilterResidentApp> {
                 mq.textScaleFactor < 1.0 ? 1.0 : mq.textScaleFactor;
             return MediaQuery(
               data: mq.copyWith(textScaler: TextScaler.linear(safeScale)),
-              child: child!,
+              child: AppLifecycleObserver(
+                child: LockGuard(
+                  child: child!,
+                ),
+              ),
             );
           },
           routerDelegate: router.routerDelegate,

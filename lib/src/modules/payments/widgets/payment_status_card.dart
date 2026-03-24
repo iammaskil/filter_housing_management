@@ -11,7 +11,7 @@ class PaymentStatusCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final paymentStatusAsync = ref.watch(myPaymentStatusProvider);
+    final paymentStatusAsync = ref.watch(effectivePaymentStatusProvider);
     final computedStatus = ref.watch(paymentStatusTypeProvider);
 
     return paymentStatusAsync.when(

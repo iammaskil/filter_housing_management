@@ -11,6 +11,7 @@ import 'package:filter_housing_management_app/src/common/widgets/loading_tile_wi
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/invitation_tile.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
@@ -72,6 +73,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   @override
   Widget build(BuildContext context) {
     final inviteNotifier = ref.read(invitationControllerProvider.notifier);
+    final isMember = ref.read(isMemberProvider);
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
@@ -99,6 +101,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       ),
       body: FeatureAccessGuard(
         feature: FeatureName.invitations,
+        isMember: isMember,
         child: SafeArea(
           child: StreamBuilder<QuerySnapshot>(
             stream: inviteNotifier.inviteCodes,

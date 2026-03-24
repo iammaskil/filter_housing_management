@@ -1,22 +1,52 @@
 import 'package:filter_housing_management_app/src/app.dart';
+import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
 import 'package:filter_housing_management_app/src/common/utils/push_notification.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_lock_guard.dart';
 import 'package:filter_housing_management_app/src/utils/internet_snackbar.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'src/constants/firebase_options.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  
+
   await AccessNotificationService.instance.initialize();
 
   runApp(
     const ProviderScope(
-      child: NetworkOverlayWidget(child: FilterResidentApp()),
+      child:
+          NetworkOverlayWidget(child: AppLockInit(child: FilterResidentApp())),
     ),
-  );                                                 
+  );
+}
+
+class AppLockInit extends ConsumerStatefulWidget {
+  final Widget child;
+  const AppLockInit({super.key, required this.child});
+
+  @override
+  ConsumerState<AppLockInit> createState() => _AppLockInitState();
+}
+
+class _AppLockInitState extends ConsumerState<AppLockInit> {
+  @override
+  void initState() {
+    super.initState();
+    // Post-frame so ProviderScope is fully mounted before we write state
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final service = ref.read(biometricServiceProvider);
+      final enabled = await service.isBiometricEnabled();
+      if (enabled && mounted) {
+        ref.read(appLockProvider.notifier).state = true;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

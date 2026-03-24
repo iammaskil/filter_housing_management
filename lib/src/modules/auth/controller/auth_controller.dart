@@ -13,6 +13,8 @@ import '../../../routes/app_routes.dart';
 import '../repository/auth_repository.dart';
 import '../state/auth_state.dart';
 import 'package:filter_housing_management_app/src/modules/settings/repository/settings_repository.dart' as filter_settings;
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
+import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
 
 final authControllerProvider =
@@ -77,7 +79,8 @@ class AuthController extends StateNotifier<AuthState> {
               residentResult.estate.estateId, residentResult.user.uid);
           await _userProvider.getUser();
 
-          ref.read(biometricServiceProvider).saveCredentials(phoneNumber, password);
+          // Invalidate all data providers so they rebuild fresh for this user
+          _invalidateDataProviders(ref);
 
           if (token != null) {
             ref
@@ -145,6 +148,8 @@ class AuthController extends StateNotifier<AuthState> {
                 (_) async {
                   await _authRepository.saveToken(residentResult.estate.estateId, uid);
                   await _userProvider.getUser();
+                  // Invalidate stale data providers for the restored account
+                  _invalidateDataProviders(ref);
                   if (token != null) {
                     ref.read(tokenControllerProvider).addTokenIfNotExists(uid: uid, fcmToken: token);
                   }
@@ -188,7 +193,34 @@ class AuthController extends StateNotifier<AuthState> {
     await _authRepository.signOut();
     OneSignal.logout();
 
+    await ref.read(biometricServiceProvider).disableBiometrics();
+
+    // Invalidate all data providers BEFORE clearing the user so any lingering
+    // streams are torn down and will rebuild fresh on the next login.
+    _invalidateDataProviders(ref);
+
     ref.read(userProvider.notifier).clearUser();
     state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
+  }
+
+  /// Invalidates all user-scoped data providers so they rebuild fresh
+  /// after a login or logout. This prevents stale data from a previous
+  /// account appearing for the newly logged-in user.
+  void _invalidateDataProviders(dynamic ref) {
+    // Unit providers
+    ref.invalidate(unitUserStreamProvider);
+    ref.invalidate(unitMembersProvider);
+    ref.invalidate(suggestedMembersProvider);
+    ref.invalidate(pendingInvitesProvider);
+    ref.invalidate(sentInvitesProvider);
+    ref.invalidate(principalPaymentStatusProvider);
+    ref.invalidate(principalUserProvider);
+    // Payment providers
+    ref.invalidate(myPaymentStatusProvider);
+    ref.invalidate(effectivePaymentStatusProvider);
+    ref.invalidate(myRentConfigProvider);
+    ref.invalidate(principalRentConfigProvider);
+    ref.invalidate(estatePaymentConfigProvider);
+    ref.invalidate(myBillsProvider);
   }
 }

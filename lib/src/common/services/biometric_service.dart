@@ -11,8 +11,6 @@ class BiometricService {
   final LocalAuthentication _auth = LocalAuthentication();
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
 
-  static const String _keyPhone = 'biometric_phone';
-  static const String _keyPassword = 'biometric_password';
   static const String _keyEnabled = 'biometric_enabled';
 
   /// Checks if the device has biometric hardware and is enrolled
@@ -45,25 +43,6 @@ class BiometricService {
     }
   }
 
-  /// Read stored credentials if biometrics are enabled
-  Future<Map<String, String>?> getStoredCredentials() async {
-    final isEnabled = await _secureStorage.read(key: _keyEnabled);
-    if (isEnabled == 'true') {
-      final phone = await _secureStorage.read(key: _keyPhone);
-      final password = await _secureStorage.read(key: _keyPassword);
-      if (phone != null && password != null) {
-        return {'phone': phone, 'password': password};
-      }
-    }
-    return null;
-  }
-
-  /// Enable biometric login and save credentials
-  Future<void> saveCredentials(String phone, String password) async {
-    await _secureStorage.write(key: _keyPhone, value: phone);
-    await _secureStorage.write(key: _keyPassword, value: password);
-  }
-
   Future<bool> enableBiometrics() async {
     final success = await authenticate();
     if (success) {
@@ -73,10 +52,7 @@ class BiometricService {
     return false;
   }
 
-  /// Disable biometric login and remove credentials
   Future<void> disableBiometrics() async {
-    await _secureStorage.delete(key: _keyPhone);
-    await _secureStorage.delete(key: _keyPassword);
     await _secureStorage.delete(key: _keyEnabled);
   }
 

@@ -405,13 +405,15 @@ class AccessCardsRepository {
 
     final batch = _db.batch();
 
-    // Delete any card requests for this dependent
+    // Delete any card requests for this dependent that are not blacklisted
     final cardRequests = await _cardRequestsCollection
         .where('target_id', isEqualTo: dependentId)
         .where('principal_resident_id', isEqualTo: userId)
         .get();
     for (final doc in cardRequests.docs) {
-      batch.delete(doc.reference);
+      if (doc.data()['is_blacklisted'] != true) {
+        batch.delete(doc.reference);
+      }
     }
 
     // Delete the dependent document

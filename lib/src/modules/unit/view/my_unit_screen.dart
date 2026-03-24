@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/controller/unit_controller.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
@@ -112,7 +113,16 @@ class MyUnitScreen extends ConsumerWidget {
               ),
             );
           },
-          loading: () => _buildLoader(),
+          loading: () => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ShimmerHeroCard(),
+              SizedBox(height: 4.h),
+              const ShimmerSectionLabel(),
+              SizedBox(height: 1.5.h),
+              const ShimmerTileList(count: 2),
+            ],
+          ),
           error: (e, _) =>
               Text('Error loading members: $e', style: AppTextStyles.error),
         ),
@@ -177,7 +187,16 @@ class MyUnitScreen extends ConsumerWidget {
               itemBuilder: (_, i) => _ReadOnlyMemberTile(member: members[i]),
             );
           },
-          loading: () => _buildLoader(),
+          loading: () => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ShimmerHeroCard(),
+              SizedBox(height: 4.h),
+              const ShimmerSectionLabel(),
+              SizedBox(height: 1.5.h),
+              const ShimmerTileList(count: 2),
+            ],
+          ),
           error: (_, __) => _buildErrorCard('Error loading members'),
         ),
 
@@ -309,15 +328,6 @@ class MyUnitScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildLoader() => Padding(
-        padding: EdgeInsets.symmetric(vertical: 4.h),
-        child: Center(
-            child: SizedBox(
-                width: 5.w,
-                height: 5.w,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: AppColors.primary))),
-      );
 
   Widget _buildErrorCard(String message) => Container(
         padding: EdgeInsets.all(4.w),
@@ -663,15 +673,20 @@ class _SubTenantPrincipalCard extends StatelessWidget {
 
 // ── Member Tile (Principal View) ───────────────────────────────────────────────
 
-class _MemberTile extends StatelessWidget {
+class _MemberTile extends ConsumerWidget {
   final EstateUser member;
   final VoidCallback onRemove;
   final ValueChanged<bool> onToggle;
-  const _MemberTile(
-      {required this.member, required this.onRemove, required this.onToggle});
+  const _MemberTile({
+    required this.member,
+    required this.onRemove,
+    required this.onToggle,
+  });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentUserId = ref.watch(userProvider).user.value?.uid;
+    final isMe = member.uid == currentUserId;
     final isRestricted = member.restrictedByPrincipal;
     final activeColor =
         isRestricted ? AppColors.statusBlocked : AppColors.statusActive;
@@ -697,11 +712,13 @@ class _MemberTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(member.name,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12.rf,
-                              color: AppColors.textPrimary)),
+                      Text(
+                        isMe ? '${member.name} (You)' : member.name,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.rf,
+                            color: AppColors.textPrimary),
+                      ),
                       if (member.unitJoinDate != null) ...[
                         SizedBox(height: 0.4.h),
                         Text(
@@ -715,21 +732,22 @@ class _MemberTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                GestureDetector(
-                  onTap: onRemove,
-                  child: Container(
-                    width: 9.w,
-                    height: 9.w,
-                    decoration: BoxDecoration(
-                      color: AppColors.statusBlocked.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                          color: AppColors.statusBlocked.withOpacity(0.15)),
+                if (!isMe)
+                  GestureDetector(
+                    onTap: onRemove,
+                    child: Container(
+                      width: 9.w,
+                      height: 9.w,
+                      decoration: BoxDecoration(
+                        color: AppColors.statusBlocked.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: AppColors.statusBlocked.withOpacity(0.15)),
+                      ),
+                      child: Icon(Icons.person_remove_rounded,
+                          color: AppColors.statusBlocked, size: 4.w),
                     ),
-                    child: Icon(Icons.person_remove_rounded,
-                        color: AppColors.statusBlocked, size: 4.w),
                   ),
-                ),
               ],
             ),
           ),
@@ -779,15 +797,16 @@ class _MemberTile extends StatelessWidget {
                     ),
                   ],
                 ),
-                Transform.scale(
-                  scale: 0.85,
-                  child: CupertinoSwitch(
-                    value: isRestricted,
-                    activeTrackColor: AppColors.statusBlocked,
-                    inactiveTrackColor: AppColors.statusActive,
-                    onChanged: onToggle,
+                if (!isMe)
+                  Transform.scale(
+                    scale: 0.85,
+                    child: CupertinoSwitch(
+                      value: isRestricted,
+                      activeTrackColor: AppColors.statusBlocked,
+                      inactiveTrackColor: AppColors.statusActive,
+                      onChanged: onToggle,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -799,12 +818,14 @@ class _MemberTile extends StatelessWidget {
 
 // ── Read-Only Member Tile (Sub-Tenant View) ────────────────────────────────────
 
-class _ReadOnlyMemberTile extends StatelessWidget {
+class _ReadOnlyMemberTile extends ConsumerWidget {
   final EstateUser member;
   const _ReadOnlyMemberTile({required this.member});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentUserId = ref.watch(userProvider).user.value?.uid;
+    final isMe = member.uid == currentUserId;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
       decoration: BoxDecoration(
@@ -820,11 +841,13 @@ class _ReadOnlyMemberTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(member.name,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.rf,
-                        color: AppColors.textPrimary)),
+                Text(
+                  isMe ? '${member.name} (You)' : member.name,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.rf,
+                      color: AppColors.textPrimary),
+                ),
                 if (member.email != null && member.email!.isNotEmpty)
                   Text(member.email!,
                       style: TextStyle(

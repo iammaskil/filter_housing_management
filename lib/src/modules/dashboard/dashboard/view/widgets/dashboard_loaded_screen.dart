@@ -102,10 +102,15 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
           children: [
             Row(
               children: [
-                Text(
-                  userState.user.value?.name ?? 'User',
-                  style: AppTextStyles.appBarTitle.copyWith(
-                    color: AppColors.textColor,
+                Flexible(
+                  child: Text(
+                    userState.user.value?.name ?? 'User',
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    style: AppTextStyles.appBarTitle.copyWith(
+                      color: AppColors.textColor,
+                      fontSize: 14.5.rf,
+                    ),
                   ),
                 ),
                 SizedBox(width: 2.w),
@@ -118,6 +123,8 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
             estateState.estate.when(
               data: (estate) => Text(
                 estate.name,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
                 style: AppTextStyles.hintText.copyWith(
                   // color: AppColors.textColor,
                   fontSize: 14.rf,
@@ -125,6 +132,8 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
               ),
               loading: () => Text(
                 'Loading estate...',
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
                 style: AppTextStyles.hintText.copyWith(
                   // color: AppColors.textColor,
                   fontSize: 14.rf,
@@ -132,6 +141,8 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
               ),
               error: (error, stackTrace) => Text(
                 'Estate not found',
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
                 style: AppTextStyles.hintText.copyWith(
                   // color: AppColors.textColor,
                   fontSize: 14.rf,

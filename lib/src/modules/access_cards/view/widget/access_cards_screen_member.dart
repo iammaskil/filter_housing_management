@@ -4,6 +4,7 @@ import 'package:filter_housing_management_app/src/common/model/payment_access_co
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -17,6 +18,7 @@ class AccessCardsMemberScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final statusAsync = ref.watch(myCardRequestStatusProvider);
     final user = ref.watch(userProvider).user.value;
+    final isMember = ref.read(isMemberProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6F9),
@@ -36,6 +38,7 @@ class AccessCardsMemberScreen extends ConsumerWidget {
           data: (requests) {
             return FeatureAccessGuard(
               feature: FeatureName.accessCards,
+              isMember: isMember,
               child: Stack(
                 children: [
                   if (requests.isEmpty)

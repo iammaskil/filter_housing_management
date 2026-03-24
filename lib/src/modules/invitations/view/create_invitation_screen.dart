@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/modules/invitations/view/one_t
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/multiple_invite_screen.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -37,6 +38,7 @@ class _CreateInvitationScreenState extends ConsumerState<CreateInvitationScreen>
   @override
   Widget build(BuildContext context) {
     final inviteState = ref.watch(invitationControllerProvider);
+       final isMember = ref.read(isMemberProvider);
 
     return Stack(
       children: [
@@ -47,6 +49,7 @@ class _CreateInvitationScreenState extends ConsumerState<CreateInvitationScreen>
           body: SafeArea(
             child: FeatureAccessGuard(
               feature: FeatureName.invitations,
+              isMember: isMember,
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 5.w),
                 child: Column(

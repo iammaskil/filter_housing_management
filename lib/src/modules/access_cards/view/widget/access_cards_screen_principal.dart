@@ -4,7 +4,8 @@ import 'package:filter_housing_management_app/src/common/widgets/section_label.d
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+
+import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
@@ -14,6 +15,8 @@ import 'package:sizer/sizer.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
+import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import '../../../../common/model/dependent.dart';
 import '../../../../common/model/estate_user.dart';
 import '../../../estate/provider/user_provider.dart';
@@ -30,6 +33,7 @@ class AccessCardsScreen extends ConsumerWidget {
     final unitMembersAsync = ref.watch(unitMembersProvider);
     final pendingApprovalsAsync = ref.watch(memberPendingRequestsProvider);
     final blacklistedCardsAsync = ref.watch(blacklistedCardsProvider);
+    final isMember = ref.read(isMemberProvider);
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
@@ -37,6 +41,7 @@ class AccessCardsScreen extends ConsumerWidget {
       body: SafeArea(
         child: FeatureAccessGuard(
           feature: FeatureName.accessCards,
+          isMember: isMember,
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             child: Column(
@@ -91,7 +96,7 @@ class AccessCardsScreen extends ConsumerWidget {
                                 _MemberListTile(member: members[i]),
                           );
                         },
-                        loading: () => _buildLoader(),
+                        loading: () => const ShimmerTileList(count: 3),
                         error: (err, _) => _buildError('$err'),
                       ),
 
@@ -121,7 +126,7 @@ class AccessCardsScreen extends ConsumerWidget {
                                 _DependentListTile(dependent: dependents[i]),
                           );
                         },
-                        loading: () => _buildLoader(),
+                        loading: () => const ShimmerTileList(count: 2),
                         error: (err, _) => _buildError('$err'),
                       ),
 
@@ -198,20 +203,6 @@ class AccessCardsScreen extends ConsumerWidget {
       ),
     );
   }
-
-  Widget _buildLoader() => Padding(
-        padding: EdgeInsets.symmetric(vertical: 4.h),
-        child: Center(
-          child: SizedBox(
-            width: 5.w,
-            height: 5.w,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: AppColors.primary,
-            ),
-          ),
-        ),
-      );
 
   Widget _buildError(String err) => Padding(
         padding: EdgeInsets.symmetric(vertical: 2.h),
@@ -413,12 +404,7 @@ class _PrincipalCardsCarouselState
           ],
         );
       },
-      loading: () => SizedBox(
-        height: 26.h,
-        child: Center(
-            child: CircularProgressIndicator(
-                strokeWidth: 2, color: AppColors.primary)),
-      ),
+      loading: () => const ShimmerCardCarousel(),
       error: (_, __) => const SizedBox.shrink(),
     );
   }
@@ -677,55 +663,322 @@ class _DependentListTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activeCard = ref.watch(cardRequestForTargetProvider(dependent.id));
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppColors.radius),
-        border: Border.all(color: AppColors.border),
-        //
+    return Slidable(
+      key: ValueKey(dependent.id),
+      endActionPane: ActionPane(
+        motion: const ScrollMotion(),
+        extentRatio: 0.25,
+        children: [
+          SlidableAction(
+            onPressed: (context) => _handleDelete(context, ref, activeCard),
+            backgroundColor: AppColors.statusBlocked,
+            foregroundColor: Colors.white,
+            icon: Icons.delete_rounded,
+            label: 'Delete',
+            borderRadius: BorderRadius.circular(AppColors.radius),
+          ),
+        ],
       ),
-      child: ListTile(
-        onTap: () => context.push('/card-detail', extra: {
-          'targetId': dependent.id,
-          'targetName': dependent.name,
-          'targetType': 'dependent',
-          'imageUrl': dependent.imageUrl,
-          'requestId': activeCard?.id,
-        }),
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 4.w,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppColors.radius),
+          border: Border.all(color: AppColors.border),
+          //
         ),
-        leading: _Avatar(imageUrl: dependent.imageUrl, name: dependent.name),
-        title: Text(
-          dependent.name,
-          style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 10.rf,
-              color: AppColors.textPrimary,
-              letterSpacing: 0.5),
-        ),
-        // subtitle: Column(
-        //   crossAxisAlignment: CrossAxisAlignment.start,
-        //   children: [
-        //     Text(dependent.role,
-        //         style: TextStyle(
-        //             color: AppColors.textSecondary, fontSize: 8.rf)),
-        //     // SizedBox(height: 0.5.h),
-        //     // _buildStatusChip(activeCard, dependent.isRestricted),
-        //   ],
-        // ),
-        subtitle: Text(dependent.role,
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 8.rf)),
-        trailing: Container(
-          width: 7.w,
-          height: 7.w,
-          decoration:
-              BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
-          child: Icon(Icons.chevron_right_rounded,
-              color: AppColors.textMuted, size: 4.w),
+        child: ListTile(
+          onTap: () => context.push('/card-detail', extra: {
+            'targetId': dependent.id,
+            'targetName': dependent.name,
+            'targetType': 'dependent',
+            'imageUrl': dependent.imageUrl,
+            'requestId': activeCard?.id,
+          }),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 4.w,
+          ),
+          leading: _Avatar(imageUrl: dependent.imageUrl, name: dependent.name),
+          title: Text(
+            dependent.name,
+            style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 10.rf,
+                color: AppColors.textPrimary,
+                letterSpacing: 0.5),
+          ),
+          // subtitle: Column(
+          //   crossAxisAlignment: CrossAxisAlignment.start,
+          //   children: [
+          //     Text(dependent.role,
+          //         style: TextStyle(
+          //             color: AppColors.textSecondary, fontSize: 8.rf)),
+          //     // SizedBox(height: 0.5.h),
+          //     // _buildStatusChip(activeCard, dependent.isRestricted),
+          //   ],
+          // ),
+          subtitle: Text(dependent.role,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 8.rf)),
+          trailing: Container(
+            width: 7.w,
+            height: 7.w,
+            decoration:
+                BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
+            child: Icon(Icons.chevron_right_rounded,
+                color: AppColors.textMuted, size: 4.w),
+          ),
         ),
       ),
     );
+  }
+
+  void _handleDelete(
+    BuildContext context,
+    WidgetRef ref,
+    AccessCardRequest? activeCard,
+  ) async {
+    final hasActiveOrPendingCard = activeCard != null &&
+        (activeCard.status == CardRequestStatus.issued ||
+            activeCard.status == CardRequestStatus.pendingApproval ||
+            activeCard.status == CardRequestStatus.pendingPayment ||
+            activeCard.status == CardRequestStatus.approved ||
+            activeCard.status == CardRequestStatus.paid);
+
+    if (hasActiveOrPendingCard) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => Dialog(
+          backgroundColor: AppColors.surface,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Padding(
+            padding: EdgeInsets.all(5.w),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              // Warning icon bubble
+              Container(
+                width: 14.w,
+                height: 14.w,
+                decoration: BoxDecoration(
+                  color: AppColors.amberLight,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                      color: AppColors.amber.withOpacity(0.35), width: 1.5),
+                ),
+                child: Icon(Icons.warning_amber_rounded,
+                    size: 6.5.w, color: AppColors.amber),
+              ),
+              SizedBox(height: 2.h),
+
+              Text('Active card found',
+                  style: TextStyle(
+                      fontSize: 15.rf,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary)),
+              SizedBox(height: 0.8.h),
+              Text(
+                '${dependent.name} has an active or pending access card. '
+                'Proceeding will blacklist the card and remove the dependent.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 11.rf,
+                    color: AppColors.textSecondary,
+                    height: 1.55),
+              ),
+
+              SizedBox(height: 1.5.h),
+
+              // Consequence note
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(3.w),
+                decoration: BoxDecoration(
+                  color: AppColors.statusErrorLight,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                      color: AppColors.statusError.withOpacity(0.25)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.block_rounded,
+                        size: 3.5.w, color: AppColors.statusError),
+                    SizedBox(width: 2.w),
+                    Expanded(
+                      child: Text(
+                        'This action cannot be undone. The card will be permanently blacklisted.',
+                        style: TextStyle(
+                            fontSize: 10.rf,
+                            color: AppColors.statusError,
+                            height: 1.45),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              SizedBox(height: 3.h),
+
+              Row(children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(ctx, false),
+                    child: Container(
+                      height: 5.5.h,
+                      decoration: BoxDecoration(
+                        color: AppColors.bgBase,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Center(
+                        child: Text('Cancel',
+                            style: TextStyle(
+                                fontSize: 12.rf,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary)),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(ctx, true),
+                    child: Container(
+                      height: 5.5.h,
+                      decoration: BoxDecoration(
+                        color: AppColors.statusError,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.statusError.withOpacity(0.28),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          )
+                        ],
+                      ),
+                      child: Center(
+                        child: Text('Blacklist & delete',
+                            style: TextStyle(
+                                fontSize: 12.rf,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+      );
+
+      if (confirm == true) {
+        final controller = ref.read(accessCardsControllerProvider);
+        await controller.blacklistCard(activeCard.id);
+        await controller.deleteDependent(dependent.id);
+      }
+    } else {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => Dialog(
+          backgroundColor: AppColors.surface,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Padding(
+            padding: EdgeInsets.all(5.w),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              // Delete icon bubble
+              Container(
+                width: 14.w,
+                height: 14.w,
+                decoration: BoxDecoration(
+                  color: AppColors.statusErrorLight,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                      color: AppColors.statusError.withOpacity(0.25),
+                      width: 1.5),
+                ),
+                child: Icon(Icons.person_remove_rounded,
+                    size: 6.5.w, color: AppColors.statusError),
+              ),
+              SizedBox(height: 2.h),
+
+              Text('Remove dependent',
+                  style: TextStyle(
+                      fontSize: 15.rf,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary)),
+              SizedBox(height: 0.8.h),
+              Text(
+                'Are you sure you want to remove ${dependent.name} from your household? This cannot be undone.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 11.rf,
+                    color: AppColors.textSecondary,
+                    height: 1.55),
+              ),
+
+              SizedBox(height: 3.h),
+
+              Row(children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(ctx, false),
+                    child: Container(
+                      height: 5.5.h,
+                      decoration: BoxDecoration(
+                        color: AppColors.bgBase,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Center(
+                        child: Text('Cancel',
+                            style: TextStyle(
+                                fontSize: 12.rf,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary)),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(ctx, true),
+                    child: Container(
+                      height: 5.5.h,
+                      decoration: BoxDecoration(
+                        color: AppColors.statusError,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.statusError.withOpacity(0.28),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          )
+                        ],
+                      ),
+                      child: Center(
+                        child: Text('Remove',
+                            style: TextStyle(
+                                fontSize: 12.rf,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+      );
+
+      if (confirm == true) {
+        await ref
+            .read(accessCardsControllerProvider)
+            .deleteDependent(dependent.id);
+      }
+    }
   }
 
   // Widget _buildStatusChip(AccessCardRequest? request, bool isRestricted) {
