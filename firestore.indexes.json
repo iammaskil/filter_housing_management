@@ -1,0 +1,14 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "card_requests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "estate_id", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "expires_at", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

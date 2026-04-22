@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart' as str;
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
+import 'package:filter_housing_management_app/src/common/model/card_inventory.dart';
 import 'package:filter_housing_management_app/src/common/model/dependent.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
@@ -37,6 +38,44 @@ class AccessCardsRepository {
 
   CollectionReference<Map<String, dynamic>> get _cardRequestsCollection =>
       _db.collection('card_requests');
+
+  DocumentReference<Map<String, dynamic>> _inventoryRef(String estateId) =>
+      _db.collection('card_inventory').doc(estateId);
+
+  // ── Inventory helpers ────────────────────────────────────────────────────
+
+  /// Live stream of the estate's card inventory (or null when none set up).
+  Stream<CardInventory?> watchCardInventory(String estateId) {
+    return _inventoryRef(estateId).snapshots().map((snap) {
+      if (!snap.exists) return null;
+      return CardInventory.fromMap(snap.data()!);
+    });
+  }
+
+  /// Returns the current inventory snapshot (for one-shot reads in request flows).
+  Future<CardInventory?> _getInventory(String estateId) async {
+    final snap = await _inventoryRef(estateId).get();
+    if (!snap.exists) return null;
+    return CardInventory.fromMap(snap.data()!);
+  }
+
+  /// Checks inventory availability and throws a descriptive exception if blocked.
+  /// Returns the expiresAt to set on the request (null when no inventory system).
+  /// MUST be called inside a Firestore transaction that also updates the inventory.
+  Future<DateTime?> _reserveSlotInTransaction(
+    Transaction tx,
+    DocumentReference<Map<String, dynamic>> invRef,
+    DocumentSnapshot<Map<String, dynamic>> invSnap,
+  ) async {
+    if (!invSnap.exists) return null;
+    final inv = CardInventory.fromMap(invSnap.data()!);
+    if (!inv.isActive) return null; // inventory system idle — free flow
+    if (inv.availableCards <= 0) {
+      throw Exception('no_cards_available');
+    }
+    tx.update(invRef, {'available_cards': FieldValue.increment(-1)});
+    return DateTime.now().add(const Duration(hours: 2));
+  }
 
   /// Streams dependents belonging to the current principal.
   Stream<List<Dependent>> watchMyDependents() {
@@ -116,59 +155,88 @@ class AccessCardsRepository {
     });
   }
 
+  /// Updates or clears the access schedule for a dependent card.
+  /// Pass [scheduleEnabled] = false with empty [allowedDays] to remove the schedule.
+  Future<void> updateDependentSchedule({
+    required String dependentId,
+    required bool scheduleEnabled,
+    required List<int> allowedDays,
+    required String startTime,
+    required String endTime,
+  }) async {
+    final userId = _currentUserId;
+    if (userId == null) throw Exception('User not logged in');
+
+    await _dependentsCollection.doc(dependentId).update({
+      'schedule_enabled': scheduleEnabled,
+      'allowed_days': allowedDays,
+      'start_time': startTime,
+      'end_time': endTime,
+    });
+  }
+
   // ── Principal Self-Request Flow ──
 
   /// Principal requests an access card for themselves.
+  /// Checks card inventory (if active) atomically via a Firestore transaction.
   Future<void> requestMyCard() async {
     final userId = _currentUserId;
     final userState = _reader(userProvider);
     final user = userState.user.value;
     if (userId == null || user == null) throw Exception('User not logged in');
 
-    final batch = _db.batch();
-
-    // Generate bill first
     final billRef = _db.collection('bills').doc();
+    final reqRef  = _cardRequestsCollection.doc();
+    final invRef  = _inventoryRef(user.estateId);
     final cardFee = 5000;
 
-    final bill = OneTimeBill(
-      billId: billRef.id,
-      estateId: user.estateId,
-      title: 'Access Card: ${user.name}',
-      description: 'Fee for personal access card issuance.',
-      amount: cardFee,
-      billType: BillType.optional,
-      canCauseRestriction: false,
-      gracePeriodDays: 0,
-      targetType: BillTargetType.specific,
-      targetResidentIds: [userId],
-      createdAt: DateTime.now(),
-    );
-    batch.set(billRef, bill.toMap());
+    DateTime? expiresAt;
 
-    // Create card request linked to bill
-    final reqRef = _cardRequestsCollection.doc();
-    final request = AccessCardRequest(
-      id: reqRef.id,
-      principalResidentId: userId,
-      estateId: user.estateId,
-      targetId: userId,
-      targetName: user.name,
-      targetType: 'principal',
-      status: CardRequestStatus.pendingPayment,
-      requestedBy: 'principal',
-      createdAt: DateTime.now(),
-      billId: billRef.id,
-      paymentStatus: 'unpaid',
-      residentId: userId,
-    );
-    batch.set(reqRef, request.toMap());
+    await _db.runTransaction((tx) async {
+      // ── Inventory check ──────────────────────────────────────────────────
+      final invSnap = await tx.get(invRef);
+      expiresAt = await _reserveSlotInTransaction(tx, invRef, invSnap);
 
-    await batch.commit();
+      // ── Bill ─────────────────────────────────────────────────────────────
+      final bill = OneTimeBill(
+        billId: billRef.id,
+        estateId: user.estateId,
+        title: 'Access Card: ${user.name}',
+        description: 'Fee for personal access card issuance.',
+        amount: expiresAt != null
+            ? CardInventory.fromMap(invSnap.data()!).cardPrice
+            : cardFee,
+        billType: BillType.optional,
+        canCauseRestriction: false,
+        gracePeriodDays: 0,
+        targetType: BillTargetType.specific,
+        targetResidentIds: [userId],
+        createdAt: DateTime.now(),
+      );
+      tx.set(billRef, bill.toMap());
+
+      // ── Card request ──────────────────────────────────────────────────────
+      final request = AccessCardRequest(
+        id: reqRef.id,
+        principalResidentId: userId,
+        estateId: user.estateId,
+        targetId: userId,
+        targetName: user.name,
+        targetType: 'principal',
+        status: CardRequestStatus.pendingPayment,
+        requestedBy: 'principal',
+        createdAt: DateTime.now(),
+        billId: billRef.id,
+        paymentStatus: 'unpaid',
+        residentId: userId,
+        expiresAt: expiresAt,
+      );
+      tx.set(reqRef, request.toMap());
+    });
   }
 
   /// Requests a card for a dependent or member (principal-initiated).
-  /// Generates a bill for the card fee.
+  /// Checks card inventory (if active) atomically via a Firestore transaction.
   Future<void> requestAccessCard({
     required String targetId,
     required String targetName,
@@ -179,46 +247,54 @@ class AccessCardsRepository {
     final user = userState.user.value;
     if (userId == null || user == null) throw Exception('User not logged in');
 
-    final batch = _db.batch();
-
-    // Generate bill first
     final billRef = _db.collection('bills').doc();
+    final reqRef  = _cardRequestsCollection.doc();
+    final invRef  = _inventoryRef(user.estateId);
     final cardFee = 5000;
 
-    final bill = OneTimeBill(
-      billId: billRef.id,
-      estateId: user.estateId,
-      title: 'Access Card: $targetName',
-      description: 'Fee for access card issuance.',
-      amount: cardFee,
-      billType: BillType.optional,
-      canCauseRestriction: false,
-      gracePeriodDays: 0,
-      targetType: BillTargetType.specific,
-      targetResidentIds: [userId],
-      createdAt: DateTime.now(),
-    );
-    batch.set(billRef, bill.toMap());
+    DateTime? expiresAt;
 
-    // Create card request linked to bill
-    final reqRef = _cardRequestsCollection.doc();
-    final request = AccessCardRequest(
-      id: reqRef.id,
-      principalResidentId: userId,
-      estateId: user.estateId,
-      targetId: targetId,
-      targetName: targetName,
-      targetType: targetType,
-      status: CardRequestStatus.pendingPayment,
-      requestedBy: 'principal',
-      createdAt: DateTime.now(),
-      billId: billRef.id,
-      paymentStatus: 'unpaid',
-      residentId: userId,
-    );
-    batch.set(reqRef, request.toMap());
+    await _db.runTransaction((tx) async {
+      // ── Inventory check ──────────────────────────────────────────────────
+      final invSnap = await tx.get(invRef);
+      expiresAt = await _reserveSlotInTransaction(tx, invRef, invSnap);
 
-    await batch.commit();
+      // ── Bill ─────────────────────────────────────────────────────────────
+      final bill = OneTimeBill(
+        billId: billRef.id,
+        estateId: user.estateId,
+        title: 'Access Card: $targetName',
+        description: 'Fee for access card issuance.',
+        amount: expiresAt != null
+            ? CardInventory.fromMap(invSnap.data()!).cardPrice
+            : cardFee,
+        billType: BillType.optional,
+        canCauseRestriction: false,
+        gracePeriodDays: 0,
+        targetType: BillTargetType.specific,
+        targetResidentIds: [userId],
+        createdAt: DateTime.now(),
+      );
+      tx.set(billRef, bill.toMap());
+
+      // ── Card request ──────────────────────────────────────────────────────
+      final request = AccessCardRequest(
+        id: reqRef.id,
+        principalResidentId: userId,
+        estateId: user.estateId,
+        targetId: targetId,
+        targetName: targetName,
+        targetType: targetType,
+        status: CardRequestStatus.pendingPayment,
+        requestedBy: 'principal',
+        createdAt: DateTime.now(),
+        billId: billRef.id,
+        paymentStatus: 'unpaid',
+        residentId: userId,
+        expiresAt: expiresAt,
+      );
+      tx.set(reqRef, request.toMap());
+    });
   }
 
   // ── Member Self-Request Flow ──
@@ -255,49 +331,62 @@ class AccessCardsRepository {
   }
 
   /// Principal approves a member's card request.
-  /// Updates status to 'pending_payment' and generates a bill for the card fee.
+  /// Checks card inventory (if active) atomically, then generates a bill.
   Future<void> approveCardRequest(String requestId) async {
     final userId = _currentUserId;
     final userState = _reader(userProvider);
     final user = userState.user.value;
     if (userId == null || user == null) throw Exception('User not logged in');
 
-    final doc = await _cardRequestsCollection.doc(requestId).get();
+    final reqRef  = _cardRequestsCollection.doc(requestId);
+    final billRef = _db.collection('bills').doc();
+    final invRef  = _inventoryRef(user.estateId);
+    final cardFee = 5000;
+
+    DateTime? expiresAt;
+
+    // Fetch current request data first (outside transaction for validation).
+    final doc = await reqRef.get();
     if (!doc.exists) throw Exception('Card request not found');
     final data = doc.data()!;
     if (data['principal_resident_id'] != userId) {
       throw Exception('This request does not belong to your household');
     }
-
-    final batch = _db.batch();
-
-    // Generate bill for the card fee
     final targetName = data['target_name'] as String;
-    final billRef = _db.collection('bills').doc();
-    final cardFee = 5000;
 
-    final bill = OneTimeBill(
-      billId: billRef.id,
-      estateId: user.estateId,
-      title: 'Access Card: $targetName',
-      description: 'Fee for approved access card issuance.',
-      amount: cardFee,
-      billType: BillType.optional,
-      canCauseRestriction: false,
-      gracePeriodDays: 0,
-      targetType: BillTargetType.specific,
-      targetResidentIds: [userId],
-      createdAt: DateTime.now(),
-    );
-    batch.set(billRef, bill.toMap());
+    await _db.runTransaction((tx) async {
+      // ── Inventory check ──────────────────────────────────────────────────
+      final invSnap = await tx.get(invRef);
+      expiresAt = await _reserveSlotInTransaction(tx, invRef, invSnap);
 
-    // Update status to pending_payment and link bill
-    batch.update(_cardRequestsCollection.doc(requestId), {
-      'status': CardRequestStatus.pendingPayment,
-      'bill_id': billRef.id,
+      // ── Bill ─────────────────────────────────────────────────────────────
+      final bill = OneTimeBill(
+        billId: billRef.id,
+        estateId: user.estateId,
+        title: 'Access Card: $targetName',
+        description: 'Fee for approved access card issuance.',
+        amount: expiresAt != null
+            ? CardInventory.fromMap(invSnap.data()!).cardPrice
+            : cardFee,
+        billType: BillType.optional,
+        canCauseRestriction: false,
+        gracePeriodDays: 0,
+        targetType: BillTargetType.specific,
+        targetResidentIds: [userId],
+        createdAt: DateTime.now(),
+      );
+      tx.set(billRef, bill.toMap());
+
+      // ── Update card request ───────────────────────────────────────────────
+      final updates = <String, dynamic>{
+        'status': CardRequestStatus.pendingPayment,
+        'bill_id': billRef.id,
+        'expires_at': expiresAt != null
+            ? Timestamp.fromDate(expiresAt!)
+            : null,
+      };
+      tx.update(reqRef, updates);
     });
-
-    await batch.commit();
   }
 
   /// Principal rejects a member's card request.
@@ -317,35 +406,101 @@ class AccessCardsRepository {
     });
   }
 
+  // ── Cancel Request ──
+
+  /// Cancels a pending-payment card request and returns the reserved slot
+  /// to the inventory pool.
+  Future<void> cancelCardRequest(String requestId) async {
+    final userId = _currentUserId;
+    final user = _currentUser;
+    if (userId == null || user == null) throw Exception('User not logged in');
+
+    final reqRef = _cardRequestsCollection.doc(requestId);
+    final invRef = _inventoryRef(user.estateId);
+
+    await _db.runTransaction((tx) async {
+      // Read everything inside the transaction for consistency
+      final reqSnap = await tx.get(reqRef);
+      final invSnap = await tx.get(invRef);
+
+      if (!reqSnap.exists) throw Exception('Card request not found');
+      final data = reqSnap.data()!;
+
+      if (data['principal_resident_id'] != userId) {
+        throw Exception('This request does not belong to your household');
+      }
+
+      final status = data['status'] as String?;
+
+      // If the cron already expired it between screen-load and tap, succeed
+      // silently — the desired outcome (request gone, slot freed) is done.
+      if (status == CardRequestStatus.expired) return;
+
+      if (status != CardRequestStatus.pendingPayment) {
+        throw Exception('Only pending-payment requests can be cancelled');
+      }
+
+      // Cancel the request
+      tx.update(reqRef, {
+        'status': CardRequestStatus.expired,
+        'expires_at': null,
+      });
+
+      // Delete the unpaid bill
+      final billId = data['bill_id'] as String?;
+      if (billId != null) {
+        tx.delete(_db.collection('bills').doc(billId));
+      }
+
+      // Return the slot — always increment. The announce flow already
+      // subtracted outstanding holds from availableCards, so this will
+      // never push above totalCards under normal operation.
+      if (invSnap.exists) {
+        tx.update(invRef, {'available_cards': FieldValue.increment(1)});
+      }
+    });
+  }
+
   // ── Dummy Payment ──
 
-  /// Simulates paying the bill linked to a card request.
-  /// Adds the principal's ID to the bill's paid_by_resident_ids
-  /// and updates the card request status to 'paid'.
+  /// Pays the bill linked to a card request.
+  /// Uses a transaction to guard against the expiry cron racing ahead —
+  /// if the request was already expired, the payment is rejected.
   Future<void> payForCard(String requestId) async {
     final userId = _currentUserId;
-    if (userId == null) throw Exception('User not logged in');
+    final user = _currentUser;
+    if (userId == null || user == null) throw Exception('User not logged in');
 
-    final doc = await _cardRequestsCollection.doc(requestId).get();
-    if (!doc.exists) throw Exception('Card request not found');
-    final data = doc.data()!;
-    final billId = data['bill_id'] as String?;
-    if (billId == null) throw Exception('No bill linked to this request');
+    final reqRef = _cardRequestsCollection.doc(requestId);
 
-    final batch = _db.batch();
+    await _db.runTransaction((tx) async {
+      final reqSnap = await tx.get(reqRef);
+      if (!reqSnap.exists) throw Exception('Card request not found');
+      final data = reqSnap.data()!;
 
-    // Mark bill as paid
-    batch.update(_db.collection('bills').doc(billId), {
-      'paid_by_resident_ids': FieldValue.arrayUnion([userId]),
+      final status = data['status'] as String?;
+      if (status == CardRequestStatus.expired) {
+        throw Exception('This reservation has expired. Please request a new card.');
+      }
+      if (status != CardRequestStatus.pendingPayment) {
+        throw Exception('This request is not awaiting payment.');
+      }
+
+      final billId = data['bill_id'] as String?;
+      if (billId == null) throw Exception('No bill linked to this request');
+
+      // Mark bill as paid
+      tx.update(_db.collection('bills').doc(billId), {
+        'paid_by_resident_ids': FieldValue.arrayUnion([userId]),
+      });
+
+      // Update card request status to paid, clear expiry
+      tx.update(reqRef, {
+        'status': CardRequestStatus.paid,
+        'payment_status': 'paid',
+        'expires_at': null,
+      });
     });
-
-    // Update card request status to paid
-    batch.update(_cardRequestsCollection.doc(requestId), {
-      'status': CardRequestStatus.paid,
-      'payment_status': 'paid',
-    });
-
-    await batch.commit();
   }
 
   /// Streams member-initiated card requests pending approval (for principal's view).
@@ -377,24 +532,49 @@ class AccessCardsRepository {
   }
 
   /// Deletes a card request document.
+  /// If the request was pending-payment, the reserved slot is returned.
   Future<void> deleteCardRequest(String requestId) async {
     final userId = _currentUserId;
-    if (userId == null) throw Exception('User not logged in');
+    final user = _currentUser;
+    if (userId == null || user == null) throw Exception('User not logged in');
 
-    final doc = await _cardRequestsCollection.doc(requestId).get();
-    if (!doc.exists) throw Exception('Card request not found');
-    final data = doc.data()!;
-    if (data['principal_resident_id'] != userId) {
-      throw Exception('This request does not belong to your household');
-    }
+    final reqRef = _cardRequestsCollection.doc(requestId);
+    final invRef = _inventoryRef(user.estateId);
 
-    await _cardRequestsCollection.doc(requestId).delete();
+    await _db.runTransaction((tx) async {
+      final reqSnap = await tx.get(reqRef);
+      if (!reqSnap.exists) throw Exception('Card request not found');
+      final data = reqSnap.data()!;
+      if (data['principal_resident_id'] != userId) {
+        throw Exception('This request does not belong to your household');
+      }
+
+      final wasPendingPayment =
+          data['status'] == CardRequestStatus.pendingPayment;
+
+      tx.delete(reqRef);
+
+      // Return the slot if it was still held
+      if (wasPendingPayment) {
+        final invSnap = await tx.get(invRef);
+        if (invSnap.exists) {
+          tx.update(invRef, {'available_cards': FieldValue.increment(1)});
+        }
+        // Also clean up the unpaid bill
+        final billId = data['bill_id'] as String?;
+        if (billId != null) {
+          tx.delete(_db.collection('bills').doc(billId));
+        }
+      }
+    });
   }
 
   /// Deletes a dependent and any associated card requests.
+  /// Returns slots for any pending-payment requests being deleted.
   Future<void> deleteDependent(String dependentId) async {
     final userId = _currentUserId;
-    if (userId == null) throw Exception('User not logged in');
+    final user = _currentUser;
+    if (userId == null || user == null) throw Exception('User not logged in');
 
     final depDoc = await _dependentsCollection.doc(dependentId).get();
     if (!depDoc.exists) throw Exception('Dependent not found');
@@ -403,21 +583,43 @@ class AccessCardsRepository {
       throw Exception('Dependent does not belong to your household');
     }
 
-    final batch = _db.batch();
-
-    // Delete any card requests for this dependent that are not blacklisted
     final cardRequests = await _cardRequestsCollection
         .where('target_id', isEqualTo: dependentId)
         .where('principal_resident_id', isEqualTo: userId)
         .get();
+
+    // Count pending-payment slots that need returning
+    int slotsToReturn = 0;
+    final billIdsToDelete = <String>[];
+    final refsToDelete = <DocumentReference>[];
+
     for (final doc in cardRequests.docs) {
-      if (doc.data()['is_blacklisted'] != true) {
-        batch.delete(doc.reference);
+      final data = doc.data();
+      if (data['is_blacklisted'] == true) continue;
+      refsToDelete.add(doc.reference);
+      if (data['status'] == CardRequestStatus.pendingPayment) {
+        slotsToReturn++;
+        final billId = data['bill_id'] as String?;
+        if (billId != null) billIdsToDelete.add(billId);
       }
     }
 
-    // Delete the dependent document
+    final batch = _db.batch();
+
+    for (final ref in refsToDelete) {
+      batch.delete(ref);
+    }
+    for (final billId in billIdsToDelete) {
+      batch.delete(_db.collection('bills').doc(billId));
+    }
     batch.delete(_dependentsCollection.doc(dependentId));
+
+    if (slotsToReturn > 0) {
+      batch.update(
+        _inventoryRef(user.estateId),
+        {'available_cards': FieldValue.increment(slotsToReturn)},
+      );
+    }
 
     await batch.commit();
   }
@@ -578,5 +780,63 @@ class AccessCardsRepository {
         'Your access card has been permanently blacklisted.',
       );
     }
+  }
+
+  // ── Card Waitlist ─────────────────────────────────────────────────────────
+
+  /// Streams the current resident's waitlist entry for their estate.
+  /// Returns null when no entry exists.
+  Stream<CardWaitlistEntry?> watchMyWaitlistEntry() {
+    final user = _currentUser;
+    if (user == null) return Stream.value(null);
+    final docId = '${user.estateId}_${user.uid}';
+    return _db
+        .collection('card_waitlist')
+        .doc(docId)
+        .snapshots()
+        .map((snap) => snap.exists ? CardWaitlistEntry.fromMap(snap.data()!) : null);
+  }
+
+  /// Registers (or updates) the current resident's interest in cards when sold out.
+  Future<void> submitWaitlistRequest({required int cardsNeeded}) async {
+    final user = _currentUser;
+    if (user == null) throw Exception('User not logged in');
+    final docId = '${user.estateId}_${user.uid}';
+    final entry = CardWaitlistEntry(
+      id: docId,
+      estateId: user.estateId,
+      residentId: user.uid,
+      residentName: user.name,
+      cardsNeeded: cardsNeeded,
+      createdAt: DateTime.now(),
+    );
+    await _db.collection('card_waitlist').doc(docId).set(entry.toMap());
+  }
+
+  /// Removes the current resident's waitlist entry.
+  Future<void> removeWaitlistRequest() async {
+    final user = _currentUser;
+    if (user == null) throw Exception('User not logged in');
+    final docId = '${user.estateId}_${user.uid}';
+    await _db.collection('card_waitlist').doc(docId).delete();
+  }
+
+  /// Streams the current resident's position in the waitlist (1-based).
+  /// Returns null when the resident is not on the waitlist.
+  Stream<int?> watchWaitlistPosition() {
+    final user = _currentUser;
+    if (user == null) return Stream.value(null);
+    return _db
+        .collection('card_waitlist')
+        .where('estate_id', isEqualTo: user.estateId)
+        .snapshots()
+        .map((snap) {
+      final entries = snap.docs
+          .map((d) => CardWaitlistEntry.fromMap(d.data()))
+          .toList()
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      final idx = entries.indexWhere((e) => e.residentId == user.uid);
+      return idx < 0 ? null : idx + 1;
+    });
   }
 }

@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:pinput/pinput.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
 
@@ -242,7 +243,6 @@ class InviteCTA extends StatelessWidget {
               begin: Alignment.centerLeft,
               end: Alignment.centerRight),
           borderRadius: BorderRadius.circular(14),
-
         ),
         child: Center(
           child: Text(label,
@@ -285,33 +285,33 @@ class ModeToggleLink extends StatelessWidget {
 
 // ── Persons count label (rich text) ───────────────────────────────────────────
 
-class PersonsCountLabel extends StatelessWidget {
-  final RangeValues values;
-  final String prefix;
+// class PersonsCountLabel extends StatelessWidget {
+//   final RangeValues values;
+//   final String prefix;
 
-  const PersonsCountLabel(
-      {super.key, required this.values, this.prefix = 'Number of Persons'});
+//   const PersonsCountLabel(
+//       {super.key, required this.values, this.prefix = 'Number of Persons'});
 
-  @override
-  Widget build(BuildContext context) {
-    return Text.rich(TextSpan(children: [
-      TextSpan(
-          text: '$prefix: ',
-          style: TextStyle(
-              fontSize: 11.rf,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary)),
-      TextSpan(
-        text:
-            '${values.start.floor()} to ${values.end.floor()} persons expected',
-        style: TextStyle(
-            fontSize: 11.rf,
-            fontWeight: FontWeight.w400,
-            color: AppColors.textSecondary),
-      ),
-    ]));
-  }
-}
+//   @override
+//   Widget build(BuildContext context) {
+//     return Text.rich(TextSpan(children: [
+//       TextSpan(
+//           text: '$prefix: ',
+//           style: TextStyle(
+//               fontSize: 11.rf,
+//               fontWeight: FontWeight.w600,
+//               color: AppColors.textPrimary)),
+//       TextSpan(
+//         text:
+//             '${values.start.floor()} to ${values.end.floor()} persons expected',
+//         style: TextStyle(
+//             fontSize: 11.rf,
+//             fontWeight: FontWeight.w400,
+//             color: AppColors.textSecondary),
+//       ),
+//     ]));
+//   }
+// }
 
 // ── Success bottom sheet (shared) ──────────────────────────────────────────────
 
@@ -545,19 +545,19 @@ class InviteFormBody extends StatelessWidget {
         ModeToggleLink(showDuration: showDurationWidget, onTap: onToggleMode),
         SizedBox(height: 2.h),
 
-        PersonsCountLabel(values: nopvalues),
-        SizedBox(height: 0.5.h),
-        SliderTheme(
-          data: inviteSliderTheme,
-          child: RangeSlider(
-            divisions: 10,
-            min: 0,
-            max: 10,
-            values: nopvalues,
-            labels: noplabels,
-            onChanged: onNopChanged,
-          ),
-        ),
+        // PersonsCountLabel(values: nopvalues),
+        // SizedBox(height: 0.5.h),
+        // SliderTheme(
+        //   data: inviteSliderTheme,
+        //   child: RangeSlider(
+        //     divisions: 10,
+        //     min: 0,
+        //     max: 10,
+        //     values: nopvalues,
+        //     labels: noplabels,
+        //     onChanged: onNopChanged,
+        //   ),
+        // ),
 
         if (showNoteField) ...[
           SizedBox(height: 2.h),
@@ -672,6 +672,7 @@ void showPinBottomSheet({
   required InviteCode inviteCode,
   required WidgetRef ref,
   required EstateUser userData,
+  VoidCallback? onDismiss,
 }) {
   showModalBottomSheet(
     context: context,
@@ -718,50 +719,54 @@ void showPinBottomSheet({
                       fontSize: 11.rf, color: AppColors.textSecondary)),
               SizedBox(height: 2.h),
 
-              // Code row
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
-                decoration: BoxDecoration(
+              // Code PIN display
+              Pinput(
+                length: 6,
+                enabled: false,
+                controller: TextEditingController(text: inviteCode.code),
+                defaultPinTheme: PinTheme(
+                  width: 13.w,
+                  height: 6.5.h,
+                  textStyle: TextStyle(
+                    fontSize: 16.rf,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.teal,
+                  ),
+                  decoration: BoxDecoration(
                     color: AppColors.tealLight,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.teal.withOpacity(0.3))),
-                child:
-                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(inviteCode.code,
-                      style: TextStyle(
-                          fontSize: 16.rf,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.teal,
-                          letterSpacing: 3)),
-                  SizedBox(width: 2.w),
-                  // Copy
-                  CodeIconBtn(
-                    icon: Icons.copy_rounded,
-                    onTap: () =>
-                        Clipboard.setData(ClipboardData(text: inviteCode.code))
-                            .then((_) => showToastMessage('Copied ✔️', false)),
+                    border: Border.all(color: AppColors.teal.withOpacity(0.3)),
                   ),
-                  SizedBox(width: 2.w),
-                  // Share (SVG)
-                  SvgIconBtn(
-                    asset: 'assets/icons/share_icon.svg', // AppAssets.shareIcon
-                    onTap: () => Share.share(
-                      '${userData.name} Has invited you to ${userData.address} on ${invite.startDateTime.formatDateMMMDYYY()} between ${invite.startDateTime.getTimeInAmAndPm()} and ${invite.endDateTime.getTimeInAmAndPm()} and your invite code is ${inviteCode.code}. Learn more on\nhttps://www.filterems.com',
-                    ),
-                  ),
-                ]),
+                ),
               ),
+              SizedBox(height: 2.h),
+
+              // Copy & Share actions
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                CodeIconBtn(
+                  icon: Icons.copy_rounded,
+                  onTap: () =>
+                      Clipboard.setData(ClipboardData(text: inviteCode.code))
+                          .then((_) => showToastMessage('Copied ✔️', false)),
+                ),
+                SizedBox(width: 3.w),
+                SvgIconBtn(
+                  asset: 'assets/icons/share_icon.svg',
+                  onTap: () => Share.share(
+                    '${userData.name} Has invited you to ${userData.address} on ${invite.startDateTime.formatDateMMMDYYY()} between ${invite.startDateTime.getTimeInAmAndPm()} and ${invite.endDateTime.getTimeInAmAndPm()} and your invite code is ${inviteCode.code}. Learn more on\nhttps://www.filterems.com',
+                  ),
+                ),
+              ]),
               SizedBox(height: 3.h),
             ],
           ),
         ),
       ),
     ),
-  );
+  ).then((_) => onDismiss?.call());
 }
 
 // ── showPinBottomSheet ─────────────────────────────────────────────────────────
-
 
 class CodeIconBtn extends StatelessWidget {
   final IconData icon;

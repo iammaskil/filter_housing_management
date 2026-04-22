@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
+import 'package:uuid/uuid.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -48,11 +49,10 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
   bool showDurationWidget = false;
   late DateTime startDateTime;
   late DateTime endDateTime;
+  bool _allowExitScan = true;
 
-  RangeValues values = const RangeValues(1, 10);
-  RangeLabels labels = const RangeLabels('1', '10');
-  RangeValues nopvalues = const RangeValues(1, 10);
-  RangeLabels noplabels = const RangeLabels('1', '10');
+  double guestCount = 1;
+  final guestControllers = <TextEditingController>[TextEditingController()];
 
   final startDate = TextEditingController();
   final endtDate = TextEditingController();
@@ -61,12 +61,31 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
   final endTime = TextEditingController();
   late DateTime endTimeValue;
   late DateTime startTimeValue;
-  final guestName = TextEditingController();
+
+  void _updateGuestControllers(int count) {
+    if (guestControllers.length < count) {
+      for (int i = guestControllers.length; i < count; i++) {
+        guestControllers.add(TextEditingController());
+      }
+    } else if (guestControllers.length > count) {
+      for (int i = guestControllers.length - 1; i >= count; i--) {
+        guestControllers[i].dispose();
+        guestControllers.removeAt(i);
+      }
+    }
+    setState(() {});
+  }
 
   @override
   void dispose() {
     startDate.dispose();
-    guestName.dispose();
+    for (var controller in guestControllers) {
+      controller.dispose();
+    }
+    endtDate.dispose();
+    noteToGate.dispose();
+    startTime.dispose();
+    endTime.dispose();
     super.dispose();
   }
 
@@ -88,17 +107,16 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                 children: [
                   SizedBox(height: 2.h),
 
-                  // Visit limit slider
+                  // Number of guests slider
                   Text.rich(TextSpan(children: [
                     TextSpan(
-                        text: 'Limit: ',
+                        text: 'Number of Guests: ',
                         style: TextStyle(
                             fontSize: 11.rf,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary)),
                     TextSpan(
-                        text:
-                            '${values.start.floor()} to ${values.end.floor()} times of visit',
+                        text: '${guestCount.toInt()} persons',
                         style: TextStyle(
                             fontSize: 11.rf,
                             fontWeight: FontWeight.w400,
@@ -107,29 +125,32 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                   SizedBox(height: 0.5.h),
                   SliderTheme(
                     data: inviteSliderTheme,
-                    child: RangeSlider(
-                      divisions: 10,
+                    child: Slider(
+                      divisions: 9,
                       min: 1,
                       max: 10,
-                      values: values,
-                      labels: labels,
-                      onChanged: (v) => setState(() {
-                        values = v;
-                        labels = RangeLabels(v.start.toInt().toString(),
-                            v.end.toInt().toString());
-                      }),
+                      value: guestCount,
+                      onChanged: (v) {
+                        guestCount = v;
+                        _updateGuestControllers(v.toInt());
+                      },
                     ),
                   ),
                   SizedBox(height: 2.h),
 
-                  AppTextFormField(
-                    title: 'Guest Name',
-                    hint: 'Input Guest Name Here',
-                    controller: guestName,
-                    validator: (v) =>
-                        v!.isEmpty ? 'Guest name cannot be empty' : null,
-                  ),
-                  SizedBox(height: 2.h),
+                  // Guest names list
+                  ...List.generate(guestControllers.length, (index) {
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: 2.h),
+                      child: AppTextFormField(
+                        title: index == 0 ? 'Guest Names' : '',
+                        hint: 'Guest Name ${index + 1}',
+                        controller: guestControllers[index],
+                        validator: (v) =>
+                            v!.isEmpty ? 'Name cannot be empty' : null,
+                      ),
+                    );
+                  }),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     child: showDurationWidget
@@ -175,6 +196,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                               setState(() => endTime.text = t.format(context));
                             },
                           ),
+
                   ),
                   SizedBox(height: 2.h),
 
@@ -199,21 +221,34 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                       }),
                   SizedBox(height: 2.h),
 
-                  PersonsCountLabel(values: nopvalues),
-                  SizedBox(height: 0.5.h),
-                  SliderTheme(
-                    data: inviteSliderTheme,
-                    child: RangeSlider(
-                      divisions: 10,
-                      min: 1,
-                      max: 10,
-                      values: nopvalues,
-                      labels: noplabels,
-                      onChanged: (v) => setState(() {
-                        nopvalues = v;
-                        noplabels = RangeLabels(v.start.toInt().toString(),
-                            v.end.toInt().toString());
-                      }),
+                  // Allow exit scan toggle
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.symmetric(
+                          horizontal: 4.w, vertical: 0.5.h),
+                      title: Text(
+                        'Allow exit scan',
+                        style: TextStyle(
+                          fontSize: 11.rf,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Let your guests use this code to leave the estate',
+                        style: TextStyle(
+                          fontSize: 9.rf,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      value: _allowExitScan,
+                      activeColor: AppColors.teal,
+                      onChanged: (v) => setState(() => _allowExitScan = v),
                     ),
                   ),
                   SizedBox(height: 2.h),
@@ -242,17 +277,22 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                   inviteNotifier.createInvitation(
                     Invite(
                       duration: duration,
-                      userCount: nopvalues.end.toInt(),
+                      userCount: guestCount.toInt(),
                       inviteId: '',
-                      guestName: guestName.text,
+                      guestName: guestControllers.first.text,
                       startDateTime: DateTime.now(),
                       endDateTime: addTimeToCurrent(duration),
                       type: InviteType.multiple,
-                      limitCount: values.end.toInt(),
+                      limitCount: _allowExitScan ? guestCount.toInt() * 2 : guestCount.toInt(),
                       userId: userData.uid,
                       noteToGate: noteToGate.text,
                       estateId: userData.estateId,
                       createdAt: DateTime.now(),
+                      allowExitScan: _allowExitScan,
+                      guests: guestControllers
+                          .map((c) =>
+                              InviteGuest(id: const Uuid().v4(), name: c.text))
+                          .toList(),
                     ),
                     context,
                     ref,
@@ -263,9 +303,9 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                   inviteNotifier.createInvitation(
                     Invite(
                       duration: null,
-                      userCount: nopvalues.end.toInt(),
+                      userCount: guestCount.toInt(),
                       inviteId: '',
-                      guestName: guestName.text,
+                      guestName: guestControllers.first.text,
                       startDateTime: DateTime(
                           startDateTime.year,
                           startDateTime.month,
@@ -279,11 +319,16 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                           endTimeValue.hour,
                           endTimeValue.minute),
                       type: InviteType.multiple,
-                      limitCount: values.end.toInt(),
+                      limitCount: _allowExitScan ? guestCount.toInt() * 2 : guestCount.toInt(),
                       userId: userData.uid,
                       noteToGate: noteToGate.text,
                       estateId: userData.estateId,
                       createdAt: DateTime.now(),
+                      allowExitScan: _allowExitScan,
+                      guests: guestControllers
+                          .map((c) =>
+                              InviteGuest(id: const Uuid().v4(), name: c.text))
+                          .toList(),
                     ),
                     context,
                     ref,
@@ -349,11 +394,11 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
 
 // ── showEditBottomSheet ────────────────────────────────────────────────────────
 
-void showEditBottomSheet({required BuildContext context}) {
+void showEditBottomSheet({required BuildContext context, VoidCallback? onContinue}) {
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
-    builder: (_) => Container(
+    builder: (sheetContext) => Container(
       decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
@@ -388,7 +433,10 @@ void showEditBottomSheet({required BuildContext context}) {
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary)),
               SizedBox(height: 3.h),
-              InviteCTA(label: 'Continue', onTap: () => context.pop()),
+              InviteCTA(label: 'Continue', onTap: () {
+                sheetContext.pop();
+                onContinue?.call();
+              }),
               SizedBox(height: 1.h),
             ],
           ),

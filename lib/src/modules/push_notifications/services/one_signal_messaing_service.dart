@@ -18,9 +18,10 @@ class OneSignalService {
     OneSignal.initialize("4b4528f3-4738-4dc5-ba04-d2804944fb15");
 
 // The promptForPushNotificationsWithUserResponse function will show the iOS or Android push notification prompt. We recommend removing the following code and instead using an In-App Message to prompt for notification permission
-    OneSignal.Notifications.requestPermission(true);
+    // OneSignal.Notifications.requestPermission(true);
 
-    String? token = Platform.isIOS ? null : await FirebaseMessaging.instance.getToken();
+    String? token =
+        Platform.isIOS ? null : await FirebaseMessaging.instance.getToken();
 
     if (token != null) {
       OneSignal.login(token);

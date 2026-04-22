@@ -52,12 +52,14 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
   RangeLabels noplabels = const RangeLabels('0', '1');
 
   late TextEditingController startDate, endDate, noteToGate, startTime, endTime, guestName;
+  late bool _allowExitScan;
 
   @override
   void initState() {
-    final inv       = widget.invite;
-    duration        = inv.duration ?? '';
+    final inv          = widget.invite;
+    duration           = inv.duration ?? '';
     showDurationWidget = inv.duration != null;
+    _allowExitScan     = inv.allowExitScan;
     if (duration.isNotEmpty) {
       for (var e in durationList) { if (e.duration == duration) e.selected = true; }
     }
@@ -137,6 +139,60 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
                           }),
                           showNoteField: false, // already shown separately if needed
                         ),
+                        SizedBox(height: 2.h),
+
+                        // ── Allow exit scan toggle ───────────────────────────
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 4.w, vertical: 1.4.h),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: EdgeInsets.all(1.h),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: AppColors.tealLight,
+                                ),
+                                child: Icon(Icons.exit_to_app_rounded,
+                                    color: AppColors.teal, size: 4.5.w),
+                              ),
+                              SizedBox(width: 3.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Allow exit scan',
+                                      style: TextStyle(
+                                        fontSize: 11.rf,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Guest can use this code to leave',
+                                      style: TextStyle(
+                                        fontSize: 9.5.rf,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch(
+                                value: _allowExitScan,
+                                activeColor: AppColors.teal,
+                                onChanged: (v) =>
+                                    setState(() => _allowExitScan = v),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -159,6 +215,8 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
                             guestName: guestName.text,
                             startDateTime: DateTime.now(), endDateTime: addTimeToCurrent(duration),
                             noteToGate: noteToGate.text,
+                            allowExitScan: _allowExitScan,
+                            limitCount: _allowExitScan ? 2 : 1,
                           ),
                           context,
                         );
@@ -172,6 +230,8 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
                             startDateTime: DateTime(startDateTime.year, startDateTime.month, startDateTime.day, startTimeValue.hour, startTimeValue.minute),
                             endDateTime:   DateTime(endDateTime.year,   endDateTime.month,   endDateTime.day,   endTimeValue.hour,   endTimeValue.minute),
                             noteToGate: noteToGate.text,
+                            allowExitScan: _allowExitScan,
+                            limitCount: _allowExitScan ? 2 : 1,
                           ),
                           context,
                         );

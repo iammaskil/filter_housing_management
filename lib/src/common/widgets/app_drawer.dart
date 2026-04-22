@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/modules/payments/view/resident
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
 import 'package:filter_housing_management_app/src/modules/unit/view/my_unit_screen.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +26,9 @@ class AppDrawer extends ConsumerWidget {
     final settingsController = ref.read(settingsControllerProvider.notifier);
     final authNotifier = ref.read(authControllerProvider.notifier);
     final isMember = ref.watch(isMemberProvider);
-    final isMemberType = ref.watch(isMemberTypeProvider);
+    final userState = ref.watch(userProvider);
+    final accessCardsEnabled =
+        userState.user.value?.features?.accessCards ?? false;
 
     return Padding(
       padding: EdgeInsets.only(left: 2.w, top: 1.5.h, bottom: 1.5.h),
@@ -186,7 +189,18 @@ class AppDrawer extends ConsumerWidget {
                       _SidebarItem(
                         icon: Icons.credit_card_outlined,
                         title: 'Access Cards',
+                        isEnabled: accessCardsEnabled,
                         onTap: () async {
+                          if (!accessCardsEnabled) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: const Text(
+                                    'Access Cards are not available for your estate'),
+                                backgroundColor: Colors.red.shade600,
+                              ),
+                            );
+                            return;
+                          }
                           await Future.delayed(
                               const Duration(milliseconds: 150));
                           if (!context.mounted) return;
@@ -325,12 +339,14 @@ class AppDrawer extends ConsumerWidget {
 class _SidebarItem extends StatelessWidget {
   final IconData icon;
   final String title;
+  final bool isEnabled;
   final VoidCallback onTap;
 
   const _SidebarItem({
     required this.icon,
     required this.title,
     required this.onTap,
+    this.isEnabled = true,
   });
 
   @override
@@ -352,20 +368,30 @@ class _SidebarItem extends StatelessWidget {
               children: [
                 Icon(
                   icon,
-                  color: AppColors.primary,
+                  color: isEnabled ? AppColors.primary : Colors.grey,
                   size: 6.5.w,
                 ),
                 SizedBox(width: 4.w),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: AppTextStyles.cardTitle.copyWith(
-                      color: const Color(0xFF344054),
-                      fontWeight: FontWeight.w500,
-                      fontSize: 12.rf,
+                  child: Opacity(
+                    opacity: isEnabled ? 1.0 : 0.5,
+                    child: Text(
+                      title,
+                      style: AppTextStyles.cardTitle.copyWith(
+                        color:
+                            isEnabled ? const Color(0xFF344054) : Colors.grey,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 12.rf,
+                      ),
                     ),
                   ),
                 ),
+                if (!isEnabled)
+                  Icon(
+                    Icons.lock_outline,
+                    color: AppColors.textMuted,
+                    size: 4.5.w,
+                  )
               ],
             ),
           ),

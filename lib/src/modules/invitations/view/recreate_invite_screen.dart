@@ -1,6 +1,7 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/duration_model.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
@@ -30,6 +31,7 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
   bool durationError = false;
   late bool showDurationWidget;
   late String duration;
+  late bool _allowExitScan;
 
   final durationList = [
     DurationModel(duration: '10M',  selected: false),
@@ -65,6 +67,7 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
     if (duration.isNotEmpty) {
       for (var e in durationList) { if (e.duration == duration) e.selected = true; }
     }
+    _allowExitScan = inv.allowExitScan;
     startDate  = TextEditingController(text: DateFormat('dd-MM-yyyy').format(inv.startDateTime));
     endDate    = TextEditingController(text: DateFormat('dd-MM-yyyy').format(inv.endDateTime));
     noteToGate = TextEditingController(text: inv.noteToGate);
@@ -97,42 +100,80 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                   padding: EdgeInsets.symmetric(horizontal: 5.w),
                   child: Form(
                     key: formkey,
-                    child: InviteFormBody(
-                      showDurationWidget: showDurationWidget,
-                      durationList: durationList,
-                      durationError: durationError,
-                      nopvalues: nopvalues,
-                      noplabels: noplabels,
-                      noteToGate: noteToGate,
-                      startDate: startDate, startTime: startTime,
-                      endDate: endDate,     endTime: endTime,
-                      onDurationSelect: (i) {
-                        for (var e in durationList) {
-                          e.selected = false;
-                        }
-                        durationList[i].selected = true;
-                        duration = durationList[i].duration;
-                        setState(() {});
-                      },
-                      onStartDatePicked: (d) { startDateTime = d; setState(() => startDate.text = DateFormat('dd-MM-yyyy').format(d)); },
-                      onStartTimePicked: (t) { startTimeValue = t.applied(); setState(() => startTime.text = t.format(context)); },
-                      onEndDatePicked:   (d) { endDateTime = d;   setState(() => endDate.text   = DateFormat('dd-MM-yyyy').format(d)); },
-                      onEndTimePicked:   (t) { endTimeValue   = t.applied(); setState(() => endTime.text   = t.format(context)); },
-                      onToggleMode: () => setState(() {
-                        if (showDurationWidget) {
-                          showDurationWidget = false; duration = ''; durationError = false;
-                          for (var e in durationList) {
-                            e.selected = false;
-                          }
-                        } else {
-                          showDurationWidget = true;
-                          startDate.clear(); startTime.clear(); endTime.clear();
-                        }
-                      }),
-                      onNopChanged: (v) => setState(() {
-                        nopvalues = v;
-                        noplabels = RangeLabels(v.start.toInt().toString(), v.end.toInt().toString());
-                      }),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InviteFormBody(
+                          showDurationWidget: showDurationWidget,
+                          durationList: durationList,
+                          durationError: durationError,
+                          nopvalues: nopvalues,
+                          noplabels: noplabels,
+                          noteToGate: noteToGate,
+                          startDate: startDate, startTime: startTime,
+                          endDate: endDate,     endTime: endTime,
+                          onDurationSelect: (i) {
+                            for (var e in durationList) {
+                              e.selected = false;
+                            }
+                            durationList[i].selected = true;
+                            duration = durationList[i].duration;
+                            setState(() {});
+                          },
+                          onStartDatePicked: (d) { startDateTime = d; setState(() => startDate.text = DateFormat('dd-MM-yyyy').format(d)); },
+                          onStartTimePicked: (t) { startTimeValue = t.applied(); setState(() => startTime.text = t.format(context)); },
+                          onEndDatePicked:   (d) { endDateTime = d;   setState(() => endDate.text   = DateFormat('dd-MM-yyyy').format(d)); },
+                          onEndTimePicked:   (t) { endTimeValue   = t.applied(); setState(() => endTime.text   = t.format(context)); },
+                          onToggleMode: () => setState(() {
+                            if (showDurationWidget) {
+                              showDurationWidget = false; duration = ''; durationError = false;
+                              for (var e in durationList) {
+                                e.selected = false;
+                              }
+                            } else {
+                              showDurationWidget = true;
+                              startDate.clear(); startTime.clear(); endTime.clear();
+                            }
+                          }),
+                          onNopChanged: (v) => setState(() {
+                            nopvalues = v;
+                            noplabels = RangeLabels(v.start.toInt().toString(), v.end.toInt().toString());
+                          }),
+                        ),
+
+                        SizedBox(height: 2.h),
+
+                        // Allow exit scan toggle
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: SwitchListTile(
+                            contentPadding: EdgeInsets.symmetric(
+                                horizontal: 4.w, vertical: 0.5.h),
+                            title: Text(
+                              'Allow exit scan',
+                              style: TextStyle(
+                                fontSize: 11.rf,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              'Let your guest use this code to leave the estate',
+                              style: TextStyle(
+                                fontSize: 9.rf,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                            value: _allowExitScan,
+                            activeColor: AppColors.teal,
+                            onChanged: (v) => setState(() => _allowExitScan = v),
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                      ],
                     ),
                   ),
                 ),
@@ -150,11 +191,20 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                       setState(() => durationError = duration.isEmpty);
                       if (formkey.currentState!.validate() && !durationError) {
                         inviteNotifier.createInvitation(
-                          widget.invite.copyWith(
-                            createdAt: DateTime.now(), duration: duration,
-                            userCount: nopvalues.end.toInt(), guestName: guestName.text,
-                            startDateTime: DateTime.now(), endDateTime: addTimeToCurrent(duration),
+                          Invite(
+                            inviteId: '',
+                            duration: duration,
+                            userCount: nopvalues.end.toInt(),
+                            guestName: guestName.text,
+                            startDateTime: DateTime.now(),
+                            endDateTime: addTimeToCurrent(duration),
+                            type: widget.invite.type,
+                            limitCount: _allowExitScan ? 2 : 1,
+                            userId: widget.invite.userId,
                             noteToGate: noteToGate.text,
+                            estateId: widget.invite.estateId,
+                            createdAt: DateTime.now(),
+                            allowExitScan: _allowExitScan,
                           ),
                           context, ref,
                         );
@@ -162,12 +212,20 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                     } else {
                       if (formkey.currentState!.validate()) {
                         inviteNotifier.createInvitation(
-                          widget.invite.copyWith(
-                            createdAt: DateTime.now(), duration: null,
-                            userCount: nopvalues.end.toInt(), guestName: guestName.text,
+                          Invite(
+                            inviteId: '',
+                            duration: null,
+                            userCount: nopvalues.end.toInt(),
+                            guestName: guestName.text,
                             startDateTime: DateTime(startDateTime.year, startDateTime.month, startDateTime.day, startTimeValue.hour, startTimeValue.minute),
-                            endDateTime:   DateTime(endDateTime.year,   endDateTime.month,   endDateTime.day,   endTimeValue.hour,   endTimeValue.minute),
+                            endDateTime: DateTime(endDateTime.year, endDateTime.month, endDateTime.day, endTimeValue.hour, endTimeValue.minute),
+                            type: widget.invite.type,
+                            limitCount: _allowExitScan ? 2 : 1,
+                            userId: widget.invite.userId,
                             noteToGate: noteToGate.text,
+                            estateId: widget.invite.estateId,
+                            createdAt: DateTime.now(),
+                            allowExitScan: _allowExitScan,
                           ),
                           context, ref,
                         );

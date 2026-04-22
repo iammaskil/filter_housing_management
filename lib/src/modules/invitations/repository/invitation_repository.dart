@@ -115,4 +115,55 @@ class InvitationRepository {
     // Convert the number to a string of 6 digits.
     return number.toString().padLeft(6, '0');
   }
+
+  Future<Either<void, Failure>> updateAllowExitScan(
+      String inviteId, bool allow) async {
+    try {
+      await _db
+          .collection('invitations')
+          .doc(inviteId)
+          .update({'allow_exit_scan': allow});
+      return const Left(null);
+    } on FirebaseException catch (e) {
+      return Right(Failure(message: e.message!));
+    }
+  }
+
+  /// Resident-initiated exit: marks the guest as exited without a gate scan.
+  /// For one-time invites, sets [outTime] and [isForceExited] on the root doc.
+  /// For multiple invites, updates the specific guest entry inside [guests].
+  Future<Either<void, Failure>> forceExitGuest(
+    Invite invite, {
+    String? guestId,
+  }) async {
+    try {
+      final now = DateTime.now();
+      final isMultiple = invite.type == InviteType.multiple;
+
+      if (isMultiple && guestId != null) {
+        final updatedGuests = (invite.guests ?? []).map((g) {
+          if (g.id == guestId) {
+            return g.copyWith(
+              outTime: now,
+              isForceExited: true,
+            );
+          }
+          return g;
+        }).toList();
+        await _db.collection('invitations').doc(invite.inviteId).update({
+          'guests': updatedGuests.map((g) => g.toMap()).toList(),
+        });
+      } else {
+        await _db.collection('invitations').doc(invite.inviteId).update({
+          'out_time': Timestamp.fromDate(now),
+          'is_force_exited': true,
+          // Invalidate the code so it cannot be used again
+          'allow_exit_scan': false,
+        });
+      }
+      return const Left(null);
+    } on FirebaseException catch (e) {
+      return Right(Failure(message: e.message!));
+    }
+  }
 }

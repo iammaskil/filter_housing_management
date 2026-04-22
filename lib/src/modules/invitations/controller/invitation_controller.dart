@@ -78,8 +78,10 @@ class InvitationController extends StateNotifier<InvitationState> {
       state = InvitationState(
         invitation: result.fold(
           (data) {
-            context.pop();
-            showEditBottomSheet(context: context);
+            showEditBottomSheet(
+              context: context,
+              onContinue: () => context.pop(),
+            );
             return AsyncData(invite);
           },
           (r) => AsyncError(
@@ -116,13 +118,13 @@ class InvitationController extends StateNotifier<InvitationState> {
       state = InvitationState(
         invitation: result.fold(
           (l) {
-            context.pop();
             showPinBottomSheet(
                 invite: invite,
                 inviteCode: inviteCode.copyWith(code: l),
                 ref: ref,
                 context: context,
-                userData: _reader(userProvider).user.value!);
+                userData: _reader(userProvider).user.value!,
+                onDismiss: () => context.pop());
 
             return AsyncData(invite);
           },
@@ -136,5 +138,30 @@ class InvitationController extends StateNotifier<InvitationState> {
         invitationLoadingState: InvitationLoadingState.idle,
       );
     }
+  }
+
+  Future<void> updateAllowExitScan(String inviteId, bool allow) async {
+    await _repository.updateAllowExitScan(inviteId, allow);
+  }
+
+  /// Resident-initiated force exit. Shows a snackbar on failure.
+  Future<void> forceExitGuest(
+    BuildContext context,
+    Invite invite, {
+    String? guestId,
+  }) async {
+    final result = await _repository.forceExitGuest(invite, guestId: guestId);
+    result.fold(
+      (_) {},
+      (failure) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Failed to exit guest: ${failure.message}'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+          ));
+        }
+      },
+    );
   }
 }

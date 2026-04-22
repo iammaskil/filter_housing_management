@@ -9,6 +9,8 @@ class Features {
   final bool polls;
   final bool ads;
   final bool panic;
+  final bool patrols;
+  final bool accessCards;
 
   Features({
     required this.invitations,
@@ -18,6 +20,8 @@ class Features {
     required this.polls,
     required this.ads,
     required this.panic,
+    required this.patrols,
+    required this.accessCards,
   });
 
   /// Factory constructor for a basic plan (all features disabled)
@@ -30,6 +34,8 @@ class Features {
       polls: false,
       ads: false,
       panic: false,
+      patrols: true,
+      accessCards: true,
     );
   }
 
@@ -41,6 +47,8 @@ class Features {
     bool? polls,
     bool? ads,
     bool? panic,
+    bool? patrols,
+    bool? accessCards,
   }) {
     return Features(
       invitations: invitations ?? this.invitations,
@@ -50,6 +58,8 @@ class Features {
       polls: polls ?? this.polls,
       ads: ads ?? this.ads,
       panic: panic ?? this.panic,
+      patrols: patrols ?? this.patrols,
+      accessCards: accessCards ?? this.accessCards,
     );
   }
 
@@ -62,6 +72,8 @@ class Features {
       'polls': polls,
       'ads': ads,
       'panic': panic,
+      'patrols': patrols,
+      'access_cards': accessCards,
     };
   }
 
@@ -74,6 +86,8 @@ class Features {
       polls: map['polls'] as bool? ?? false,
       ads: map['ads'] as bool? ?? false,
       panic: map['panic'] as bool? ?? false,
+      patrols: map['patrols'] as bool? ?? false,
+      accessCards: map['access_cards'] as bool? ?? false,
     );
   }
 
@@ -84,7 +98,7 @@ class Features {
 
   @override
   String toString() {
-    return 'Features(invitations: $invitations, complaints: $complaints, meetings: $meetings, announcements: $announcements, polls: $polls, ads: $ads, panic: $panic)';
+    return 'Features(invitations: $invitations, complaints: $complaints, meetings: $meetings, announcements: $announcements, polls: $polls, ads: $ads, panic: $panic, patrols: $patrols, accessCards: $accessCards)';
   }
 
   @override
@@ -97,7 +111,9 @@ class Features {
         other.announcements == announcements &&
         other.polls == polls &&
         other.ads == ads &&
-        other.panic == panic;
+        other.panic == panic &&
+        other.patrols == patrols &&
+        other.accessCards == accessCards;
   }
 
   @override
@@ -108,7 +124,9 @@ class Features {
         announcements.hashCode ^
         polls.hashCode ^
         ads.hashCode ^
-        panic.hashCode;
+        panic.hashCode ^
+        patrols.hashCode ^
+        accessCards.hashCode;
   }
 }
 

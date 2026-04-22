@@ -1,5 +1,8 @@
 {
   "projects": {
-    "default": "filter-2abf1"
-  }
+    "default": "filter-2abf1",
+    "filter_housing": "filter-2abf1"
+  },
+  "targets": {},
+  "etags": {}
 }

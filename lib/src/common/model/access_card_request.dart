@@ -8,6 +8,7 @@ class CardRequestStatus {
   static const String rejected = 'rejected';
   static const String paid = 'paid';
   static const String issued = 'issued';
+  static const String expired = 'expired';
 }
 
 /// Block reason priorities (higher number = higher priority).
@@ -48,6 +49,10 @@ class AccessCardRequest {
   /// Date the card was physically issued.
   final DateTime? issueDate;
 
+  /// When the pending-payment window expires (2 hours after request).
+  /// Null if the estate inventory system is not active.
+  final DateTime? expiresAt;
+
   /// Whether the card is currently active (issued, not blocked, not blacklisted).
   bool get isActive => status == CardRequestStatus.issued && !isBlocked && !isBlacklisted;
 
@@ -75,6 +80,7 @@ class AccessCardRequest {
     required this.residentId,
     this.nfcUid,
     this.issueDate,
+    this.expiresAt,
 
     this.isBlacklisted = false,
     Map<String, int>? blockReasons,
@@ -123,6 +129,7 @@ class AccessCardRequest {
     String? residentId,
     String? nfcUid,
     DateTime? issueDate,
+    DateTime? expiresAt,
 
     bool? isBlacklisted,
     Map<String, int>? blockReasons,
@@ -142,6 +149,7 @@ class AccessCardRequest {
       residentId: residentId ?? this.residentId,
       nfcUid: nfcUid ?? this.nfcUid,
       issueDate: issueDate ?? this.issueDate,
+      expiresAt: expiresAt ?? this.expiresAt,
 
       isBlacklisted: isBlacklisted ?? this.isBlacklisted,
       blockReasons: blockReasons ?? this.blockReasons,
@@ -164,6 +172,7 @@ class AccessCardRequest {
       'resident_id': residentId,
       'nfc_uid': nfcUid,
       'issue_date': issueDate,
+      'expires_at': expiresAt != null ? Timestamp.fromDate(expiresAt!) : null,
       'is_active': isActive,
       'is_blacklisted': isBlacklisted,
       'block_reasons': blockReasons,
@@ -198,6 +207,9 @@ class AccessCardRequest {
       nfcUid: map['nfc_uid'] as String?,
       issueDate: map['issue_date'] != null
           ? (map['issue_date'] as Timestamp).toDate()
+          : null,
+      expiresAt: map['expires_at'] != null
+          ? (map['expires_at'] as Timestamp).toDate()
           : null,
 
       isBlacklisted: map['is_blacklisted'] as bool? ?? false,

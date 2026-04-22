@@ -190,6 +190,29 @@ class AccessCardsController extends ChangeNotifier {
     }
   }
 
+  // ── Cancel Request ──
+
+  /// Cancels a pending-payment card request and returns the slot.
+  Future<bool> cancelCardRequest(String requestId) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      await _repository.cancelCardRequest(requestId);
+      _isLoading = false;
+      notifyListeners();
+      showToastMessage('Card request cancelled. Your slot has been released.', false);
+      return true;
+    } catch (e) {
+      _isLoading = false;
+      _error = e.toString();
+      notifyListeners();
+      showToastMessage('Failed to cancel request: $e', true);
+      return false;
+    }
+  }
+
   // ── Dummy Payment ──
 
   /// Simulates paying the card fee bill.

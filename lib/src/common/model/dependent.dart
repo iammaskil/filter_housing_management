@@ -12,6 +12,17 @@ class Dependent {
   final bool isRestricted;
   final DateTime createdAt;
 
+  // ── Access Schedule ──────────────────────────────────────────────────────
+  /// Whether time-based access restriction is active.
+  final bool scheduleEnabled;
+  /// Days the card is allowed. 0=Sun, 1=Mon, … 6=Sat (JS-compatible).
+  /// Empty list means all days are allowed.
+  final List<int> allowedDays;
+  /// Start of allowed window in 'HH:mm' 24-hour format, e.g. '06:00'.
+  final String? startTime;
+  /// End of allowed window in 'HH:mm' 24-hour format, e.g. '18:00'.
+  final String? endTime;
+
   Dependent({
     required this.id,
     required this.principalResidentId,
@@ -21,6 +32,10 @@ class Dependent {
     this.imageUrl,
     required this.isRestricted,
     required this.createdAt,
+    this.scheduleEnabled = false,
+    this.allowedDays = const [],
+    this.startTime,
+    this.endTime,
   });
 
   Dependent copyWith({
@@ -32,6 +47,10 @@ class Dependent {
     String? imageUrl,
     bool? isRestricted,
     DateTime? createdAt,
+    bool? scheduleEnabled,
+    List<int>? allowedDays,
+    String? startTime,
+    String? endTime,
   }) {
     return Dependent(
       id: id ?? this.id,
@@ -42,6 +61,10 @@ class Dependent {
       imageUrl: imageUrl ?? this.imageUrl,
       isRestricted: isRestricted ?? this.isRestricted,
       createdAt: createdAt ?? this.createdAt,
+      scheduleEnabled: scheduleEnabled ?? this.scheduleEnabled,
+      allowedDays: allowedDays ?? this.allowedDays,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
     );
   }
 
@@ -55,6 +78,10 @@ class Dependent {
       'image_url': imageUrl,
       'is_restricted': isRestricted,
       'created_at': createdAt,
+      'schedule_enabled': scheduleEnabled,
+      'allowed_days': allowedDays,
+      'start_time': startTime,
+      'end_time': endTime,
     };
   }
 
@@ -70,6 +97,13 @@ class Dependent {
       createdAt: map['created_at'] != null
           ? (map['created_at'] as Timestamp).toDate()
           : DateTime.now(),
+      scheduleEnabled: map['schedule_enabled'] as bool? ?? false,
+      allowedDays: (map['allowed_days'] as List<dynamic>?)
+              ?.map((e) => e as int)
+              .toList() ??
+          [],
+      startTime: map['start_time'] as String?,
+      endTime: map['end_time'] as String?,
     );
   }
 }

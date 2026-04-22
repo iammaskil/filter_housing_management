@@ -1,6 +1,7 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/duration_model.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
+import 'package:uuid/uuid.dart';
 
 class OneTimeInvite extends ConsumerStatefulWidget {
   const OneTimeInvite({super.key});
@@ -23,6 +25,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
   bool durationError = false;
   bool showDurationWidget = true;
   String duration = '';
+  bool _allowExitScan = true;
 
   final durationList = [
     DurationModel(duration: '10M', selected: false),
@@ -43,8 +46,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
   final formkey = GlobalKey<FormState>();
   late DateTime startDateTime;
   late DateTime endDateTime;
-  RangeValues nopvalues = const RangeValues(0, 1);
-  RangeLabels noplabels = const RangeLabels('0', '1');
+
 
   final startDate = TextEditingController();
   final endtDate = TextEditingController();
@@ -150,22 +152,35 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                       }),
                   SizedBox(height: 2.h),
 
-                  // Persons slider
-                  PersonsCountLabel(values: nopvalues),
-                  SizedBox(height: 0.5.h),
-                  SliderTheme(
-                    data: inviteSliderTheme,
-                    child: RangeSlider(
-                      divisions: 10,
-                      min: 0,
-                      max: 10,
-                      values: nopvalues,
-                      labels: noplabels,
-                      onChanged: (v) => setState(() {
-                        nopvalues = v;
-                        noplabels = RangeLabels(v.start.toInt().toString(),
-                            v.end.toInt().toString());
-                      }),
+
+
+                  // Allow exit scan toggle
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.symmetric(
+                          horizontal: 4.w, vertical: 0.5.h),
+                      title: Text(
+                        'Allow exit scan',
+                        style: TextStyle(
+                          fontSize: 11.rf,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Let your guest use this code to leave the estate',
+                        style: TextStyle(
+                          fontSize: 9.rf,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                      value: _allowExitScan,
+                      activeColor: AppColors.primary,
+                      onChanged: (v) => setState(() => _allowExitScan = v),
                     ),
                   ),
                   SizedBox(height: 2.h),
@@ -197,17 +212,21 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                   inviteNotifier.createInvitation(
                     Invite(
                       duration: duration,
-                      userCount: nopvalues.end.toInt(),
+                      userCount: 1,
                       inviteId: '',
                       guestName: guestName.text,
                       startDateTime: DateTime.now(),
                       endDateTime: addTimeToCurrent(duration),
                       type: InviteType.oneTime,
-                      limitCount: 1,
+                      limitCount: _allowExitScan ? 2 : 1,
                       userId: ref.read(userProvider).user.value!.uid,
                       noteToGate: noteToGate.text,
                       estateId: ref.read(userProvider).user.value!.estateId,
                       createdAt: DateTime.now(),
+                      allowExitScan: _allowExitScan,
+                      guests: [
+                        InviteGuest(id: const Uuid().v4(), name: guestName.text)
+                      ],
                     ),
                     context,
                     ref,
@@ -218,7 +237,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                   inviteNotifier.createInvitation(
                     Invite(
                       duration: null,
-                      userCount: nopvalues.end.toInt(),
+                      userCount: 1,
                       inviteId: '',
                       guestName: guestName.text,
                       startDateTime: DateTime(
@@ -234,11 +253,15 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                           endTimeValue.hour,
                           endTimeValue.minute),
                       type: InviteType.oneTime,
-                      limitCount: 1,
+                      limitCount: _allowExitScan ? 2 : 1,
                       userId: ref.read(userProvider).user.value!.uid,
                       noteToGate: noteToGate.text,
                       estateId: ref.read(userProvider).user.value!.estateId,
                       createdAt: DateTime.now(),
+                      allowExitScan: _allowExitScan,
+                      guests: [
+                        InviteGuest(id: const Uuid().v4(), name: guestName.text)
+                      ],
                     ),
                     context,
                     ref,

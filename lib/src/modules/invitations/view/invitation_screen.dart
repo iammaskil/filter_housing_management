@@ -31,6 +31,15 @@ class InvitationScreen extends ConsumerStatefulWidget {
 
 class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   final Set<String> _expandedDates = {};
+  int _visibleGroups = 5;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   void _toggleDateExpansion(String date) {
     setState(() {
@@ -39,6 +48,12 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       } else {
         _expandedDates.add(date);
       }
+    });
+  }
+
+  void _loadMoreGroups() {
+    setState(() {
+      _visibleGroups += 5;
     });
   }
 
@@ -55,10 +70,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       );
 
       children.add(
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: 1.h),
-          child: InvitationTile(inviteCode: inviteCode, invite: invite),
-        ),
+        InvitationTile(inviteCode: inviteCode, invite: invite),
       );
 
       if (i != invites.length - 1) {
@@ -132,153 +144,209 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                             margin: EdgeInsets.symmetric(
                                 horizontal: 5.w, vertical: 1.5.h),
                           ),
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                                5.w, 0, 5.w, 1.2.h),
+                            child: TextField(
+                              controller: _searchController,
+                              onChanged: (v) => setState(() {
+                                _searchQuery =
+                                    v.trim().toLowerCase();
+                                _visibleGroups = 5;
+                                _expandedDates.clear();
+                              }),
+                              decoration: InputDecoration(
+                                hintText: 'Search by guest name…',
+                                hintStyle: TextStyle(
+                                    fontSize: 11.rf,
+                                    color: AppColors.textMuted),
+                                prefixIcon: Icon(
+                                    Icons.search_rounded,
+                                    color: AppColors.textMuted,
+                                    size: 5.w),
+                                suffixIcon: _searchQuery.isNotEmpty
+                                    ? GestureDetector(
+                                        onTap: () => setState(() {
+                                          _searchController.clear();
+                                          _searchQuery = '';
+                                          _visibleGroups = 5;
+                                          _expandedDates.clear();
+                                        }),
+                                        child: Icon(
+                                            Icons.close_rounded,
+                                            color: AppColors.textMuted,
+                                            size: 4.5.w),
+                                      )
+                                    : null,
+                                filled: true,
+                                fillColor: AppColors.surface,
+                                contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 4.w,
+                                    vertical: 1.3.h),
+                                border: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                      color: AppColors.border),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                      color: AppColors.border),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                      color: AppColors.teal,
+                                      width: 1.5),
+                                ),
+                              ),
+                            ),
+                          ),
                           Expanded(
-                            child: invitations.isEmpty
+                            child: Builder(builder: (context) {
+                              final filtered = _searchQuery.isEmpty
+                                  ? invitations
+                                  : invitations
+                                      .where((inv) => inv.guestName
+                                          .toLowerCase()
+                                          .contains(_searchQuery))
+                                      .toList();
+                              return filtered.isEmpty
                                 ? _buildEmptyState(context)
-                                : ListView.builder(
-                                    physics: const BouncingScrollPhysics(),
-                                    padding: EdgeInsets.only(
-                                        top: 0.5.h, bottom: 3.h),
-                                    itemCount: invitations.sortList().length,
-                                    itemBuilder: (context, index) {
-                                      final date = invitations
-                                          .sortList()[index]
-                                          .keys
-                                          .first;
-                                      final invites =
-                                          invitations.sortList()[index][date]!;
-                                      final isExpanded =
-                                          _expandedDates.contains(date);
-                                      final hasMore = invites.length > 4;
-                                      final invitesToShow = isExpanded
-                                          ? invites
-                                          : hasMore
-                                              ? invites.sublist(0, 4)
-                                              : invites;
-
-                                      return Padding(
-                                        padding: EdgeInsets.symmetric(
-                                            horizontal: 5.w),
-                                        child: Column(
-                                          children: [
-                                            SectionLabel(title: date),
-                                            SizedBox(
-                                              height: 0.2.h,
-                                            ),
-                                            Container(
-                                              margin: EdgeInsets.only(
-                                                  bottom: 1.8.h, top: 0.5.h),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.surface,
-                                                borderRadius:
-                                                    BorderRadius.circular(16),
-                                                border: Border.all(
-                                                    color: AppColors.border),
-                                                //
+                                : Builder(builder: (context) {
+                                    final grouped = filtered.sortList();
+                                    final totalGroups = grouped.length;
+                                    final showing =
+                                        _visibleGroups.clamp(0, totalGroups);
+                                    return ListView.builder(
+                                      physics:
+                                          const BouncingScrollPhysics(),
+                                      padding: EdgeInsets.only(
+                                          top: 0.5.h, bottom: 3.h),
+                                      itemCount: showing +
+                                          (totalGroups > showing ? 1 : 0),
+                                      itemBuilder: (context, index) {
+                                        // ── Load more button ──────────
+                                        if (index == showing) {
+                                          return Padding(
+                                            padding: EdgeInsets.symmetric(
+                                                horizontal: 5.w,
+                                                vertical: 1.h),
+                                            child: Center(
+                                              child: GestureDetector(
+                                                onTap: _loadMoreGroups,
+                                                child: Text(
+                                                  'Load more',
+                                                  style: TextStyle(
+                                                    fontSize: 13.5.rf,
+                                                    fontWeight:
+                                                        FontWeight.w600,
+                                                    color: AppColors.teal,
+                                                  ),
+                                                ),
                                               ),
-                                              padding: EdgeInsets.symmetric(
-                                                  horizontal: 3.5.w,
-                                                  vertical: 1.2.h),
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Padding(
-                                                    padding: EdgeInsets.only(
-                                                        bottom: 1.h),
-                                                    child: Row(
-                                                      mainAxisAlignment:
-                                                          MainAxisAlignment
-                                                              .spaceBetween,
-                                                      children: [
-                                                        if (hasMore)
-                                                          GestureDetector(
-                                                            onTap: () =>
-                                                                _toggleDateExpansion(
-                                                                    date),
+                                            ),
+                                          );
+                                        }
+
+                                        final date =
+                                            grouped[index].keys.first;
+                                        final invites =
+                                            grouped[index][date]!;
+                                        final isExpanded =
+                                            _expandedDates.contains(date);
+                                        final hasMore =
+                                            invites.length > 4;
+                                        final invitesToShow = isExpanded
+                                            ? invites
+                                            : hasMore
+                                                ? invites.sublist(0, 4)
+                                                : invites;
+                                        final hiddenCount =
+                                            invites.length - 4;
+
+                                        return Padding(
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal: 5.w),
+                                          child: Column(
+                                            children: [
+                                              SectionLabel(title: date),
+                                              SizedBox(height: 0.2.h),
+                                              Container(
+                                                margin: EdgeInsets.only(
+                                                    bottom: 1.8.h,
+                                                    top: 0.5.h),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.surface,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          16),
+                                                  border: Border.all(
+                                                      color:
+                                                          AppColors.border),
+                                                ),
+                                                padding: EdgeInsets.symmetric(
+                                                    horizontal: 3.5.w,
+                                                    vertical: 1.2.h),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment
+                                                          .start,
+                                                  children: [
+                                                    // ── Items ────────────────────
+                                                    if (invitations.length ==
+                                                        invitationCodes
+                                                            .length)
+                                                      Column(
+                                                          children:
+                                                              _buildInvitationItems(
+                                                                  invitesToShow,
+                                                                  invitationCodes)),
+
+                                                    // ── Single expand control ─────
+                                                    if (hasMore)
+                                                      GestureDetector(
+                                                        onTap: () =>
+                                                            _toggleDateExpansion(
+                                                                date),
+                                                        child: Padding(
+                                                          padding:
+                                                              EdgeInsets.only(
+                                                                  top: 1.h,
+                                                                  bottom:
+                                                                      0.3.h),
+                                                          child: Center(
                                                             child: Text(
                                                               isExpanded
                                                                   ? 'See less'
-                                                                  : 'See more',
-                                                              style: TextStyle(
-                                                                  fontSize:
-                                                                      10.5.rf,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w600,
-                                                                  color:
-                                                                      AppColors
-                                                                          .teal),
+                                                                  : '+ $hiddenCount more',
+                                                              style:
+                                                                  TextStyle(
+                                                                fontSize:
+                                                                    11.rf,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                                color: AppColors
+                                                                    .teal,
+                                                              ),
                                                             ),
                                                           ),
-                                                      ],
-                                                    ),
-                                                  ),
-
-                                                  // ── Items ────────────────────
-                                                  if (invitations.length ==
-                                                      invitationCodes.length)
-                                                    Column(
-                                                        children:
-                                                            _buildInvitationItems(
-                                                                invitesToShow,
-                                                                invitationCodes)),
-
-                                                  // ── Overflow count ────────────
-                                                  if (!isExpanded && hasMore)
-                                                    InkWell(
-                                                      onTap: () =>
-                                                          _toggleDateExpansion(
-                                                              date),
-                                                      child: Padding(
-                                                        padding:
-                                                            EdgeInsets.only(
-                                                                top: 1.h),
-                                                        child: Center(
-                                                          child: Text(
-                                                            '+ ${invites.length - 4} more',
-                                                            style: TextStyle(
-                                                                fontSize: 11.rf,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w600,
-                                                                color: AppColors
-                                                                    .teal),
-                                                          ),
                                                         ),
                                                       ),
-                                                    ),
-                                                  if (isExpanded && hasMore)
-                                                    InkWell(
-                                                      onTap: () =>
-                                                          _toggleDateExpansion(
-                                                              date),
-                                                      child: Padding(
-                                                        padding:
-                                                            EdgeInsets.only(
-                                                                top: 1.h),
-                                                        child: Center(
-                                                          child: Text(
-                                                            'See more',
-                                                            style: TextStyle(
-                                                                fontSize: 11.rf,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w600,
-                                                                color: AppColors
-                                                                    .teal),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    )
-                                                ],
+                                                  ],
+                                                ),
                                               ),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                    },
-                                  ),
+                                            ],
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  });
+                            }),
                           ),
                         ],
                       );

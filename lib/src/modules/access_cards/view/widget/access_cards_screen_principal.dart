@@ -4,9 +4,12 @@ import 'package:filter_housing_management_app/src/common/widgets/section_label.d
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
+import 'package:filter_housing_management_app/src/common/model/card_inventory.dart';
 
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
+import 'package:filter_housing_management_app/src/modules/access_cards/repository/access_cards_repository.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
+import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/dependent_schedule_screen.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +37,7 @@ class AccessCardsScreen extends ConsumerWidget {
     final pendingApprovalsAsync = ref.watch(memberPendingRequestsProvider);
     final blacklistedCardsAsync = ref.watch(blacklistedCardsProvider);
     final isMember = ref.read(isMemberProvider);
+    final inventoryAsync = ref.watch(cardInventoryProvider);
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
@@ -55,6 +59,28 @@ class AccessCardsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // ── Card Inventory Banner ──────────────────
+                      inventoryAsync.when(
+                        data: (inv) {
+                          if (inv == null) return const SizedBox.shrink();
+                          // Show banner only when inventory system is set up but
+                          // cards are sold out (is_active=false) OR pool is empty.
+                          if (inv.isActive && !inv.isSoldOut) {
+                            // Cards still available — show live count chip
+                            return Padding(
+                              padding: EdgeInsets.only(top: 2.h),
+                              child: _InventoryAvailableChip(inventory: inv),
+                            );
+                          }
+                          return Padding(
+                            padding: EdgeInsets.only(top: 2.h),
+                            child: _CardsSoldOutBanner(inventory: inv),
+                          );
+                        },
+                        loading: () => const SizedBox.shrink(),
+                        error: (_, __) => const SizedBox.shrink(),
+                      ),
+
                       // ── Pending Approvals ──────────────────────
                       pendingApprovalsAsync.when(
                         data: (requests) {
@@ -410,15 +436,27 @@ class _PrincipalCardsCarouselState
   }
 
   Widget _buildAddCardSlide(BuildContext context) {
+    final inventoryAsync = ref.watch(cardInventoryProvider);
+    final inventory = inventoryAsync.value;
+    // Block requests when management hasn't set up inventory or it's sold out / closed
+    final bool canRequest = inventory != null && inventory.isActive && !inventory.isSoldOut;
+    final String priceLabel = inventory != null
+        ? '₦${inventory.cardPrice.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')}'
+        : '₦5,000';
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 1.5.w),
       child: GestureDetector(
-        onTap: () => context.push('/card-request'),
+        onTap: canRequest ? () => context.push('/card-request') : null,
         child: Container(
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+            border: Border.all(
+              color: canRequest
+                  ? AppColors.primary.withOpacity(0.2)
+                  : AppColors.border,
+            ),
           ),
           child: Stack(
             children: [
@@ -430,50 +468,70 @@ class _PrincipalCardsCarouselState
                 ),
               ),
               Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 14.w,
-                      height: 14.w,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
+                child: canRequest
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 14.w,
+                            height: 14.w,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.add_rounded,
+                                color: Colors.white, size: 7.w),
+                          ),
+                          SizedBox(height: 2.h),
+                          Text(
+                            'Request Access Card',
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13.rf,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          SizedBox(height: 0.5.h),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 3.w, vertical: 0.4.h),
+                            decoration: BoxDecoration(
+                              color: AppColors.gold.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                  color: AppColors.gold.withOpacity(0.3)),
+                            ),
+                            child: Text(
+                              '$priceLabel Processing Fee',
+                              style: TextStyle(
+                                color: AppColors.gold,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 9.5.rf,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.credit_card_off_rounded,
+                              color: AppColors.textMuted.withOpacity(0.5),
+                              size: 6.w),
+                          SizedBox(height: 1.h),
+                          Text(
+                            inventory == null
+                                ? 'Not yet available'
+                                : 'All claimed',
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 10.rf,
+                            ),
+                          ),
+                        ],
                       ),
-                      child: Icon(Icons.add_rounded,
-                          color: Colors.white, size: 7.w),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      'Request Access Card',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.rf,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    SizedBox(height: 0.5.h),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 3.w, vertical: 0.4.h),
-                      decoration: BoxDecoration(
-                        color: AppColors.gold.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
-                        border:
-                            Border.all(color: AppColors.gold.withOpacity(0.3)),
-                      ),
-                      child: Text(
-                        '₦5,000 Processing Fee',
-                        style: TextStyle(
-                          color: AppColors.gold,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 9.5.rf,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
@@ -662,31 +720,44 @@ class _DependentListTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final activeCard = ref.watch(cardRequestForTargetProvider(dependent.id));
+    final hasSchedule = dependent.scheduleEnabled &&
+        dependent.startTime != null &&
+        dependent.endTime != null;
 
-    return Slidable(
-      key: ValueKey(dependent.id),
-      endActionPane: ActionPane(
-        motion: const ScrollMotion(),
-        extentRatio: 0.25,
-        children: [
-          SlidableAction(
-            onPressed: (context) => _handleDelete(context, ref, activeCard),
-            backgroundColor: AppColors.statusBlocked,
-            foregroundColor: Colors.white,
-            icon: Icons.delete_rounded,
-            label: 'Delete',
-            borderRadius: BorderRadius.circular(AppColors.radius),
-          ),
-        ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppColors.radius),
+        border: Border.all(color: AppColors.border),
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppColors.radius),
-          border: Border.all(color: AppColors.border),
-          //
-        ),
-        child: ListTile(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppColors.radius),
+        child: Slidable(
+          key: ValueKey(dependent.id),
+          endActionPane: ActionPane(
+            motion: const DrawerMotion(),
+            extentRatio: 0.45,
+            children: [
+              SlidableAction(
+                onPressed: (ctx) => _editSchedule(ctx, ref),
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                icon: Icons.schedule_rounded,
+                label: hasSchedule ? 'Hours' : 'Set Hours',
+                padding: const EdgeInsets.all(2),
+              ),
+              SlidableAction(
+                onPressed: (context) =>
+                    _handleDelete(context, ref, activeCard),
+                backgroundColor: AppColors.statusBlocked,
+                foregroundColor: Colors.white,
+                icon: Icons.delete_rounded,
+                label: 'Delete',
+              ),
+            ],
+          ),
+          child: Container(
+            color: AppColors.surface,
+            child: ListTile(
           onTap: () => context.push('/card-detail', extra: {
             'targetId': dependent.id,
             'targetName': dependent.name,
@@ -694,9 +765,7 @@ class _DependentListTile extends ConsumerWidget {
             'imageUrl': dependent.imageUrl,
             'requestId': activeCard?.id,
           }),
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: 4.w,
-          ),
+          contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
           leading: _Avatar(imageUrl: dependent.imageUrl, name: dependent.name),
           title: Text(
             dependent.name,
@@ -706,28 +775,76 @@ class _DependentListTile extends ConsumerWidget {
                 color: AppColors.textPrimary,
                 letterSpacing: 0.5),
           ),
-          // subtitle: Column(
-          //   crossAxisAlignment: CrossAxisAlignment.start,
-          //   children: [
-          //     Text(dependent.role,
-          //         style: TextStyle(
-          //             color: AppColors.textSecondary, fontSize: 8.rf)),
-          //     // SizedBox(height: 0.5.h),
-          //     // _buildStatusChip(activeCard, dependent.isRestricted),
-          //   ],
-          // ),
-          subtitle: Text(dependent.role,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 8.rf)),
-          trailing: Container(
-            width: 7.w,
-            height: 7.w,
-            decoration:
-                BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
-            child: Icon(Icons.chevron_right_rounded,
-                color: AppColors.textMuted, size: 4.w),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                dependent.role,
+                  style: TextStyle(
+                      color: AppColors.textSecondary, fontSize: 8.rf)),
+              if (hasSchedule) ...[
+                SizedBox(height: 0.6.h),
+                _SchedulePill(dependent: dependent),
+              ],
+            ],
+          ),
+          isThreeLine: hasSchedule,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7.w,
+                height: 7.w,
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle, color: AppColors.bgBase),
+                child: Icon(Icons.chevron_right_rounded,
+                    color: AppColors.textMuted, size: 4.w),
+              ),
+            ],
           ),
         ),
       ),
+        ),
+      ),
+    );
+  }
+
+  /// Opens the [DependentScheduleScreen] in edit mode and saves the result.
+  Future<void> _editSchedule(BuildContext context, WidgetRef ref) async {
+    final initial = dependent.scheduleEnabled &&
+            dependent.startTime != null &&
+            dependent.endTime != null
+        ? DependentSchedule(
+            allowedDays: dependent.allowedDays,
+            startTime: dependent.startTime!,
+            endTime: dependent.endTime!,
+          )
+        : null;
+
+    final schedule = await Navigator.of(context).push<DependentSchedule>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => DependentScheduleScreen(
+          dependentName: dependent.name,
+          initial: initial,
+        ),
+      ),
+    );
+
+    if (schedule == null) return; // user cancelled
+
+    final repo = ref.read(accessCardsRepositoryProvider);
+
+    // sentinel: empty allowedDays + startTime '00:00' means "remove schedule"
+    final isRemoving =
+        schedule.allowedDays.isEmpty && schedule.startTime == '00:00';
+
+    await repo.updateDependentSchedule(
+      dependentId: dependent.id,
+      scheduleEnabled: !isRemoving,
+      allowedDays: isRemoving ? [] : schedule.allowedDays,
+      startTime: isRemoving ? '' : schedule.startTime,
+      endTime: isRemoving ? '' : schedule.endTime,
     );
   }
 
@@ -847,13 +964,7 @@ class _DependentListTile extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: AppColors.statusError,
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.statusError.withOpacity(0.28),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          )
-                        ],
+                       
                       ),
                       child: Center(
                         child: Text('Blacklist & delete',
@@ -949,13 +1060,13 @@ class _DependentListTile extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: AppColors.statusError,
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.statusError.withOpacity(0.28),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          )
-                        ],
+                        // boxShadow: [
+                        //   BoxShadow(
+                        //     color: AppColors.statusError.withOpacity(0.28),
+                        //     blurRadius: 8,
+                        //     offset: const Offset(0, 3),
+                        //   )
+                        // ],
                       ),
                       child: Center(
                         child: Text('Remove',
@@ -1081,6 +1192,63 @@ class _BlacklistedCardTile extends StatelessWidget {
   }
 }
 
+// ── Schedule Pill ──────────────────────────────────────────────────────────────
+
+class _SchedulePill extends StatelessWidget {
+  final Dependent dependent;
+  const _SchedulePill({required this.dependent});
+
+  static const _dayNames = [
+    'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'
+  ];
+
+  String get _daysLabel {
+    final days = dependent.allowedDays;
+    if (days.isEmpty || days.length == 7) return 'Every day';
+    final sorted = days.toList()..sort();
+    return sorted.map((d) => _dayNames[d]).join(', ');
+  }
+
+  String _displayTime(String hhmm) {
+    final parts = hhmm.split(':');
+    if (parts.length < 2) return hhmm;
+    final h = int.tryParse(parts[0]) ?? 0;
+    final m = parts[1];
+    final period = h >= 12 ? 'PM' : 'AM';
+    final hour = h == 0 ? 12 : (h > 12 ? h - 12 : h);
+    return '$hour:$m $period';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final start = _displayTime(dependent.startTime ?? '');
+    final end = _displayTime(dependent.endTime ?? '');
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          
+          Text(
+            '$_daysLabel · $start – $end',
+            style: TextStyle(
+              color: AppColors.primary,
+              fontSize: 7.rf,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ── Shared Avatar ──────────────────────────────────────────────────────────────
 
 class _Avatar extends StatelessWidget {
@@ -1121,6 +1289,300 @@ class _Avatar extends StatelessWidget {
               ),
             )
           : null,
+    );
+  }
+}
+
+// ── Card Inventory Banners ─────────────────────────────────────────────────────
+
+/// Shown when estate has cards available — displays a live count chip.
+class _InventoryAvailableChip extends StatelessWidget {
+  final CardInventory inventory;
+  const _InventoryAvailableChip({required this.inventory});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(Icons.circle, color: const Color(0xFF10B981), size: 8),
+        SizedBox(width: 2.w),
+        Text(
+          '${inventory.availableCards} cards available',
+          style: TextStyle(
+            fontSize: 11.rf,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF065F46),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Shown when estate inventory is sold out — lets residents register interest.
+class _CardsSoldOutBanner extends ConsumerStatefulWidget {
+  final CardInventory inventory;
+  const _CardsSoldOutBanner({required this.inventory});
+
+  @override
+  ConsumerState<_CardsSoldOutBanner> createState() =>
+      _CardsSoldOutBannerState();
+}
+
+class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
+  @override
+  Widget build(BuildContext context) {
+    final waitlistEntryAsync = ref.watch(myWaitlistEntryProvider);
+    final onWaitlist = waitlistEntryAsync.value != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // ── Main sold-out card ───────────────────────────────
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.5.w),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade50,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.credit_card_off_rounded,
+                      color: Colors.grey.shade400, size: 18),
+                  SizedBox(width: 2.w),
+                  Text(
+                    'No cards available',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 10.5.sp,
+                        color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
+              if (widget.inventory.announcementMessage.isNotEmpty) ...[
+                SizedBox(height: 1.h),
+                Padding(
+                  padding: const EdgeInsets.only(left: 26),
+                  child: Text(
+                    widget.inventory.announcementMessage,
+                    style: TextStyle(
+                        fontSize: 9.sp,
+                        color: Colors.grey.shade500,
+                        height: 1.4),
+                  ),
+                ),
+              ],
+              SizedBox(height: 1.5.h),
+              SizedBox(
+                width: double.infinity,
+                height: 36,
+                child: onWaitlist
+                    ? OutlinedButton.icon(
+                        onPressed: () => _removeFromWaitlist(context),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.grey.shade600,
+                          side: BorderSide(color: Colors.grey.shade300),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                          padding: EdgeInsets.zero,
+                        ),
+                        icon: Icon(Icons.notifications_off_outlined, size: 15,
+                            color: Colors.grey.shade500),
+                        label: Text(
+                          'Remove interest (${waitlistEntryAsync.value!.cardsNeeded})',
+                          style: TextStyle(
+                              fontSize: 10.sp, fontWeight: FontWeight.w500),
+                        ),
+                      )
+                    : TextButton.icon(
+                        onPressed: () => _showWaitlistSheet(context),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.grey.shade700,
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: Icon(Icons.notifications_active_outlined,
+                            size: 15, color: Colors.grey.shade500),
+                        label: Text(
+                          'Notify me when available',
+                          style: TextStyle(
+                              fontSize: 10.sp, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+              ),
+              // Queue position indicator
+              if (onWaitlist) ...[
+                SizedBox(height: 1.h),
+                Builder(builder: (_) {
+                  final posAsync = ref.watch(waitlistPositionProvider);
+                  final pos = posAsync.value;
+                  if (pos == null) return const SizedBox.shrink();
+                  return Center(
+                    child: Text(
+                      '#$pos in queue',
+                      style: TextStyle(
+                        fontSize: 8.5.sp,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showWaitlistSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _WaitlistBottomSheet(
+        onSubmit: (count) async {
+          final repo = ref.read(accessCardsRepositoryProvider);
+          await repo.submitWaitlistRequest(cardsNeeded: count);
+          if (context.mounted) Navigator.of(context).pop();
+        },
+      ),
+    );
+  }
+
+  void _removeFromWaitlist(BuildContext context) async {
+    final repo = ref.read(accessCardsRepositoryProvider);
+    await repo.removeWaitlistRequest();
+  }
+}
+
+/// Bottom sheet for registering interest in cards when sold out.
+class _WaitlistBottomSheet extends StatefulWidget {
+  final Future<void> Function(int count) onSubmit;
+  const _WaitlistBottomSheet({required this.onSubmit});
+
+  @override
+  State<_WaitlistBottomSheet> createState() => _WaitlistBottomSheetState();
+}
+
+class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
+  int _count = 1;
+  bool _submitting = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.only(
+        left: 6.w,
+        right: 6.w,
+        top: 3.h,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 4.h,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Handle
+          Center(
+            child: Container(
+              width: 10.w,
+              height: 4,
+              decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2)),
+            ),
+          ),
+          SizedBox(height: 2.5.h),
+          Text('Register your interest',
+              style: TextStyle(
+                  fontSize: 14.sp, fontWeight: FontWeight.w800)),
+          SizedBox(height: 0.5.h),
+          Text(
+            'Let management know how many cards you need. You\'ll be notified when cards become available.',
+            style: TextStyle(
+                fontSize: 10.sp,
+                color: Colors.grey.shade600,
+                height: 1.4),
+          ),
+          SizedBox(height: 3.h),
+          Text('How many cards do you need?',
+              style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600)),
+          SizedBox(height: 2.h),
+          // Count selector
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton.filled(
+                onPressed: _count > 1
+                    ? () => setState(() => _count--)
+                    : null,
+                icon: const Icon(Icons.remove),
+                style: IconButton.styleFrom(
+                    backgroundColor: AppColors.primaryLight),
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8.w),
+                child: Text(
+                  '$_count',
+                  style: TextStyle(
+                      fontSize: 20.sp, fontWeight: FontWeight.w800),
+                ),
+              ),
+              IconButton.filled(
+                onPressed: _count < 10
+                    ? () => setState(() => _count++)
+                    : null,
+                icon: const Icon(Icons.add),
+                style: IconButton.styleFrom(
+                    backgroundColor: AppColors.primaryLight),
+              ),
+            ],
+          ),
+          SizedBox(height: 3.h),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _submitting
+                  ? null
+                  : () async {
+                      setState(() => _submitting = true);
+                      try {
+                        await widget.onSubmit(_count);
+                      } finally {
+                        if (mounted) setState(() => _submitting = false);
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+                elevation: 0,
+              ),
+              child: _submitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                          color: Colors.white, strokeWidth: 2))
+                  : Text('Register Interest',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 12.sp)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

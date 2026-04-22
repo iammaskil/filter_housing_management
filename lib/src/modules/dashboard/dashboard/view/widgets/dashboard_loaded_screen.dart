@@ -10,6 +10,7 @@ import 'package:filter_housing_management_app/src/modules/notifications/controll
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_status_card.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/rent_info_card.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/services/one_signal_messaing_service.dart';
+import 'package:filter_housing_management_app/src/modules/auth/services/app_permission_handler.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
@@ -39,6 +40,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
   void initState() {
     super.initState();
     OneSignalService().init(context, ref);
+    AppPermissionHandler.requestResidentPermissions();
 
     // Fetch estate data when widget initializes
     WidgetsBinding.instance.addPostFrameCallback((_) {

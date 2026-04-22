@@ -1,4 +1,5 @@
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
+import 'package:filter_housing_management_app/src/common/model/card_inventory.dart';
 import 'package:filter_housing_management_app/src/common/model/dependent.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/repository/access_cards_repository.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -37,7 +38,9 @@ final myCardRequestStatusProvider =
   return repo.watchMyCardRequestStatus().map((requests) {
     // Filter to show only non-rejected requests (include blacklisted and blocked ones)
     return requests
-        .where((r) => r.status != CardRequestStatus.rejected)
+        .where((r) =>
+            r.status != CardRequestStatus.rejected &&
+            r.status != CardRequestStatus.expired)
         .toList();
   });
 });
@@ -81,6 +84,7 @@ final cardRequestForTargetProvider =
           .where((r) =>
               r.targetId == targetId &&
               r.status != CardRequestStatus.rejected &&
+              r.status != CardRequestStatus.expired &&
               !r.isBlacklisted)
           .toList();
       if (matching.isEmpty) return null;
@@ -109,6 +113,7 @@ final allCardRequestsForTargetProvider =
           .where((r) =>
               r.targetId == targetId &&
               r.status != CardRequestStatus.rejected &&
+              r.status != CardRequestStatus.expired &&
               !r.isBlacklisted)
           .toList();
       matching.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -117,6 +122,23 @@ final allCardRequestsForTargetProvider =
     loading: () => [],
     error: (_, __) => [],
   );
+});
+
+// ── Card Inventory ──────────────────────────────────────────────────────────
+
+/// Streams the card inventory for the current user's estate.
+/// Provides null when the estate has no inventory system configured.
+final cardInventoryProvider = StreamProvider<CardInventory?>((ref) {
+  final user = ref.watch(userProvider).user.value;
+  if (user == null) return Stream.value(null);
+  final repo = ref.watch(accessCardsRepositoryProvider);
+  return repo.watchCardInventory(user.estateId);
+});
+
+/// Streams the current resident's waitlist entry (null if not on the list).
+final myWaitlistEntryProvider = StreamProvider<CardWaitlistEntry?>((ref) {
+  final repo = ref.watch(accessCardsRepositoryProvider);
+  return repo.watchMyWaitlistEntry();
 });
 
 /// Streams all of the principal's own card requests (for the carousel).
@@ -128,6 +150,7 @@ final principalCardsProvider =
         .where((r) =>
             r.targetType == 'principal' &&
             r.status != CardRequestStatus.rejected &&
+            r.status != CardRequestStatus.expired &&
             !r.isBlacklisted)
         .toList();
     matching.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -141,5 +164,12 @@ final blacklistedCardsProvider =
   final allRequests = ref.watch(cardRequestsProvider);
   return allRequests
       .whenData((requests) => requests.where((r) => r.isBlacklisted).toList());
+});
+
+/// Streams the current resident's 1-based position in the waitlist.
+/// Returns null when the resident is not on the waitlist.
+final waitlistPositionProvider = StreamProvider<int?>((ref) {
+  final repo = ref.watch(accessCardsRepositoryProvider);
+  return repo.watchWaitlistPosition();
 });
 

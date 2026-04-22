@@ -1,5 +1,6 @@
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/access_cards_screen_member.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/access_cards_screen_principal.dart';
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,42 @@ class AccessCardsMain extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final userState = ref.watch(userProvider);
+    final accessCardsEnabled =
+        userState.user.value?.features?.accessCards ?? false;
+
+    if (!accessCardsEnabled) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Access Cards')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.lock_clock_outlined,
+                    size: 64, color: Colors.grey.shade400),
+                const SizedBox(height: 16),
+                Text(
+                  'Feature Not Available',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey.shade700,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Access Cards are currently disabled for your estate by the management.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final isMemberType = ref.watch(isMemberTypeProvider);
     return isMemberType
         ? const AccessCardsMemberScreen()

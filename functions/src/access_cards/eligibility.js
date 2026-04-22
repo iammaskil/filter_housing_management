@@ -157,8 +157,29 @@ async function isCardEligible(cardRequest, requestId) {
     const depDoc = await db().collection('dependents').doc(targetId).get();
     if (!depDoc.exists)
       return { eligible: false, reason: 'dependent_not_found' };
-    if (depDoc.data().is_restricted)
+    const dep = depDoc.data();
+
+    if (dep.is_restricted)
       return { eligible: false, reason: 'dependent_restricted' };
+
+    // ── Access schedule check ──
+    if (dep.schedule_enabled && dep.start_time && dep.end_time) {
+      const now = new Date();
+
+      // Day-of-week check (0 = Sun … 6 = Sat, same as JS Date.getDay())
+      const allowedDays = dep.allowed_days ?? [];
+      if (allowedDays.length > 0 && !allowedDays.includes(now.getDay()))
+        return { eligible: false, reason: 'schedule_day_restricted' };
+
+      // Time-window check (estate timezone not yet modelled; uses server UTC)
+      const toMins = (hhmm) => {
+        const [h, m] = hhmm.split(':').map(Number);
+        return h * 60 + m;
+      };
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      if (nowMins < toMins(dep.start_time) || nowMins > toMins(dep.end_time))
+        return { eligible: false, reason: 'schedule_time_restricted' };
+    }
   }
 
   return { eligible: true };

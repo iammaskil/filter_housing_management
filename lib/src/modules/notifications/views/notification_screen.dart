@@ -37,7 +37,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
 
   @override
   void initState() {
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 6, vsync: this);
     if (widget.goToNotice != null) {
       _tabController.animateTo(1, duration: Duration.zero);
     }
@@ -88,6 +88,8 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                       height: 4.5.h,
                       child: TabBar(
                         controller: _tabController,
+                        isScrollable: true,
+                        tabAlignment: TabAlignment.start,
                         indicator: BoxDecoration(
                           borderRadius: BorderRadius.circular(9),
                           color: AppColors.surface,
@@ -95,7 +97,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                         indicatorSize: TabBarIndicatorSize.tab,
                         dividerColor: Colors.transparent,
                         padding: EdgeInsets.zero,
-                        labelPadding: EdgeInsets.zero,
+                        labelPadding: EdgeInsets.symmetric(horizontal: 4.w),
                         labelColor: AppColors.textPrimary,
                         unselectedLabelColor: AppColors.textMuted,
                         labelStyle: TextStyle(
@@ -107,6 +109,8 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                           Tab(text: 'Notice'),
                           Tab(text: 'Invites'),
                           Tab(text: 'Complaint'),
+                          Tab(text: 'Self Access'),
+                          Tab(text: 'Dependents'),
                         ],
                       ),
                     ),
@@ -138,6 +142,22 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                             .where((e) =>
                                 e.notificationType ==
                                 NotificationType.complaint.name)
+                            .toList(),
+                      ),
+                      NotificationList(
+                        notifications: notifications
+                            .where((e) =>
+                                e.notificationType ==
+                                    NotificationType.access.name &&
+                                !e.title.toLowerCase().contains('dependent'))
+                            .toList(),
+                      ),
+                      NotificationList(
+                        notifications: notifications
+                            .where((e) =>
+                                e.notificationType ==
+                                    NotificationType.access.name &&
+                                e.title.toLowerCase().contains('dependent'))
                             .toList(),
                       ),
                     ],
