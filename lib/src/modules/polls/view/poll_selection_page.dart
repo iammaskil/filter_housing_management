@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import '../../../common/model/polls.dart';
 
 // ── Model ──────────────────────────────────────────────────────────────────────
@@ -271,14 +272,10 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                             .copyWith(options: options, usersVotedId: userIds);
                         showSnackBar(context: context, ref: ref, poll: newPoll);
                       } else {
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: const Text('Please select an option'),
-                          backgroundColor: const Color(0xFFDC2626),
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                          margin: EdgeInsets.all(4.w),
-                        ));
+                        showErrorSnack(
+                          context: context,
+                          errorMessage: 'Please select an option',
+                        );
                       }
                     },
                     child: Container(

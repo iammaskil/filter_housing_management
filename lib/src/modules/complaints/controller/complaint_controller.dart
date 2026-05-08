@@ -224,38 +224,40 @@ class ComplaintController extends StateNotifier<ComplaintState> {
 
   Future<void> sendPushNotification(NotificationModel model) async {
     try {
-      String? token = await getTokenFromUid(model.targetUid.first);
-      if (token != null) {
-        await _repository.sendPushNotification(token, model);
+      // Get the manager's UID (not FCM token) — OneSignal.login(uid) means
+      // external_id == UID, so we must target the UID, not the FCM token.
+      String? uid = await _getManagerUidForEstate(model.targetUid.first);
+      if (uid != null) {
+        await _repository.sendPushNotification(uid, model);
       }
-    } catch (E) {}
+    } catch (e) {}
   }
 
-  Future<String?> getTokenFromUid(String uid) async {
+  /// Returns the UID of the manager for the given estateId.
+  /// This UID is the OneSignal external_id (set via OneSignal.login(uid)).
+  Future<String?> _getManagerUidForEstate(String estateId) async {
     try {
       final userDocs = await FirebaseFirestore.instance
           .collection('users')
           .where('user_type', isEqualTo: 'manager')
-          .where(
-            'estate_id',
-            isEqualTo: uid,
-          )
+          .where('estate_id', isEqualTo: estateId)
           .get();
 
       final user =
           userDocs.docs.map((e) => EstateUser.fromMap(e.data())).toList().first;
 
-      final tokendocs =
+      // Verify this manager has a registered device (appears in tokens collection)
+      final tokenDocs =
           await FirebaseFirestore.instance.collection('tokens').get();
       final tokenList =
-          tokendocs.docs.map((e) => TokenModel.fromMap(e.data())).toList();
+          tokenDocs.docs.map((e) => TokenModel.fromMap(e.data())).toList();
 
-      String token =
-          tokenList.firstWhere((element) => element.uid == user.uid).token;
-      print('token === $token');
-      return token;
+      final hasDevice = tokenList.any((element) => element.uid == user.uid);
+      if (!hasDevice) return null;
+
+      // Return the UID — this is what OneSignal.login(uid) registered as external_id
+      return user.uid;
     } catch (e) {
-      print('token === $e');
       return null;
     }
   }

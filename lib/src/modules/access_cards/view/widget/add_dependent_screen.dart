@@ -4,6 +4,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,8 +38,9 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to pick image: $e')),
+        showErrorSnack(
+          context: context,
+          errorMessage: 'Failed to pick image: $e',
         );
       }
     }
@@ -53,21 +55,9 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
 
   void _submit() async {
     if (_imageFile == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.white, size: 4.w),
-              SizedBox(width: 2.w),
-              const Text('Please upload a photo for the dependent.'),
-            ],
-          ),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          margin: EdgeInsets.all(4.w),
-        ),
+      showErrorSnack(
+        context: context,
+        errorMessage: 'Please upload a photo for the dependent.',
       );
       return;
     }

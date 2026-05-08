@@ -2,7 +2,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:oktoast/oktoast.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 
 typedef Reader = T Function<T>(ProviderBase<T> provider);
 void closeKeyboard(context) => FocusScope.of(context).unfocus();
@@ -32,24 +32,12 @@ String timeConvert(String timeStr) {
   }
 }
 
-void showToastMessage(String message, bool isError, {int? duration}) {
-  showToast(
-    " $message ",
-    duration: Duration(seconds: duration ?? 2),
-    position: ToastPosition.top,
-    backgroundColor: isError ? AppColors.error : AppColors.primary,
-    radius: 8,
-    textStyle: AppTextStyles.cardTitle.copyWith(color: Colors.white),
-  );
-}
+
 
 void showFeatureNotAvailable(BuildContext context, String featureName) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text('$featureName is not available for your estate'),
-      backgroundColor: Colors.red.shade600,
-      duration: const Duration(seconds: 2),
-    ),
+  showInfoSnack(
+    context: context,
+    message: '$featureName is not available for your estate',
   );
 }
 

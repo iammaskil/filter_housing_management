@@ -15,6 +15,7 @@ import '../../../../../common/assets.dart';
 import '../../../../../common/colors.dart';
 import '../../../../../common/theme/text_style.dart';
 import '../../../../../routes/app_routes.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 
 class BottomNavBar extends ConsumerWidget {
   const BottomNavBar({super.key});
@@ -139,12 +140,9 @@ class _NavIcon extends StatelessWidget {
           ? onTap
           : () {
               if (label != null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('$label is not available for your estate'),
-                    backgroundColor: Colors.red.shade600,
-                    duration: const Duration(seconds: 2),
-                  ),
+                showInfoSnack(
+                  context: context,
+                  message: '$label is not available for your estate',
                 );
               }
             },
@@ -209,13 +207,9 @@ class _FloatingAddButton extends StatelessWidget {
       onTap: isEnabled
           ? onTap
           : () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content:
-                      Text('Invitations are not available for your estate'),
-                  backgroundColor: Colors.red.shade600,
-                  duration: const Duration(seconds: 2),
-                ),
+              showInfoSnack(
+                context: context,
+                message: 'Invitations are not available for your estate',
               );
             },
       child: Container(

@@ -5,6 +5,7 @@ import 'package:filter_housing_management_app/src/common/widgets/screen_note.dar
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
 import 'package:filter_housing_management_app/src/modules/settings/state/seetings_state.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';

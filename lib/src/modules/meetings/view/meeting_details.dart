@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import '../../../common/model/meeting_model.dart';
 import '../../../common/colors.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 
 // ── Design Tokens ──────────────────────────────────────────────────────────────
 
@@ -324,33 +325,24 @@ class MeetingDetails extends StatelessWidget {
   }
 
   void _shareMeeting(BuildContext context, Meeting meeting) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('Sharing meeting details…'),
-      backgroundColor: AppColors.teal,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      margin: EdgeInsets.all(4.w),
-    ));
+    showInfoSnack(
+      context: context,
+      message: 'Sharing meeting details…',
+    );
   }
 
   void _addToCalendar(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('Added to calendar'),
-      backgroundColor: const Color(0xFF059669),
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      margin: EdgeInsets.all(4.w),
-    ));
+    showSuccessSnack(
+      context: context,
+      message: 'Added to calendar',
+    );
   }
 
   void _setReminder(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('Reminder set for 15 minutes before'),
-      backgroundColor: const Color(0xFFF59E0B),
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      margin: EdgeInsets.all(4.w),
-    ));
+    showInfoSnack(
+      context: context,
+      message: 'Reminder set for 15 minutes before',
+    );
   }
 }
 

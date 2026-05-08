@@ -3,12 +3,12 @@ import { isCardEligible } from './eligibility.js';
 
 const db = () => getFirestore();
 
-async function syncCardToActiveCollection(cardRequest, requestId) {
+async function syncCardToActiveCollection(cardRequest, requestId, cache = {}) {
   const nfcUid = cardRequest.nfc_uid;
   if (!nfcUid) return;
 
   const activeRef = db().collection('active_cards').doc(nfcUid);
-  const result = await isCardEligible(cardRequest, requestId);
+  const result = await isCardEligible(cardRequest, requestId, cache);
 
   if (result.eligible) {
     await activeRef.set({
@@ -32,8 +32,9 @@ async function syncAllCardsForPrincipal(principalId) {
     .where('status', '==', 'issued')
     .get();
 
+  const cache = {};
   await Promise.all(
-    snap.docs.map((doc) => syncCardToActiveCollection(doc.data(), doc.id))
+    snap.docs.map((doc) => syncCardToActiveCollection(doc.data(), doc.id, cache))
   );
 }
 
@@ -44,13 +45,40 @@ async function syncAllCardsForEstate(estateId) {
     .where('status', '==', 'issued')
     .get();
 
+  const cache = {};
   await Promise.all(
-    snap.docs.map((doc) => syncCardToActiveCollection(doc.data(), doc.id))
+    snap.docs.map((doc) => syncCardToActiveCollection(doc.data(), doc.id, cache))
   );
+}
+
+/**
+ * Re-evaluates every issued dependent card across all estates.
+ * Called by the 5 minutes cron so schedule windows take effect within
+ * ~5 minute instead of up to 1 hour.
+ */
+async function syncAllDependentCards() {
+  const snap = await db()
+    .collection('card_requests')
+    .where('status', '==', 'issued')
+    .where('target_type', '==', 'dependent')
+    .get();
+
+  const cache = {};
+  // Process in chunks of 10 to avoid hammering Firestore
+  const docs = snap.docs;
+  for (let i = 0; i < docs.length; i += 10) {
+    const chunk = docs.slice(i, i + 10);
+    await Promise.all(
+      chunk.map((doc) => syncCardToActiveCollection(doc.data(), doc.id, cache))
+    );
+  }
+
+  return docs.length;
 }
 
 export {
   syncCardToActiveCollection,
   syncAllCardsForPrincipal,
   syncAllCardsForEstate,
+  syncAllDependentCards,
 };

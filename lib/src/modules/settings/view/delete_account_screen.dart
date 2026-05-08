@@ -101,7 +101,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     setState(() => _isProcessing = true);
 
     final settingsController = ref.read(settingsControllerProvider.notifier);
-    final success = await settingsController.requestAccountDeletion();
+    final success = await settingsController.requestAccountDeletion(context);
 
     if (!mounted) return;
 

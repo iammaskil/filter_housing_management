@@ -10,51 +10,69 @@ import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'dart:io' show Platform;
 
 class OneSignalService {
-  Map<String, bool> notificationFlags = {};
-
   void init(BuildContext context, WidgetRef ref) async {
-    OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
+    await Future.delayed(const Duration(milliseconds: 500));
 
-    OneSignal.initialize("4b4528f3-4738-4dc5-ba04-d2804944fb15");
+    await OneSignal.Notifications.requestPermission(true);
 
-// The promptForPushNotificationsWithUserResponse function will show the iOS or Android push notification prompt. We recommend removing the following code and instead using an In-App Message to prompt for notification permission
-    // OneSignal.Notifications.requestPermission(true);
+    final uid = ref.read(userProvider).user.value?.uid;
+    if (uid != null && uid.isNotEmpty) {
+      OneSignal.login(uid);
+      log("Logged in to OneSignal as resident: $uid");
+    }
 
-    String? token =
-        Platform.isIOS ? null : await FirebaseMessaging.instance.getToken();
+    String? token;
+
+    if (Platform.isAndroid) {
+      token = await FirebaseMessaging.instance.getToken();
+      log("Android FCM Token: $token");
+    } else if (Platform.isIOS) {
+      try {
+        String? apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        if (apnsToken != null) {
+          token = await FirebaseMessaging.instance.getToken();
+          log("iOS FCM Token: $token");
+        } else {
+          log("APNS token not available");
+        }
+      } catch (e) {
+        log("Error getting iOS token: $e");
+      }
+    }
 
     if (token != null) {
-      OneSignal.login(token);
+      final uid = ref.read(userProvider).user.value!.uid;
 
       ref.read(tokenControllerProvider).addTokenIfNotExists(
-            uid: ref.read(userProvider).user.value!.uid,
+            uid: uid,
             fcmToken: token,
           );
-      log("token: $token");
 
+      log("FCM Token: $token");
       OneSignal.Notifications.clearAll();
     }
 
-    if (OneSignal.Notifications.permission) {
-      OneSignal.Notifications.addForegroundWillDisplayListener((event) {
-        notificationFlags[event.notification.notificationId] = false;
-      });
+    // Register listeners regardless of current permission state
+    OneSignal.Notifications.addForegroundWillDisplayListener((event) {
+      log("Foreground notification received: ${event.notification.notificationId}");
+      event.notification.display(); // ✅ actually display the notification
+    });
 
-      OneSignal.Notifications.addClickListener((event) {
-        // print("✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅");
-        // if (notificationFlags.containsKey(event.notification.notificationId) &&
-        //     !notificationFlags[event.notification.notificationId]!) {
-        //   notificationFlags[event.notification.notificationId] = true;
-        ref.read(notificationControllerProvider).addToUserViewedList(
-            notificationId:
-                event.notification.additionalData?['notification_id']);
-        context.push(event.notification.additionalData?['route']);
-        // } else {
-        //   NotificationService.onMessageOpenedApp(context, event);
-        // }
-      });
-    } else {
-      print("Notification permission not granted");
-    }
+    OneSignal.Notifications.addClickListener((event) {
+      log("Notification clicked: ${event.notification.additionalData}");
+
+      final notificationId = event.notification.additionalData?['notification_id'];
+      final route = event.notification.additionalData?['route'];
+
+      if (notificationId != null) {
+        ref
+            .read(notificationControllerProvider)
+            .addToUserViewedList(notificationId: notificationId);
+      }
+
+      if (route != null && context.mounted) {
+        context.push(route);
+      }
+    });
   }
 }

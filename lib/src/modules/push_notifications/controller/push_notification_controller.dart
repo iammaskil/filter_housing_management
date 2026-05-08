@@ -23,9 +23,10 @@ class PushNotificationController {
         .map((element) => element.uid)
         .toList();
 
-    List<String> listOfTokens = tokenList
+    List<String> listOfUids = tokenList
         .where((element) => residentUids.contains(element.uid))
-        .map((element) => element.token)
+        .map((element) => element.uid)
+        .toSet()
         .toList();
   }
 }

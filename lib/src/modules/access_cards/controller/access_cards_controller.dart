@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:filter_housing_management_app/src/modules/access_cards/repository/access_cards_repository.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +24,15 @@ class AccessCardsController extends ChangeNotifier {
   AccessCardsRepository get _repository =>
       _ref.read(accessCardsRepositoryProvider);
 
+  String _cleanError(dynamic e) {
+    String msg = e.toString();
+    if (msg.startsWith('Exception: ')) {
+      return msg.replaceFirst('Exception: ', '');
+    }
+    return msg;
+  }
+
+
   Future<bool> addDependent({
     required String name,
     required String role,
@@ -41,9 +51,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to add dependent: $e', true);
+      showToastMessage('Failed to add dependent: $_error', true);
       return false;
     }
   }
@@ -65,9 +75,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to change status: $e', true);
+      showToastMessage('Failed to change status: $_error', true);
       return false;
     }
   }
@@ -89,9 +99,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to request card: $e', true);
+      showToastMessage('Failed to request card: $_error', true);
       return false;
     }
   }
@@ -116,9 +126,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to request card: $e', true);
+      showToastMessage('Failed to request card: $_error', true);
       return false;
     }
   }
@@ -140,9 +150,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to request card: $e', true);
+      showToastMessage('Failed to request card: $_error', true);
       return false;
     }
   }
@@ -162,9 +172,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to approve request: $e', true);
+      showToastMessage('Failed to approve request: $_error', true);
       return false;
     }
   }
@@ -183,9 +193,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to reject request: $e', true);
+      showToastMessage('Failed to reject request: $_error', true);
       return false;
     }
   }
@@ -202,13 +212,14 @@ class AccessCardsController extends ChangeNotifier {
       await _repository.cancelCardRequest(requestId);
       _isLoading = false;
       notifyListeners();
-      showToastMessage('Card request cancelled. Your slot has been released.', false);
+      showToastMessage(
+          'Card request cancelled. Your slot has been released.', false);
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to cancel request: $e', true);
+      showToastMessage('Failed to cancel request: $_error', true);
       return false;
     }
   }
@@ -231,9 +242,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Payment failed: $e', true);
+      showToastMessage('Payment failed: $_error', true);
       return false;
     }
   }
@@ -252,9 +263,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to remove card: $e', true);
+      showToastMessage('Failed to remove card: $_error', true);
       return false;
     }
   }
@@ -273,9 +284,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to remove dependent: $e', true);
+      showToastMessage('Failed to remove dependent: $_error', true);
       return false;
     }
   }
@@ -306,9 +317,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage(e.toString(), true);
+      showToastMessage(_error ?? "Error", true);
       return false;
     }
   }
@@ -327,9 +338,9 @@ class AccessCardsController extends ChangeNotifier {
       return true;
     } catch (e) {
       _isLoading = false;
-      _error = e.toString();
+      _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Failed to blacklist card: $e', true);
+      showToastMessage('Failed to blacklist card: $_error', true);
       return false;
     }
   }

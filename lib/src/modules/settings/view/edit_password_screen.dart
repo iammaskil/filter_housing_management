@@ -170,6 +170,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               if (formKey.currentState!.validate()) {
                                 await passWordResetController
                                     .reauthenticateUser(
+                                  context,
                                   _currentPasswordController.text.trim(),
                                   _newPasswordController.text.trim(),
                                 );

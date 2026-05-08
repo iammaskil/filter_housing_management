@@ -69,9 +69,11 @@ class AccessCardsRepository {
   ) async {
     if (!invSnap.exists) return null;
     final inv = CardInventory.fromMap(invSnap.data()!);
-    if (!inv.isActive) return null; // inventory system idle — free flow
+    if (!inv.isActive) {
+      throw 'Card requests are currently closed by the estate.';
+    }
     if (inv.availableCards <= 0) {
-      throw Exception('no_cards_available');
+      throw 'Access cards are currently out of stock. Please check back later.';
     }
     tx.update(invRef, {'available_cards': FieldValue.increment(-1)});
     return DateTime.now().add(const Duration(hours: 2));
@@ -635,14 +637,16 @@ class AccessCardsRepository {
     try {
       final pushRepo = _reader(pushNotificationRepositoryProvider);
       final allTokens = await pushRepo.getAllTokens();
-      final targetTokens = allTokens
+      // Filter to UIDs with registered devices, pass UID (not FCM token)
+      // OneSignal.login(uid) is called on-device so external_id == UID
+      final targetUids = allTokens
           .where((token) => token.uid == targetUserId)
-          .map((token) => token.token)
+          .map((token) => token.uid)
           .toList();
 
-      if (targetTokens.isNotEmpty) {
+      if (targetUids.isNotEmpty) {
         await pushRepo.sendOneSignalNotification(
-          targetUids: targetTokens,
+          targetUids: targetUids,
           title: title,
           body: body,
           notificationId: notificationId,

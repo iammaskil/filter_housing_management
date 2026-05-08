@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 
 class NoticeBoard extends ConsumerStatefulWidget {
   final Stream<List<DocumentSnapshot>> notificationStream;
@@ -726,25 +727,9 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                   isPinned: true,
                                 );
                               } else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Row(
-                                      children: [
-                                        Icon(Icons.info_outline,
-                                            color: Colors.white),
-                                        SizedBox(width: 2.w),
-                                        const Expanded(
-                                          child: Text(
-                                              'Maximum 4 pinned notices allowed'),
-                                        ),
-                                      ],
-                                    ),
-                                    behavior: SnackBarBehavior.floating,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    backgroundColor: Colors.black87,
-                                  ),
+                                showInfoSnack(
+                                  context: context,
+                                  message: 'Maximum 4 pinned notices allowed',
                                 );
                               }
                             },

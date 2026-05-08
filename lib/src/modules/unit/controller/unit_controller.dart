@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../utils/utils.dart';
+import '../../../utils/app_snackbar.dart';
 
 final unitControllerProvider =
     ChangeNotifierProvider<UnitController>((ref) => UnitController(ref));
@@ -32,7 +33,7 @@ class UnitController extends ChangeNotifier {
 
   /// Accepts a resident directly into the current user's unit.
   /// Replaces the old sendInvite flow.
-  Future<bool> acceptAssignedMember(String residentId) async {
+  Future<bool> acceptAssignedMember(String residentId, BuildContext context) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -41,19 +42,19 @@ class UnitController extends ChangeNotifier {
       await _repository.acceptAssignedMember(residentId);
       _isLoading = false;
       notifyListeners();
-      showToastMessage('Member accepted successfully', false);
+      showSuccessSnack(context: context, message: 'Member accepted successfully');
       return true;
     } catch (e) {
       _isLoading = false;
       _error = e.toString();
       notifyListeners();
-      showToastMessage('Failed to accept member: $e', true);
+      showErrorSnack(context: context, errorMessage: 'Failed to accept member: $e');
       return false;
     }
   }
 
   /// Accepts a pending unit invite.
-  Future<bool> acceptInvite(String inviteId) async {
+  Future<bool> acceptInvite(String inviteId, BuildContext context) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -63,19 +64,19 @@ class UnitController extends ChangeNotifier {
       _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
-      showToastMessage('You have joined the unit', false);
+      showSuccessSnack(context: context, message: 'You have joined the unit');
       return true;
     } catch (e) {
       _isLoading = false;
       _error = e.toString();
       notifyListeners();
-      showToastMessage('Failed to accept invite: $e', true);
+      showErrorSnack(context: context, errorMessage: 'Failed to accept invite: $e');
       return false;
     }
   }
 
   /// Declines a pending unit invite.
-  Future<bool> declineInvite(String inviteId) async {
+  Future<bool> declineInvite(String inviteId, BuildContext context) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -85,19 +86,19 @@ class UnitController extends ChangeNotifier {
       _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
-      showToastMessage('Invite declined', false);
+      showSuccessSnack(context: context, message: 'Invite declined');
       return true;
     } catch (e) {
       _isLoading = false;
       _error = e.toString();
       notifyListeners();
-      showToastMessage('Failed to decline invite: $e', true);
+      showErrorSnack(context: context, errorMessage: 'Failed to decline invite: $e');
       return false;
     }
   }
 
   /// Cancels a pending invite (principal cancels their own sent invite).
-  Future<bool> cancelInvite(String inviteId) async {
+  Future<bool> cancelInvite(String inviteId, BuildContext context) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -106,19 +107,19 @@ class UnitController extends ChangeNotifier {
       await _repository.cancelInvite(inviteId);
       _isLoading = false;
       notifyListeners();
-      showToastMessage('Invite cancelled', false);
+      showSuccessSnack(context: context, message: 'Invite cancelled');
       return true;
     } catch (e) {
       _isLoading = false;
       _error = e.toString();
       notifyListeners();
-      showToastMessage('Failed to cancel invite: $e', true);
+      showErrorSnack(context: context, errorMessage: 'Failed to cancel invite: $e');
       return false;
     }
   }
 
   /// Removes a sub-tenant from the principal's unit.
-  Future<bool> removeMember(String residentId) async {
+  Future<bool> removeMember(String residentId, BuildContext context) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -128,19 +129,19 @@ class UnitController extends ChangeNotifier {
       _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
-      showToastMessage('Member removed from unit', false);
+      showSuccessSnack(context: context, message: 'Member removed from unit');
       return true;
     } catch (e) {
       _isLoading = false;
       _error = e.toString();
       notifyListeners();
-      showToastMessage('Failed to remove member: $e', true);
+      showErrorSnack(context: context, errorMessage: 'Failed to remove member: $e');
       return false;
     }
   }
 
   /// Sub-tenant leaves their unit voluntarily.
-  Future<bool> leaveUnit() async {
+  Future<bool> leaveUnit(BuildContext context) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -150,13 +151,13 @@ class UnitController extends ChangeNotifier {
       _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
-      showToastMessage('You have left the unit', false);
+      showSuccessSnack(context: context, message: 'You have left the unit');
       return true;
     } catch (e) {
       _isLoading = false;
       _error = e.toString();
       notifyListeners();
-      showToastMessage('Failed to leave unit: $e', true);
+      showErrorSnack(context: context, errorMessage: 'Failed to leave unit: $e');
       return false;
     }
   }
@@ -165,6 +166,7 @@ class UnitController extends ChangeNotifier {
   Future<bool> toggleMemberRestriction({
     required String residentId,
     required bool restricted,
+    required BuildContext context,
   }) async {
     _isLoading = true;
     _error = null;
@@ -177,16 +179,16 @@ class UnitController extends ChangeNotifier {
       );
       _isLoading = false;
       notifyListeners();
-      showToastMessage(
-        restricted ? 'Member restricted' : 'Member unrestricted',
-        false,
+      showSuccessSnack(
+        context: context,
+        message: restricted ? 'Member restricted' : 'Member unrestricted',
       );
       return true;
     } catch (e) {
       _isLoading = false;
       _error = e.toString();
       notifyListeners();
-      showToastMessage('Failed to update restriction: $e', true);
+      showErrorSnack(context: context, errorMessage: 'Failed to update restriction: $e');
       return false;
     }
   }

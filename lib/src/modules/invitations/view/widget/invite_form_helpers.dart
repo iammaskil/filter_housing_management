@@ -12,6 +12,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_text_form_f
 import 'package:filter_housing_management_app/src/modules/invitations/view/circle_shape.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -746,8 +747,10 @@ void showPinBottomSheet({
                 CodeIconBtn(
                   icon: Icons.copy_rounded,
                   onTap: () =>
-                      Clipboard.setData(ClipboardData(text: inviteCode.code))
-                          .then((_) => showToastMessage('Copied ✔️', false)),
+                       Clipboard.setData(ClipboardData(text: inviteCode.code)).then(
+                            (_) => showSuccessSnack(
+                                context: context, message: 'Copied to clipboard'),
+                          ),
                 ),
                 SizedBox(width: 3.w),
                 SvgIconBtn(

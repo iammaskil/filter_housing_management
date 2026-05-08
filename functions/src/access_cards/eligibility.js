@@ -3,7 +3,21 @@ import { computePaymentRestriction, computeRentRestriction } from './payments_he
 
 const db = () => getFirestore();
 
-async function isCardEligible(cardRequest, requestId) {
+async function isCardEligible(cardRequest, requestId, cache = {}) {
+  // Initialize cache maps if they don't exist
+  cache.payments = cache.payments || {};
+  cache.rent = cache.rent || {};
+  cache.users = cache.users || {};
+  cache.dependents = cache.dependents || {};
+  cache.estateBills = cache.estateBills || {};
+
+  // Helper to fetch a document once per run
+  const getDocCached = async (collectionName, id, cacheMap) => {
+    if (cacheMap[id] !== undefined) return cacheMap[id];
+    const doc = await db().collection(collectionName).doc(id).get();
+    cacheMap[id] = doc;
+    return doc;
+  };
 
   // ── 1. Basic card state ──
   if (cardRequest.status !== 'issued')
@@ -21,10 +35,7 @@ async function isCardEligible(cardRequest, requestId) {
   const estateId = cardRequest.estate_id;
 
   // ── 2. Dues payment status ──
-  const paymentDoc = await db()
-    .collection('resident_payments')
-    .doc(principalId)
-    .get();
+  const paymentDoc = await getDocCached('resident_payments', principalId, cache.payments);
 
   if (paymentDoc.exists) {
     const status = computePaymentRestriction(paymentDoc.data());
@@ -35,25 +46,27 @@ async function isCardEligible(cardRequest, requestId) {
   // ── 3. Bills that can cause restriction ──
   try {
     const now = Date.now();
-    const billsSnap = await db()
-      .collection('one_time_bills')
-      .where('estate_id', '==', estateId)
-      .where('can_cause_restriction', '==', true)
-      .get();
+    let estateBillsDocs = cache.estateBills[estateId];
+    if (estateBillsDocs === undefined) {
+      const billsSnap = await db()
+        .collection('one_time_bills')
+        .where('estate_id', '==', estateId)
+        .where('can_cause_restriction', '==', true)
+        .get();
+      estateBillsDocs = billsSnap.docs;
+      cache.estateBills[estateId] = estateBillsDocs;
+    }
 
     // ── Fetch principal's join date for pre-join bill filtering ──
     let principalJoinMillis = 0; // default: allow all bills
     let principalStreet = null;
 
     const needsPrincipalDoc =
-      billsSnap.docs.some((d) => d.data().target_type === 'street') ||
-      billsSnap.docs.length > 0; // always need it now for join date
+      estateBillsDocs.some((d) => d.data().target_type === 'street') ||
+      estateBillsDocs.length > 0; // always need it now for join date
 
     if (needsPrincipalDoc) {
-      const principalDoc = await db()
-        .collection('users')
-        .doc(principalId)
-        .get();
+      const principalDoc = await getDocCached('users', principalId, cache.users);
 
       if (principalDoc.exists) {
         const principalData = principalDoc.data();
@@ -74,7 +87,7 @@ async function isCardEligible(cardRequest, requestId) {
       }
     }
 
-    for (const billDoc of billsSnap.docs) {
+    for (const billDoc of estateBillsDocs) {
       const bill = billDoc.data();
 
       // Skip expired bills
@@ -128,10 +141,7 @@ async function isCardEligible(cardRequest, requestId) {
   }
 
   // ── 4. Rent (tenants only) ──
-  const rentDoc = await db()
-    .collection('resident_rent')
-    .doc(principalId)
-    .get();
+  const rentDoc = await getDocCached('resident_rent', principalId, cache.rent);
 
   if (rentDoc.exists) {
     const status = computeRentRestriction(rentDoc.data());
@@ -144,7 +154,7 @@ async function isCardEligible(cardRequest, requestId) {
   const targetId = cardRequest.target_id;
 
   if (targetType === 'member') {
-    const principalDoc = await db().collection('users').doc(principalId).get();
+    const principalDoc = await getDocCached('users', principalId, cache.users);
     if (!principalDoc.exists)
       return { eligible: false, reason: 'principal_not_found' };
 
@@ -154,7 +164,7 @@ async function isCardEligible(cardRequest, requestId) {
   }
 
   if (targetType === 'dependent') {
-    const depDoc = await db().collection('dependents').doc(targetId).get();
+    const depDoc = await getDocCached('dependents', targetId, cache.dependents);
     if (!depDoc.exists)
       return { eligible: false, reason: 'dependent_not_found' };
     const dep = depDoc.data();
@@ -166,23 +176,29 @@ async function isCardEligible(cardRequest, requestId) {
     if (dep.schedule_enabled && dep.start_time && dep.end_time) {
       const now = new Date();
 
-      // Day-of-week check (0 = Sun … 6 = Sat, same as JS Date.getDay())
-      const allowedDays = dep.allowed_days ?? [];
-      if (allowedDays.length > 0 && !allowedDays.includes(now.getDay()))
-        return { eligible: false, reason: 'schedule_day_restricted' };
+      // Convert to UTC+1 (West Africa Time)
+      const offsetMs = 1 * 60 * 60 * 1000;
+      const localNow = new Date(now.getTime() + offsetMs);
 
-      // Time-window check (estate timezone not yet modelled; uses server UTC)
+      // Day-of-week check (0 = Sun … 6 = Sat)
+      const allowedDays = dep.allowed_days ?? [];
+      if (allowedDays.length > 0 && !allowedDays.includes(localNow.getUTCDay())) {
+        console.log(`Dependent ${targetId} is not allowed on day ${localNow.getUTCDay()}`);
+        return { eligible: false, reason: 'schedule_day_restricted' };
+      }
+
+      // Time-window check
       const toMins = (hhmm) => {
         const [h, m] = hhmm.split(':').map(Number);
         return h * 60 + m;
       };
-      const nowMins = now.getHours() * 60 + now.getMinutes();
-      if (nowMins < toMins(dep.start_time) || nowMins > toMins(dep.end_time))
-        return { eligible: false, reason: 'schedule_time_restricted' };
-    }
+    const nowMins = localNow.getUTCHours() * 60 + localNow.getUTCMinutes();
+    if (nowMins < toMins(dep.start_time) || nowMins > toMins(dep.end_time))
+      return { eligible: false, reason: 'schedule_time_restricted' };
   }
+}
 
-  return { eligible: true };
+return { eligible: true };
 }
 
 export { isCardEligible };

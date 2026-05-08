@@ -94,14 +94,16 @@ class UnitRepository {
     try {
       final pushRepo = _reader(pushNotificationRepositoryProvider);
       final allTokens = await pushRepo.getAllTokens();
-      final targetTokens = allTokens
+      // Filter to UIDs with registered devices, pass UID (not FCM token)
+      // OneSignal.login(uid) is called on-device so external_id == UID
+      final targetUids = allTokens
           .where((token) => token.uid == targetResidentId)
-          .map((token) => token.token)
+          .map((token) => token.uid)
           .toList();
 
-      if (targetTokens.isNotEmpty) {
+      if (targetUids.isNotEmpty) {
         await pushRepo.sendOneSignalNotification(
-          targetUids: targetTokens,
+          targetUids: targetUids,
           title: title,
           body: body,
           notificationId: notificationId,

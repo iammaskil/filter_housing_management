@@ -31,8 +31,16 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-         <meta-data
-        android:name="com.onesignal.notification_small_icon" android:resource="@drawable/notification_icon"/>
+        <!-- OneSignal App ID — required so the native SDK initialises with the
+             correct app when Android boots the process in the background
+             (e.g. to deliver a push) before Dart's main() has a chance to run.
+             Without this the SDK initialises with appId=null and all
+             subscriptions become invalid. -->
+        <meta-data
+            android:name="com.onesignal.appId"
+            android:value="4b4528f3-4738-4dc5-ba04-d2804944fb15" />
+        <meta-data
+            android:name="com.onesignal.notification_small_icon" android:resource="@drawable/notification_icon"/>
         <!-- Metadata for Panic Channel -->
         <meta-data android:name="com.onesignal_notification_channel_id" android:value="6551689c-5752-47db-a6db-a4182a311c10"/>
         <meta-data android:name="com.onesignal.notification.channel" android:resource="@string/panic_channel_id"/>

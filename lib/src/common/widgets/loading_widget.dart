@@ -20,3 +20,4 @@ class LoadingWidget extends StatelessWidget {
       );
   }
 }
+

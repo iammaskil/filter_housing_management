@@ -109,6 +109,7 @@ class MyUnitScreen extends ConsumerWidget {
                     ref.read(unitControllerProvider).toggleMemberRestriction(
                           residentId: members[i].uid,
                           restricted: v,
+                          context: context,
                         ),
               ),
             );
@@ -142,7 +143,7 @@ class MyUnitScreen extends ConsumerWidget {
                       invite: invite,
                       onCancel: () => ref
                           .read(unitControllerProvider)
-                          .cancelInvite(invite.id),
+                          .cancelInvite(invite.id, context),
                     )),
               ],
             );
@@ -278,7 +279,7 @@ class MyUnitScreen extends ConsumerWidget {
             _ActionRequiredBanner(
               members: members,
               onAccept: (uid) =>
-                  ref.read(unitControllerProvider).acceptAssignedMember(uid),
+                  ref.read(unitControllerProvider).acceptAssignedMember(uid, context),
             ),
             SizedBox(height: 4.h),
           ],
@@ -393,7 +394,7 @@ class MyUnitScreen extends ConsumerWidget {
                         Navigator.pop(ctx);
                         ref
                             .read(unitControllerProvider)
-                            .removeMember(member.uid);
+                            .removeMember(member.uid, context);
                       },
                       child: Container(
                         height: 5.5.h,

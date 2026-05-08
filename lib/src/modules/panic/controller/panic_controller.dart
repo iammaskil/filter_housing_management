@@ -5,6 +5,7 @@ import 'package:filter_housing_management_app/src/common/model/token_model.dart'
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/panic/repository/panic_repository.dart';
 import 'package:filter_housing_management_app/src/modules/panic/state/panic_state.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,14 +75,15 @@ class PanicController extends StateNotifier<PanicState> {
           .map((element) => element.uid)
           .toList();
 
-      List<String> listOfTokens = tokenList
+      List<String> listOfUids = tokenList
           .where((element) => residentUids.contains(element.uid))
-          .map((element) => element.token)
+          .map((element) => element.uid)
+          .toSet()
           .toList();
 
-      if (listOfTokens.isNotEmpty) {
+      if (listOfUids.isNotEmpty) {
         await _repository.sendOneSignalNotification(
-          targetUids: listOfTokens,
+          targetUids: listOfUids,
           title: title,
           body: details,
           route: '/panic',
@@ -90,4 +92,3 @@ class PanicController extends StateNotifier<PanicState> {
     } catch (E) {}
   }
 }
-

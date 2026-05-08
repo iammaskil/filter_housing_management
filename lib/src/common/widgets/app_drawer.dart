@@ -17,6 +17,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -192,12 +193,9 @@ class AppDrawer extends ConsumerWidget {
                         isEnabled: accessCardsEnabled,
                         onTap: () async {
                           if (!accessCardsEnabled) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: const Text(
-                                    'Access Cards are not available for your estate'),
-                                backgroundColor: Colors.red.shade600,
-                              ),
+                            showInfoSnack(
+                              context: context,
+                              message: 'Access Cards are not available for your estate',
                             );
                             return;
                           }

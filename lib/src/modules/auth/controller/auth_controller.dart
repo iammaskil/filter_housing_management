@@ -2,6 +2,7 @@
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/token/controller/token_controller.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
@@ -82,6 +83,10 @@ class AuthController extends StateNotifier<AuthState> {
           // Invalidate all data providers so they rebuild fresh for this user
           _invalidateDataProviders(ref);
 
+          // Bind OneSignal to this device immediately on login so push
+          // notifications always go to the latest phone, not a stale old device.
+          OneSignal.login(residentResult.user.uid);
+
           if (token != null) {
             ref
                 .read(tokenControllerProvider)
@@ -98,7 +103,7 @@ class AuthController extends StateNotifier<AuthState> {
           );
         },
         (failure) {
-          showToastMessage(failure.message, true);
+          showErrorSnack(context: context, errorMessage: failure.message);
           state = AuthState(
             AsyncValue.error(failure.message, StackTrace.current),
             AuthLoadingState.idle,
@@ -142,7 +147,7 @@ class AuthController extends StateNotifier<AuthState> {
               final restoreResult = await repo.restoreDeactivatedAccount(uid);
               restoreResult.fold(
                 (failure) {
-                  showToastMessage(failure.message, true);
+                  showErrorSnack(context: context, errorMessage: failure.message);
                   state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
                 },
                 (_) async {
@@ -150,6 +155,8 @@ class AuthController extends StateNotifier<AuthState> {
                   await _userProvider.getUser();
                   // Invalidate stale data providers for the restored account
                   _invalidateDataProviders(ref);
+                  // Re-bind OneSignal on account restore
+                  OneSignal.login(uid);
                   if (token != null) {
                     ref.read(tokenControllerProvider).addTokenIfNotExists(uid: uid, fcmToken: token);
                   }

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/modules/settings/state/seetings_state.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -54,13 +55,13 @@ class SettingsController extends StateNotifier<SettingsState> {
     );
   }
 
-  Future<bool> requestAccountDeletion() async {
+  Future<bool> requestAccountDeletion(BuildContext context) async {
     state = SettingsState(state.user, SettingsLoadingState.loading);
     final result = await _repository.requestAccountDeletion();
     state = SettingsState(state.user, SettingsLoadingState.idle);
     return result.fold(
       (failure) {
-        showToastMessage(failure.message, true);
+        showErrorSnack(context: context, errorMessage: failure.message);
         return false;
       },
       (_) => true,
@@ -97,14 +98,14 @@ class PasswordResetController extends StateNotifier<PasswordResetState> {
 
   // reauhthenticate user before allowing password change
   Future<void> reauthenticateUser(
-      String currentPassword, String newPassword) async {
+      BuildContext context, String currentPassword, String newPassword) async {
     state = state.copyWith(isLoading: true, error: null);
     print(state.isLoading);
     final result = await _read(settingRepositoryProvider)
         .reauthenticateUser(currentPassword, newPassword);
     result.fold(
       (failure) {
-        showToastMessage(failure.message, true);
+        showErrorSnack(context: context, errorMessage: failure.message);
         state = state.copyWith(
           isLoading: false,
           error: failure.message,
@@ -113,15 +114,13 @@ class PasswordResetController extends StateNotifier<PasswordResetState> {
       },
       (_) {
         print('Reauthentication successful');
-        showToastMessage('Password changed successfully', false);
+        showSuccessSnack(context: context, message: 'Password changed successfully');
         state = state.copyWith(
           isLoading: false,
           isAuthenticated: true,
         );
       },
     );
-    // showToastMessage('Password changed successfully', false);
-    // print(state.isLoading);
   }
 
   void resetState() {

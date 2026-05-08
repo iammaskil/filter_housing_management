@@ -42,9 +42,11 @@ class MessagingService {
     log('fcmToken: $fcmToken');
 
     if (fcmToken != null) {
-      OneSignal.login(fcmToken!);
+      final uid = ref.read(userProvider).user.value!.uid;
+      // Login with UID so OneSignal external_id == UID (must match what we target in send calls)
+      OneSignal.login(uid);
       ref.read(tokenControllerProvider).addTokenIfNotExists(
-            uid: ref.read(userProvider).user.value!.uid,
+            uid: uid,
             fcmToken: fcmToken!,
           );
     }

@@ -6,6 +6,7 @@ import 'package:filter_housing_management_app/src/modules/invitations/repository
 import 'package:filter_housing_management_app/src/modules/invitations/state/invitation_state.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/multiple_invite_screen.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/widget/invite_form_helpers.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -155,11 +156,10 @@ class InvitationController extends StateNotifier<InvitationState> {
       (_) {},
       (failure) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('Failed to exit guest: ${failure.message}'),
-            backgroundColor: Colors.red.shade700,
-            behavior: SnackBarBehavior.floating,
-          ));
+          showErrorSnack(
+            context: context,
+            errorMessage: 'Failed to exit guest: ${failure.message}',
+          );
         }
       },
     );

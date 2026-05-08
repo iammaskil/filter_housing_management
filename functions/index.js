@@ -2,7 +2,7 @@ import { firestore } from 'firebase-functions/v1';
 import { pubsub } from 'firebase-functions/v1';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-import { syncCardToActiveCollection, syncAllCardsForPrincipal, syncAllCardsForEstate } from './src/access_cards/sync.js';
+import { syncCardToActiveCollection, syncAllCardsForPrincipal, syncAllCardsForEstate, syncAllDependentCards } from './src/access_cards/sync.js';
 import { generatePatrolTasks, validatePatrols, rotateGuardAssignments } from './src/patrol/patrol_functions.js';
 import { onPanicCreated } from './src/patrol/panic_patrol_integration.js';
 import { onCheckpointScanned } from './src/patrol/coverage_tracker.js';
@@ -101,16 +101,32 @@ export const scheduledCardSync = pubsub
       .where('status', '==', 'issued')
       .get();
 
+    const cache = {};
     const docs = snap.docs;
     for (let i = 0; i < docs.length; i += 10) {
       const chunk = docs.slice(i, i + 10);
       await Promise.all(
-        chunk.map((doc) => syncCardToActiveCollection(doc.data(), doc.id))
+        chunk.map((doc) => syncCardToActiveCollection(doc.data(), doc.id, cache))
       );
     }
 
     console.log(`Scheduled sync done. Processed ${docs.length} cards.`);
   });
+
+// ── Dependent schedule cards: re-sync every minute ───────────────────────────
+// Dependent cards can have a recurring time window (start_time / end_time) and
+// allowed days stored on the `dependents` document.  Because the scanner
+// reads `active_cards` locally (refreshed every 30 s) rather than calling
+// isCardEligible live, a card that falls outside its window must be removed
+// from active_cards quickly.  Running every 1 minute caps the worst-case lag
+// at ~1 minute instead of up to 1 hour.
+export const syncDependentScheduleCards = pubsub
+  .schedule('every 5 minutes')
+  .onRun(async () => {
+    const count = await syncAllDependentCards();
+    console.log(`Dependent schedule sync done. Processed ${count} card(s).`);
+  });
+
 
 export const processScheduledDeletions = pubsub
   .schedule('every 24 hours')
@@ -323,6 +339,7 @@ export const expireCardReservations = pubsub
       console.log(
         `Expired ${docs.length} reservation(s) for estate ${estateId}; slots returned to pool.`
       );
+      
     }
   });
 
@@ -342,10 +359,12 @@ export const onCardInventoryChange = firestore
       console.log(`Estate ${context.params.estateId}: sold out, is_active set to false.`);
     }
 
-    // When is_active flips to true (new announcement) → re-sync all estate cards
-    // so previously blocked cards are re-evaluated against the new inventory.
+    // When is_active flips to true (new announcement) OR available cards increases
+    // → re-sync all estate cards and notify/clear waitlist
     const justActivated = after.is_active && (!before || !before.is_active);
-    if (justActivated) {
+    const restocked = after.is_active && before && (after.available_cards > before.available_cards);
+
+    if (justActivated || restocked) {
       await syncAllCardsForEstate(context.params.estateId);
 
       // Auto-notify waitlisted residents that cards are now available
@@ -356,20 +375,24 @@ export const onCardInventoryChange = firestore
         .get();
 
       if (!waitlistSnap.empty) {
+        const batch = db().batch();
         const promises = waitlistSnap.docs.map(async (doc) => {
           const entry = doc.data();
           try {
             await sendPushNotification(
               entry.resident_id,
-              'Cards Now Available!',
-              `${after.available_cards ?? after.total_cards} access cards are now available. You requested ${entry.cards_needed} — reserve yours before they run out!`
+              'Cards Now Open',
+              `Access cards are now open! Reserve yours before they run out!`
             );
           } catch (e) {
             console.error(`Failed to notify waitlisted resident ${entry.resident_id}:`, e);
           }
+          // Delete the waitlist entry so the list is wiped clean for the next sold-out round
+          batch.delete(doc.ref);
         });
         await Promise.all(promises);
-        console.log(`Notified ${waitlistSnap.size} waitlisted resident(s) for estate ${estateId}.`);
+        await batch.commit();
+        console.log(`Notified and cleared ${waitlistSnap.size} waitlisted resident(s) for estate ${estateId}.`);
       }
     }
   });

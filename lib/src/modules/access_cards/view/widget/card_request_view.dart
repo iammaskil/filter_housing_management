@@ -2,6 +2,8 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
+import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +18,13 @@ class CardRequestScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.watch(accessCardsControllerProvider);
+    final inventoryState = ref.watch(cardInventoryProvider);
+    final inventory = inventoryState.value;
+
+    final bool hasInventorySystem = inventory != null;
+    final bool isClosed = hasInventorySystem && !inventory.isActive;
+    final bool isSoldOut = hasInventorySystem && inventory.availableCards <= 0;
+    final bool canRequest = !hasInventorySystem || (!isClosed && !isSoldOut);
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
@@ -29,13 +38,28 @@ class CardRequestScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Info Banner ───────────────────────────────
-              ScreenNote(
-                icon: Icons.nfc_rounded,
-                iconColor: AppColors.primary,
-                backgroundColor: AppColors.primaryLight,
-                text:
-                    'Request your personal access card. Pay the processing fee to complete your request and receive your card.',
-              ),
+              if (isClosed)
+                ScreenNote(
+                  icon: Icons.info_outline_rounded,
+                  iconColor: AppColors.error,
+                  backgroundColor: AppColors.errorLight,  
+                  text: 'The estate has currently closed new access card requests.',
+                )
+              else if (isSoldOut)
+                ScreenNote(
+                  icon: Icons.info_outline_rounded,
+                  iconColor: AppColors.statusError,
+                  backgroundColor: AppColors.statusErrorLight,
+                  text: 'Access cards are currently out of stock. Please check back later.',
+                )
+              else
+                ScreenNote(
+                  icon: Icons.nfc_rounded,
+                  iconColor: AppColors.primary,
+                  backgroundColor: AppColors.primaryLight,
+                  text:
+                      'Request your personal access card. Pay the processing fee to complete your request and receive your card.',
+                ),
               SizedBox(height: 3.h),
 
               // ── Main Card ─────────────────────────────────
@@ -49,7 +73,8 @@ class CardRequestScreen extends ConsumerWidget {
               // ── Submit ────────────────────────────────────
               _SubmitButton(
                 isLoading: controller.isLoading,
-                onPressed: controller.isLoading
+                buttonText: isClosed ? 'Requests Closed' : isSoldOut ? 'Out of Stock' : 'Confirm Request',
+                onPressed: (!canRequest || controller.isLoading)
                     ? null
                     : () async {
                         final success = await controller.requestMyCard();
@@ -345,7 +370,8 @@ class _StepRow extends StatelessWidget {
 class _SubmitButton extends StatelessWidget {
   final bool isLoading;
   final VoidCallback? onPressed;
-  const _SubmitButton({required this.isLoading, required this.onPressed});
+  final String buttonText;
+  const _SubmitButton({required this.isLoading, required this.onPressed, this.buttonText = 'Confirm Request'});
 
   @override
   Widget build(BuildContext context) {
@@ -380,7 +406,7 @@ class _SubmitButton extends StatelessWidget {
                     Icon(Icons.check_rounded, size: 4.5.w),
                     SizedBox(width: 2.w),
                     Text(
-                      'Confirm Request',
+                      buttonText,
                       style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 12.rf,

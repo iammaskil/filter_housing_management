@@ -523,7 +523,9 @@ class _PrincipalCardsCarouselState
                           Text(
                             inventory == null
                                 ? 'Not yet available'
-                                : 'All claimed',
+                                : (inventory.availableCards == 0
+                                    ? 'All claimed'
+                                    : 'Closed'),
                             style: TextStyle(
                               color: AppColors.textMuted,
                               fontWeight: FontWeight.w600,
@@ -1355,11 +1357,15 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                       color: Colors.grey.shade400, size: 18),
                   SizedBox(width: 2.w),
                   Text(
-                    'No cards available',
+                    widget.inventory.availableCards > 0
+                        ? '${widget.inventory.availableCards} available - Closed'
+                        : 'All cards claimed',
                     style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 10.5.sp,
-                        color: Colors.grey.shade600),
+                        color: widget.inventory.availableCards > 0
+                            ? Colors.red.shade400
+                            : Colors.grey.shade600),
                   ),
                 ],
               ),

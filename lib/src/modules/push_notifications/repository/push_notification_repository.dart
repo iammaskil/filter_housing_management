@@ -78,7 +78,7 @@ class PushNotificationRepository {
       "android_channel_id": "6551689c-5752-47db-a6db-a4182a311c10",
       "data": {
         "route": route,
-        'notification_id':notificationId
+        'notification_id': notificationId
       },
     };
 

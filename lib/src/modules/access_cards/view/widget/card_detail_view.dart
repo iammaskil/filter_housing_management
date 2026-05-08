@@ -283,7 +283,9 @@ class CardDetailScreen extends ConsumerWidget {
                 child: Text(
                   inv == null
                       ? 'Cards not yet available'
-                      : 'All cards claimed — register interest on the cards screen to get notified.',
+                      : (inv.availableCards == 0
+                          ? 'All cards claimed — register interest on the cards screen to get notified.'
+                          : 'Closed — you will be notified when opened.'),
                   style: TextStyle(
                     fontSize: 11.sp,
                     color: Colors.grey.shade500,
