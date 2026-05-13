@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/modules/estate/repository/features_repository.dart';
 import 'package:filter_housing_management_app/src/modules/estate/state/user_state.dart';
@@ -23,9 +24,9 @@ class UserProvider extends StateNotifier<UserState> {
   final Ref _ref;
   FirebaseFirestore get _db => _reader(Dependency.database);
 
-  Stream<QuerySnapshot> get usersStream => _db.collection('users').snapshots();
+  Stream<QuerySnapshot> get usersStream => _db.collection(FP.usersGlobal).snapshots();
   Stream<QuerySnapshot> get estateStream =>
-      _db.collection('estate').snapshots();
+      _db.collection(FP.estatesRoot).snapshots();
 
   Future<String> getUserID() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -42,7 +43,7 @@ class UserProvider extends StateNotifier<UserState> {
       String userId = await getUserID();
 
       final docList = await _db
-          .collection('users')
+          .collection(FP.usersGlobal)
           .where('user_type', isEqualTo: 'user')
           .where('uid', isEqualTo: userId)
           .limit(1)
@@ -58,7 +59,7 @@ class UserProvider extends StateNotifier<UserState> {
         final authCreationTime =
             FirebaseAuth.instance.currentUser?.metadata.creationTime;
         if (authCreationTime != null) {
-          await _db.collection('users').doc(user.uid).update({
+          await _db.collection(FP.usersGlobal).doc(user.uid).update({
             'created_at': authCreationTime,
           });
           final backfilledUser = user.copyWith(createdAt: authCreationTime);
@@ -117,7 +118,7 @@ class UserProvider extends StateNotifier<UserState> {
     final principalResidentId = user?.principalResidentId;
     if (principalResidentId != null) {
       final docList = await _db
-          .collection('users')
+          .collection(FP.usersGlobal)
           .where('user_type', isEqualTo: 'user')
           .where('uid', isEqualTo: principalResidentId)
           .limit(1)

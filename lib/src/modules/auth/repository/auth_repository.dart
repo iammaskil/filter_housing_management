@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../common/providers.dart';
+import '../../../common/firestore_paths.dart';
 import '../../../utils/utils.dart' as reader;
 
 final authRepositoryProvider =
@@ -44,7 +45,7 @@ class AuthRepository {
 
   Future<Either<Estate, Failure>> getEstate({required String estateId}) async {
     try {
-      final docList = await _db.collection('estate').get();
+      final docList = await _db.collection(FP.estatesRoot).get();
 
       final estateList =
           docList.docs.map((estate) => Estate.fromMap(estate.data())).toList();
@@ -61,7 +62,7 @@ class AuthRepository {
 
   Future<List<Estate>?> getEstateList() async {
     try {
-      final docList = await _db.collection('estate').get();
+      final docList = await _db.collection(FP.estatesRoot).get();
 
       final estateList =
           docList.docs.map((estate) => Estate.fromMap(estate.data())).toList();
@@ -76,7 +77,7 @@ class AuthRepository {
   Future<Either<List<EstateUser>, Failure>> getUsersList() async {
     try {
       final docList = await _db
-          .collection('users')
+          .collection(FP.usersGlobal)
           .where('user_type', isEqualTo: 'user')
           .get();
 
@@ -124,7 +125,7 @@ class AuthRepository {
         } else {
           // Member — check if their principal also deactivated
           final principalDoc = await _db
-              .collection('users')
+              .collection(FP.users(user.estateId))
               .doc(user.principalResidentId)
               .get();
           final principalDeactivated = principalDoc.exists &&
@@ -214,6 +215,16 @@ class AuthRepository {
 
   Future<void> removeToken() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+    
+    // Attempt to delete token from backend before removing from prefs
+    final estateId = prefs.getString('estate_id');
+    final userId = prefs.getString('user_id');
+    if (estateId != null && userId != null) {
+      try {
+        await _db.collection(FP.tokens(estateId)).doc(userId).delete();
+      } catch (_) {}
+    }
+
     await prefs.remove('estate_id');
     await prefs.remove('user_id');
   }

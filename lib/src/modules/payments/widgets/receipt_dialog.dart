@@ -104,11 +104,15 @@ class ReceiptDialog extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
               child: Column(
                 children: [
-                  _ReceiptRow(label: 'Description', value: transaction.description),
-                  _ReceiptRow(label: 'Period',      value: transaction.periodDescription),
+                  _ReceiptRow(label: 'Type',        value: _typeLabel(transaction.type)),
+                  _ReceiptRow(label: 'Description', value: transaction.description.isNotEmpty
+                      ? transaction.description : transaction.type.name),
+                  if (transaction.billId != null) _ReceiptRow(label: 'Bill ID', value: transaction.billId!, mono: true),
+                  _ReceiptRow(label: 'Period',      value: transaction.periodDescription.isNotEmpty
+                      ? transaction.periodDescription : 'One-Time'),
                   _ReceiptRow(label: 'Date',        value: dateFormat.format(transaction.paymentDate)),
+                  _ReceiptRow(label: 'Channel',     value: transaction.paymentMethod),
                   _ReceiptRow(label: 'Reference',   value: transaction.reference, mono: true),
-                  _ReceiptRow(label: 'Method',      value: transaction.paymentMethod),
                   _ReceiptRow(
                     label: 'Status',
                     value: statusLabel,
@@ -153,6 +157,15 @@ class ReceiptDialog extends StatelessWidget {
       case PaymentTransactionStatus.success: return _DS.statusSuccess;
       case PaymentTransactionStatus.pending: return _DS.statusPending;
       case PaymentTransactionStatus.failed:  return _DS.statusFailed;
+    }
+  }
+
+  String _typeLabel(PaymentTransactionType type) {
+    switch (type) {
+      case PaymentTransactionType.dues:        return 'Estate Dues';
+      case PaymentTransactionType.rent:        return 'Rent';
+      case PaymentTransactionType.oneTimeBill: return 'Optional Bill';
+      case PaymentTransactionType.other:       return 'Payment';
     }
   }
 }

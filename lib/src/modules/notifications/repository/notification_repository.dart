@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/providers.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../utils/utils.dart' as reader;
@@ -16,101 +18,81 @@ class NotificationRepository {
 
   FirebaseFirestore get db => _reader(Dependency.database);
 
+  String? get  _eId => _reader(estateProvider).estate.valueOrNull?.estateId;
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Simple stream (used by legacy callers)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /// Returns a raw stream of the estate-scoped notification collection.
+  /// Prefer [getNotificationsForUserMerged] for resident-facing screens.
   Stream<QuerySnapshot> getNotifications() {
-    return db.collection('notifications').snapshots();
+    final eId = _eId;
+    if (eId == null || eId.isEmpty) return const Stream.empty();
+    return db.collection(FP.notifications(eId)).snapshots();
   }
 
-  /// Server-side helper: If you store a broadcast marker in `target_uid` (for example: 'ALL'),
-  /// this returns a single Firestore stream that contains both personal notifications
-  /// for [uid] and broadcasts (via the 'ALL' marker). Use this when you can add 'ALL'
-  /// to the `target_uid` array for broadcast notifications.
-  ///
-  /// Also includes admin notices that are:
-  /// - general (sent to all estates), or
-  /// - targeting this specific estate via estate_ids
-  ///
-  /// Street-based filtering is handled at the UI layer since it requires user context.
-  Stream<List<DocumentSnapshot>> getNotificationsForUserWithAllMarker(
-      String estateId, String uid) {
-    // Fetch all notifications and filter client-side to support:
-    // 1. Estate notices matching this estate (general, targeted, or street-based)
-    // 2. Admin notices that are general
-    // 3. Admin notices that include this estate in estate_ids
-    return db.collection('notifications').snapshots().map((snapshot) {
-      return snapshot.docs.where((doc) {
-        final data = doc.data();
-        final docEstateId = data['estate_id'] as String? ?? '';
-        final isGeneral = data['general'] == true;
-        final targetUids = data['target_uid'] as List<dynamic>?;
-        final containsUid = targetUids?.contains(uid) ?? false;
-        final source = data['source'] as String? ?? 'estate';
-        final estateIds = data['estate_ids'] as List<dynamic>?;
-        final targetStreets = data['target_streets'] as List<dynamic>?;
-        final hasStreetTargeting =
-            targetStreets != null && targetStreets.isNotEmpty;
-
-        // Admin notices
-        if (source == 'admin') {
-          // General admin notice (sent to all estates)
-          if (isGeneral) return true;
-          // Specific estate admin notice
-          if (estateIds != null && estateIds.contains(estateId)) return true;
-          return false;
-        }
-
-        // Estate notices: must match this estate
-        if (docEstateId == estateId) {
-          // Include if: general, targets this user, or has street targeting (UI will filter by street)
-          return isGeneral || containsUid || hasStreetTargeting;
-        }
-
-        return false;
-      }).toList();
-    });
-  }
-
-  /// Server-side merged stream: if broadcasts are flagged with `general == true`,
-  /// Firestore can't express an OR between `general == true` and `target_uid array-contains uid` in a single query.
-  /// This helper listens to two queries (broadcasts and personal notifications) and merges them
-  /// into a single stream of `List<NotificationModel>` without duplicates, sorted by createdDate.
+  
+  /// Admin notices that have `is_shown_to_resident == false` are **never fetched**,
+  /// so residents have zero read cost and zero visibility into them.
   Stream<List<NotificationModel>> getNotificationsForUserMerged(
       String estateId, String uid) {
+    if (estateId.isEmpty) return const Stream.empty();
+
+    // Stream 1: estate broadcast notices
     final broadcastStream = db
-        .collection('notifications')
+        .collection(FP.notifications(estateId))
         .where('estate_id', isEqualTo: estateId)
         .where('general', isEqualTo: true)
-        // .where('source', isEqualTo: 'admin')
         .snapshots();
 
+    // Stream 2: personal estate notices
     final personalStream = db
-        .collection('notifications')
+        .collection(FP.notifications(estateId))
         .where('estate_id', isEqualTo: estateId)
         .where('target_uid', arrayContains: uid)
+        .snapshots();
+
+    // Stream 3a: general admin notices visible to residents
+    final adminGeneralStream = db
+        .collection(FP.adminNotices)
+        .where('is_shown_to_resident', isEqualTo: true)
+        .where('general', isEqualTo: true)
+        .snapshots();
+
+    // Stream 3b: estate-specific admin notices visible to residents
+    final adminEstateStream = db
+        .collection(FP.adminNotices)
+        .where('is_shown_to_resident', isEqualTo: true)
+        .where('general', isEqualTo: false)
+        .where('estate_ids', arrayContains: estateId)
         .snapshots();
 
     final controller = StreamController<List<NotificationModel>>();
 
     QuerySnapshot? lastBroadcast;
     QuerySnapshot? lastPersonal;
+    QuerySnapshot? lastAdminGeneral;
+    QuerySnapshot? lastAdminEstate;
 
     void emitCombined() {
       final Map<String, NotificationModel> map = {};
 
-      if (lastBroadcast != null) {
-        for (var doc in lastBroadcast!.docs) {
-          final item =
-              NotificationModel.fromMap(doc.data() as Map<String, dynamic>);
-          map[item.id] = item;
+      void addDocs(QuerySnapshot? snap) {
+        if (snap == null) return;
+        for (var doc in snap.docs) {
+          try {
+            final item =
+                NotificationModel.fromMap(doc.data() as Map<String, dynamic>);
+            map[item.id] = item;
+          } catch (_) {}
         }
       }
 
-      if (lastPersonal != null) {
-        for (var doc in lastPersonal!.docs) {
-          final item =
-              NotificationModel.fromMap(doc.data() as Map<String, dynamic>);
-          map[item.id] = item;
-        }
-      }
+      addDocs(lastBroadcast);
+      addDocs(lastPersonal);
+      addDocs(lastAdminGeneral);
+      addDocs(lastAdminEstate);
 
       final list = map.values.toList()
         ..sort((a, b) => b.createdDate.compareTo(a.createdDate));
@@ -118,42 +100,88 @@ class NotificationRepository {
       controller.add(list);
     }
 
-    final bSub = broadcastStream.listen((snap) {
+    final s1 = broadcastStream.listen((snap) {
       lastBroadcast = snap;
       emitCombined();
     });
-
-    final pSub = personalStream.listen((snap) {
+    final s2 = personalStream.listen((snap) {
       lastPersonal = snap;
+      emitCombined();
+    });
+    final s3 = adminGeneralStream.listen((snap) {
+      lastAdminGeneral = snap;
+      emitCombined();
+    });
+    final s4 = adminEstateStream.listen((snap) {
+      lastAdminEstate = snap;
       emitCombined();
     });
 
     controller.onCancel = () {
-      bSub.cancel();
-      pSub.cancel();
+      s1.cancel();
+      s2.cancel();
+      s3.cancel();
+      s4.cancel();
     };
 
     return controller.stream;
   }
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // Street-based filtering helper (client-side after merged fetch)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /// Filters [notifications] to those visible to a resident on [userStreet].
+  /// Call this after [getNotificationsForUserMerged] to apply street targeting.
+  static List<NotificationModel> filterByStreet(
+    List<NotificationModel> notifications,
+    String uid,
+    String userStreet,
+  ) {
+    return notifications.where((n) {
+      // Admin notices need no street filtering — they're estate/global level
+      if (n.source == 'admin') return true;
+      // General estate notices
+      if (n.general) return true;
+      // Personal notices
+      if (n.targetUid.contains(uid)) return true;
+      // Street-targeted notices
+      if (n.targetStreets.isNotEmpty) {
+        return n.targetStreets.contains(userStreet);
+      }
+      return false;
+    }).toList();
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Write helpers
+  // ─────────────────────────────────────────────────────────────────────────
+
   Future<void> addUserToViewedUsersList(
       String notificationId, String userId) async {
+    // Determine the correct collection: admin_notices or estate subcollection
+    // We check admin_notices first since admin notices don't have an estateId.
     try {
-      final notificationReference =
-          db.collection('notifications').doc(notificationId);
+      final eId = _eId ?? '';
 
-      final notificationSnapshot = await notificationReference.get();
-      final data = notificationSnapshot.data() as Map<String, dynamic>;
+      // Try admin_notices first
+      final adminRef = db.collection(FP.adminNotices).doc(notificationId);
+      final adminSnap = await adminRef.get();
 
-      List<dynamic> usersViewedList = (data['users_viewed']);
+      final docRef = adminSnap.exists
+          ? adminRef
+          : (eId.isEmpty ? null : db.collection(FP.notifications(eId)).doc(notificationId));
 
-      // Check if the user ID is not already in the "users_viewed" list
+      if (docRef == null) return;
+      final notificationSnapshot = await docRef.get();
+      final data = notificationSnapshot.data() as Map<String, dynamic>?;
+      if (data == null) return;
+
+      List<dynamic> usersViewedList = (data['users_viewed'] as List?) ?? [];
+
       if (!usersViewedList.contains(userId)) {
-        // Add the user ID to the list
         usersViewedList.add(userId);
-
-        // Update the document with the new "users_viewed" list
-        await notificationReference.update({'users_viewed': usersViewedList});
+        await docRef.update({'users_viewed': usersViewedList});
       }
     } catch (e) {
       print('Error adding user to viewed users list: $e');
@@ -163,29 +191,34 @@ class NotificationRepository {
   Future<void> togglePinNotice(
       String notificationId, String userId, bool shouldPin) async {
     try {
-      final notificationReference =
-          db.collection('notifications').doc(notificationId);
+      final eId = _eId ?? '';
 
+      // Determine collection (admin_notices or estate subcollection)
+      final adminRef = db.collection(FP.adminNotices).doc(notificationId);
+      final adminSnap = await adminRef.get();
+
+      final notificationReference = adminSnap.exists
+          ? adminRef
+          : (eId.isEmpty ? null : db.collection(FP.notifications(eId)).doc(notificationId));
+
+      if (notificationReference == null) return;
       final notificationSnapshot = await notificationReference.get();
-      final data = notificationSnapshot.data() as Map<String, dynamic>;
+      final data = notificationSnapshot.data() as Map<String, dynamic>?;
+      if (data == null) return;
 
-      List<dynamic> pinnedByList = (data['pinned_by'] ?? []);
+      List<dynamic> pinnedByList = (data['pinned_by'] as List?) ?? [];
 
       if (shouldPin) {
-        // Add user to pinned list if not already there
         if (!pinnedByList.contains(userId)) {
           pinnedByList.add(userId);
         }
       } else {
-        // Remove user from pinned list
         pinnedByList.removeWhere((item) => item == userId);
       }
 
-      // Limit to 4 pins per user - if adding a pin and already at 4, this is handled by UI
       await notificationReference.update({'pinned_by': pinnedByList});
     } catch (e) {
       print('Error toggling pin notice: $e');
     }
   }
 }
-

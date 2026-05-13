@@ -1,5 +1,7 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:firebase_storage/firebase_storage.dart' as str;
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/common/model/card_inventory.dart';
@@ -21,6 +23,8 @@ class AccessCardsRepository {
 
   final reader.Reader _reader;
   FirebaseFirestore get _db => _reader(Dependency.database);
+
+  String get _eId => _reader(userProvider).user.value!.estateId;
   str.FirebaseStorage get _storage => _reader(Dependency.storage);
 
   String? get _currentUserId {
@@ -34,13 +38,13 @@ class AccessCardsRepository {
   }
 
   CollectionReference<Map<String, dynamic>> get _dependentsCollection =>
-      _db.collection('dependents');
+      _db.collection(FP.dependents(_eId));
 
   CollectionReference<Map<String, dynamic>> get _cardRequestsCollection =>
-      _db.collection('card_requests');
+      _db.collection(FP.cardRequests(_eId));
 
   DocumentReference<Map<String, dynamic>> _inventoryRef(String estateId) =>
-      _db.collection('card_inventory').doc(estateId);
+      _db.collection(FP.cardInventory(_eId)).doc(_eId);
 
   // ── Inventory helpers ────────────────────────────────────────────────────
 
@@ -795,7 +799,7 @@ class AccessCardsRepository {
     if (user == null) return Stream.value(null);
     final docId = '${user.estateId}_${user.uid}';
     return _db
-        .collection('card_waitlist')
+        .collection(FP.cardWaitlist(_eId))
         .doc(docId)
         .snapshots()
         .map((snap) => snap.exists ? CardWaitlistEntry.fromMap(snap.data()!) : null);
@@ -814,7 +818,7 @@ class AccessCardsRepository {
       cardsNeeded: cardsNeeded,
       createdAt: DateTime.now(),
     );
-    await _db.collection('card_waitlist').doc(docId).set(entry.toMap());
+    await _db.collection(FP.cardWaitlist(_eId)).doc(docId).set(entry.toMap());
   }
 
   /// Removes the current resident's waitlist entry.
@@ -822,7 +826,7 @@ class AccessCardsRepository {
     final user = _currentUser;
     if (user == null) throw Exception('User not logged in');
     final docId = '${user.estateId}_${user.uid}';
-    await _db.collection('card_waitlist').doc(docId).delete();
+    await _db.collection(FP.cardWaitlist(_eId)).doc(docId).delete();
   }
 
   /// Streams the current resident's position in the waitlist (1-based).
@@ -831,7 +835,7 @@ class AccessCardsRepository {
     final user = _currentUser;
     if (user == null) return Stream.value(null);
     return _db
-        .collection('card_waitlist')
+        .collection(FP.cardWaitlist(_eId))
         .where('estate_id', isEqualTo: user.estateId)
         .snapshots()
         .map((snap) {

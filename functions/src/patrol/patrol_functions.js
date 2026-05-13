@@ -2,6 +2,7 @@ import { pubsub } from 'firebase-functions/v1';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
+import { P } from '../paths.js';
 
 try { initializeApp(); } catch (e) { /* already initialized */ }
 
@@ -26,7 +27,7 @@ export const rotateGuardAssignments = pubsub
     console.log(`[ROTATE] Shifted Day index: ${todayIndex}`);
 
     const schedulesSnap = await db()
-      .collection('patrolSchedules')
+      .collectionGroup('patrol_schedules')
       .where('active', '==', true)
       .get();
 
@@ -112,7 +113,7 @@ export const generatePatrolTasks = pubsub
     // ── Apply Scheduled Edits (Pending Updates) ──────────────────────
     try {
       const pendingUpdatesSnap = await db()
-        .collection('patrolSchedules')
+        .collectionGroup('patrol_schedules')
         .where('pending_update_date', '<=', Timestamp.fromDate(now))
         .get();
 
@@ -137,7 +138,7 @@ export const generatePatrolTasks = pubsub
           // We must wipe existing "pending" tasks for this schedule because
           // they were generated under the old configuration rules.
           const staleTasksSnap = await db()
-            .collection('patrols')
+            .collectionGroup('patrols')
             .where('schedule_id', '==', doc.id)
             .where('status', '==', 'pending')
             .get();
@@ -155,7 +156,7 @@ export const generatePatrolTasks = pubsub
     }
 
     const schedulesSnap = await db()
-      .collection('patrolSchedules')
+      .collectionGroup('patrol_schedules')
       .where('active', '==', true)
       .get();
 
@@ -223,7 +224,7 @@ export const generatePatrolTasks = pubsub
         console.log(`[PATROL-GEN]   Patrol ID: ${patrolId}`);
 
         const existingPatrol = await db()
-          .collection('patrols')
+          .collection(P.patrols(schedule.estate_id))
           .doc(patrolId)
           .get();
 
@@ -234,7 +235,7 @@ export const generatePatrolTasks = pubsub
 
         // ── Zone validation ──────────────────────────────────────────────
         const zoneDoc = await db()
-          .collection('patrolZones')
+          .collection(P.patrolZones(schedule.estate_id))
           .doc(schedule.zone_id)
           .get();
 
@@ -255,7 +256,7 @@ export const generatePatrolTasks = pubsub
 
         // ── Beacon selection ─────────────────────────────────────────────
         const beaconsSnap = await db()
-          .collection('beacons')
+          .collection(P.beacons(schedule.estate_id))
           .where('estate_id', '==', schedule.estate_id)
           .where('active', '==', true)
           .get();
@@ -318,7 +319,7 @@ export const generatePatrolTasks = pubsub
         // Any patrol for the same schedule that is still pending or in_progress
         // at the time a new slot is generated is considered abandoned.
         const staleSnap = await db()
-          .collection('patrols')
+          .collectionGroup('patrols')
           .where('schedule_id', '==', scheduleDoc.id)
           .where('status', 'in', ['pending', 'in_progress'])
           .get();
@@ -383,7 +384,7 @@ export const generatePatrolTasks = pubsub
           max_round_minutes: deadlineMinutes,
         };
 
-        await db().collection('patrols').doc(patrolId).set(patrolData);
+        await db().collection(P.patrols(schedule.estate_id)).doc(patrolId).set(patrolData);
 
         console.log(
           `[PATROL-GEN]   ✅ CREATED patrol ${patrolId} with ${checkpointOrder.length} checkpoints`
@@ -391,7 +392,7 @@ export const generatePatrolTasks = pubsub
 
         // ── Push notification to guard ────────────────────────────────────
         try {
-          await sendGuardNotification({
+          await sendGuardNotification({ estateId: schedule.estate_id, 
             guardId: assignedGuardId,
             title: 'Patrol Task Ready',
             body:
@@ -433,7 +434,7 @@ export const validatePatrols = pubsub
 
     // ── Pending patrols past deadline ─────────────────────────────────────
     const overdueSnap = await db()
-      .collection('patrols')
+      .collectionGroup('patrols')
       .where('status', '==', 'pending')
       .where('deadline_time', '<', cutoff)
       .get();
@@ -487,7 +488,7 @@ export const validatePatrols = pubsub
 
     // ── In-progress patrols past deadline ────────────────────────────────
     const overdueActiveSnap = await db()
-      .collection('patrols')
+      .collectionGroup('patrols')
       .where('status', '==', 'in_progress')
       .where('deadline_time', '<', cutoff)
       .get();
@@ -531,7 +532,7 @@ export const validatePatrols = pubsub
     // ── Check recently completed patrols for missed checkpoints ──────────
     const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
     const completedSnap = await db()
-      .collection('patrols')
+      .collectionGroup('patrols')
       .where('status', '==', 'completed')
       .where('end_time', '>=', Timestamp.fromDate(oneHourAgo))
       .get();
@@ -638,19 +639,20 @@ export const validatePatrols = pubsub
 
 // ── FCM notification helper ───────────────────────────────────────────────────
 
-async function sendGuardNotification({ guardId, title, body, data }) {
-  const tokenSnap = await db()
-    .collection('tokens')
-    .where('uid', '==', guardId)
-    .limit(1)
+async function sendGuardNotification({ estateId, guardId, title, body, data }) {
+  const tokenDoc = await db()
+    .collection(P.tokens(estateId))
+    .doc(guardId)
     .get();
 
-  if (tokenSnap.empty) {
+  if (!tokenDoc.exists) {
+
+  
     console.warn(`[PATROL-GEN] No FCM token found for guard: ${guardId}`);
     return;
   }
 
-  const fcmToken = tokenSnap.docs[0].data().token;
+  const fcmToken = tokenDoc.data().token;
 
   const stringifiedData = {};
   Object.entries(data || {}).forEach(([k, v]) => {

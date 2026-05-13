@@ -1,5 +1,7 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/polls.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as reader;
@@ -19,16 +21,18 @@ class PollRepository {
   final reader.Reader _reader;
 
   FirebaseFirestore get _db => _reader(Dependency.database);
+
+  String get _eId => _reader(userProvider).user.value!.estateId;
   str.FirebaseStorage get _storage => _reader(Dependency.storage);
 
   Stream<QuerySnapshot> get getPolls => _db
-      .collection('polls')
+      .collection(FP.polls(_eId))
       .where('estate_id', isEqualTo: _reader(userProvider).user.value!.estateId)
       .snapshots();
 
   Future<void> addUserToViewedUsersList(String pollId, String userId) async {
     try {
-      final pollReference = _db.collection('polls').doc(pollId);
+      final pollReference = _db.collection(FP.polls(_eId)).doc(pollId);
 
       final pollSnapshot = await pollReference.get();
       final data = pollSnapshot.data() as Map<String, dynamic>;
@@ -51,7 +55,7 @@ class PollRepository {
 
   Future<Either<void, Failure>> createPoll(Poll poll) async {
     try {
-      final result = await _db.collection('polls').doc(poll.id).set(
+      final result = await _db.collection(FP.polls(_eId)).doc(poll.id).set(
             poll.toMap(),
           );
       return Left(result);
@@ -66,7 +70,7 @@ class PollRepository {
   Future<Either<void, Failure>> updatePoll(Poll poll) async {
     try {
       final result =
-          await _db.collection('polls').doc(poll.id).update(poll.toMap());
+          await _db.collection(FP.polls(_eId)).doc(poll.id).update(poll.toMap());
 
       return Left(result);
     } on FirebaseException catch (e) {

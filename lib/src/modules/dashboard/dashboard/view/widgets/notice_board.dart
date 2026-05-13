@@ -16,7 +16,7 @@ import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 
 class NoticeBoard extends ConsumerStatefulWidget {
-  final Stream<List<DocumentSnapshot>> notificationStream;
+  final Stream<List<NotificationModel>> notificationStream;
   const NoticeBoard({super.key, required this.notificationStream});
 
   @override
@@ -71,13 +71,11 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
     final userEstateId = ref.read(userProvider).user.value!.estateId;
     final userStreet = ref.read(userProvider).user.value!.blockOrStreetName;
 
-    return StreamBuilder(
+    return StreamBuilder<List<NotificationModel>>(
       stream: widget.notificationStream,
       builder: (context, snapshot) {
         if (snapshot.hasData) {
           var notifications = snapshot.data!
-              .map((e) =>
-                  NotificationModel.fromMap(e.data() as Map<String, dynamic>))
               .where((item) {
             if (item.notificationType != NotificationType.notice.name) {
               return false;

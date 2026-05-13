@@ -1,5 +1,7 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/failure.dart';
 import 'package:filter_housing_management_app/src/common/model/invite_code.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
@@ -21,8 +23,10 @@ class InvitationRepository {
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
+  String get _eId => _reader(userProvider).user.value!.estateId;
+
   Stream<QuerySnapshot> get invitationStream => _db
-      .collection('invitations')
+      .collection(FP.invitations(_eId))
       .where(
         "user_id",
         isEqualTo: _reader(userProvider).user.value!.uid,
@@ -30,7 +34,7 @@ class InvitationRepository {
       .snapshots();
 
   Stream<QuerySnapshot> get invitationCodes => _db
-      .collection('invite_codes')
+      .collection(FP.inviteCodes(_eId))
       .where(
         "resident_id",
         isEqualTo: _reader(userProvider).user.value!.uid,
@@ -40,7 +44,7 @@ class InvitationRepository {
   Future<Either<void, Failure>> createMInvite(Invite multipleInvite) async {
     try {
       final result =
-          await _db.collection('invitations').doc(multipleInvite.inviteId).set(
+          await _db.collection(FP.invitations(_eId)).doc(multipleInvite.inviteId).set(
                 multipleInvite.toMap(),
               );
       return Left(result);
@@ -56,7 +60,7 @@ class InvitationRepository {
   Future<Either<void, Failure>> updateInvite(Invite multipleInvite) async {
     try {
       final result = await _db
-          .collection('invitations')
+          .collection(FP.invitations(_eId))
           .doc(multipleInvite.inviteId)
           .update(
             multipleInvite.toMap(),
@@ -78,7 +82,7 @@ class InvitationRepository {
       final inviteCodeWithUnique =
           inviteCode.copyWith(code: code, id: const Uuid().v4());
       final result =
-          await _db.collection('invite_codes').doc(inviteCodeWithUnique.id).set(
+          await _db.collection(FP.inviteCodes(_eId)).doc(inviteCodeWithUnique.id).set(
                 inviteCodeWithUnique.toMap(),
               );
       return Left(inviteCodeWithUnique.code);
@@ -92,7 +96,7 @@ class InvitationRepository {
   }
 
   Future<String> _generateUnique6DigitCode() async {
-    final collection = FirebaseFirestore.instance.collection('invite_codes');
+    final collection = FirebaseFirestore.instance.collection(FP.inviteCodes(_eId));
 
     // Generate a random 6-digit code.
     final code = _generateRandom6DigitCode();
@@ -120,7 +124,7 @@ class InvitationRepository {
       String inviteId, bool allow) async {
     try {
       await _db
-          .collection('invitations')
+          .collection(FP.invitations(_eId))
           .doc(inviteId)
           .update({'allow_exit_scan': allow});
       return const Left(null);
@@ -150,11 +154,11 @@ class InvitationRepository {
           }
           return g;
         }).toList();
-        await _db.collection('invitations').doc(invite.inviteId).update({
+        await _db.collection(FP.invitations(_eId)).doc(invite.inviteId).update({
           'guests': updatedGuests.map((g) => g.toMap()).toList(),
         });
       } else {
-        await _db.collection('invitations').doc(invite.inviteId).update({
+        await _db.collection(FP.invitations(_eId)).doc(invite.inviteId).update({
           'out_time': Timestamp.fromDate(now),
           'is_force_exited': true,
           // Invalidate the code so it cannot be used again

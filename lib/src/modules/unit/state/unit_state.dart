@@ -4,6 +4,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/model/unit_invite.dart';
@@ -17,7 +18,7 @@ final unitUserStreamProvider = StreamProvider<EstateUser?>((ref) {
   if (user == null) return Stream.value(null);
 
   return FirebaseFirestore.instance
-      .collection('users')
+      .collection(FP.users(user.estateId))
       .doc(user.uid)
       .snapshots()
       .map((snapshot) {
@@ -80,7 +81,7 @@ final principalPaymentStatusProvider =
   }
 
   return FirebaseFirestore.instance
-      .collection('resident_payments')
+      .collection(FP.residentPayments(user.estateId))
       .doc(user.principalResidentId)
       .snapshots()
       .map((snapshot) {
@@ -97,7 +98,7 @@ final principalUserProvider = StreamProvider<EstateUser?>((ref) {
   }
 
   return FirebaseFirestore.instance
-      .collection('users')
+      .collection(FP.users(user.estateId))
       .doc(user.principalResidentId)
       .snapshots()
       .map((snapshot) {

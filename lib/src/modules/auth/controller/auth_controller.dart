@@ -1,4 +1,5 @@
 // ignore_for_file: use_build_context_synchronously
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/token/controller/token_controller.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
@@ -87,6 +88,12 @@ class AuthController extends StateNotifier<AuthState> {
           // notifications always go to the latest phone, not a stale old device.
           OneSignal.login(residentResult.user.uid);
 
+          // Load estate into provider before registering the FCM token so
+          // the token repository can read estateProvider without crashing.
+          await ref
+              .read(estateProvider.notifier)
+              .getEstateById(residentResult.estate.estateId);
+
           if (token != null) {
             ref
                 .read(tokenControllerProvider)
@@ -157,6 +164,11 @@ class AuthController extends StateNotifier<AuthState> {
                   _invalidateDataProviders(ref);
                   // Re-bind OneSignal on account restore
                   OneSignal.login(uid);
+                  // Load estate before registering the FCM token.
+                  await ref
+                      .read(estateProvider.notifier)
+                      .getEstateById(residentResult.estate.estateId);
+
                   if (token != null) {
                     ref.read(tokenControllerProvider).addTokenIfNotExists(uid: uid, fcmToken: token);
                   }

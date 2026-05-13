@@ -53,11 +53,11 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
       backgroundColor: AppColors.bgBase,
       appBar:
           CustomAppBar(title: 'NOTIFICATIONS', subtitle: 'Alerts & Messages'),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: notificationProvider.notificationStream,
-        builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
+      body: StreamBuilder<List<NotificationModel>>(
+        stream: notificationProvider.notificationListStreamForUser,
+        builder: (BuildContext context, AsyncSnapshot<List<NotificationModel>> snapshot) {
           if (snapshot.hasData) {
-            final notifications = _filterNotifications(snapshot, ref);
+            final notifications = _filterNotifications(snapshot.data!, ref);
 
             if (notifications.isEmpty) {
               return _buildEmptyState();
@@ -209,9 +209,9 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
     );
   }
 
-  /// Filtering logic unchanged — extracted for readability.
+  /// Filtering logic for NotificationModel items
   List<NotificationModel> _filterNotifications(
-    AsyncSnapshot<QuerySnapshot> snapshot,
+    List<NotificationModel> data,
     WidgetRef ref,
   ) {
     List<NotificationModel> notifications = [];
@@ -219,33 +219,26 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
     final currentEstateId = ref.read(userProvider).user.value!.estateId;
     final userStreet = ref.read(userProvider).user.value!.blockOrStreetName;
 
-    for (var data in snapshot.data!.docs) {
-      data.data();
-      print(data.data());
-      final item =
-          NotificationModel.fromMap(data.data() as Map<String, dynamic>);
-
+    for (var item in data) {
       if (item.notificationType == NotificationType.notice.name) {
         final isAdminNotice = item.source == 'admin' || item.estateId.isEmpty;
         if (isAdminNotice) {
-          if (item.general && item.isShownToResident == true) {
+          if (item.general) {
             notifications.add(item);
           } else if (item.estateIds != null &&
-              item.estateIds!.contains(currentEstateId) &&
-              item.isShownToResident == true) {
+              item.estateIds!.contains(currentEstateId)) {
             notifications.add(item);
           }
         } else {
           if (item.estateId == currentEstateId) {
-            if (item.general && item.isShownToResident == true) {
+            if (item.general) {
               notifications.add(item);
             } else if (item.targetStreets.isNotEmpty) {
               if (userStreet != null &&
                   item.targetStreets.contains(userStreet)) {
                 notifications.add(item);
               }
-            } else if (item.targetUid.contains(currentUid) &&
-                item.isShownToResident == true) {
+            } else if (item.targetUid.contains(currentUid)) {
               notifications.add(item);
             }
           }
@@ -253,8 +246,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
       } else if (item.notificationType == NotificationType.feature.name) {
         if (item.estateId == currentEstateId) notifications.add(item);
       } else {
-        final isForUser = item.targetUid.contains(currentUid) &&
-            item.isShownToResident == true;
+        final isForUser = item.targetUid.contains(currentUid);
         final isGeneral = item.general == true;
         final isForEstate = item.estateId == currentEstateId;
         final isForAll = item.notificationTarget == NotificationTarget.all.name;

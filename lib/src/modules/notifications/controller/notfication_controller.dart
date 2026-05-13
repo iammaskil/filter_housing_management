@@ -17,12 +17,6 @@ class NotificationController {
   Stream<QuerySnapshot> get notificationStream =>
       _repository.getNotifications();
 
-  /// Convenience: server-side 'ALL' marker approach (if you add 'ALL' to target_uid for broadcast notices)
-  Stream<List<DocumentSnapshot>> notificationStreamForUserWithAllMarker() =>
-      _repository.getNotificationsForUserWithAllMarker(
-        ref.read(userProvider).user.value!.estateId,
-        ref.read(userProvider).user.value!.uid,
-      );
 
   /// Merged stream (broadcasts + user personal notifications) returned as a List<NotificationModel>
   Stream<List<NotificationModel>> get notificationListStreamForUser =>

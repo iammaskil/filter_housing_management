@@ -38,7 +38,7 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
     final isExpired = currentBill.isExpired;
 
     // [MY UNIT FEATURE COMMENTED OUT] — unitMultiplier always 1
-    int unitMultiplier = 1;
+    const int unitMultiplier = 1;
 
     final displayAmount = currentBill.amount * unitMultiplier;
 
@@ -50,38 +50,38 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
     if (isPaid) {
       statusColor = AppColors.statusPaid;
       statusLabel = 'Paid';
-      statusIcon = Icons.check_circle_rounded;
+      statusIcon  = Icons.check_circle_rounded;
     } else if (isExpired) {
       statusColor = AppColors.textMuted;
       statusLabel = 'Expired';
-      statusIcon = Icons.event_busy_rounded;
+      statusIcon  = Icons.event_busy_rounded;
     } else if (userId != null) {
       final billStatus = computeBillStatus(currentBill, userId);
       switch (billStatus) {
         case PaymentStatusType.active:
           statusColor = AppColors.teal;
           statusLabel = 'Active';
-          statusIcon = Icons.verified_user_rounded;
+          statusIcon  = Icons.verified_user_rounded;
           break;
         case PaymentStatusType.grace:
           statusColor = AppColors.statusGrace;
           statusLabel = 'Grace Period';
-          statusIcon = Icons.timer_rounded;
+          statusIcon  = Icons.timer_rounded;
           break;
         case PaymentStatusType.restricted:
           statusColor = AppColors.statusError;
           statusLabel = 'Restricted';
-          statusIcon = Icons.gpp_bad_rounded;
+          statusIcon  = Icons.gpp_bad_rounded;
           break;
       }
     } else {
       statusColor = AppColors.textMuted;
       statusLabel = 'Unknown';
-      statusIcon = Icons.help_outline_rounded;
+      statusIcon  = Icons.help_outline_rounded;
     }
 
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
-    final dateFormat = DateFormat('MMM d, yyyy');
+    final dateFormat     = DateFormat('MMM d, yyyy');
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
@@ -126,13 +126,14 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
                     dateFormat: dateFormat,
                   ),
 
-                  SizedBox(height: 12.h), // clearance for bottom bar
+                  SizedBox(height: 12.h),
                 ],
               ),
             ),
           ),
 
           // ── Sticky Bottom Action ─────────────────────────
+          // ✅ Fixed: context comes from build(), not a constructor param.
           _BottomAction(
             isPaid: isPaid,
             isExpired: isExpired,
@@ -141,7 +142,6 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
             currencyFormat: currencyFormat,
             currentBill: currentBill,
             unitMultiplier: unitMultiplier,
-            context: context,
           ),
         ],
       ),
@@ -185,15 +185,17 @@ class _HeroCard extends StatelessWidget {
           Positioned(
             right: -20,
             bottom: -20,
-            child: Icon(Icons.receipt_long_rounded,
-                size: 35.w, color: Colors.white.withOpacity(0.05)),
+            child: Icon(
+              Icons.receipt_long_rounded,
+              size: 35.w,
+              color: Colors.white.withOpacity(0.05),
+            ),
           ),
           Padding(
             padding: EdgeInsets.all(5.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Title + status pill
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -201,10 +203,11 @@ class _HeroCard extends StatelessWidget {
                       child: Text(
                         title,
                         style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15.rf,
-                            fontWeight: FontWeight.w800,
-                            height: 1.3),
+                          color: Colors.white,
+                          fontSize: 15.rf,
+                          fontWeight: FontWeight.w800,
+                          height: 1.3,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -216,41 +219,49 @@ class _HeroCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.black.withOpacity(0.15),
                         borderRadius: BorderRadius.circular(30),
-                        border:
-                            Border.all(color: Colors.white.withOpacity(0.25)),
+                        border: Border.all(
+                            color: Colors.white.withOpacity(0.25)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(statusIcon, color: Colors.white, size: 3.5.w),
+                          Icon(statusIcon,
+                              color: Colors.white, size: 3.5.w),
                           SizedBox(width: 1.5.w),
-                          Text(statusLabel,
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.rf,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.3)),
+                          Text(
+                            statusLabel,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.rf,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ],
                 ),
                 SizedBox(height: 3.h),
-                Text('Total Amount',
-                    style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
-                        fontSize: 10.rf,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.5)),
+                Text(
+                  'Total Amount',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 10.rf,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.5,
+                  ),
+                ),
                 SizedBox(height: 0.5.h),
                 Text(
                   currencyFormat.format(displayAmount),
                   style: TextStyle(
-                      fontSize: 28.rf,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      height: 1.0,
-                      letterSpacing: -0.5),
+                    fontSize: 28.rf,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    height: 1.0,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ],
             ),
@@ -281,30 +292,32 @@ class _DetailsCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-        //
       ),
       child: Column(
         children: [
           if (currentBill.description != null &&
               currentBill.description!.isNotEmpty) ...[
             _DetailRow(
-                label: 'Description',
-                value: currentBill.description!,
-                icon: Icons.notes_rounded,
-                isLongText: true),
+              label: 'Description',
+              value: currentBill.description!,
+              icon: Icons.notes_rounded,
+              isLongText: true,
+            ),
             _Divider(),
           ],
           if (unitMultiplier > 1) ...[
             _DetailRow(
-                label: 'Active Unit Size',
-                value: '$unitMultiplier Residents',
-                icon: Icons.group_outlined),
+              label: 'Active Unit Size',
+              value: '$unitMultiplier Residents',
+              icon: Icons.group_outlined,
+            ),
             _Divider(),
           ],
           _DetailRow(
-              label: 'Date Created',
-              value: dateFormat.format(currentBill.createdAt),
-              icon: Icons.calendar_today_rounded),
+            label: 'Date Created',
+            value: dateFormat.format(currentBill.createdAt),
+            icon: Icons.calendar_today_rounded,
+          ),
           if (currentBill.expiryDate != null) ...[
             _Divider(),
             _DetailRow(
@@ -317,9 +330,10 @@ class _DetailsCard extends StatelessWidget {
           if (currentBill.gracePeriodDays != null) ...[
             _Divider(),
             _DetailRow(
-                label: 'Grace Period',
-                value: '${currentBill.gracePeriodDays} Days',
-                icon: Icons.hourglass_empty_rounded),
+              label: 'Grace Period',
+              value: '${currentBill.gracePeriodDays} Days',
+              icon: Icons.hourglass_empty_rounded,
+            ),
           ],
         ],
       ),
@@ -354,8 +368,9 @@ class _DetailRow extends StatelessWidget {
             width: 9.w,
             height: 9.w,
             decoration: BoxDecoration(
-                color: AppColors.tealLight,
-                borderRadius: BorderRadius.circular(10)),
+              color: AppColors.tealLight,
+              borderRadius: BorderRadius.circular(10),
+            ),
             child: Icon(icon, size: 4.w, color: AppColors.teal),
           ),
           SizedBox(width: 3.w),
@@ -363,12 +378,15 @@ class _DetailRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label,
-                    style: TextStyle(
-                        fontSize: 11.rf,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.5)),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11.rf,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.5,
+                  ),
+                ),
                 SizedBox(height: 0.3.h),
                 Text(
                   value,
@@ -396,6 +414,13 @@ class _Divider extends StatelessWidget {
       );
 }
 
+// ── Bottom action ──────────────────────────────────────────────────────────────
+//
+// ✅ Fixed: `context` parameter removed from constructor.
+// BuildContext is now taken from build(BuildContext context) — the correct
+// Flutter pattern. Storing a parent BuildContext in a field can cause stale
+// context crashes when the widget tree changes.
+
 class _BottomAction extends StatelessWidget {
   final bool isPaid;
   final bool isExpired;
@@ -404,7 +429,6 @@ class _BottomAction extends StatelessWidget {
   final NumberFormat currencyFormat;
   final OneTimeBill currentBill;
   final int unitMultiplier;
-  final BuildContext context;
 
   const _BottomAction({
     required this.isPaid,
@@ -414,11 +438,11 @@ class _BottomAction extends StatelessWidget {
     required this.currencyFormat,
     required this.currentBill,
     required this.unitMultiplier,
-    required this.context,
   });
 
   @override
-  Widget build(BuildContext ctx) {
+  Widget build(BuildContext context) {
+    // ✅ `context` is from build() — always fresh, never stale.
     return Container(
       padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
       decoration: BoxDecoration(
@@ -432,8 +456,8 @@ class _BottomAction extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.statusPaid.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(14),
-                border:
-                    Border.all(color: AppColors.statusPaid.withOpacity(0.25)),
+                border: Border.all(
+                    color: AppColors.statusPaid.withOpacity(0.25)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -441,11 +465,14 @@ class _BottomAction extends StatelessWidget {
                   Icon(Icons.check_circle_rounded,
                       color: AppColors.statusPaid, size: 5.w),
                   SizedBox(width: 2.w),
-                  Text('Payment Complete',
-                      style: TextStyle(
-                          color: AppColors.statusPaid,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.rf)),
+                  Text(
+                    'Payment Complete',
+                    style: TextStyle(
+                      color: AppColors.statusPaid,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.rf,
+                    ),
+                  ),
                 ],
               ),
             )
@@ -459,11 +486,13 @@ class _BottomAction extends StatelessWidget {
                           isScrollControlled: true,
                           backgroundColor: AppColors.surface,
                           shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(20))),
+                            borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(20)),
+                          ),
                           builder: (_) => OptionalBillPaymentSheet(
-                              bill: currentBill,
-                              unitMultiplier: unitMultiplier),
+                            bill: currentBill,
+                            unitMultiplier: unitMultiplier,
+                          ),
                         )
                     : null,
                 style: ElevatedButton.styleFrom(
@@ -480,9 +509,10 @@ class _BottomAction extends StatelessWidget {
                       ? 'Bill Expired'
                       : 'Pay ${currencyFormat.format(displayAmount)}',
                   style: TextStyle(
-                      fontSize: 13.rf,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3),
+                    fontSize: 13.rf,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
+                  ),
                 ),
               ),
             ),

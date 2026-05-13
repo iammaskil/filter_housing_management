@@ -48,10 +48,10 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
     });
   }
 
-  void _fetchEstateData() {
+  Future<void> _fetchEstateData() async{
     final userId = ref.read(userProvider).user.value;
     if (userId != null && userId.estateId.isNotEmpty) {
-      ref.read(estateProvider.notifier).getEstateById(userId.estateId);
+     await  ref.read(estateProvider.notifier).getEstateById(userId.estateId);
     }
   }
 
@@ -191,14 +191,14 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                   // Feature notification banner above ads
                   FeatureNotificationBanner(
                     notificationStream:
-                        notification.notificationStreamForUserWithAllMarker(),
+                        notification.notificationListStreamForUser,
                   ),
                   // Rent info card (only visible for tenants, not members)
                   if (!isMember) const RentInfoCard(),
                   const ImageCarousel(),
                   NoticeBoard(
                     notificationStream:
-                        notification.notificationStreamForUserWithAllMarker(),
+                        notification.notificationListStreamForUser,
                   ),
 
                   Padding(
@@ -278,9 +278,8 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                         ),
                         2.2.sH(),
                         DashboardNotificationList(
-                          // notificationListStream:
-                          //     notification.notificationListStreamForUser,
-                          notificationStream: notification.notificationStream,
+                          notificationListStream:
+                              notification.notificationListStreamForUser,
                         ),
                         15.sH(),
                       ],

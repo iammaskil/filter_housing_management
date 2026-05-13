@@ -1,5 +1,6 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { computePaymentRestriction, computeRentRestriction } from './payments_helper.js';
+import { P } from '../paths.js';
 
 const db = () => getFirestore();
 
@@ -12,9 +13,9 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
   cache.estateBills = cache.estateBills || {};
 
   // Helper to fetch a document once per run
-  const getDocCached = async (collectionName, id, cacheMap) => {
+  const getDocCached = async (collectionPath, id, cacheMap) => {
     if (cacheMap[id] !== undefined) return cacheMap[id];
-    const doc = await db().collection(collectionName).doc(id).get();
+    const doc = await db().collection(collectionPath).doc(id).get();
     cacheMap[id] = doc;
     return doc;
   };
@@ -35,7 +36,7 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
   const estateId = cardRequest.estate_id;
 
   // ── 2. Dues payment status ──
-  const paymentDoc = await getDocCached('resident_payments', principalId, cache.payments);
+  const paymentDoc = await getDocCached(P.residentPayments(estateId), principalId, cache.payments);
 
   if (paymentDoc.exists) {
     const status = computePaymentRestriction(paymentDoc.data());
@@ -49,8 +50,7 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
     let estateBillsDocs = cache.estateBills[estateId];
     if (estateBillsDocs === undefined) {
       const billsSnap = await db()
-        .collection('one_time_bills')
-        .where('estate_id', '==', estateId)
+        .collection(P.oneTimeBills(estateId))
         .where('can_cause_restriction', '==', true)
         .get();
       estateBillsDocs = billsSnap.docs;
@@ -66,7 +66,7 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
       estateBillsDocs.length > 0; // always need it now for join date
 
     if (needsPrincipalDoc) {
-      const principalDoc = await getDocCached('users', principalId, cache.users);
+      const principalDoc = await getDocCached(P.users(estateId), principalId, cache.users);
 
       if (principalDoc.exists) {
         const principalData = principalDoc.data();
@@ -141,7 +141,7 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
   }
 
   // ── 4. Rent (tenants only) ──
-  const rentDoc = await getDocCached('resident_rent', principalId, cache.rent);
+  const rentDoc = await getDocCached(P.residentRent(estateId), principalId, cache.rent);
 
   if (rentDoc.exists) {
     const status = computeRentRestriction(rentDoc.data());
@@ -154,7 +154,7 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
   const targetId = cardRequest.target_id;
 
   if (targetType === 'member') {
-    const principalDoc = await getDocCached('users', principalId, cache.users);
+    const principalDoc = await getDocCached(P.users(estateId), principalId, cache.users);
     if (!principalDoc.exists)
       return { eligible: false, reason: 'principal_not_found' };
 
@@ -164,7 +164,7 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
   }
 
   if (targetType === 'dependent') {
-    const depDoc = await getDocCached('dependents', targetId, cache.dependents);
+    const depDoc = await getDocCached(P.dependents(estateId), targetId, cache.dependents);
     if (!depDoc.exists)
       return { eligible: false, reason: 'dependent_not_found' };
     const dep = depDoc.data();
@@ -192,13 +192,13 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
         const [h, m] = hhmm.split(':').map(Number);
         return h * 60 + m;
       };
-    const nowMins = localNow.getUTCHours() * 60 + localNow.getUTCMinutes();
-    if (nowMins < toMins(dep.start_time) || nowMins > toMins(dep.end_time))
-      return { eligible: false, reason: 'schedule_time_restricted' };
+      const nowMins = localNow.getUTCHours() * 60 + localNow.getUTCMinutes();
+      if (nowMins < toMins(dep.start_time) || nowMins > toMins(dep.end_time))
+        return { eligible: false, reason: 'schedule_time_restricted' };
+    }
   }
-}
 
-return { eligible: true };
+  return { eligible: true };
 }
 
 export { isCardEligible };

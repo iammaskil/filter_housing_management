@@ -2,20 +2,32 @@ import { firestore } from 'firebase-functions/v1';
 import { pubsub } from 'firebase-functions/v1';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getMessaging } from 'firebase-admin/messaging';
 import { syncCardToActiveCollection, syncAllCardsForPrincipal, syncAllCardsForEstate, syncAllDependentCards } from './src/access_cards/sync.js';
 import { generatePatrolTasks, validatePatrols, rotateGuardAssignments } from './src/patrol/patrol_functions.js';
 import { onPanicCreated } from './src/patrol/panic_patrol_integration.js';
 import { onCheckpointScanned } from './src/patrol/coverage_tracker.js';
+import { P } from './src/paths.js';
 
-// Re-export patrol functions (including new rotation function)
+// Re-export patrol functions
 export { generatePatrolTasks, validatePatrols, rotateGuardAssignments, onPanicCreated, onCheckpointScanned };
+
+// Re-export Paystack functions
+export {
+  verifyBankAccount,
+  updateEstateBank,
+  initializeEstatePayment,
+  listPaystackBanks,
+  paystackWebhook,
+} from './src/paystack/paystack_functions.js';
 
 initializeApp();
 
 const db = () => getFirestore();
 
+// ── Card Request ──────────────────────────────────────────────────────────────
 export const onCardRequestChange = firestore
-  .document('card_requests/{requestId}')
+  .document('estates/{estateId}/card_requests/{requestId}')
   .onWrite(async (change, context) => {
     if (!change.after.exists) {
       const before = change.before.data();
@@ -30,58 +42,110 @@ export const onCardRequestChange = firestore
     );
   });
 
+// ── Resident Payment ──────────────────────────────────────────────────────────
 export const onPaymentStatusChange = firestore
-  .document('resident_payments/{residentId}')
-  .onWrite(async (_, context) => {
-    await syncAllCardsForPrincipal(context.params.residentId);
+  .document('estates/{estateId}/resident_payments/{residentId}')
+  .onWrite(async (change, context) => {
+    const estateId = context.params.estateId;
+    await syncAllCardsForPrincipal(context.params.residentId, estateId);
   });
 
+// ── One-Time Bill ─────────────────────────────────────────────────────────────
 export const onBillChange = firestore
-  .document('one_time_bills/{billId}')
-  .onWrite(async (change) => {
+  .document('estates/{estateId}/one_time_bills/{billId}')
+  .onWrite(async (change, context) => {
     const before = change.before.exists ? change.before.data() : null;
     const after = change.after.exists ? change.after.data() : null;
-
-    const data = after ?? before;
-    if (!data) return;
 
     const wasRestricting = before?.can_cause_restriction === true;
     const isRestricting = after?.can_cause_restriction === true;
 
     if (!wasRestricting && !isRestricting) return;
 
-    await syncAllCardsForEstate(data.estate_id);
+    await syncAllCardsForEstate(context.params.estateId);
   });
 
+// ── Resident Rent ─────────────────────────────────────────────────────────────
 export const onRentStatusChange = firestore
-  .document('resident_rent/{residentId}')
+  .document('estates/{estateId}/resident_rent/{residentId}')
   .onWrite(async (_, context) => {
-    await syncAllCardsForPrincipal(context.params.residentId);
+    const estateId = context.params.estateId;
+    await syncAllCardsForPrincipal(context.params.residentId, estateId);
   });
 
+// ── User Change (Card Sync & Global Mirror) ──────────────────────────────────
 export const onUserChange = firestore
-  .document('users/{userId}')
+  .document('estates/{estateId}/users/{userId}')
   .onWrite(async (change, context) => {
+    const estateId = context.params.estateId;
+    const userId = context.params.userId;
     const before = change.before.data();
     const after = change.after.data();
 
+    // 1. Sync global /users mirror for routing
+    if (!change.after.exists) {
+      // User deleted
+      await db().collection('users').doc(userId).delete();
+    } else {
+      // User created or updated
+      await db().collection('users').doc(userId).set({
+        uid: userId,
+        email: after.email || null,
+        phone_number: after.phone_number || null,
+        name: after.name || null,
+        img_url: after.img_url || null,
+        estate_id: estateId,
+        user_type: after.user_type || 'user'
+      }, { merge: true });
+    }
+
+    // 2. Sync Cards if unit members changed
     const membersBefore = JSON.stringify(before?.unit_members ?? []);
     const membersAfter = JSON.stringify(after?.unit_members ?? []);
-    if (membersBefore === membersAfter) return;
-
-    await syncAllCardsForPrincipal(context.params.userId);
+    if (membersBefore !== membersAfter) {
+      await syncAllCardsForPrincipal(userId, estateId);
+    }
   });
 
+// ── Security Change (Global Mirror) ──────────────────────────────────────────
+export const onSecurityChange = firestore
+  .document('estates/{estateId}/security/{userId}')
+  .onWrite(async (change, context) => {
+    const estateId = context.params.estateId;
+    const userId = context.params.userId;
+    const after = change.after.data();
+
+    // Sync global /users mirror for routing
+    if (!change.after.exists) {
+      // Guard deleted
+      await db().collection('users').doc(userId).delete();
+    } else {
+      // Guard created or updated
+      await db().collection('users').doc(userId).set({
+        uid: userId,
+        email: after.email || null,
+        phone_number: after.phone_number || null,
+        name: after.name || null,
+        img_url: after.img_url || null,
+        estate_id: estateId,
+        user_type: after.user_type || 'security'
+      }, { merge: true });
+    }
+  });
+
+// ── Dependent Change ──────────────────────────────────────────────────────────
 export const onDependentChange = firestore
-  .document('dependents/{dependentId}')
-  .onWrite(async (change) => {
+  .document('estates/{estateId}/dependents/{dependentId}')
+  .onWrite(async (change, context) => {
     const data = change.after.exists
       ? change.after.data()
       : change.before.data();
     if (!data) return;
 
+    const estateId = context.params.estateId;
+
     const cardsSnap = await db()
-      .collection('card_requests')
+      .collection(P.cardRequests(estateId))
       .where('target_id', '==', data.id)
       .where('status', '==', 'issued')
       .get();
@@ -93,11 +157,13 @@ export const onDependentChange = firestore
     );
   });
 
+// ── Scheduled full card sync (hourly) ─────────────────────────────────────────
 export const scheduledCardSync = pubsub
   .schedule('every 1 hours')
   .onRun(async () => {
+    // collectionGroup to touch all estates in one pass
     const snap = await db()
-      .collection('card_requests')
+      .collectionGroup('card_requests')
       .where('status', '==', 'issued')
       .get();
 
@@ -113,13 +179,7 @@ export const scheduledCardSync = pubsub
     console.log(`Scheduled sync done. Processed ${docs.length} cards.`);
   });
 
-// ── Dependent schedule cards: re-sync every minute ───────────────────────────
-// Dependent cards can have a recurring time window (start_time / end_time) and
-// allowed days stored on the `dependents` document.  Because the scanner
-// reads `active_cards` locally (refreshed every 30 s) rather than calling
-// isCardEligible live, a card that falls outside its window must be removed
-// from active_cards quickly.  Running every 1 minute caps the worst-case lag
-// at ~1 minute instead of up to 1 hour.
+// ── Dependent schedule cards: re-sync every 5 minutes ────────────────────────
 export const syncDependentScheduleCards = pubsub
   .schedule('every 5 minutes')
   .onRun(async () => {
@@ -127,15 +187,16 @@ export const syncDependentScheduleCards = pubsub
     console.log(`Dependent schedule sync done. Processed ${count} card(s).`);
   });
 
-
+// ── Scheduled account deletions (30-day auto-delete) ─────────────────────────
 export const processScheduledDeletions = pubsub
   .schedule('every 24 hours')
   .onRun(async () => {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 30);
 
+    // collectionGroup to find deactivated users across all estates
     const deactivatedSnap = await db()
-      .collection('users')
+      .collectionGroup('users')
       .where('is_deactivated', '==', true)
       .where('deactivated_at', '<=', cutoff)
       .where('principal_resident_id', '==', null)
@@ -165,37 +226,37 @@ export const processScheduledDeletions = pubsub
         };
 
         const membersSnap = await db()
-          .collection('users')
+          .collection(P.users(estateId))
           .where('principal_resident_id', '==', principalId)
           .get();
         archiveData.members = membersSnap.docs.map((d) => d.data());
 
         const dependentsSnap = await db()
-          .collection('dependents')
+          .collection(P.dependents(estateId))
           .where('principal_resident_id', '==', principalId)
           .get();
         archiveData.dependents = dependentsSnap.docs.map((d) => d.data());
 
         const cardsSnap = await db()
-          .collection('card_requests')
+          .collection(P.cardRequests(estateId))
           .where('principal_resident_id', '==', principalId)
           .get();
         archiveData.cards = cardsSnap.docs.map((d) => d.data());
 
         const paymentDoc = await db()
-          .collection('resident_payments')
+          .collection(P.residentPayments(estateId))
           .doc(principalId)
           .get();
         if (paymentDoc.exists) archiveData.payment = paymentDoc.data();
 
         const rentDoc = await db()
-          .collection('resident_rent')
+          .collection(P.residentRent(estateId))
           .doc(principalId)
           .get();
         if (rentDoc.exists) archiveData.rent = rentDoc.data();
 
         await db()
-          .collection('deleted_residents')
+          .collection(P.deletedResidents(estateId))
           .doc(principalId)
           .set(archiveData);
 
@@ -203,8 +264,8 @@ export const processScheduledDeletions = pubsub
           ...membersSnap.docs.map((d) => d.ref),
           ...dependentsSnap.docs.map((d) => d.ref),
           ...cardsSnap.docs.map((d) => d.ref),
-          db().collection('resident_payments').doc(principalId),
-          db().collection('resident_rent').doc(principalId),
+          db().collection(P.residentPayments(estateId)).doc(principalId),
+          db().collection(P.residentRent(estateId)).doc(principalId),
           principalDoc.ref,
         ];
 
@@ -215,29 +276,28 @@ export const processScheduledDeletions = pubsub
           await b.commit();
         }
 
-        console.log(
-          `Archived and deleted account: ${principalId} (estate: ${estateId})`
-        );
+        // Also clean the global /users mirror
+        try {
+          await db().collection('users').doc(principalId).delete();
+        } catch (_) {}
+
+        console.log(`Archived and deleted account: ${principalId} (estate: ${estateId})`);
       } catch (err) {
-        console.error(
-          `Failed to process deletion for ${principalId}:`,
-          err
-        );
+        console.error(`Failed to process deletion for ${principalId}:`, err);
       }
     }
   });
 
-// ── Card Inventory: warn residents 30 min before slot expires ─────────────────
-// Runs every 15 minutes, finds pending_payment requests expiring within 30 min,
-// and sends a reminder push notification (idempotent via expiry_warned flag).
+// ── Card Inventory: warn 30 min before slot expires ───────────────────────────
 export const warnExpiringReservations = pubsub
   .schedule('every 15 minutes')
   .onRun(async () => {
     const now = new Date();
     const thirtyMinFromNow = new Date(now.getTime() + 30 * 60_000);
 
+    // collectionGroup across all estates
     const soonSnap = await db()
-      .collection('card_requests')
+      .collectionGroup('card_requests')
       .where('status', '==', 'pending_payment')
       .where('expires_at', '<=', thirtyMinFromNow)
       .where('expires_at', '>', now)
@@ -251,14 +311,16 @@ export const warnExpiringReservations = pubsub
     let warned = 0;
     for (const doc of soonSnap.docs) {
       const data = doc.data();
-      if (data.expiry_warned) continue; // already notified
+      if (data.expiry_warned) continue;
 
       const residentId = data.principal_resident_id;
+      const estateId = data.estate_id;
       const targetName = data.target_name ?? 'your';
 
       try {
         await sendPushNotification(
           residentId,
+          estateId,
           'Payment Reminder',
           `Your card reservation for ${targetName} expires in less than 30 minutes. Pay now to keep your slot.`
         );
@@ -273,15 +335,14 @@ export const warnExpiringReservations = pubsub
   });
 
 // ── Card Inventory: expire unpaid holds every 15 minutes ─────────────────────
-// When a resident reserves a slot they have 2 hours to pay.
-// This cron cancels overdue reservations and returns the slot to the pool.
 export const expireCardReservations = pubsub
   .schedule('every 15 minutes')
   .onRun(async () => {
     const now = new Date();
 
+    // collectionGroup across all estates
     const expiredSnap = await db()
-      .collection('card_requests')
+      .collectionGroup('card_requests')
       .where('status', '==', 'pending_payment')
       .where('expires_at', '<=', now)
       .get();
@@ -292,7 +353,6 @@ export const expireCardReservations = pubsub
     }
 
     const byEstate = {};
-
     for (const doc of expiredSnap.docs) {
       const data = doc.data();
       const estateId = data.estate_id;
@@ -301,17 +361,13 @@ export const expireCardReservations = pubsub
     }
 
     for (const [estateId, docs] of Object.entries(byEstate)) {
-      const inventoryRef = db().collection('card_inventory').doc(estateId);
+      const inventoryRef = db().collection(P.cardInventory(estateId)).doc(estateId);
 
       await db().runTransaction(async (tx) => {
         const invSnap = await tx.get(inventoryRef);
 
-        // Cancel each card request and return slots if inventory exists
         for (const doc of docs) {
-          tx.update(doc.ref, {
-            'status': 'expired',
-            'expires_at': null,
-          });
+          tx.update(doc.ref, { 'status': 'expired', 'expires_at': null });
         }
 
         if (invSnap.exists) {
@@ -321,13 +377,13 @@ export const expireCardReservations = pubsub
         }
       });
 
-      // Send push notifications to affected residents
       for (const doc of docs) {
         const data = doc.data();
         const residentId = data.principal_resident_id;
         try {
           await sendPushNotification(
             residentId,
+            estateId,
             'Card Reservation Expired',
             'Your reserved access card has expired due to non-payment. Please reserve again if you still need it.'
           );
@@ -336,42 +392,33 @@ export const expireCardReservations = pubsub
         }
       }
 
-      console.log(
-        `Expired ${docs.length} reservation(s) for estate ${estateId}; slots returned to pool.`
-      );
-      
+      console.log(`Expired ${docs.length} reservation(s) for estate ${estateId}; slots returned to pool.`);
     }
   });
 
 // ── Card Inventory: auto-close when sold out ──────────────────────────────────
-// When available_cards reaches 0, mark is_active = false automatically.
 export const onCardInventoryChange = firestore
-  .document('card_inventory/{estateId}')
+  .document('estates/{estateId}/card_inventory/{docId}')
   .onWrite(async (change, context) => {
     if (!change.after.exists) return;
 
     const after = change.after.data();
     const before = change.before.exists ? change.before.data() : null;
+    const estateId = context.params.estateId;
 
-    // Auto-close when sold out
     if (after.is_active && after.available_cards <= 0) {
       await change.after.ref.update({ 'is_active': false });
-      console.log(`Estate ${context.params.estateId}: sold out, is_active set to false.`);
+      console.log(`Estate ${estateId}: sold out, is_active set to false.`);
     }
 
-    // When is_active flips to true (new announcement) OR available cards increases
-    // → re-sync all estate cards and notify/clear waitlist
     const justActivated = after.is_active && (!before || !before.is_active);
     const restocked = after.is_active && before && (after.available_cards > before.available_cards);
 
     if (justActivated || restocked) {
-      await syncAllCardsForEstate(context.params.estateId);
+      await syncAllCardsForEstate(estateId);
 
-      // Auto-notify waitlisted residents that cards are now available
-      const estateId = context.params.estateId;
       const waitlistSnap = await db()
-        .collection('card_waitlist')
-        .where('estate_id', '==', estateId)
+        .collection(P.cardWaitlist(estateId))
         .get();
 
       if (!waitlistSnap.empty) {
@@ -381,13 +428,13 @@ export const onCardInventoryChange = firestore
           try {
             await sendPushNotification(
               entry.resident_id,
+              estateId,
               'Cards Now Open',
               `Access cards are now open! Reserve yours before they run out!`
             );
           } catch (e) {
             console.error(`Failed to notify waitlisted resident ${entry.resident_id}:`, e);
           }
-          // Delete the waitlist entry so the list is wiped clean for the next sold-out round
           batch.delete(doc.ref);
         });
         await Promise.all(promises);
@@ -397,21 +444,21 @@ export const onCardInventoryChange = firestore
     }
   });
 
-  // Send push notifaction helper
-async function sendPushNotification(residentId, title, body) {
+// ── Push Notification Helper ──────────────────────────────────────────────────
+async function sendPushNotification(residentId, estateId, title, body) {
   try {
-    const tokenSnap = await db()
-      .collection('tokens')
-      .where('uid', '==', residentId)
-      .limit(1)
+    // Direct doc lookup using uid as token doc ID
+    const tokenDoc = await db()
+      .collection(P.tokens(estateId))
+      .doc(residentId)
       .get();
 
-    if (tokenSnap.empty) {
+    if (!tokenDoc.exists) {
       console.warn(`[PUSH] No FCM token for resident ${residentId}`);
       return;
     }
 
-    const fcmToken = tokenSnap.docs[0].data().token;
+    const fcmToken = tokenDoc.data().token;
 
     await getMessaging().send({
       token: fcmToken,

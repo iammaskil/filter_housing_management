@@ -10,7 +10,7 @@ import 'package:sizer/sizer.dart';
 import 'dart:async';
 
 class FeatureNotificationBanner extends ConsumerStatefulWidget {
-  final Stream<List<DocumentSnapshot>> notificationStream;
+  final Stream<List<NotificationModel>> notificationStream;
 
   const FeatureNotificationBanner({
     super.key,
@@ -138,14 +138,12 @@ class _FeatureNotificationBannerState
     final currentUserId = ref.read(userProvider).user.value!.uid;
     final userEstateId = ref.read(userProvider).user.value!.estateId;
 
-    return StreamBuilder<List<DocumentSnapshot>>(
+    return StreamBuilder<List<NotificationModel>>(
       stream: widget.notificationStream,
       builder: (context, snapshot) {
         if (!snapshot.hasData) return const SizedBox.shrink();
 
         final featureNotifications = snapshot.data!
-            .map((e) =>
-                NotificationModel.fromMap(e.data() as Map<String, dynamic>))
             .where((item) {
           if (item.notificationType != NotificationType.feature.name) {
             return false;

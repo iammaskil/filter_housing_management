@@ -1,4 +1,6 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/token_model.dart';
 import 'package:filter_housing_management_app/src/common/providers.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
@@ -13,9 +15,13 @@ class TokenRepository {
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
+  String? get _eId => _reader(estateProvider).estate.valueOrNull?.estateId;
+
   Future<void> addTokenIfNotExists(String userId, String fcmToken) async {
+    final eId = _eId;
+    if (eId == null) return; // Estate not yet loaded
     try {
-      final CollectionReference tokens = _db.collection('tokens');
+      final CollectionReference tokens = _db.collection(FP.tokens(eId));
       final query = await tokens.where('uid', isEqualTo: userId).get();
       final id = const Uuid().v4();
       if (query.docs.isEmpty) {
@@ -38,8 +44,10 @@ class TokenRepository {
   }
 
   Future<void> removeToken(String userId) async {
+    final eId = _eId;
+    if (eId == null) return; // Estate not yet loaded
     try {
-      final CollectionReference tokens = _db.collection('tokens');
+      final CollectionReference tokens = _db.collection(FP.tokens(eId));
       final query = await tokens.where('uid', isEqualTo: userId).get();
       for (final doc in query.docs) {
         await doc.reference.delete();

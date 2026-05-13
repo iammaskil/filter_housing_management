@@ -1,6 +1,8 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'dart:io';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/model/failure.dart';
@@ -29,10 +31,12 @@ class ComplaintRepository {
   ComplaintRepository(this._reader, this._pushNotificationRepository);
 
   FirebaseFirestore get _db => _reader(Dependency.database);
+
+  String get _eId => _reader(userProvider).user.value!.estateId;
   str.FirebaseStorage get _storage => _reader(Dependency.storage);
 
   Stream<QuerySnapshot> get getComplaints => _db
-      .collection('complaints')
+      .collection(FP.complaints(_eId))
       .where('user_id', isEqualTo: _reader(userProvider).user.value!.uid)
       .withConverter<Complaint>(
         fromFirestore: (snapshot, _) => Complaint.fromMap(snapshot.data()!),
@@ -62,7 +66,7 @@ class ComplaintRepository {
   Future<Either<void, Failure>> createComplaint(Complaint complaint) async {
     try {
       final result = await _db
-          .collection('complaints')
+          .collection(FP.complaints(_eId))
           .doc(complaint.complaintId)
           .set(complaint.toMap());
 
@@ -78,7 +82,7 @@ class ComplaintRepository {
       {required DateTime updatedAt, required String id}) async {
     FirebaseFirestore firestore = FirebaseFirestore.instance;
     CollectionReference complaintsCollection =
-        firestore.collection('complaints');
+        firestore.collection(FP.complaints(_eId));
     try {
       Map<String, dynamic> updateData = {
         'updated_at': updatedAt,
@@ -150,7 +154,7 @@ class ComplaintRepository {
 
   Future<void> createNotification(NotificationModel model) async {
     try {
-      await _db.collection('notifications').doc(model.id).set(
+      await _db.collection(FP.notifications(_eId)).doc(model.id).set(
             model.toMap(),
           );
     } catch (e) {

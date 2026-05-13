@@ -1,4 +1,6 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +22,8 @@ class PaymentStatusRepository {
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
+  String get _eId => _reader(userProvider).user.value!.estateId;
+
   /// Gets the current user's ID from the user provider
   String? get _currentUserId {
     final userState = _reader(userProvider);
@@ -28,7 +32,7 @@ class PaymentStatusRepository {
 
   /// Collection reference for resident payment statuses
   CollectionReference<Map<String, dynamic>> get _paymentCollection =>
-      _db.collection('resident_payments');
+      _db.collection(FP.residentPayments(_eId));
 
   /// Fetches the current resident's payment status.
   Future<ResidentPaymentStatus?> getMyPaymentStatus() async {

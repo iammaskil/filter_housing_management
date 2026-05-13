@@ -1,4 +1,6 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/failure.dart';
 import 'package:filter_housing_management_app/src/common/providers.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -19,9 +21,11 @@ class MeetingRepository {
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
+  String get _eId => _reader(userProvider).user.value!.estateId;
+
   Stream<QuerySnapshot> getMeetings() {
     return _db
-        .collection('meetings')
+        .collection(FP.meetings(_eId))
         .where("estate_id",
             isEqualTo: _reader(userProvider).user.value!.estateId)
         .snapshots();
@@ -30,7 +34,7 @@ class MeetingRepository {
   Future<Either<void, Failure>> createMeeting(Meeting meeting) async {
     try {
       final result =
-          await _db.collection('meetings').doc(meeting.meetingId).set(
+          await _db.collection(FP.meetings(_eId)).doc(meeting.meetingId).set(
                 meeting.toMap(),
               );
 

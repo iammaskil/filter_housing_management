@@ -1,5 +1,6 @@
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { isCardEligible } from './eligibility.js';
+import { P } from '../paths.js';
 
 const db = () => getFirestore();
 
@@ -25,9 +26,9 @@ async function syncCardToActiveCollection(cardRequest, requestId, cache = {}) {
   }
 }
 
-async function syncAllCardsForPrincipal(principalId) {
+async function syncAllCardsForPrincipal(principalId, estateId) {
   const snap = await db()
-    .collection('card_requests')
+    .collection(P.cardRequests(estateId))
     .where('principal_resident_id', '==', principalId)
     .where('status', '==', 'issued')
     .get();
@@ -40,8 +41,7 @@ async function syncAllCardsForPrincipal(principalId) {
 
 async function syncAllCardsForEstate(estateId) {
   const snap = await db()
-    .collection('card_requests')
-    .where('estate_id', '==', estateId)
+    .collection(P.cardRequests(estateId))
     .where('status', '==', 'issued')
     .get();
 
@@ -58,7 +58,7 @@ async function syncAllCardsForEstate(estateId) {
  */
 async function syncAllDependentCards() {
   const snap = await db()
-    .collection('card_requests')
+    .collectionGroup('card_requests')
     .where('status', '==', 'issued')
     .where('target_type', '==', 'dependent')
     .get();

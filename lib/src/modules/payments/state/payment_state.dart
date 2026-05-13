@@ -8,8 +8,10 @@ import 'package:filter_housing_management_app/src/modules/payments/repository/bi
 import 'package:filter_housing_management_app/src/modules/payments/repository/payment_status_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/repository/rent_repository.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common/providers.dart';
 
@@ -54,7 +56,7 @@ final principalRentConfigProvider = StreamProvider<ResidentRentConfig?>((ref) {
 
   final db = ref.read(Dependency.database);
   return db
-      .collection('resident_rent')
+      .collection(FP.residentRent(user!.estateId))
       .doc(principalId)
       .snapshots()
       .map((snapshot) {
@@ -74,7 +76,7 @@ final estatePaymentConfigProvider = StreamProvider<EstatePaymentConfig?>((ref) {
 
   final db = ref.read(Dependency.database);
   return db
-      .collection('payment_config')
+      .collection(FP.paymentConfig(estateId))
       .doc(estateId)
       .snapshots()
       .map((snapshot) {

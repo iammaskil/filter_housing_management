@@ -1,13 +1,15 @@
 import { firestore } from 'firebase-functions/v1';
 import { getFirestore } from 'firebase-admin/firestore';
+import { P } from '../paths.js';
 
 const db = () => getFirestore();
 
 export const onCheckpointScanned = firestore
-    .document('patrols/{patrolId}/checkpoints/{checkpointId}')
+    .document('estates/{estateId}/patrols/{patrolId}/checkpoints/{checkpointId}')
     .onCreate(async (snap, context) => {
         const checkpointData = snap.data();
         const patrolId = context.params.patrolId;
+        const estateId = context.params.estateId;
         
         // Ensure the scan was valid before applying credit
         if (checkpointData.status !== 'valid') {
@@ -16,19 +18,13 @@ export const onCheckpointScanned = firestore
         }
 
         // 1. Fetch parent patrol to acquire estate_id and guard info
-        const patrolDoc = await db().collection('patrols').doc(patrolId).get();
+        const patrolDoc = await db().collection(P.patrols(estateId)).doc(patrolId).get();
         if (!patrolDoc.exists) {
             console.error(`Parent patrol document ${patrolId} missing.`);
             return null;
         }
 
         const patrolData = patrolDoc.data();
-        const estateId = patrolData.estate_id;
-
-        if (!estateId) {
-            console.error(`Patrol ${patrolId} missing estate_id.`);
-            return null;
-        }
 
         const street = checkpointData.street;
         const beaconId = checkpointData.beacon_id;

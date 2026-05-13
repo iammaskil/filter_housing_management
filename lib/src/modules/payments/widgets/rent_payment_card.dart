@@ -1,21 +1,19 @@
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
-// Shared design tokens & sub-widgets are defined in dues_payment_card.dart
-// and re-used here via the same file's private classes.
-// If splitting files, extract _DS + shared widgets to a payment_sheet_widgets.dart.
+import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_receipt_sheet.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 
-
-
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
 class RentPaymentCard extends ConsumerStatefulWidget {
   final ResidentRentConfig config;
-   const RentPaymentCard({super.key, required this.config});
+
+  const RentPaymentCard({super.key, required this.config});
 
   @override
   ConsumerState<RentPaymentCard> createState() => _RentPaymentCardState();
@@ -23,6 +21,9 @@ class RentPaymentCard extends ConsumerStatefulWidget {
 
 class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
   int _selectedMultiplier = 1;
+
+  // Steps: 0 = Review, 1 = Confirm, 2 = Processing
+  // Step 3 (success) removed — receipt sheet handles success UI.
   int _step = 0;
   String? _error;
 
@@ -34,19 +35,20 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
-        left: 16, right: 16, top: 16,
+        left: 16,
+        right: 16,
+        top: 16,
       ),
       child: AnimatedSize(
-        duration:  Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 300),
         alignment: Alignment.topCenter,
         curve: Curves.easeInOut,
         child: Container(
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
-
           ),
-          padding:  EdgeInsets.fromLTRB(24, 24, 24, 32),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
           child: _buildCurrentStep(context),
         ),
       ),
@@ -55,11 +57,10 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
 
   Widget _buildCurrentStep(BuildContext context) {
     switch (_step) {
-      case 0: return _buildReviewStep(context);
-      case 1: return _buildConfirmStep(context);
-      case 2: return _buildProcessingStep();
-      case 3: return _buildSuccessStep();
-      default: return  SizedBox.shrink();
+      case 0:  return _buildReviewStep(context);
+      case 1:  return _buildConfirmStep(context);
+      case 2:  return const PaymentProcessingStep();
+      default: return const SizedBox.shrink();
     }
   }
 
@@ -74,57 +75,83 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SheetHeader(title: 'Make Payment', subtitle: 'Step 1 of 2', onClose: () => Navigator.pop(context)),
-         SizedBox(height: 28),
+        PaymentSheetHeader(
+          title: 'Make Payment',
+          subtitle: 'Step 1 of 2',
+          onClose: () => Navigator.pop(context),
+        ),
+        const SizedBox(height: 28),
 
         // ── Hero amount ──────────────────────────────────────
         Center(
           child: Column(
             children: [
-               Text('Total Amount', style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600, letterSpacing: 1)),
-               SizedBox(height: 6),
+              Text(
+                'Total Amount',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1,
+                ),
+              ),
+              const SizedBox(height: 6),
               Text(
                 _currencyFmt.format(totalAmount),
-                style:  TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: AppColors.teal, letterSpacing: -1),
+                style: TextStyle(
+                  fontSize: 36,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.teal,
+                  letterSpacing: -1,
+                ),
               ),
             ],
           ),
         ),
-         SizedBox(height: 24),
+        const SizedBox(height: 24),
 
         // ── Breakdown mini-card ──────────────────────────────
-        _ReceiptCard(
-          rows: [
-            _ReceiptRowData('Rent Amount', _currencyFmt.format(config.rentAmount)),
-            _ReceiptRowData('Frequency',   _frequencyLabel(config.billingFrequency)),
-            _ReceiptRowData('Due Date',    _dateFmt.format(config.nextRentDueDate)),
-          ],
+        PaymentReceiptCard(
           showTotal: false,
+          rows: [
+            PaymentReceiptRowData(
+                'Rent Amount', _currencyFmt.format(config.rentAmount)),
+            PaymentReceiptRowData(
+                'Frequency', _frequencyLabel(config.billingFrequency)),
+            PaymentReceiptRowData(
+                'Due Date', _dateFmt.format(config.nextRentDueDate)),
+          ],
         ),
-         SizedBox(height: 20),
+        const SizedBox(height: 20),
 
         // ── Duration selector ────────────────────────────────
-         Text('Payment Duration', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-         SizedBox(height: 8),
-        _DurationDropdown(
+        Text(
+          'Payment Duration',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        PaymentDurationDropdown(
           value: _selectedMultiplier,
           getDurationLabel: _getDurationLabel,
           onChanged: (v) => setState(() => _selectedMultiplier = v),
         ),
-         SizedBox(height: 16),
+        const SizedBox(height: 16),
 
         // ── New due date info ────────────────────────────────
-        _InfoBox(
+        PaymentInfoBox(
           label: 'New Due Date',
-          value: _dateFmt.format(DateTime(
-            config.nextRentDueDate.year,
-            config.nextRentDueDate.month + totalMonths,
-            config.nextRentDueDate.day,
-          )),
+          // ✅ Fixed: safe month addition — no day overflow
+          value: _dateFmt.format(
+            addMonthsSafe(config.nextRentDueDate, totalMonths),
+          ),
         ),
-         SizedBox(height: 24),
+        const SizedBox(height: 24),
 
-        _SheetButton(
+        PaymentSheetButton(
           label: 'Review Payment',
           trailingIcon: Icons.arrow_forward_rounded,
           onPressed: () => setState(() => _step = 1),
@@ -142,58 +169,91 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _BackHeader(
+        PaymentBackHeader(
           title: 'Confirm Details',
-          onBack: () => setState(() { _error = null; _step = 0; }),
+          onBack: () => setState(() {
+            _error = null;
+            _step  = 0;
+          }),
         ),
-         SizedBox(height: 20),
+        const SizedBox(height: 20),
 
-        _ReceiptCard(
+        PaymentReceiptCard(
           rows: [
-            _ReceiptRowData('Duration', _getDurationLabel(_selectedMultiplier)),
-            _ReceiptRowData('Rent',     _currencyFmt.format(totalAmount)),
+            PaymentReceiptRowData(
+                'Duration', _getDurationLabel(_selectedMultiplier)),
+            PaymentReceiptRowData(
+                'Rent', _currencyFmt.format(totalAmount)),
           ],
           totalLabel: 'Total Payment',
           totalValue: _currencyFmt.format(totalAmount),
         ),
 
         if (_error != null) ...[
-           SizedBox(height: 14),
-          _ErrorBanner(message: _error!),
+          const SizedBox(height: 14),
+          PaymentErrorBanner(message: _error!),
         ],
-         SizedBox(height: 24),
+        const SizedBox(height: 24),
 
-        _SheetButton(
+        PaymentSheetButton(
           label: 'Confirm & Pay Now',
-          onPressed: _processPayment,
+          onPressed: () => _processPayment(context, totalAmount: totalAmount),
         ),
       ],
     );
   }
 
-  // ── Step 2 & 3 ────────────────────────────────────────────────────────────
-  Widget _buildProcessingStep() =>  _ProcessingStep();
-  Widget _buildSuccessStep()    =>  _SuccessStep(message: 'Closing details…');
-
   // ── Payment logic ─────────────────────────────────────────────────────────
 
-  Future<void> _processPayment() async {
-    setState(() { _step = 2; _error = null; });
+  Future<void> _processPayment(
+    BuildContext context, {
+    required int totalAmount,
+  }) async {
+    setState(() {
+      _step  = 2;
+      _error = null;
+    });
+
     try {
       final controller  = ref.read(paymentControllerProvider.notifier);
-      final totalAmount = widget.config.rentAmount * _selectedMultiplier;
-      final totalMonths = widget.config.billingFrequency.months * _selectedMultiplier;
-      final success     = await controller.payRent(amount: totalAmount, frequencyMonths: totalMonths);
-      if (mounted) {
-        if (success) {
-          setState(() => _step = 3);
-          Future.delayed( Duration(seconds: 2), () { if (mounted) Navigator.pop(context); });
-        } else {
-          setState(() { _step = 1; _error = controller.error ?? 'Payment failed. Please try again.'; });
-        }
+      final totalMonths =
+          widget.config.billingFrequency.months * _selectedMultiplier;
+
+      final success = await controller.payRent(
+        context: context,
+        amount: totalAmount,
+        frequencyMonths: totalMonths,
+      );
+
+      if (!mounted) return;
+
+      if (success) {
+        final payRef     = controller.lastPaymentReference ?? 'REF_NOT_FOUND';
+        final paidAt     = controller.lastPaymentCompletedAt ?? DateTime.now();
+        final monthLabel = '$totalMonths Month${totalMonths > 1 ? 's' : ''}';
+        Navigator.pop(context); // close rent sheet
+        PaymentReceiptSheet.show(
+          context,
+          paymentType:       'Estate Rent',
+          amountPaid:        totalAmount,
+          reference:         payRef,
+          completedAt:       paidAt,
+          description:       'Rent Payment — $monthLabel',
+          periodDescription: monthLabel,
+        );
+      } else {
+        setState(() {
+          _error = controller.error ?? 'Payment failed. Please try again.';
+          _step  = 1;
+        });
       }
     } catch (e) {
-      if (mounted) setState(() { _step = 1; _error = 'An error occurred: $e'; });
+      if (mounted) {
+        setState(() {
+          _error = 'An error occurred: $e';
+          _step  = 1;
+        });
+      }
     }
   }
 
@@ -211,217 +271,12 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
 
   String _getDurationLabel(int multiplier) {
     final totalMonths = widget.config.billingFrequency.months * multiplier;
-    if (totalMonths < 12) return '$totalMonths Month${totalMonths > 1 ? 's' : ''}';
+    if (totalMonths < 12) {
+      return '$totalMonths Month${totalMonths > 1 ? 's' : ''}';
+    }
     final years = totalMonths ~/ 12;
     final rem   = totalMonths % 12;
     if (rem == 0) return '$years Year${years > 1 ? 's' : ''}';
     return '$years Year${years > 1 ? 's' : ''}, $rem Month${rem > 1 ? 's' : ''}';
   }
-}
-
-// ── Shared sub-widgets ─────────────────────────────────────────────────────────
-
-class _SheetHeader extends StatelessWidget {
-  final String title, subtitle;
-  final VoidCallback onClose;
-   const _SheetHeader({required this.title, required this.subtitle, required this.onClose});
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title,    style:  TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textPrimary, letterSpacing: -0.5)),
-        Text(subtitle, style:  TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
-      ]),
-      GestureDetector(
-        onTap: onClose,
-        child: Container(
-          width: 34, height: 34,
-          decoration: BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle, border: Border.all(color: AppColors.border)),
-          child:  Icon(Icons.close_rounded, size: 18, color: AppColors.textSecondary),
-        ),
-      ),
-    ],
-  );
-}
-
-class _BackHeader extends StatelessWidget {
-  final String title;
-  final VoidCallback onBack;
-   const _BackHeader({required this.title, required this.onBack});
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      GestureDetector(
-        onTap: onBack,
-        child: Container(
-          width: 34, height: 34,
-          decoration: BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle, border: Border.all(color: AppColors.border)),
-          child:  Icon(Icons.arrow_back_ios_new_rounded, size: 14, color: AppColors.textSecondary),
-        ),
-      ),
-       SizedBox(width: 12),
-      Text(title, style:  TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-    ],
-  );
-}
-
-class _DurationDropdown extends StatelessWidget {
-  final int value;
-  final String Function(int) getDurationLabel;
-  final ValueChanged<int> onChanged;
-   const _DurationDropdown({required this.value, required this.getDurationLabel, required this.onChanged});
-  @override
-  Widget build(BuildContext context) => Container(
-    padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-    decoration: BoxDecoration(color: AppColors.bgBase, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.border)),
-    child: DropdownButtonHideUnderline(
-      child: DropdownButton<int>(
-        value: value,
-        icon:  Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.teal),
-        isExpanded: true,
-        borderRadius: BorderRadius.circular(14),
-        items: [1, 2, 3, 4, 6, 8, 12, 18, 24, 36].map((m) => DropdownMenuItem<int>(
-          value: m,
-          child: Row(children: [
-            Container(padding:  EdgeInsets.all(6), decoration:  BoxDecoration(color: AppColors.tealLight, shape: BoxShape.circle), child:  Icon(Icons.calendar_month_rounded, size: 14, color: AppColors.teal)),
-             SizedBox(width: 12),
-            Text(getDurationLabel(m), style:  TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary, fontSize: 14)),
-          ]),
-        )).toList(),
-        onChanged: (v) { if (v != null) onChanged(v); },
-      ),
-    ),
-  );
-}
-
-class _InfoBox extends StatelessWidget {
-  final String label, value;
-   const _InfoBox({required this.label, required this.value});
-  @override
-  Widget build(BuildContext context) => Container(
-    padding:  EdgeInsets.all(14),
-    decoration: BoxDecoration(color: AppColors.accentLight, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.accent.withOpacity(0.2))),
-    child: Row(children: [
-      Container(width: 32, height: 32, decoration: BoxDecoration(color: AppColors.accent.withOpacity(0.1), shape: BoxShape.circle), child:  Icon(Icons.info_outline_rounded, size: 16, color: AppColors.accent)),
-       SizedBox(width: 12),
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style:  TextStyle(fontSize: 11, color: AppColors.accent, fontWeight: FontWeight.w500)),
-        Text(value, style:  TextStyle(fontSize: 13, color: AppColors.accent, fontWeight: FontWeight.w700)),
-      ]),
-    ]),
-  );
-}
-
-class _ReceiptRowData {
-  final String label, value;
-   _ReceiptRowData(this.label, this.value);
-}
-
-class _ReceiptCard extends StatelessWidget {
-  final List<_ReceiptRowData> rows;
-  final bool showTotal;
-  final String? totalLabel, totalValue;
-   const _ReceiptCard({required this.rows, this.showTotal = true, this.totalLabel, this.totalValue});
-  @override
-  Widget build(BuildContext context) => Container(
-    padding:  EdgeInsets.all(18),
-    decoration: BoxDecoration(color: AppColors.bgBase, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.border)),
-    child: Column(
-      children: [
-        ...rows.expand((r) => [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(r.label, style:  TextStyle(fontSize: 13, color: AppColors.textSecondary, fontWeight: FontWeight.w500)),
-            Text(r.value, style:  TextStyle(fontSize: 13, color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
-          ]),
-          if (r != rows.last || showTotal) Padding(
-            padding:  EdgeInsets.symmetric(vertical: 10),
-            child: Divider(height: 1, thickness: 1, color: AppColors.border),
-          ),
-        ]),
-        if (showTotal && totalLabel != null && totalValue != null)
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(totalLabel!, style:  TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-            Text(totalValue!, style:  TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.teal)),
-          ]),
-      ],
-    ),
-  );
-}
-
-class _ErrorBanner extends StatelessWidget {
-  final String message;
-   const _ErrorBanner({required this.message});
-  @override
-  Widget build(BuildContext context) => Container(
-    padding:  EdgeInsets.all(14),
-    decoration: BoxDecoration(color: AppColors.statusErrorLight, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.statusError.withOpacity(0.2))),
-    child: Row(children: [
-       Icon(Icons.error_rounded, size: 18, color: AppColors.statusError),
-       SizedBox(width: 10),
-      Expanded(child: Text(message, style:  TextStyle(color: AppColors.statusError, fontSize: 12, fontWeight: FontWeight.w500))),
-    ]),
-  );
-}
-
-class _SheetButton extends StatelessWidget {
-  final String label;
-  final IconData? trailingIcon;
-  final VoidCallback onPressed;
-   const _SheetButton({required this.label, this.trailingIcon, required this.onPressed});
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity, height: 54,
-    child: ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.teal, foregroundColor: Colors.white,
-
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text(label, style:  TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-        if (trailingIcon != null) ...[ SizedBox(width: 8), Icon(trailingIcon, size: 18)],
-      ]),
-    ),
-  );
-}
-
-class _ProcessingStep extends StatelessWidget {
-   const _ProcessingStep();
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 280,
-    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Stack(alignment: Alignment.center, children: [
-        SizedBox(width: 72, height: 72, child: CircularProgressIndicator(color: AppColors.teal.withOpacity(0.15), strokeWidth: 3)),
-        SizedBox(width: 72, height: 72, child: CircularProgressIndicator(color: AppColors.teal, strokeWidth: 3, strokeCap: StrokeCap.round)),
-         Icon(Icons.lock_outline_rounded, color: AppColors.teal, size: 22),
-      ]),
-       SizedBox(height: 28),
-       Text('Securely Processing…', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-       SizedBox(height: 6),
-       Text('Please verify the transaction on your device', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-    ]),
-  );
-}
-
-class _SuccessStep extends StatelessWidget {
-  final String message;
-   const _SuccessStep({required this.message});
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 280,
-    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Container(
-        width: 80, height: 80,
-        decoration: BoxDecoration(color: AppColors.statusSuccess.withOpacity(0.1), shape: BoxShape.circle),
-        child:  Icon(Icons.check_rounded, size: 40, color: AppColors.statusSuccess),
-      ),
-       SizedBox(height: 20),
-       Text('Payment Successful!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-       SizedBox(height: 6),
-      Text(message, style:  TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-    ]),
-  );
 }

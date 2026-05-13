@@ -1,4 +1,6 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -18,6 +20,8 @@ class BillRepository {
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
+  String get _eId => _reader(userProvider).user.value!.estateId;
+
   String? get _currentEstateId {
     final userState = _reader(userProvider);
     return userState.user.value?.estateId;
@@ -29,7 +33,7 @@ class BillRepository {
   }
 
   CollectionReference<Map<String, dynamic>> get _billsCollection =>
-      _db.collection('one_time_bills');
+      _db.collection(FP.oneTimeBills(_eId));
 
   /// Streams all bills applicable to the current resident, use principal creation time for members
   Stream<List<OneTimeBill>> watchMyBills(

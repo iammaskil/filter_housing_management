@@ -1,6 +1,7 @@
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_receipt_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -194,16 +195,33 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
             try {
               final controller = ref.read(paymentControllerProvider.notifier);
               final success = await controller.payDues(
+                context: context,
                 amount: totalAmount,
                 frequencyMonths: totalMonths,
                 includesOneTimeBill: includeOneTimeBill,
               );
               if (mounted) {
                 if (success == true) {
-                  setState(() => _currentStep = 3);
-                  Future.delayed( Duration(seconds: 2), () { if (mounted) Navigator.pop(context); });
+                  final ref       = controller.lastPaymentReference ?? 'REF_NOT_FOUND';
+                  final paidAt    = controller.lastPaymentCompletedAt ?? DateTime.now();
+                  final monthLabel = '$totalMonths Month${totalMonths > 1 ? 's' : ''}';
+                  final desc = includeOneTimeBill
+                      ? 'Estate Dues — $monthLabel + One-Time Bill'
+                      : 'Estate Dues — $monthLabel';
+                  Navigator.pop(context); // Close the dues sheet first
+
+                  // Show the receipt sheet
+                  PaymentReceiptSheet.show(
+                    context,
+                    paymentType:       'Estate Dues',
+                    amountPaid:        totalAmount,
+                    reference:         ref,
+                    completedAt:       paidAt,
+                    description:       desc,
+                    periodDescription: monthLabel,
+                  );
                 } else {
-                  setState(() { _errorMessage = 'Payment failed. Please try again.'; _currentStep = 1; });
+                  setState(() { _errorMessage = controller.error ?? 'Payment failed. Please try again.'; _currentStep = 1; });
                 }
               }
             } catch (e) {

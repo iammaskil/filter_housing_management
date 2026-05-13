@@ -1,9 +1,14 @@
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
 import 'package:filter_housing_management_app/src/modules/payments/repository/payment_repository.dart';
+import 'package:filter_housing_management_app/src/modules/payments/repository/paystack_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/repository/rent_repository.dart';
+import 'package:filter_housing_management_app/src/modules/payments/view/payment_webview_screen.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/services/notification_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+// ── Providers ──────────────────────────────────────────────────────────────────
 
 final paymentControllerProvider =
     ChangeNotifierProvider<PaymentController>((ref) => PaymentController(ref));
@@ -14,121 +19,180 @@ final paymentHistoryProvider =
   return controller.fetchHistory();
 });
 
-/// Controller for resident-side payment operations (placeholder).
+// ── Controller ─────────────────────────────────────────────────────────────────
+
+/// Controller for resident-side payment operations.
 ///
-/// Provides `payDues()` which interacts with the placeholder PaymentRepository.
+/// All real payments (dues, rent, bills) route through the Paystack WebView.
 class PaymentController extends ChangeNotifier {
   PaymentController(this._ref);
 
   final Ref _ref;
 
-  bool _isLoading = false;
+  bool    _isLoading            = false;
   String? _error;
+  String? _lastPaymentReference;
 
-  bool get isLoading => _isLoading;
-  String? get error => _error;
+  /// ✅ Captures the exact moment the payment completed (not when UI renders).
+  /// Passed into PaymentReceiptSheet so the timestamp is always accurate.
+  DateTime? _lastPaymentCompletedAt;
 
-  PaymentRepository get _repository => _ref.read(paymentRepositoryProvider);
-  RentRepository get _rentRepository => _ref.read(rentRepositoryProvider);
+  bool      get isLoading             => _isLoading;
+  String?   get error                 => _error;
+  String?   get lastPaymentReference  => _lastPaymentReference;
+  DateTime? get lastPaymentCompletedAt => _lastPaymentCompletedAt;
 
-  /// Confirms periodic dues payment.
-  ///
-  /// When [includesOneTimeBill] is true, the repository will also set
-  /// `one_time_bill_paid: true` on the resident's payment status.
+  PaymentRepository   get _repository        => _ref.read(paymentRepositoryProvider);
+  RentRepository      get _rentRepository    => _ref.read(rentRepositoryProvider);
+  PaystackRepository  get _paystackRepository => _ref.read(paystackRepositoryProvider);
+
+  // ── Generic Paystack payment launcher ─────────────────────────────────────
+
+  Future<bool> _launchPaystackPayment({
+    required BuildContext context,
+    required int amount,
+    required PaystackPaymentType type,
+    String? description,
+    String? billId,
+    int? monthsPaid,
+    bool? includesOneTimeBill,
+  }) async {
+    final initResult = await _paystackRepository.initializePayment(
+      amount: amount,
+      type: type,
+      description: description,
+      billId: billId,
+      monthsPaid: monthsPaid,
+      includesOneTimeBill: includesOneTimeBill,
+    );
+
+    return initResult.fold(
+      // Success — launch WebView
+      (init) async {
+        try {
+          final result = await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PaymentWebViewScreen(
+                authorizationUrl: init.authorizationUrl,
+                reference: init.reference,
+                amount: amount,
+              ),
+            ),
+          );
+
+          if (result == true) {
+            // ✅ Capture timestamp immediately — before any awaits or state changes.
+            _lastPaymentCompletedAt = DateTime.now();
+            _lastPaymentReference   = init.reference;
+            notifyListeners();
+
+            NotificationService.showLocalNotification(
+              title: 'Payment Successful',
+              body:
+                  'Your payment of ₦$amount has been received. Your account will be updated shortly.',
+            );
+            return true;
+          } else {
+            _error = 'Payment was not completed.';
+            notifyListeners();
+            return false;
+          }
+        } on PlatformException catch (e) {
+          _error = e.message ?? 'Payment failed';
+          notifyListeners();
+          return false;
+        } catch (e) {
+          _error = 'Payment failed: $e';
+          notifyListeners();
+          return false;
+        }
+      },
+      // Failure — Cloud Function call failed
+      (failure) async {
+        _error = failure.message;
+        notifyListeners();
+        return false;
+      },
+    );
+  }
+
+  // ── Public payment methods ─────────────────────────────────────────────────
+
+  /// Pays estate dues via Paystack.
   Future<bool> payDues({
+    required BuildContext context,
     required int amount,
     required int frequencyMonths,
     bool includesOneTimeBill = false,
   }) async {
     _isLoading = true;
-    _error = null;
+    _error     = null;
     notifyListeners();
 
-    final result = await _repository.confirmDuesPayment(
+    final description = includesOneTimeBill
+        ? 'Dues ($frequencyMonths months) + One-Time Bill'
+        : 'Dues ($frequencyMonths months)';
+
+    final success = await _launchPaystackPayment(
+      context: context,
       amount: amount,
-      frequencyMonths: frequencyMonths,
+      type: PaystackPaymentType.dues,
+      description: description,
+      monthsPaid: frequencyMonths,
       includesOneTimeBill: includesOneTimeBill,
     );
 
     _isLoading = false;
-
-    return result.fold(
-      (_) {
-        // Show local notification for successful dues payment
-        NotificationService.showLocalNotification(
-          title: 'Payment Successful',
-          body: 'Your dues payment of ₦$amount has been confirmed.',
-        );
-        notifyListeners();
-        return true;
-      },
-      (failure) {
-        _error = failure.message;
-        notifyListeners();
-        return false;
-      },
-    );
+    notifyListeners();
+    return success;
   }
 
-  /// Confirms payment for a specific bill.
-  Future<bool> payBill(String billId, {required int amount}) async {
+  /// Pays a one-time / optional bill via Paystack.
+  Future<bool> payBill(
+    String billId, {
+    required BuildContext context,
+    required int amount,
+    String? billTitle,
+  }) async {
     _isLoading = true;
-    _error = null;
+    _error     = null;
     notifyListeners();
 
-    final result = await _repository.confirmBillPayment(billId, amount: amount);
+    final success = await _launchPaystackPayment(
+      context: context,
+      amount: amount,
+      type: PaystackPaymentType.bill,
+      description: billTitle ?? 'Bill Payment',
+      billId: billId,
+    );
 
     _isLoading = false;
-
-    return result.fold(
-      (_) {
-        // Show local notification for successful bill payment
-        NotificationService.showLocalNotification(
-          title: 'Bill Payment Successful',
-          body: 'Your bill payment has been confirmed.',
-        );
-        notifyListeners();
-        return true;
-      },
-      (failure) {
-        _error = failure.message;
-        notifyListeners();
-        return false;
-      },
-    );
+    notifyListeners();
+    return success;
   }
 
-  /// Confirms rent payment for the current billing cycle.
+  /// Pays rent via Paystack.
   Future<bool> payRent({
+    required BuildContext context,
     required int amount,
     required int frequencyMonths,
   }) async {
     _isLoading = true;
-    _error = null;
+    _error     = null;
     notifyListeners();
 
-    final result = await _rentRepository.confirmRentPayment(
+    final success = await _launchPaystackPayment(
+      context: context,
       amount: amount,
-      frequencyMonths: frequencyMonths,
+      type: PaystackPaymentType.rent,
+      description: 'Rent ($frequencyMonths months)',
+      monthsPaid: frequencyMonths,
     );
 
     _isLoading = false;
-
-    return result.fold(
-      (_) {
-        NotificationService.showLocalNotification(
-          title: 'Rent Payment Successful',
-          body: 'Your rent payment of ₦$amount has been confirmed.',
-        );
-        notifyListeners();
-        return true;
-      },
-      (failure) {
-        _error = failure.message;
-        notifyListeners();
-        return false;
-      },
-    );
+    notifyListeners();
+    return success;
   }
 
   void clearError() {
@@ -137,9 +201,6 @@ class PaymentController extends ChangeNotifier {
   }
 
   /// Fetches payment history.
-  ///
-  /// Returns a list of transactions or throws an exception on failure.
-  /// Using FutureProvider to manage state in the UI.
   Future<List<PaymentTransaction>> fetchHistory() async {
     final result = await _repository.fetchPaymentHistory();
     return result.fold(

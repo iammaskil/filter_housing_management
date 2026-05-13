@@ -1,4 +1,6 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -20,17 +22,19 @@ class SettingsRepository {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   FirebaseFirestore get _db => _reader(Dependency.database);
+
+  String get _eId => _reader(userProvider).user.value!.estateId;
   // str.FirebaseStorage get _storage => _reader(Dependency.storage);
 
   Stream<QuerySnapshot> get getUser => _db
-      .collection('users')
+      .collection(FP.users(_eId))
       .where('uid', isEqualTo: _reader(userProvider).user.value?.uid)
       .snapshots();
 
   Future<Either<void, Failure>> updateEstate(EstateUser model) async {
     try {
       final result =
-          await _db.collection('users').doc(model.uid).update(model.toMap());
+          await _db.collection(FP.users(_eId)).doc(model.uid).update(model.toMap());
 
       return Left(result);
     } on FirebaseException catch (e) {
@@ -154,14 +158,14 @@ class SettingsRepository {
       final now = Timestamp.now();
 
       // 1. Mark this resident as deactivated
-      batch.update(_db.collection('users').doc(user.uid), {
+      batch.update(_db.collection(FP.users(_eId)).doc(user.uid), {
         'is_deactivated': true,
         'deactivated_at': now,
       });
 
       // 2. Block their active cards
       final myCards = await _db
-          .collection('active_cards')
+          .collection(FP.activeCards)
           .where('user_id', isEqualTo: user.uid)
           .get();
       for (final card in myCards.docs) {
@@ -171,12 +175,12 @@ class SettingsRepository {
       // 3. If principal, deactivate and block all member accounts + cards
       if (estateUser.isPrincipal && estateUser.unitMembers != null) {
         for (final memberId in estateUser.unitMembers!) {
-          batch.update(_db.collection('users').doc(memberId), {
+          batch.update(_db.collection(FP.users(_eId)).doc(memberId), {
             'is_deactivated': true,
             'deactivated_at': now,
           });
           final memberCards = await _db
-              .collection('active_cards')
+              .collection(FP.activeCards)
               .where('user_id', isEqualTo: memberId)
               .get();
           for (final card in memberCards.docs) {
@@ -201,20 +205,20 @@ class SettingsRepository {
   Future<Either<Failure, void>> restoreDeactivatedAccount(String uid) async {
     try {
       final batch = _db.batch();
-      final userDoc = await _db.collection('users').doc(uid).get();
+      final userDoc = await _db.collection(FP.users(_eId)).doc(uid).get();
       if (!userDoc.exists) return Left(Failure(message: 'Account does not exist'));
 
       final estateUser = EstateUser.fromMap(userDoc.data()!);
 
       // 1. Restore this resident
-      batch.update(_db.collection('users').doc(uid), {
+      batch.update(_db.collection(FP.users(_eId)).doc(uid), {
         'is_deactivated': false,
         'deactivated_at': null,
       });
 
       // 2. Unblock their active cards
       final myCards = await _db
-          .collection('active_cards')
+          .collection(FP.activeCards)
           .where('user_id', isEqualTo: uid)
           .get();
       for (final card in myCards.docs) {
@@ -224,12 +228,12 @@ class SettingsRepository {
       // 3. If principal, restore all members + cards
       if (estateUser.isPrincipal && estateUser.unitMembers != null) {
         for (final memberId in estateUser.unitMembers!) {
-          batch.update(_db.collection('users').doc(memberId), {
+          batch.update(_db.collection(FP.users(_eId)).doc(memberId), {
             'is_deactivated': false,
             'deactivated_at': null,
           });
           final memberCards = await _db
-              .collection('active_cards')
+              .collection(FP.activeCards)
               .where('user_id', isEqualTo: memberId)
               .get();
           for (final card in memberCards.docs) {

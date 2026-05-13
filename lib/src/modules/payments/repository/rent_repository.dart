@@ -1,4 +1,6 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -22,6 +24,8 @@ class RentRepository {
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
+  String get _eId => _reader(userProvider).user.value!.estateId;
+
   /// Gets the current user's ID from the user provider
   String? get _currentUserId {
     final userState = _reader(userProvider);
@@ -30,10 +34,10 @@ class RentRepository {
 
   /// Collection reference for rent configs
   CollectionReference<Map<String, dynamic>> get _rentCollection =>
-      _db.collection('resident_rent');
+      _db.collection(FP.residentRent(_eId));
 
   CollectionReference<Map<String, dynamic>> get _transactionCollection =>
-      _db.collection('payment_transactions');
+      _db.collection(FP.paymentTransactions(_eId));
 
   /// Streams the current resident's rent config (null if not a tenant).
   Stream<ResidentRentConfig?> watchMyRentConfig() {

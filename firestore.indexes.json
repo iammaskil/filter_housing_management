@@ -8,6 +8,63 @@
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "expires_at", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "card_requests",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "target_type", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "card_requests",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "expires_at", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "users",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "is_deactivated", "order": "ASCENDING" },
+        { "fieldPath": "deactivated_at", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "patrols",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "end_time", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "patrols",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "deadline_time", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "patrols",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "schedule_id", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "patrols",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "zone_id", "order": "ASCENDING" },
+        { "fieldPath": "end_time", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

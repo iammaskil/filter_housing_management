@@ -1,5 +1,7 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/model/panic_model.dart';
 import 'package:filter_housing_management_app/src/common/model/token_model.dart';
@@ -18,6 +20,8 @@ class PanicRepository {
   PanicRepository(this._reader);
 
   FirebaseFirestore get _db => _reader(Dependency.database);
+
+  String get _eId => _reader(userProvider).user.value!.estateId;
 
   Future<void> createPanic(
     PanicModel panic,
@@ -105,7 +109,7 @@ class PanicRepository {
   Future<List<TokenModel>> getAllTokens() async {
     List<TokenModel> allTokens = [];
     try {
-      final tokenList = await _db.collection('tokens').get();
+      final tokenList = await _db.collection(FP.tokens(_eId)).get();
 
       allTokens = [...tokenList.docs.map((e) => TokenModel.fromMap(e.data()))];
     } catch (E) {
@@ -120,7 +124,7 @@ class PanicRepository {
 
     try {
       final estateUserList = await _db
-          .collection("users")
+          .collection(FP.usersGlobal)
           .where("estate_id",
               isEqualTo: _reader(userProvider).user.value!.estateId)
           .get();

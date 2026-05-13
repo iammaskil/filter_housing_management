@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
@@ -238,7 +239,7 @@ class ComplaintController extends StateNotifier<ComplaintState> {
   Future<String?> _getManagerUidForEstate(String estateId) async {
     try {
       final userDocs = await FirebaseFirestore.instance
-          .collection('users')
+          .collection(FP.usersGlobal)
           .where('user_type', isEqualTo: 'manager')
           .where('estate_id', isEqualTo: estateId)
           .get();
@@ -248,7 +249,7 @@ class ComplaintController extends StateNotifier<ComplaintState> {
 
       // Verify this manager has a registered device (appears in tokens collection)
       final tokenDocs =
-          await FirebaseFirestore.instance.collection('tokens').get();
+          await FirebaseFirestore.instance.collection(FP.tokens(estateId)).get();
       final tokenList =
           tokenDocs.docs.map((e) => TokenModel.fromMap(e.data())).toList();
 

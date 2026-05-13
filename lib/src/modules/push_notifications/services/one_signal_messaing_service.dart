@@ -1,6 +1,7 @@
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/modules/token/controller/token_controller.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:developer';
 import 'package:flutter/material.dart';
@@ -16,6 +17,10 @@ class OneSignalService {
     await OneSignal.Notifications.requestPermission(true);
 
     final uid = ref.read(userProvider).user.value?.uid;
+    final user = ref.read(userProvider).user.value;
+    if(user != null && user.estateId.isNotEmpty){
+      await ref.read(estateProvider.notifier).getEstateById(user.estateId);
+    }
     if (uid != null && uid.isNotEmpty) {
       OneSignal.login(uid);
       log("Logged in to OneSignal as resident: $uid");
@@ -75,4 +80,6 @@ class OneSignalService {
       }
     });
   }
+
+  
 }

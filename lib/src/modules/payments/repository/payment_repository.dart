@@ -1,4 +1,6 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,16 +26,18 @@ class PaymentRepository {
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
+  String get _eId => _reader(userProvider).user.value!.estateId;
+
   String? get _currentUserId {
     final userState = _reader(userProvider);
     return userState.user.value?.uid;
   }
 
   CollectionReference<Map<String, dynamic>> get _paymentCollection =>
-      _db.collection('resident_payments');
+      _db.collection(FP.residentPayments(_eId));
 
   CollectionReference<Map<String, dynamic>> get _transactionCollection =>
-      _db.collection('payment_transactions');
+      _db.collection(FP.paymentTransactions(_eId));
 
   /// Confirms periodic dues payment (placeholder).
   ///
@@ -125,7 +129,7 @@ class PaymentRepository {
       }
 
       // Fetch bill document first
-      final billDoc = await _db.collection('one_time_bills').doc(billId).get();
+      final billDoc = await _db.collection(FP.oneTimeBills(_eId)).doc(billId).get();
       final billData = billDoc.data();
 
       if (billData == null) {
@@ -144,7 +148,7 @@ class PaymentRepository {
       existingPaidBy.add(userId);
 
       // Update using the correct field name (list, not nested map)
-      await _db.collection('one_time_bills').doc(billId).update({
+      await _db.collection(FP.oneTimeBills(_eId)).doc(billId).update({
         'paid_by_resident_ids': existingPaidBy,
       });
 

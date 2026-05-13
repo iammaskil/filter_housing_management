@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate.dart';
 import 'package:filter_housing_management_app/src/utils/estate_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +15,7 @@ class EstateProvider extends StateNotifier<EstateState>  {
 
   Future<Estate>getEstateById(String estateId) async {
     try {
-      final doc = await _db.collection('estate').doc(estateId).get();
+      final doc = await _db.collection(FP.estatesRoot).doc(estateId).get();
       final estate = Estate.fromMap(doc.data()!);
       state = state.copyWith(estate: AsyncValue.data(estate));
       return estate;

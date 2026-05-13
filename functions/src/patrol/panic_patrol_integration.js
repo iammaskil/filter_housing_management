@@ -1,15 +1,16 @@
 import { firestore } from 'firebase-functions/v1';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
+import { P } from '../paths.js';
 
 const db = () => getFirestore();
 
 export const onPanicCreated = firestore
-  .document('panics/{panicId}')
+  .document('estates/{estateId}/panics/{panicId}')
   .onCreate(async (snap, context) => {
     const panicData = snap.data();
     const panicId = context.params.panicId;
-    const estateId = panicData.estateId;
+    const estateId = context.params.estateId;
     const address = panicData.address || '';
     const now = new Date();
 
@@ -44,8 +45,7 @@ export const onPanicCreated = firestore
 
     if (panicStreet) {
       const zonesSnap = await db()
-        .collection('patrolZones')
-        .where('estate_id', '==', estateId)
+        .collection(P.patrolZones(estateId))
         .where('streets', 'array-contains', panicStreet)
         .get();
 
@@ -55,8 +55,7 @@ export const onPanicCreated = firestore
 
     // ── 3. Get all in-progress patrols for the estate ─────────────────────
     const activePatrolsSnap = await db()
-      .collection('patrols')
-      .where('estate_id', '==', estateId)
+      .collection(P.patrols(estateId))
       .where('status', '==', 'in_progress')
       .get();
 
@@ -110,8 +109,7 @@ export const onPanicCreated = firestore
       const zoneIdBatch = matchingZoneIds.slice(0, 10); // Firestore 'in' max = 10 pre-v2024
       try {
         const completedSnap = await db()
-          .collection('patrols')
-          .where('estate_id', '==', estateId)
+          .collection(P.patrols(estateId))
           .where('status', '==', 'completed')
           .where('zone_id', 'in', zoneIdBatch)
           .orderBy('end_time', 'desc')
@@ -143,7 +141,7 @@ export const onPanicCreated = firestore
       try {
         const violationId = `${assignedPatrolId}_overdue_at_panic_${panicId}`;
         await db()
-          .collection('patrols')
+          .collection(P.patrols(estateId))
           .doc(assignedPatrolId)
           .collection('violations')
           .doc(violationId)
@@ -195,16 +193,15 @@ export const onPanicCreated = firestore
         : `Panic alert at: ${address}. Respond immediately.`;
 
       try {
-        const tokenSnap = await db()
-          .collection('tokens')
-          .where('uid', '==', assignedGuardId)
-          .limit(1)
+        const tokenDoc = await db()
+          .collection(P.tokens(estateId))
+          .doc(assignedGuardId)
           .get();
 
-        if (tokenSnap.empty) {
+        if (!tokenDoc.exists) {
           console.warn(`[PANIC] No FCM token for guard ${assignedGuardId}`);
         } else {
-          const fcmToken = tokenSnap.docs[0].data().token;
+          const fcmToken = tokenDoc.data().token;
 
           await getMessaging().send({
             token: fcmToken,

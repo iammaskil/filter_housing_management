@@ -27,6 +27,7 @@ class PaymentTransaction {
   final String reference;
   final PaymentTransactionStatus status;
   final String? receiptUrl;
+  final String? billId;
 
   PaymentTransaction({
     required this.id,
@@ -42,6 +43,7 @@ class PaymentTransaction {
     required this.reference,
     required this.status,
     this.receiptUrl,
+    this.billId,
   });
 
   factory PaymentTransaction.fromMap(Map<String, dynamic> map, String id) {
@@ -66,6 +68,7 @@ class PaymentTransaction {
         orElse: () => PaymentTransactionStatus.success,
       ),
       receiptUrl: map['receipt_url'] as String?,
+      billId: map['bill_id'] as String?,
     );
   }
 
@@ -83,6 +86,7 @@ class PaymentTransaction {
       'reference': reference,
       'status': status.name,
       'receipt_url': receiptUrl,
+      if (billId != null) 'bill_id': billId,
     };
   }
 }

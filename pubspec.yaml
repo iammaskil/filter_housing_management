@@ -67,6 +67,7 @@ dependencies:
   url_launcher: ^6.3.2
   cloud_functions: 6.0.4
   http: ^1.2.2
+  webview_flutter: ^4.8.0
   awesome_notifications: 0.10.1
   expandable_page_view: ^1.0.17
   dtd: ^4.0.0

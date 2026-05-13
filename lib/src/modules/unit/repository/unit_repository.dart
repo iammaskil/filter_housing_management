@@ -1,9 +1,11 @@
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 // ══════════════════════════════════════════════════════════════════════════════
 // MY UNIT FEATURE — COMMENTED OUT
 // To re-enable, uncomment everything below this banner.
 // ══════════════════════════════════════════════════════════════════════════════
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
@@ -29,6 +31,8 @@ class UnitRepository {
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
+  String get _eId => _reader(userProvider).user.value!.estateId;
+
   String? get _currentUserId {
     final userState = _reader(userProvider);
     return userState.user.value?.uid;
@@ -40,16 +44,16 @@ class UnitRepository {
   }
 
   CollectionReference<Map<String, dynamic>> get _usersCollection =>
-      _db.collection('users');
+      _db.collection(FP.users(_eId));
 
   CollectionReference<Map<String, dynamic>> get _invitesCollection =>
-      _db.collection('unit_invites');
+      _db.collection(FP.unitInvites(_eId));
 
   CollectionReference<Map<String, dynamic>> get _paymentsCollection =>
-      _db.collection('resident_payments');
+      _db.collection(FP.residentPayments(_eId));
 
   CollectionReference<Map<String, dynamic>> get _notificationsCollection =>
-      _db.collection('notifications');
+      _db.collection(FP.notifications(_eId));
 
   // notification helper
   void createNotification({
@@ -196,7 +200,7 @@ class UnitRepository {
 
     // Unblock any 'no_longer_in_unit' blocks on member's cards
     final memberCardsQuery = await _db
-        .collection('card_requests')
+        .collection(FP.cardRequests(_eId))
         .where('principal_resident_id', isEqualTo: principalId)
         .where('target_id', isEqualTo: memberId)
         .get();
@@ -473,7 +477,7 @@ class UnitRepository {
 
     // Block member's active cards with 'no_longer_in_unit' reason
     final memberCardsQuery = await _db
-        .collection('card_requests')
+        .collection(FP.cardRequests(_eId))
         .where('principal_resident_id', isEqualTo: userId)
         .where('target_id', isEqualTo: residentId)
         .where('status', isEqualTo: CardRequestStatus.issued)
