@@ -1,4 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/modules/activation_guard/activation_guard_provider.dart';
 import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/dashboard_notification_list.dart';
@@ -48,10 +49,10 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
     });
   }
 
-  Future<void> _fetchEstateData() async{
+  Future<void> _fetchEstateData() async {
     final userId = ref.read(userProvider).user.value;
     if (userId != null && userId.estateId.isNotEmpty) {
-     await  ref.read(estateProvider.notifier).getEstateById(userId.estateId);
+      await ref.read(estateProvider.notifier).getEstateById(userId.estateId);
     }
   }
 
@@ -70,6 +71,12 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
         userState.user.value?.isRestrictedByPrincipal ?? false;
     // Members not in a unit or restricted by principal: block feature cards
     final memberBlocked = isMember && (!isInUnit || isRestrictedByPrincipal);
+
+    // Pilot Mode restrictions
+    final pilotSettings = estateState.estate.valueOrNull?.pilotSettings;
+    final bool isPilotModeEnabled = pilotSettings?.isEnabled ?? false;
+    final bool communityLocked =
+        isPilotModeEnabled && (pilotSettings?.communityLocked ?? false);
 
     // Handle activation guard
     ref
@@ -156,27 +163,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
         actions: [
           Padding(
             padding: EdgeInsets.only(right: 5.w),
-            child: GestureDetector(
-              onTap: () {
-                context.push(AppRoutes.notifiaction);
-              },
-              child: Container(
-                height: 50,
-                padding: const EdgeInsets.all(12),
-                width: 50,
-                decoration: BoxDecoration(
-                  color: AppColors.greyExtremeLight,
-                  border: Border.all(
-                    color: AppColors.greyLight,
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: SvgPicture.asset(
-                  AppAssets.notificationBnb,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
+            child: const NotificationIconBadge(),
           )
         ],
       ),
@@ -235,6 +222,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 subTitle:
                                     'Keep up with activities in your community',
                                 isEnabled: !memberBlocked &&
+                                    !communityLocked &&
                                     (userState.user.value?.features?.meetings ??
                                         false),
                               ),
@@ -254,6 +242,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 title: 'Complaints',
                                 subTitle: '⁠File complaint',
                                 isEnabled: !memberBlocked &&
+                                    !communityLocked &&
                                     (userState
                                             .user.value?.features?.complaints ??
                                         false),
@@ -270,6 +259,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                 title: 'Poll',
                                 subTitle: 'Participate in decision making',
                                 isEnabled: !memberBlocked &&
+                                    !communityLocked &&
                                     (userState.user.value?.features?.polls ??
                                         false),
                               ),
@@ -294,6 +284,84 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
             )
           ],
         ),
+      ),
+    );
+  }
+}
+
+class NotificationIconBadge extends ConsumerWidget {
+  const NotificationIconBadge({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notification = ref.read(notificationControllerProvider);
+
+    return GestureDetector(
+      onTap: () {
+        context.push(AppRoutes.notifiaction);
+      },
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            height: 50,
+            padding: const EdgeInsets.all(12),
+            width: 50,
+            decoration: BoxDecoration(
+              color: AppColors.greyExtremeLight,
+              border: Border.all(
+                color: AppColors.greyLight,
+              ),
+              shape: BoxShape.circle,
+            ),
+            child: SvgPicture.asset(
+              AppAssets.notificationBnb,
+              color: AppColors.primary,
+            ),
+          ),
+          StreamBuilder<List<NotificationModel>>(
+            stream: notification.notificationListStreamForUser,
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) return const SizedBox.shrink();
+
+              int unreadCount = 0;
+              final currentUid = ref.read(userProvider).user.value!.uid;
+
+              for (var notificationData in snapshot.data!) {
+                if (notificationData.notificationType ==
+                    NotificationType.feature.name) continue;
+
+                if (!notificationData.usersViewed.contains(currentUid)) {
+                  unreadCount++;
+                }
+              }
+
+              if (unreadCount == 0) return const SizedBox.shrink();
+
+              return Positioned(
+                top: 0,
+                right: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: AppColors.error,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                  child: Text(
+                    unreadCount > 99 ? '99+' : unreadCount.toString(),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 8.rf,
+                      fontWeight: FontWeight.bold,
+                      height: 1.0,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

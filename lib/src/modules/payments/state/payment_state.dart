@@ -1,5 +1,6 @@
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/model/housing_plan.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
@@ -9,11 +10,37 @@ import 'package:filter_housing_management_app/src/modules/payments/repository/pa
 import 'package:filter_housing_management_app/src/modules/payments/repository/rent_repository.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common/providers.dart';
+
+/// Streams the current resident's assigned [HousingPlan] (if any).
+///
+/// Used by dues/rent detail screens to display billing amounts, frequency,
+/// and grace period from the plan instead of the legacy EstatePaymentConfig.
+final myHousingPlanProvider = StreamProvider<HousingPlan?>((ref) {
+  final user = ref.watch(userProvider).user.value;
+  final planId = user?.housingPlanId;
+  final estateId = user?.estateId;
+
+  if (planId == null || estateId == null) return Stream.value(null);
+
+  final db = ref.read(Dependency.database);
+  return db
+      .collection(FP.housingPlans(estateId))
+      .doc(planId)
+      .snapshots()
+      .map((snapshot) {
+    if (!snapshot.exists || snapshot.data() == null) return null;
+    try {
+      return HousingPlan.fromMap(snapshot.data()!);
+    } catch (_) {
+      return null;
+    }
+  });
+});
+
 
 /// Provides the current resident's payment status.
 final myPaymentStatusProvider = StreamProvider<ResidentPaymentStatus?>((ref) {
@@ -179,7 +206,9 @@ PaymentStatusType computeBillStatus(OneTimeBill bill, String userId) {
 
   final now = DateTime.now();
   final graceDays = bill.gracePeriodDays ?? 0;
-  final restrictionDate = bill.createdAt.add(Duration(days: graceDays));
+  // Use dueDate if set, otherwise createdAt — matches backend (eligibility.js) logic
+  final baseDate = bill.dueDate ?? bill.createdAt;
+  final restrictionDate = baseDate.add(Duration(days: graceDays));
 
   // Use !isBefore (>=) so 0-grace-day bills restrict immediately
   if (!now.isBefore(restrictionDate)) {
@@ -209,19 +238,16 @@ final duesOnlyStatusProvider = Provider<PaymentStatusType?>((ref) {
 
       // If past due date...
       if (now.isAfter(status.nextDueDate)) {
+        final plan = ref.watch(myHousingPlanProvider).asData?.value;
         final config = configAsync.asData?.value;
 
-        if (config != null) {
-          final graceEnds =
-              status.nextDueDate.add(Duration(days: config.gracePeriodDays));
-          if (now.isAfter(graceEnds)) {
-            return PaymentStatusType.restricted;
-          }
-        } else {
-          if (status.graceEndDate != null &&
-              now.isAfter(status.graceEndDate!)) {
-            return PaymentStatusType.restricted;
-          }
+        // Prioritize plan-level grace period
+        final graceDays = plan?.hasDues == true ? plan!.duesGracePeriodDays 
+                         : (config?.gracePeriodDays ?? 7);
+
+        final graceEnds = status.nextDueDate.add(Duration(days: graceDays));
+        if (now.isAfter(graceEnds)) {
+          return PaymentStatusType.restricted;
         }
 
         return PaymentStatusType.grace;
@@ -265,16 +291,15 @@ final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
   // 1. Check dues grace end date
   final status = statusAsync.asData?.value;
   if (status != null && now.isAfter(status.nextDueDate)) {
+    final plan = ref.watch(myHousingPlanProvider).asData?.value;
     final config = configAsync.asData?.value;
-    if (config != null) {
-      final duesGraceEnd =
-          status.nextDueDate.add(Duration(days: config.gracePeriodDays));
-      if (now.isBefore(duesGraceEnd)) {
-        closest = duesGraceEnd;
-      }
-    } else if (status.graceEndDate != null &&
-        now.isBefore(status.graceEndDate!)) {
-      closest = status.graceEndDate;
+
+    final graceDays = plan?.hasDues == true ? plan!.duesGracePeriodDays 
+                     : (config?.gracePeriodDays ?? 7);
+
+    final duesGraceEnd = status.nextDueDate.add(Duration(days: graceDays));
+    if (now.isBefore(duesGraceEnd)) {
+      closest = duesGraceEnd;
     }
   }
 
@@ -293,7 +318,9 @@ final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
       if (bill.isPaidByResident(checkId)) continue;
 
       final graceDays = bill.gracePeriodDays ?? 0;
-      final billGraceEnd = bill.createdAt.add(Duration(days: graceDays));
+      // Use dueDate if set, otherwise createdAt — matches backend (eligibility.js) logic
+      final baseDate = bill.dueDate ?? bill.createdAt;
+      final billGraceEnd = baseDate.add(Duration(days: graceDays));
 
       if (now.isBefore(billGraceEnd)) {
         // This bill is in grace — pick the closest (soonest) end date
@@ -356,15 +383,14 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
 
         final now = DateTime.now();
         if (now.isAfter(status.nextDueDate)) {
+          final plan = ref.watch(myHousingPlanProvider).asData?.value;
           final config = configAsync.asData?.value;
-          if (config != null) {
-            final graceEnds =
-                status.nextDueDate.add(Duration(days: config.gracePeriodDays));
-            if (now.isAfter(graceEnds)) {
-              return PaymentStatusType.restricted;
-            }
-          } else if (status.graceEndDate != null &&
-              now.isAfter(status.graceEndDate!)) {
+          
+          final graceDays = plan?.hasDues == true ? plan!.duesGracePeriodDays 
+                           : (config?.gracePeriodDays ?? 7);
+
+          final graceEnds = status.nextDueDate.add(Duration(days: graceDays));
+          if (now.isAfter(graceEnds)) {
             return PaymentStatusType.restricted;
           }
           return PaymentStatusType.grace;
@@ -415,7 +441,9 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
         if (bill.isPaidByResident(principalId)) continue;
 
         final graceDays = bill.gracePeriodDays ?? 0;
-        final restrictionDate = bill.createdAt.add(Duration(days: graceDays));
+        // Use dueDate if set, otherwise createdAt — matches backend (eligibility.js) logic
+        final baseDate = bill.dueDate ?? bill.createdAt;
+        final restrictionDate = baseDate.add(Duration(days: graceDays));
         // Use !isBefore (>=) so 0-grace-day bills restrict immediately
         if (!now.isBefore(restrictionDate)) {
           hasRestricted = true;
@@ -462,8 +490,9 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
 
           if (bill.canCauseRestriction && !bill.isPaidByResident(userId)) {
             final graceDays = bill.gracePeriodDays ?? 0;
-            final restrictionDate =
-                bill.createdAt.add(Duration(days: graceDays));
+            // Use dueDate if set, otherwise createdAt — matches backend (eligibility.js) logic
+            final baseDate = bill.dueDate ?? bill.createdAt;
+            final restrictionDate = baseDate.add(Duration(days: graceDays));
 
             // Use !isBefore (>=) so 0-grace-day bills restrict immediately
             if (!now.isBefore(restrictionDate)) {
@@ -500,19 +529,15 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
 
       // 3. Check time-based logic for Dues
       if (now.isAfter(status.nextDueDate)) {
+        final plan = ref.watch(myHousingPlanProvider).asData?.value;
         final config = configAsync.asData?.value;
 
-        if (config != null) {
-          final graceEnds =
-              status.nextDueDate.add(Duration(days: config.gracePeriodDays));
-          if (now.isAfter(graceEnds)) {
-            return PaymentStatusType.restricted;
-          }
-        } else {
-          if (status.graceEndDate != null &&
-              now.isAfter(status.graceEndDate!)) {
-            return PaymentStatusType.restricted;
-          }
+        final graceDays = plan?.hasDues == true ? plan!.duesGracePeriodDays 
+                         : (config?.gracePeriodDays ?? 7);
+
+        final graceEnds = status.nextDueDate.add(Duration(days: graceDays));
+        if (now.isAfter(graceEnds)) {
+          return PaymentStatusType.restricted;
         }
 
         return PaymentStatusType.grace;

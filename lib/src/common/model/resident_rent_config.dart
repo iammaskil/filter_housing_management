@@ -54,6 +54,15 @@ class ResidentRentConfig {
   /// When this config was last updated
   final DateTime? updatedAt;
 
+  /// Remaining credit amount from a pro-rata plan transition.
+  final int prorataCreditRemaining;
+
+  /// Detailed note about how the pro-rata credit was calculated.
+  final String? prorataCreditNote;
+
+  /// Whether the pro-rata credit has been applied to a payment cycle.
+  final bool prorataCreditApplied;
+
   ResidentRentConfig({
     required this.residentId,
     required this.estateId,
@@ -69,6 +78,9 @@ class ResidentRentConfig {
     this.lastTransactionRef,
     required this.createdAt,
     this.updatedAt,
+    this.prorataCreditRemaining = 0,
+    this.prorataCreditNote,
+    this.prorataCreditApplied = false,
   });
 
   /// Whether this tenant is currently restricted due to unpaid rent
@@ -92,6 +104,9 @@ class ResidentRentConfig {
     String? lastTransactionRef,
     DateTime? createdAt,
     DateTime? updatedAt,
+    int? prorataCreditRemaining,
+    String? prorataCreditNote,
+    bool? prorataCreditApplied,
   }) {
     return ResidentRentConfig(
       residentId: residentId ?? this.residentId,
@@ -108,6 +123,10 @@ class ResidentRentConfig {
       lastTransactionRef: lastTransactionRef ?? this.lastTransactionRef,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      prorataCreditRemaining:
+          prorataCreditRemaining ?? this.prorataCreditRemaining,
+      prorataCreditNote: prorataCreditNote ?? this.prorataCreditNote,
+      prorataCreditApplied: prorataCreditApplied ?? this.prorataCreditApplied,
     );
   }
 
@@ -127,6 +146,9 @@ class ResidentRentConfig {
       'last_transaction_ref': lastTransactionRef,
       'created_at': createdAt,
       'updated_at': updatedAt,
+      'prorata_credit_remaining': prorataCreditRemaining,
+      'prorata_credit_note': prorataCreditNote,
+      'prorata_credit_applied': prorataCreditApplied,
     };
   }
 
@@ -180,6 +202,9 @@ class ResidentRentConfig {
       lastTransactionRef: map['last_transaction_ref'] as String?,
       createdAt: parseDateTimeRequired(map['created_at'], now),
       updatedAt: parseDateTime(map['updated_at']),
+      prorataCreditRemaining: map['prorata_credit_remaining'] as int? ?? 0,
+      prorataCreditNote: map['prorata_credit_note'] as String?,
+      prorataCreditApplied: map['prorata_credit_applied'] as bool? ?? false,
     );
   }
 
@@ -206,7 +231,10 @@ class ResidentRentConfig {
         other.nextRentDueDate == nextRentDueDate &&
         other.status == status &&
         other.lastPaymentDate == lastPaymentDate &&
-        other.lastPaymentAmount == lastPaymentAmount;
+        other.lastPaymentAmount == lastPaymentAmount &&
+        other.prorataCreditRemaining == prorataCreditRemaining &&
+        other.prorataCreditNote == prorataCreditNote &&
+        other.prorataCreditApplied == prorataCreditApplied;
   }
 
   @override
@@ -220,6 +248,9 @@ class ResidentRentConfig {
         nextRentDueDate.hashCode ^
         status.hashCode ^
         lastPaymentDate.hashCode ^
-        lastPaymentAmount.hashCode;
+        lastPaymentAmount.hashCode ^
+        prorataCreditRemaining.hashCode ^
+        prorataCreditNote.hashCode ^
+        prorataCreditApplied.hashCode;
   }
 }

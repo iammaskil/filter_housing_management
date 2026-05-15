@@ -368,28 +368,94 @@ export const paystackWebhook = runWith({ rawBody: true })
             .doc(residentId);
 
           const docSnap = await residentPaymentRef.get();
-          let baseDate = new Date();
-          if (docSnap.exists && docSnap.data().next_due_date) {
-            baseDate = docSnap.data().next_due_date.toDate();
+          const docData = docSnap.exists ? docSnap.data() : {};
+
+          // ── Billing frequency → months to advance ──────────────────────────
+          // Read billing_frequency stored on the resident doc (set during plan transition).
+          // Fall back to monthly (1) if missing. This ensures quarterly/annual plans
+          // advance by the correct number of months — NOT just "1 month".
+          const freqMap = {
+            monthly:      1,
+            biMonthly:    2,
+            quarterly:    3,
+            semiAnnually: 6,
+            annually:     12,
+          };
+          const billingFreq = docData.billing_frequency || 'monthly';
+          const freqMonths  = freqMap[billingFreq] ?? 1;
+
+          // ── Advance next_due_date by billing frequency ─────────────────────
+          // Base date is the CURRENT next_due_date (which may already have been
+          // advanced by applyPlanTransition for credit-covered cycles).
+          const baseDate = docData.next_due_date ? docData.next_due_date.toDate() : new Date();
+          const newDueDate = new Date(baseDate);
+          newDueDate.setMonth(baseDate.getMonth() + freqMonths);
+
+          // ── Fetch grace period from housing plan ──────────────────────────
+          // grace_period_days must be persisted on the resident_payments doc so
+          // computePaymentRestriction() in the backend card eligibility check
+          // can read it without an extra Firestore lookup per card scan.
+          let gracePeriodDays = docData.grace_period_days ?? null; // keep existing if no plan
+          const housingPlanId = docData.housing_plan_id ?? null;
+          if (housingPlanId) {
+            try {
+              const planDoc = await db()
+                .collection('estates').doc(estateId)
+                .collection('housing_plans').doc(housingPlanId)
+                .get();
+              if (planDoc.exists) {
+                gracePeriodDays = planDoc.data().dues_grace_period_days ?? gracePeriodDays ?? 7;
+              }
+            } catch (planErr) {
+              console.warn(`[Paystack Webhook] Could not fetch housing plan ${housingPlanId}:`, planErr);
+            }
           }
 
-          const monthsPaid = meta.months_paid ? parseInt(meta.months_paid, 10) : 1;
-          const newDueDate = new Date(baseDate);
-          newDueDate.setMonth(baseDate.getMonth() + monthsPaid);
-
+          // ── Build update payload ───────────────────────────────────────────
           const updateData = {
-            status:                   'active', // matches PaymentStatusType.active.name
+            status:                   'active',
             last_payment_date:        FieldValue.serverTimestamp(),
             last_payment_amount:      amount,
             last_transaction_ref:     reference,
+            // Advance the cycle
             next_due_date:            newDueDate,
+            // Track cycle start for future pro-rata calculations:
+            // the old next_due_date becomes the new cycle start date.
+            current_cycle_start_date: baseDate,
+            updated_at:               FieldValue.serverTimestamp(),
+            // ── Clear pro-rata credit after it has been consumed ─────────────
+            // The Flutter app already subtracted the credit from the amount sent
+            // to Paystack. This payment clears the remaining credit so the banner
+            // disappears and is not applied again on future payment cycles.
+            prorata_credit_remaining: 0,
+            prorata_credit_applied:   true,
+            // ── Persist grace period for backend card eligibility checks ──────
+            // computePaymentRestriction() reads this field directly from the doc.
+            ...(gracePeriodDays !== null && { grace_period_days: gracePeriodDays }),
           };
+
 
           if (meta.includes_one_time_bill === true || meta.includes_one_time_bill === 'true') {
             updateData.one_time_bill_paid = true;
           }
 
           batch.set(residentPaymentRef, updateData, { merge: true });
+
+          // ── Propagate status to unit members ──────────────────────────────
+          // Members share the principal's billing plan; mark them active too.
+          const memberIds = docData.unit_members || [];
+          for (const memberId of memberIds) {
+            const memberRef = db()
+              .collection('estates')
+              .doc(estateId)
+              .collection('resident_payments')
+              .doc(memberId);
+            batch.set(memberRef, {
+              status:        'active',
+              next_due_date: newDueDate,
+              updated_at:    FieldValue.serverTimestamp(),
+            }, { merge: true });
+          }
 
         } else if (paymentType === 'rent') {
           // Update resident_rent

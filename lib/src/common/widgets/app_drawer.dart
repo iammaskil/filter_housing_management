@@ -18,6 +18,7 @@ import 'package:shimmer/shimmer.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -28,8 +29,17 @@ class AppDrawer extends ConsumerWidget {
     final authNotifier = ref.read(authControllerProvider.notifier);
     final isMember = ref.watch(isMemberProvider);
     final userState = ref.watch(userProvider);
+    final estateState = ref.watch(estateProvider);
+    final pilotSettings = estateState.estate.valueOrNull?.pilotSettings;
+    final bool isPilotModeEnabled = pilotSettings?.isEnabled ?? false;
+
+    final bool billsLocked = isPilotModeEnabled && (pilotSettings?.paymentsLocked ?? false);
+    final bool unitLocked = isPilotModeEnabled && (pilotSettings?.servicesLocked ?? false);
+    final bool accessCardsLocked = isPilotModeEnabled && (pilotSettings?.servicesLocked ?? false);
+    final bool paymentHistoryLocked = isPilotModeEnabled && (pilotSettings?.paymentsLocked ?? false);
+
     final accessCardsEnabled =
-        userState.user.value?.features?.accessCards ?? false;
+        (userState.user.value?.features?.accessCards ?? false) && !accessCardsLocked;
 
     return Padding(
       padding: EdgeInsets.only(left: 2.w, top: 1.5.h, bottom: 1.5.h),
@@ -159,7 +169,9 @@ class AppDrawer extends ConsumerWidget {
                         _SidebarItem(
                           icon: Icons.receipt_long_outlined,
                           title: 'My Bills',
+                          isEnabled: !billsLocked,
                           onTap: () async {
+                            if (billsLocked) return;
                             await Future.delayed(
                                 const Duration(milliseconds: 150));
                             if (!context.mounted) return;
@@ -174,7 +186,9 @@ class AppDrawer extends ConsumerWidget {
                       _SidebarItem(
                         icon: Icons.home_work_outlined,
                         title: 'My Unit',
+                        isEnabled: !unitLocked,
                         onTap: () async {
+                          if (unitLocked) return;
                           await Future.delayed(
                               const Duration(milliseconds: 150));
                           if (!context.mounted) return;
@@ -211,7 +225,9 @@ class AppDrawer extends ConsumerWidget {
                         _SidebarItem(
                           icon: Icons.account_balance_wallet_outlined,
                           title: 'Payment History',
+                          isEnabled: !paymentHistoryLocked,
                           onTap: () async {
+                            if (paymentHistoryLocked) return;
                             await Future.delayed(
                                 const Duration(milliseconds: 150));
                             if (!context.mounted) return;

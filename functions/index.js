@@ -8,13 +8,14 @@ import { generatePatrolTasks, validatePatrols, rotateGuardAssignments } from './
 import { onPanicCreated } from './src/patrol/panic_patrol_integration.js';
 import { onCheckpointScanned } from './src/patrol/coverage_tracker.js';
 import { P } from './src/paths.js';
-
+ 
 // Re-export patrol functions
 export { generatePatrolTasks, validatePatrols, rotateGuardAssignments, onPanicCreated, onCheckpointScanned };
 
 // Re-export Paystack functions
 export {
   verifyBankAccount,
+  createEstateBank,
   updateEstateBank,
   initializeEstatePayment,
   listPaystackBanks,
@@ -279,13 +280,136 @@ export const processScheduledDeletions = pubsub
         // Also clean the global /users mirror
         try {
           await db().collection('users').doc(principalId).delete();
-        } catch (_) {}
+        } catch (_) { }
 
         console.log(`Archived and deleted account: ${principalId} (estate: ${estateId})`);
       } catch (err) {
         console.error(`Failed to process deletion for ${principalId}:`, err);
       }
     }
+  });
+
+// ── Billing Status Checker: mark restricted & sync cards every 30 min ──────────
+//
+// This fills the gap between payment events. When a resident's due date (or
+// grace period) passes without a payment, neither dues nor rent Firestore docs
+// are written to — so the Firestore triggers never fire. This scheduler catches
+// those cases and ensures `active_cards` stays accurate within 30 minutes.
+export const checkExpiredPayments = pubsub
+  .schedule('every 30 minutes')
+  .onRun(async () => {
+    const now = new Date();
+    const nowMs = now.getTime();
+    let restrictedCount = 0;
+
+    // ── 1. Sweep dues (resident_payments) ──────────────────────────────────────
+    const duesSnap = await db()
+      .collectionGroup('resident_payments')
+      .where('next_due_date', '<=', now)
+      .get();
+
+    for (const doc of duesSnap.docs) {
+      const data = doc.data();
+      // Skip docs that are already explicitly restricted (admin override)
+      if (data.status === 'restricted') continue;
+
+      const nextDueMs  = data.next_due_date?.toMillis?.() ?? 0;
+      const graceDays  = data.grace_period_days ?? 0;           // written by webhook since fix
+      const graceEnds  = nextDueMs + graceDays * 86_400_000;
+
+      if (nowMs > graceEnds) {
+        // Grace has expired — mark restricted and sync cards
+        try {
+          await doc.ref.set({ status: 'restricted', updated_at: new Date() }, { merge: true });
+          // Extract estateId from the doc path: estates/{estateId}/resident_payments/{residentId}
+          const pathParts = doc.ref.path.split('/');
+          const estateId  = pathParts[1];
+          const principalId = doc.id;
+          await syncAllCardsForPrincipal(principalId, estateId);
+          restrictedCount++;
+        } catch (err) {
+          console.error(`[BillingChecker] Failed to restrict dues for ${doc.id}:`, err);
+        }
+      }
+    }
+
+    // ── 2. Sweep rent (resident_rent) ──────────────────────────────────────────
+    const rentSnap = await db()
+      .collectionGroup('resident_rent')
+      .where('next_rent_due_date', '<=', now)
+      .get();
+
+    for (const doc of rentSnap.docs) {
+      const data = doc.data();
+      // Skip docs already explicitly restricted (admin override or already processed)
+      if (data.status === 'restricted') continue;
+
+      const nextDueMs  = data.next_rent_due_date?.toMillis?.() ?? 0;
+      const graceDays  = data.grace_period_days ?? 30;
+      const graceEnds  = nextDueMs + graceDays * 86_400_000;
+
+      if (nowMs > graceEnds) {
+        try {
+          await doc.ref.set({ status: 'restricted', updated_at: new Date() }, { merge: true });
+          const pathParts  = doc.ref.path.split('/');
+          const estateId   = pathParts[1];
+          const principalId = doc.id;
+          await syncAllCardsForPrincipal(principalId, estateId);
+          restrictedCount++;
+        } catch (err) {
+          console.error(`[BillingChecker] Failed to restrict rent for ${doc.id}:`, err);
+        }
+      }
+    }
+
+    // ── 3. Sweep one_time_bills with canCauseRestriction ───────────────────────
+    // Bills are estate-wide docs — there is no per-resident status to write.
+    // Instead, when a bill's grace period expires, we re-sync ALL cards for that
+    // estate so isCardEligible re-evaluates every resident against the bill live.
+    // We only act on bills whose grace window JUST expired (within the last 30 min)
+    // to avoid redundant full-estate syncs on every run.
+    const billsSnap = await db()
+      .collectionGroup('one_time_bills')
+      .where('can_cause_restriction', '==', true)
+      .get();
+
+    const estatesNeedingBillSync = new Set();
+
+    for (const doc of billsSnap.docs) {
+      const bill = doc.data();
+
+      // Skip expired bills (expiry_date passed — no longer active)
+      if (bill.expiry_date && bill.expiry_date.toMillis() < nowMs) continue;
+
+      // Restriction window: base is due_date if set, else created_at
+      const baseMillis =
+        bill.due_date?.toMillis?.() ??
+        bill.created_at?.toMillis?.() ??
+        nowMs;
+      const graceDays = bill.grace_period_days ?? 0;
+      const restrictionDate = baseMillis + graceDays * 86_400_000;
+
+      // Only act if grace JUST expired (within the last 30 min window)
+      const thirtyMinAgoMs = nowMs - 30 * 60_000;
+      if (nowMs >= restrictionDate && restrictionDate >= thirtyMinAgoMs) {
+        // Extract estateId from path: estates/{estateId}/one_time_bills/{billId}
+        const pathParts = doc.ref.path.split('/');
+        const estateId = pathParts[1];
+        estatesNeedingBillSync.add(estateId);
+      }
+    }
+
+    for (const estateId of estatesNeedingBillSync) {
+      try {
+        await syncAllCardsForEstate(estateId);
+        console.log(`[BillingChecker] Bill grace expired — synced all cards for estate ${estateId}`);
+        restrictedCount++;
+      } catch (err) {
+        console.error(`[BillingChecker] Failed to sync cards for estate ${estateId}:`, err);
+      }
+    }
+
+    console.log(`[BillingChecker] Done. Processed ${restrictedCount} restriction event(s).`);
   });
 
 // ── Card Inventory: warn 30 min before slot expires ───────────────────────────

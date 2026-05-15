@@ -30,6 +30,15 @@ class NotificationController {
       _repository.addUserToViewedUsersList(
           notificationId, ref.read(userProvider).user.value!.uid);
 
+  void markAllAsRead(List<NotificationModel> notifications) {
+    final uid = ref.read(userProvider).user.value!.uid;
+    for (var notification in notifications) {
+      if (!notification.usersViewed.contains(uid)) {
+        addToUserViewedList(notificationId: notification.id);
+      }
+    }
+  }
+
   bool userHasViewed(NotificationModel notification) =>
       notification.usersViewed.contains(
         ref.read(userProvider).user.value!.uid,

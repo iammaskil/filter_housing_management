@@ -59,6 +59,15 @@ class ResidentPaymentStatus {
   /// When this status was last updated
   final DateTime? updatedAt;
 
+  /// Remaining credit amount from a pro-rata plan transition.
+  final int prorataCreditRemaining;
+
+  /// Detailed note about how the pro-rata credit was calculated.
+  final String? prorataCreditNote;
+
+  /// Whether the pro-rata credit has been applied to a payment cycle.
+  final bool prorataCreditApplied;
+
   ResidentPaymentStatus({
     required this.residentId,
     required this.estateId,
@@ -72,6 +81,9 @@ class ResidentPaymentStatus {
     this.oneTimeBillPaid = false,
     required this.createdAt,
     this.updatedAt,
+    this.prorataCreditRemaining = 0,
+    this.prorataCreditNote,
+    this.prorataCreditApplied = false,
   });
 
   ResidentPaymentStatus copyWith({
@@ -87,6 +99,9 @@ class ResidentPaymentStatus {
     bool? oneTimeBillPaid,
     DateTime? createdAt,
     DateTime? updatedAt,
+    int? prorataCreditRemaining,
+    String? prorataCreditNote,
+    bool? prorataCreditApplied,
   }) {
     return ResidentPaymentStatus(
       residentId: residentId ?? this.residentId,
@@ -102,6 +117,10 @@ class ResidentPaymentStatus {
       oneTimeBillPaid: oneTimeBillPaid ?? this.oneTimeBillPaid,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      prorataCreditRemaining:
+          prorataCreditRemaining ?? this.prorataCreditRemaining,
+      prorataCreditNote: prorataCreditNote ?? this.prorataCreditNote,
+      prorataCreditApplied: prorataCreditApplied ?? this.prorataCreditApplied,
     );
   }
 
@@ -119,6 +138,9 @@ class ResidentPaymentStatus {
       'one_time_bill_paid': oneTimeBillPaid,
       'created_at': createdAt,
       'updated_at': updatedAt,
+      'prorata_credit_remaining': prorataCreditRemaining,
+      'prorata_credit_note': prorataCreditNote,
+      'prorata_credit_applied': prorataCreditApplied,
     };
   }
 
@@ -162,6 +184,9 @@ class ResidentPaymentStatus {
       // Fallback to year 2000 for existing users so they see old bills
       createdAt: parseDateTimeRequired(map['created_at'], DateTime(2000)),
       updatedAt: parseDateTime(map['updated_at']),
+      prorataCreditRemaining: map['prorata_credit_remaining'] as int? ?? 0,
+      prorataCreditNote: map['prorata_credit_note'] as String?,
+      prorataCreditApplied: map['prorata_credit_applied'] as bool? ?? false,
     );
   }
 
@@ -189,7 +214,10 @@ class ResidentPaymentStatus {
         other.lastPaymentAmount == lastPaymentAmount &&
         other.lastTransactionRef == lastTransactionRef &&
         other.graceEndDate == graceEndDate &&
-        other.oneTimeBillPaid == oneTimeBillPaid;
+        other.oneTimeBillPaid == oneTimeBillPaid &&
+        other.prorataCreditRemaining == prorataCreditRemaining &&
+        other.prorataCreditNote == prorataCreditNote &&
+        other.prorataCreditApplied == prorataCreditApplied;
   }
 
   @override
@@ -203,6 +231,9 @@ class ResidentPaymentStatus {
         lastPaymentAmount.hashCode ^
         lastTransactionRef.hashCode ^
         graceEndDate.hashCode ^
-        oneTimeBillPaid.hashCode;
+        oneTimeBillPaid.hashCode ^
+        prorataCreditRemaining.hashCode ^
+        prorataCreditNote.hashCode ^
+        prorataCreditApplied.hashCode;
   }
 }

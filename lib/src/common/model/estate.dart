@@ -13,6 +13,7 @@ class Estate {
   String password;
   String? email;
   Features features;
+  PilotSettings? pilotSettings;
 
   Estate({
     required this.name,
@@ -24,6 +25,7 @@ class Estate {
     required this.password,
     this.email,
     required this.features,
+    this.pilotSettings,
   });
 
   Estate copyWith({
@@ -36,6 +38,7 @@ class Estate {
     bool? activated,
     String? email,
     Features? features,
+    PilotSettings? pilotSettings,
   }) {
     return Estate(
         activated: activated ?? this.activated,
@@ -46,7 +49,8 @@ class Estate {
         location: location ?? this.location,
         password: password ?? this.password,
         email: email ?? this.email,
-        features: features ?? this.features);
+        features: features ?? this.features,
+        pilotSettings: pilotSettings ?? this.pilotSettings);
   }
 
   Map<String, dynamic> toMap() {
@@ -59,6 +63,7 @@ class Estate {
       'location': location,
       'password': password,
       'features': features.toMap(),
+      if (pilotSettings != null) 'pilot_settings': pilotSettings!.toMap(),
     };
 
     if (email != null && email!.isNotEmpty) {
@@ -82,7 +87,10 @@ class Estate {
             : null,
         features: map.containsKey('features') && map['features'] != null
             ? Features.fromMap(map['features'] as Map<String, dynamic>)
-            : Features.basePlan());
+            : Features.basePlan(),
+        pilotSettings: map.containsKey('pilot_settings') && map['pilot_settings'] != null
+            ? PilotSettings.fromMap(map['pilot_settings'] as Map<String, dynamic>)
+            : null);
   }
 
   String toJson() => json.encode(toMap());
@@ -92,7 +100,7 @@ class Estate {
 
   @override
   String toString() {
-    return 'Estate(name: $name, phone_number: $phoneNumber, imageUrl: $imageUrl, estateId: $estateId, location: $location, password: $password, email: $email, features: $features)';
+    return 'Estate(name: $name, phone_number: $phoneNumber, imageUrl: $imageUrl, estateId: $estateId, location: $location, password: $password, email: $email, features: $features, pilotSettings: $pilotSettings)';
   }
 
   @override
@@ -106,7 +114,8 @@ class Estate {
         other.location == location &&
         other.password == password &&
         other.email == email &&
-        other.features == features;
+        other.features == features &&
+        other.pilotSettings == pilotSettings;
   }
 
   @override
@@ -118,6 +127,82 @@ class Estate {
         estateId.hashCode ^
         location.hashCode ^
         password.hashCode ^
-        email.hashCode;
+        email.hashCode ^
+        pilotSettings.hashCode;
   }
 }
+
+class PilotSettings {
+  final bool isEnabled;
+  final bool paymentsLocked;
+  final bool communityLocked;
+  final bool servicesLocked;
+
+  PilotSettings({
+    this.isEnabled = false,
+    this.paymentsLocked = true,
+    this.communityLocked = true,
+    this.servicesLocked = true,
+  });
+
+  PilotSettings copyWith({
+    bool? isEnabled,
+    bool? paymentsLocked,
+    bool? communityLocked,
+    bool? servicesLocked,
+  }) {
+    return PilotSettings(
+      isEnabled: isEnabled ?? this.isEnabled,
+      paymentsLocked: paymentsLocked ?? this.paymentsLocked,
+      communityLocked: communityLocked ?? this.communityLocked,
+      servicesLocked: servicesLocked ?? this.servicesLocked,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'is_enabled': isEnabled,
+      'payments_locked': paymentsLocked,
+      'community_locked': communityLocked,
+      'services_locked': servicesLocked,
+    };
+  }
+
+  factory PilotSettings.fromMap(Map<String, dynamic> map) {
+    return PilotSettings(
+      isEnabled: map['is_enabled'] as bool? ?? false,
+      paymentsLocked: map['payments_locked'] as bool? ?? true,
+      communityLocked: map['community_locked'] as bool? ?? true,
+      servicesLocked: map['services_locked'] as bool? ?? true,
+    );
+  }
+
+  String toJson() => json.encode(toMap());
+
+  factory PilotSettings.fromJson(String source) =>
+      PilotSettings.fromMap(json.decode(source) as Map<String, dynamic>);
+
+  @override
+  String toString() {
+    return 'PilotSettings(isEnabled: $isEnabled, paymentsLocked: $paymentsLocked, communityLocked: $communityLocked, servicesLocked: $servicesLocked)';
+  }
+
+  @override
+  bool operator ==(covariant PilotSettings other) {
+    if (identical(this, other)) return true;
+
+    return other.isEnabled == isEnabled &&
+        other.paymentsLocked == paymentsLocked &&
+        other.communityLocked == communityLocked &&
+        other.servicesLocked == servicesLocked;
+  }
+
+  @override
+  int get hashCode {
+    return isEnabled.hashCode ^
+        paymentsLocked.hashCode ^
+        communityLocked.hashCode ^
+        servicesLocked.hashCode;
+  }
+}
+

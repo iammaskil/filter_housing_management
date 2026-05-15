@@ -74,6 +74,32 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                         'View and manage all your estate alerts and messages here.',
                   ),
                 ),
+                // ── Action Row ──────────────────────────────
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 5.w).copyWith(bottom: 1.5.h),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      InkWell(
+                        onTap: () {
+                          notificationProvider.markAllAsRead(notifications);
+                        },
+                        borderRadius: BorderRadius.circular(4),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                          child: Text(
+                            'Mark all as read',
+                            style: TextStyle(
+                              fontSize: 11.rf,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 // ── Tab bar ──────────────────────────────────
                 Padding(
                   padding:

@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_details.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_screen.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
@@ -32,7 +33,7 @@ class DashboardNotificationList extends ConsumerWidget {
         builder: (context, snapshot) {
           if (!snapshot.hasData) return const SizedBox();
           final notifications = _sorted(snapshot.data!);
-          return _buildBody(context, notifications);
+          return _buildBody(context, notifications, ref);
         },
       );
     }
@@ -52,14 +53,14 @@ class DashboardNotificationList extends ConsumerWidget {
               .toList(),
         );
 
-        return _buildBody(context, notifications);
+        return _buildBody(context, notifications, ref);
       },
     );
   }
 
   // ── Body ──────────────────────────────────────────────────────────────────
 
-  Widget _buildBody(BuildContext context, List<NotificationModel> notifications) {
+  Widget _buildBody(BuildContext context, List<NotificationModel> notifications, WidgetRef ref) {
     if (notifications.isEmpty) {
       return SizedBox(
         height: 10.h,
@@ -112,7 +113,7 @@ class DashboardNotificationList extends ConsumerWidget {
 
         // ── Notification card ─────────────────────────────────
         Column(
-          children: _buildItems(notifications, context),
+          children: _buildItems(notifications, context, ref),
         ),
       ],
     );
@@ -120,7 +121,7 @@ class DashboardNotificationList extends ConsumerWidget {
 
   // ── Items ─────────────────────────────────────────────────────────────────
 
-  List<Widget> _buildItems(List<NotificationModel> notifications, BuildContext context) {
+  List<Widget> _buildItems(List<NotificationModel> notifications, BuildContext context, WidgetRef ref) {
     final itemCount = notifications.length > 4 ? 4 : notifications.length;
     final List<Widget> children = [];
 
@@ -129,9 +130,17 @@ class DashboardNotificationList extends ConsumerWidget {
 
       children.add(
         InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => NotificationDetails(model: notification)),
-          ),
+          onTap: () {
+            final currentUid = ref.read(userProvider).user.value!.uid;
+            if (!notification.usersViewed.contains(currentUid)) {
+              ref.read(notificationControllerProvider).addToUserViewedList(
+                notificationId: notification.id,
+              );
+            }
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => NotificationDetails(model: notification)),
+            );
+          },
           borderRadius: BorderRadius.circular(10),
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: 1.h),

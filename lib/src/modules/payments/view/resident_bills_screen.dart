@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/utils/responsive_font.d
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
+import 'package:filter_housing_management_app/src/common/model/housing_plan.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
@@ -33,6 +34,7 @@ class ResidentBillsScreen extends ConsumerWidget {
     final statusAsync = ref.watch(myPaymentStatusProvider);
     final duesStatus = ref.watch(duesOnlyStatusProvider);
     final configAsync = ref.watch(estatePaymentConfigProvider);
+    final planAsync = ref.watch(myHousingPlanProvider);
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
@@ -59,19 +61,12 @@ class ResidentBillsScreen extends ConsumerWidget {
                 // [MY UNIT FEATURE COMMENTED OUT]
                 // if (isSubTenant) ...[_buildUnitBanner(ref), SizedBox(height: 2.h)],
 
-                // ── Estate Dues ───────────────────────────────
+                // ── Estate Dues ──────────────────────────────────────────────
+                // Shown for owners & tenants who have a plan with dues (or legacy config).
+                // Hidden for sub-tenants/members — they inherit their principal's status.
                 if (!isSubTenant)
-                  configAsync.when(
-                    data: (config) {
-                      if (config == null || !config.isConfigured) {
-                        return _buildEmptyState();
-                      }
-                      return _buildDuesSection(
-                          context, ref, config, status, duesStatus);
-                    },
-                    loading: () => _buildLoader(),
-                    error: (_, __) => const SizedBox.shrink(),
-                  ),
+                  _buildDuesSectionWrapper(
+                    context, ref, planAsync, configAsync, status, duesStatus),
 
                 // ── Rent ──────────────────────────────────────
                 _buildRentSectionWrapper(context, ref),
@@ -100,6 +95,37 @@ class ResidentBillsScreen extends ConsumerWidget {
   // Widget _buildUnitBanner(WidgetRef ref) { ... }
 
   // ── Sections ────────────────────────────────────────────────────────────────
+
+  /// Resolves whether to show the dues card using plan (primary) or config (legacy fallback).
+  Widget _buildDuesSectionWrapper(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<HousingPlan?> planAsync,
+    AsyncValue<EstatePaymentConfig?> configAsync,
+    ResidentPaymentStatus? status,
+    PaymentStatusType? duesStatus,
+  ) {
+    final plan = planAsync.asData?.value;
+    final config = configAsync.asData?.value;
+
+    // Primary: plan has dues
+    if (plan != null && plan.hasDues) {
+      return _buildDuesSection(context, ref, config, plan, status, duesStatus);
+    }
+
+    // Legacy fallback: estate-level config
+    if (config != null && config.isConfigured && config.duesAmount > 0) {
+      return _buildDuesSection(context, ref, config, null, status, duesStatus);
+    }
+
+    // Still loading plan — show loader
+    if (planAsync.isLoading || configAsync.isLoading) {
+      return _buildLoader();
+    }
+
+    // No dues configured at all
+    return _buildEmptyState();
+  }
 
   Widget _buildRentSectionWrapper(BuildContext context, WidgetRef ref) {
     final rentAsync = ref.watch(myRentConfigProvider);
@@ -167,18 +193,27 @@ class ResidentBillsScreen extends ConsumerWidget {
   Widget _buildDuesSection(
     BuildContext context,
     WidgetRef ref,
-    EstatePaymentConfig config,
+    EstatePaymentConfig? config,
+    HousingPlan? plan,
     ResidentPaymentStatus? status,
     PaymentStatusType? duesStatus,
   ) {
+    // Prefer plan-level dues; fall back to legacy config
+    final duesAmount = plan?.hasDues == true
+        ? plan!.duesAmount
+        : (config?.duesAmount ?? 0);
+    final duesFrequency = plan?.hasDues == true
+        ? plan!.duesFrequency
+        : (config?.billingFrequency ?? BillingFrequency.monthly);
+
     final actualStatus = duesStatus ?? status?.status;
     // [MY UNIT FEATURE COMMENTED OUT] — unitMultiplier always 1
     const int unitMultiplier = 1;
     final includeOneTimeBill =
-        config.oneTimeBillEnabled && status != null && !status.oneTimeBillPaid;
+        config?.oneTimeBillEnabled == true && status != null && !status.oneTimeBillPaid;
     final displayAmount = includeOneTimeBill
-        ? (config.duesAmount * unitMultiplier) + config.oneTimeBillAmount
-        : (config.duesAmount * unitMultiplier);
+        ? (duesAmount * unitMultiplier) + (config?.oneTimeBillAmount ?? 0)
+        : (duesAmount * unitMultiplier);
     final props = _getStatusProps(actualStatus);
 
     return Column(
@@ -196,7 +231,7 @@ class ResidentBillsScreen extends ConsumerWidget {
               _BillCardHeader(
                 icon: Icons.apartment_rounded,
                 title: 'Periodic Dues',
-                subtitle: config.billingFrequency.displayName,
+                subtitle: duesFrequency.displayName,
                 statusColor: props.$1,
                 statusLabel: props.$2,
                 statusIcon: props.$3,

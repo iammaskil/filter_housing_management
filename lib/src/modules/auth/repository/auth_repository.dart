@@ -114,7 +114,8 @@ class AuthRepository {
       }
 
       final email = user.email;
-      if (email == null) return Right(Failure(message: 'Email not found for user'));
+      if (email == null)
+        return Right(Failure(message: 'Email not found for user'));
 
       // ── Deactivation check ─────────────────────────────────────────────
       if (user.isDeactivated) {
@@ -148,7 +149,8 @@ class AuthRepository {
 
       final estate = estates.firstWhere((e) => e.estateId == user!.estateId);
       if (estate.activated) {
-        return Left(ResidentResult(estate: estate, user: user, email: email, failure: null));
+        return Left(ResidentResult(
+            estate: estate, user: user, email: email, failure: null));
       } else {
         return Right(Failure(message: 'Estate has been deactivated'));
       }
@@ -215,7 +217,7 @@ class AuthRepository {
 
   Future<void> removeToken() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    
+
     // Attempt to delete token from backend before removing from prefs
     final estateId = prefs.getString('estate_id');
     final userId = prefs.getString('user_id');

@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/widgets/section_label.d
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
+import 'package:filter_housing_management_app/src/common/model/housing_plan.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
@@ -24,23 +25,38 @@ class DuesDetailsScreen extends ConsumerWidget {
     final statusAsync    = ref.watch(myPaymentStatusProvider);
     final computedStatus = ref.watch(duesOnlyStatusProvider);
     final configAsync    = ref.watch(estatePaymentConfigProvider);
+    final planAsync      = ref.watch(myHousingPlanProvider);
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
       appBar: CustomAppBar(title: 'DUES DETAILS', subtitle: 'Estate Payments'),
-      body: configAsync.when(
-        data: (config) {
-          if (config == null || !config.isConfigured) {
-            return _buildEmptyConfig();
-          }
+      body: planAsync.when(
+        data: (plan) {
+          final config = configAsync.asData?.value;
+          // Show if plan has dues OR legacy config is configured
+          final hasDues = (plan != null && plan.hasDues) ||
+              (config != null && config.isConfigured && config.duesAmount > 0);
+
+          if (!hasDues) return _buildEmptyConfig();
+
           return statusAsync.when(
-            data: (status) =>
-                _buildContent(context, ref, config, status, computedStatus),
+            data: (status) => _buildContent(
+                context, ref, config, plan, status, computedStatus),
             loading: () => _buildLoader(),
             error: (err, _) => _buildError('$err'),
           );
         },
-        loading: () => _buildLoader(),
+        loading: () => statusAsync.when(
+          // Fallback while plan loads — try legacy config
+          data: (status) {
+            final config = configAsync.asData?.value;
+            if (config == null || !config.isConfigured) return _buildLoader();
+            return _buildContent(
+                context, ref, config, null, status, computedStatus);
+          },
+          loading: () => _buildLoader(),
+          error: (err, _) => _buildError('$err'),
+        ),
         error: (err, _) => _buildError('$err'),
       ),
     );
@@ -49,25 +65,36 @@ class DuesDetailsScreen extends ConsumerWidget {
   Widget _buildContent(
     BuildContext context,
     WidgetRef ref,
-    EstatePaymentConfig config,
+    EstatePaymentConfig? config,
+    HousingPlan? plan,
     ResidentPaymentStatus? status,
     PaymentStatusType? computedStatus,
   ) {
+    // Prefer plan-level dues values; fall back to legacy config
+    final duesAmount     = plan?.hasDues == true ? plan!.duesAmount
+                         : (config?.duesAmount ?? 0);
+    final duesFrequency  = plan?.hasDues == true ? plan!.duesFrequency
+                         : (config?.billingFrequency ?? BillingFrequency.monthly);
+    final gracePeriodDays = plan?.hasDues == true ? plan!.duesGracePeriodDays
+                          : (config?.gracePeriodDays ?? 7);
+    final payRef         = config?.paymentDestinationRef ?? '';
+    final oneTimeBillEnabled = config?.oneTimeBillEnabled == true;
+    final oneTimeBillAmount  = config?.oneTimeBillAmount ?? 0;
+
+    const int unitMultiplier = 1;
+
+    final includeOneTimeBill =
+        oneTimeBillEnabled && status != null && !status.oneTimeBillPaid;
+    final displayAmount = includeOneTimeBill
+        ? (duesAmount * unitMultiplier) + oneTimeBillAmount
+        : (duesAmount * unitMultiplier);
+
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
     final dateFormat     = DateFormat('MMM d, yyyy');
     final actualStatus   = computedStatus ?? status?.status;
     final needsPayment   = actualStatus == PaymentStatusType.grace ||
         actualStatus == PaymentStatusType.restricted;
     final isRestricted   = actualStatus == PaymentStatusType.restricted;
-
-    // [MY UNIT FEATURE COMMENTED OUT]
-    const int unitMultiplier = 1;
-
-    final includeOneTimeBill =
-        config.oneTimeBillEnabled && status != null && !status.oneTimeBillPaid;
-    final displayAmount = includeOneTimeBill
-        ? (config.duesAmount * unitMultiplier) + config.oneTimeBillAmount
-        : (config.duesAmount * unitMultiplier);
 
     final (statusLabel, statusIcon, _) = _getStatusAesthetics(actualStatus);
 
@@ -88,6 +115,16 @@ class DuesDetailsScreen extends ConsumerWidget {
                   text:
                       'View your estate dues details. Ensure you pay before the grace period expires to avoid restrictions.',
                 ),
+                if (status != null && status.prorataCreditRemaining > 0) ...[
+                  SizedBox(height: 2.h),
+                  ScreenNote(
+                    icon: Icons.stars_rounded,
+                    iconColor: Colors.white,
+                    backgroundColor: AppColors.teal,
+                    text:
+                        'PRO-RATA CREDIT: You have a credit of ${currencyFormat.format(status.prorataCreditRemaining)} from your previous plan. This will be automatically applied to your next payment.',
+                  ),
+                ],
                 SizedBox(height: 3.h),
 
                 // ── Hero Amount Card ─────────────────────────
@@ -97,7 +134,7 @@ class DuesDetailsScreen extends ConsumerWidget {
                   statusIcon: statusIcon,
                   isRestricted: isRestricted,
                   includeOneTimeBill: includeOneTimeBill,
-                  oneTimeBillAmount: config.oneTimeBillAmount,
+                  oneTimeBillAmount: oneTimeBillAmount,
                   currencyFormat: currencyFormat,
                 ),
                 SizedBox(height: 3.5.h),
@@ -106,7 +143,9 @@ class DuesDetailsScreen extends ConsumerWidget {
                 SectionLabel(title: 'PAYMENT BREAKDOWN'),
                 SizedBox(height: .5.h),
                 _BreakdownCard(
-                  config: config,
+                  duesAmount: duesAmount,
+                  duesFrequency: duesFrequency,
+                  gracePeriodDays: gracePeriodDays,
                   status: status,
                   unitMultiplier: unitMultiplier,
                   currencyFormat: currencyFormat,
@@ -115,10 +154,10 @@ class DuesDetailsScreen extends ConsumerWidget {
                 SizedBox(height: 3.h),
 
                 // ── How to Pay ───────────────────────────────
-                if (config.paymentDestinationRef.isNotEmpty) ...[
+                if (payRef.isNotEmpty) ...[
                   SectionLabel(title: 'HOW TO PAY'),
                   SizedBox(height: .5.h),
-                  _HowToPayCard(instruction: config.paymentDestinationRef),
+                  _HowToPayCard(instruction: payRef),
                   SizedBox(height: 2.h),
                 ],
               ],
@@ -138,7 +177,8 @@ class DuesDetailsScreen extends ConsumerWidget {
                 borderRadius:
                     BorderRadius.vertical(top: Radius.circular(24))),
             builder: (_) => DuesPaymentCard(
-              config: config,
+              config: config ?? EstatePaymentConfig.empty(),
+              plan: plan,
               status: status,
               computedStatus: computedStatus,
               unitMultiplier: unitMultiplier,
@@ -353,14 +393,18 @@ class _HeroAmountCard extends StatelessWidget {
 }
 
 class _BreakdownCard extends StatelessWidget {
-  final EstatePaymentConfig config;
+  final int duesAmount;
+  final BillingFrequency duesFrequency;
+  final int gracePeriodDays;
   final ResidentPaymentStatus? status;
   final int unitMultiplier;
   final NumberFormat currencyFormat;
   final DateFormat dateFormat;
 
   const _BreakdownCard({
-    required this.config,
+    required this.duesAmount,
+    required this.duesFrequency,
+    required this.gracePeriodDays,
     required this.status,
     required this.unitMultiplier,
     required this.currencyFormat,
@@ -380,7 +424,7 @@ class _BreakdownCard extends StatelessWidget {
         children: [
           _DetailRow(
             label: 'Periodic Dues',
-            value: currencyFormat.format(config.duesAmount),
+            value: currencyFormat.format(duesAmount),
             icon: Icons.receipt_outlined,
           ),
           if (unitMultiplier > 1) ...[
@@ -394,7 +438,7 @@ class _BreakdownCard extends StatelessWidget {
           _Divider(),
           _DetailRow(
             label: 'Billing Cycle',
-            value: getBillingFrequencyByMonth(config.billingFrequency),
+            value: getBillingFrequencyByMonth(duesFrequency),
             icon: Icons.sync_rounded,
           ),
           if (status != null) ...[
@@ -407,7 +451,7 @@ class _BreakdownCard extends StatelessWidget {
             _Divider(),
             _DetailRow(
               label: 'Grace Period',
-              value: '${config.gracePeriodDays} Days',
+              value: '$gracePeriodDays Days',
               icon: Icons.hourglass_top_rounded,
             ),
           ],

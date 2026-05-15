@@ -4,11 +4,11 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 
-/// Estate-level rent template for a house type.
+/// Estate-level billing plan that can carry dues, rent, or both.
 ///
-/// Instead of configuring rent per-resident, admins create plans
-/// (e.g., "2-Bedroom Standard") and assign tenants to a plan.
-/// Updates to a plan can propagate to all linked tenants.
+/// Admins create plans (e.g., "2-Bedroom Standard") and assign residents.
+/// Owners can be assigned plans that have dues only.
+/// Tenants can be assigned plans that have rent (and optionally dues too).
 ///
 /// Stored in Firestore at: `housing_plans/{planId}`
 class HousingPlan {
@@ -21,14 +21,33 @@ class HousingPlan {
   /// Human-readable plan name, e.g., "2-Bedroom Standard"
   final String planName;
 
-  /// Rent amount per billing cycle
-  final int rentAmount;
+  // ── Dues Fields ──────────────────────────────────────────────────────────
 
-  /// Billing frequency for this plan (default: annually)
-  final BillingFrequency billingFrequency;
+  /// Periodic dues amount per billing cycle (0 = no dues on this plan)
+  final int duesAmount;
 
-  /// Days after due date before restriction kicks in
-  final int gracePeriodDays;
+  /// Billing frequency for dues
+  final BillingFrequency duesFrequency;
+
+  /// Grace period days after dues due-date before restriction kicks in
+  final int duesGracePeriodDays;
+
+  // ── Rent Fields ──────────────────────────────────────────────────────────
+
+  /// Rent amount per billing cycle (null = no rent on this plan)
+  final int? rentAmount;
+
+  /// Billing frequency for rent (null = no rent)
+  final BillingFrequency? rentFrequency;
+
+  /// Grace period days after rent due-date before restriction kicks in
+  final int? rentGracePeriodDays;
+
+  // ── Shared Config ────────────────────────────────────────────────────────
+
+  /// When true, dues and rent share the same frequency/cycle as [duesFrequency].
+  /// The [rentFrequency] field is ignored when this is true.
+  final bool mergeFrequencies;
 
   /// When this plan was created
   final DateTime createdAt;
@@ -40,20 +59,44 @@ class HousingPlan {
     required this.planId,
     required this.estateId,
     required this.planName,
-    required this.rentAmount,
-    this.billingFrequency = BillingFrequency.annually,
-    this.gracePeriodDays = 30,
+    this.duesAmount = 0,
+    this.duesFrequency = BillingFrequency.monthly,
+    this.duesGracePeriodDays = 7,
+    this.rentAmount,
+    this.rentFrequency,
+    this.rentGracePeriodDays,
+    this.mergeFrequencies = false,
     required this.createdAt,
     this.updatedAt,
   });
+
+  // ── Computed Helpers ─────────────────────────────────────────────────────
+
+  /// Whether this plan has rent configured
+  bool get hasRent => rentAmount != null && rentAmount! > 0;
+
+  /// Whether this plan has dues configured
+  bool get hasDues => duesAmount > 0;
+
+  /// The effective rent frequency: uses duesFrequency when [mergeFrequencies] is true
+  BillingFrequency get effectiveRentFrequency =>
+      mergeFrequencies ? duesFrequency : (rentFrequency ?? BillingFrequency.annually);
+
+  /// The effective rent grace period
+  int get effectiveRentGracePeriodDays =>
+      mergeFrequencies ? duesGracePeriodDays : (rentGracePeriodDays ?? 30);
 
   HousingPlan copyWith({
     String? planId,
     String? estateId,
     String? planName,
+    int? duesAmount,
+    BillingFrequency? duesFrequency,
+    int? duesGracePeriodDays,
     int? rentAmount,
-    BillingFrequency? billingFrequency,
-    int? gracePeriodDays,
+    BillingFrequency? rentFrequency,
+    int? rentGracePeriodDays,
+    bool? mergeFrequencies,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -61,9 +104,13 @@ class HousingPlan {
       planId: planId ?? this.planId,
       estateId: estateId ?? this.estateId,
       planName: planName ?? this.planName,
+      duesAmount: duesAmount ?? this.duesAmount,
+      duesFrequency: duesFrequency ?? this.duesFrequency,
+      duesGracePeriodDays: duesGracePeriodDays ?? this.duesGracePeriodDays,
       rentAmount: rentAmount ?? this.rentAmount,
-      billingFrequency: billingFrequency ?? this.billingFrequency,
-      gracePeriodDays: gracePeriodDays ?? this.gracePeriodDays,
+      rentFrequency: rentFrequency ?? this.rentFrequency,
+      rentGracePeriodDays: rentGracePeriodDays ?? this.rentGracePeriodDays,
+      mergeFrequencies: mergeFrequencies ?? this.mergeFrequencies,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -74,9 +121,13 @@ class HousingPlan {
       'plan_id': planId,
       'estate_id': estateId,
       'plan_name': planName,
+      'dues_amount': duesAmount,
+      'dues_frequency': duesFrequency.name,
+      'dues_grace_period_days': duesGracePeriodDays,
       'rent_amount': rentAmount,
-      'billing_frequency': billingFrequency.name,
-      'grace_period_days': gracePeriodDays,
+      'rent_frequency': rentFrequency?.name,
+      'rent_grace_period_days': rentGracePeriodDays,
+      'merge_frequencies': mergeFrequencies,
       'created_at': createdAt,
       'updated_at': updatedAt,
     };
@@ -95,15 +146,37 @@ class HousingPlan {
       return parseDateTime(value) ?? fallback;
     }
 
-    // Parse billing frequency
-    BillingFrequency parsedFrequency = BillingFrequency.annually;
-    if (map['billing_frequency'] != null) {
-      final frequencyStr = map['billing_frequency'] as String;
-      parsedFrequency = BillingFrequency.values.firstWhere(
-        (e) => e.name == frequencyStr,
-        orElse: () => BillingFrequency.annually,
+    BillingFrequency parseFrequency(dynamic raw, BillingFrequency fallback) {
+      if (raw == null) return fallback;
+      return BillingFrequency.values.firstWhere(
+        (e) => e.name == raw,
+        orElse: () => fallback,
       );
     }
+
+    // ── Dues ─────────────────────────────────────────────────────────────
+    final duesAmount = (map['dues_amount'] as num?)?.toInt() ?? 0;
+    final duesFrequency = parseFrequency(map['dues_frequency'], BillingFrequency.monthly);
+    final duesGracePeriodDays = (map['dues_grace_period_days'] as num?)?.toInt() ?? 7;
+
+    // ── Rent ──────────────────────────────────────────────────────────────
+    // Backward-compatible: old plans stored rent under 'rent_amount' / 'billing_frequency'
+    final rawRentAmount = map['rent_amount'] as num?;
+    final int? rentAmount = rawRentAmount != null ? rawRentAmount.toInt() : null;
+
+    // Old field was 'billing_frequency' → now 'rent_frequency'
+    final rentFrequencyRaw = map['rent_frequency'] ?? map['billing_frequency'];
+    final BillingFrequency? rentFrequency =
+        rentAmount != null && rentAmount > 0
+            ? parseFrequency(rentFrequencyRaw, BillingFrequency.annually)
+            : null;
+
+    // Old field was 'grace_period_days' → now 'rent_grace_period_days'
+    final rentGracePeriodRaw = map['rent_grace_period_days'] ?? map['grace_period_days'];
+    final int? rentGracePeriodDays =
+        rentAmount != null && rentAmount > 0
+            ? ((rentGracePeriodRaw as num?)?.toInt() ?? 30)
+            : null;
 
     final now = DateTime.now();
 
@@ -111,9 +184,13 @@ class HousingPlan {
       planId: map['plan_id'] as String,
       estateId: map['estate_id'] as String,
       planName: map['plan_name'] as String? ?? 'Unnamed Plan',
-      rentAmount: map['rent_amount'] as int? ?? 0,
-      billingFrequency: parsedFrequency,
-      gracePeriodDays: map['grace_period_days'] as int? ?? 30,
+      duesAmount: duesAmount,
+      duesFrequency: duesFrequency,
+      duesGracePeriodDays: duesGracePeriodDays,
+      rentAmount: rentAmount,
+      rentFrequency: rentFrequency,
+      rentGracePeriodDays: rentGracePeriodDays,
+      mergeFrequencies: map['merge_frequencies'] as bool? ?? false,
       createdAt: parseDateTimeRequired(map['created_at'], now),
       updatedAt: parseDateTime(map['updated_at']),
     );
@@ -126,19 +203,21 @@ class HousingPlan {
 
   @override
   String toString() {
-    return 'HousingPlan(planId: $planId, estateId: $estateId, planName: $planName, rentAmount: $rentAmount, billingFrequency: $billingFrequency, gracePeriodDays: $gracePeriodDays)';
+    return 'HousingPlan(planId: $planId, planName: $planName, duesAmount: $duesAmount, '
+        'rentAmount: $rentAmount, hasDues: $hasDues, hasRent: $hasRent)';
   }
 
   @override
   bool operator ==(covariant HousingPlan other) {
     if (identical(this, other)) return true;
-
     return other.planId == planId &&
         other.estateId == estateId &&
         other.planName == planName &&
+        other.duesAmount == duesAmount &&
+        other.duesFrequency == duesFrequency &&
         other.rentAmount == rentAmount &&
-        other.billingFrequency == billingFrequency &&
-        other.gracePeriodDays == gracePeriodDays;
+        other.rentFrequency == rentFrequency &&
+        other.mergeFrequencies == mergeFrequencies;
   }
 
   @override
@@ -146,8 +225,10 @@ class HousingPlan {
     return planId.hashCode ^
         estateId.hashCode ^
         planName.hashCode ^
+        duesAmount.hashCode ^
+        duesFrequency.hashCode ^
         rentAmount.hashCode ^
-        billingFrequency.hashCode ^
-        gracePeriodDays.hashCode;
+        rentFrequency.hashCode ^
+        mergeFrequencies.hashCode;
   }
 }

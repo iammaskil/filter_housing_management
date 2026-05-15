@@ -70,6 +70,16 @@ class RentDetailsScreen extends ConsumerWidget {
                   text:
                       'Track your rent payment details and status. Ensure timely payments to avoid account restrictions.',
                 ),
+                if (config.prorataCreditRemaining > 0) ...[
+                  SizedBox(height: 2.h),
+                  ScreenNote(
+                    icon: Icons.stars_rounded,
+                    iconColor: Colors.white,
+                    backgroundColor: AppColors.teal,
+                    text:
+                        'PRO-RATA CREDIT: You have a credit of ${currencyFormat.format(config.prorataCreditRemaining)} from your previous plan. This will be automatically applied to your next payment.',
+                  ),
+                ],
                 SizedBox(height: 3.h),
 
                 // ── Hero Amount Card ─────────────────────────

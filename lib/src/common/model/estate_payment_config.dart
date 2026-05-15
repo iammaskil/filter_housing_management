@@ -276,4 +276,14 @@ class EstatePaymentConfig {
         oneTimeBillEnabled.hashCode ^
         oneTimeBillAmount.hashCode;
   }
+
+  factory EstatePaymentConfig.empty() => EstatePaymentConfig(
+        estateId: '',
+        duesAmount: 0,
+        gracePeriodDays: 7,
+        paymentDestinationRef: '',
+        billingCycleDay: 1,
+        isConfigured: false,
+        createdAt: DateTime.now(),
+      );
 }

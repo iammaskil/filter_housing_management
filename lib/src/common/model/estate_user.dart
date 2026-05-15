@@ -256,16 +256,19 @@ class EstateUser {
         orElse: () => OccupancyType.owner,
       );
     }
+    String field(String name, {String? d}) {
+      return map[name] as String? ?? d ?? '';
+    }
 
     return EstateUser(
-      uid: map['uid'] as String,
-      userType: map['user_type'] as String,
-      password: map['password'],
-      phoneNumber: map['phone_number'] as String,
-      estateId: map['estate_id'] as String,
-      imageUrl: map['img_url'] as String,
-      name: map['name'] as String,
-      address: map['address'] as String,
+      uid: field('uid'),
+      userType: field('user_type'),
+      password: field('password'),
+      phoneNumber: field('phone_number'),
+      estateId: field('estate_id'),
+      imageUrl: field('img_url'),
+      name: field('name'),
+      address: field('address'),
       email: map['email'],
       houseNumber: map['house_number'],
       blockOrStreetName: map['block_or_street_name'],
