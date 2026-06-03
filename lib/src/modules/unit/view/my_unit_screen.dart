@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 // ══════════════════════════════════════════════════════════════════════════════
@@ -13,6 +14,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dar
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/controller/unit_controller.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -529,7 +531,7 @@ class _PrincipalHeroCard extends StatelessWidget {
 
 // ── Sub-Tenant Principal Card ──────────────────────────────────────────────────
 
-class _SubTenantPrincipalCard extends StatelessWidget {
+class _SubTenantPrincipalCard extends ConsumerWidget {
   final EstateUser user;
   final AsyncValue principalAsync;
   final AsyncValue principalStatusAsync;
@@ -540,7 +542,9 @@ class _SubTenantPrincipalCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final estateState = ref.watch(estateProvider);
+    final isAutomatedPayments = estateState.estate.valueOrNull?.isAutomatedPayments ?? true;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -607,8 +611,9 @@ class _SubTenantPrincipalCard extends StatelessWidget {
                           color: Colors.white)),
                 ),
                 SizedBox(height: 3.h),
-                // Payment status
-                principalStatusAsync.when(
+                // Payment status (automated) / Access status (manual)
+                if (isAutomatedPayments)
+                  principalStatusAsync.when(
                   data: (status) => Container(
                     padding:
                         EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
@@ -662,7 +667,52 @@ class _SubTenantPrincipalCard extends StatelessWidget {
                           child: const CircularProgressIndicator(
                               color: Colors.white, strokeWidth: 2))),
                   error: (_, __) => const SizedBox.shrink(),
-                ),
+                )
+                else
+                  // Manual mode: show principal's access status badge
+                  principalStatusAsync.when(
+                    data: (status) {
+                      final isActive =
+                          status?.status == PaymentStatusType.active;
+                      return Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 4.w, vertical: 1.2.h),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border:
+                              Border.all(color: Colors.white.withOpacity(0.15)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isActive
+                                  ? Icons.check_circle_outline_rounded
+                                  : Icons.block_rounded,
+                              size: 4.w,
+                              color: isActive
+                                  ? const Color(0xFF4ADE80)
+                                  : const Color(0xFFF87171),
+                            ),
+                            SizedBox(width: 2.w),
+                            Text(
+                              isActive ? 'Access Granted' : 'Access Restricted',
+                              style: TextStyle(
+                                fontSize: 11.rf,
+                                fontWeight: FontWeight.w700,
+                                color: isActive
+                                    ? const Color(0xFF4ADE80)
+                                    : const Color(0xFFF87171),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                  ),
               ],
             ),
           ),

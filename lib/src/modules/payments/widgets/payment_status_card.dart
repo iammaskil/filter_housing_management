@@ -13,19 +13,23 @@ class PaymentStatusCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final paymentStatusAsync = ref.watch(effectivePaymentStatusProvider);
     final computedStatus = ref.watch(paymentStatusTypeProvider);
+    final graceEndDate = ref.watch(closestGraceEndDateProvider);
 
     return paymentStatusAsync.when(
-      data: (status) => _buildCard(context, ref, status, computedStatus),
+      data: (status) => _buildCard(context, status, computedStatus, graceEndDate),
       loading: () => _buildLoadingCard(),
       error: (_, __) => const SizedBox.shrink(),
     );
   }
 
-  Widget _buildCard(BuildContext context, WidgetRef ref,
-      ResidentPaymentStatus? status, PaymentStatusType? computedStatus) {
-    if (status == null) return const SizedBox.shrink();
-
-    final effectiveStatus = computedStatus ?? status.status;
+  Widget _buildCard(BuildContext context, ResidentPaymentStatus? status,
+      PaymentStatusType? computedStatus, DateTime? graceEndDate) {
+    // Use computedStatus as the authoritative value — it handles:
+    //   • Manual estates with no payment doc (defaults to restricted)
+    //   • Time-based grace/restriction for automated estates
+    // If both are null, hide the card (user data not yet loaded).
+    final effectiveStatus = computedStatus ?? status?.status;
+    if (effectiveStatus == null) return const SizedBox.shrink();
     Color statusColor;
     IconData statusIcon;
     String statusText;
@@ -41,7 +45,6 @@ class PaymentStatusCard extends ConsumerWidget {
       case PaymentStatusType.grace:
         statusColor = Colors.orange;
         statusIcon = Icons.schedule;
-        final graceEndDate = ref.watch(closestGraceEndDateProvider);
         final daysLeft = graceEndDate != null
             ? graceEndDate.difference(DateTime.now()).inDays
             : 0;
@@ -54,8 +57,14 @@ class PaymentStatusCard extends ConsumerWidget {
         statusText = 'Restricted';
         actionText = 'Resolve';
         break;
+      case PaymentStatusType.suspended:
+        statusColor = Colors.blueGrey;
+        statusIcon = Icons.hourglass_top_rounded;
+        statusText = 'Pending Plan';
+        actionText = 'Contact manager';
+        break;
     }
-// highlight
+
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(

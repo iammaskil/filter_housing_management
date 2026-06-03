@@ -123,8 +123,10 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                   ),
                 ),
                 SizedBox(width: 2.w),
-                // Payment status indicator (shown for all residents)
-                const PaymentStatusCard()
+                // Payment status indicator — shown for all residents.
+                // For automated estates this reflects billing cycles; for
+                // manual estates it reflects the manager's access toggle.
+                const PaymentStatusCard(),
               ],
             ),
             0.5.sH(),
@@ -181,7 +183,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                         notification.notificationListStreamForUser,
                   ),
                   // Rent info card (only visible for tenants, not members)
-                  if (!isMember) const RentInfoCard(),
+                  if (!isMember && (estateState.estate.valueOrNull?.isAutomatedPayments ?? true)) const RentInfoCard(),
                   const ImageCarousel(),
                   NoticeBoard(
                     notificationStream:

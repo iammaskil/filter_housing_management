@@ -32,7 +32,12 @@ class DashboardNotificationList extends ConsumerWidget {
         stream: notificationListStream,
         builder: (context, snapshot) {
           if (!snapshot.hasData) return const SizedBox();
-          final notifications = _sorted(snapshot.data!);
+          final notifications = _sorted(
+            snapshot.data!
+                .where((item) =>
+                    item.notificationType != NotificationType.feature.name)
+                .toList(),
+          );
           return _buildBody(context, notifications, ref);
         },
       );

@@ -79,6 +79,7 @@ dependencies:
   internet_connection_checker: ^1.0.0+1
   flutter_slidable: ^3.1.0
   pinput: ^3.0.1
+  mqtt_client: ^10.4.0
 
 dev_dependencies:
   flutter_test:

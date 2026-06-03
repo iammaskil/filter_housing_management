@@ -5,6 +5,9 @@ import 'package:filter_housing_management_app/src/common/utils/responsive_font.d
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
@@ -53,6 +56,8 @@ class FeatureAccessGuard extends ConsumerWidget {
     final isRestricted = ref.watch(isPaymentRestrictedProvider);
     final isInGrace = ref.watch(isInGracePeriodProvider);
     final paymentStatus = ref.watch(myPaymentStatusProvider);
+    final estateState = ref.watch(estateProvider);
+    final isAutomatedPayments = estateState.estate.valueOrNull?.isAutomatedPayments ?? true;
 
     // If payment status is not yet loaded, show loading state
     if (statusType == null) {
@@ -68,7 +73,7 @@ class FeatureAccessGuard extends ConsumerWidget {
 
     // Check if feature access is completely blocked
     if (!PaymentAccessControl.canAccessFeature(feature, statusType)) {
-      return _buildRestrictedView(context, statusType);
+      return _buildRestrictedView(context, statusType, isAutomatedPayments);
     }
 
     // Check if feature is read-only
@@ -80,10 +85,10 @@ class FeatureAccessGuard extends ConsumerWidget {
       children: [
         // Warning banner for grace period
         if (showWarningBanner && isInGrace)
-          _buildGracePeriodBanner(context, paymentStatus.value),
+          _buildGracePeriodBanner(context, paymentStatus.value, isAutomatedPayments),
 
         // Warning banner for restricted status
-        if (showWarningBanner && isRestricted) _buildRestrictedBanner(context),
+        if (showWarningBanner && isRestricted) _buildRestrictedBanner(context, isAutomatedPayments),
 
         // Main content
         Expanded(
@@ -100,7 +105,7 @@ class FeatureAccessGuard extends ConsumerWidget {
 
   // ── Full restricted view ──────────────────────────────────────────────────
 
-  Widget _buildRestrictedView(BuildContext context, PaymentStatusType status) {
+  Widget _buildRestrictedView(BuildContext context, PaymentStatusType status, bool isAutomatedPayments) {
     return Container(
       color: AppColors.bgBase,
       child: Center(
@@ -169,9 +174,11 @@ class FeatureAccessGuard extends ConsumerWidget {
                     ),
                     SizedBox(height: 1.2.h),
                     Text(
-                      isMember
-                          ? 'Please ask the principal member to complete their outstanding payments to regain access.'
-                          : 'Please complete your outstanding payments to regain access.',
+                      isAutomatedPayments
+                          ? (isMember
+                              ? 'Please ask the principal member to complete their outstanding payments to regain access.'
+                              : 'Please complete your outstanding payments to regain access.')
+                          : 'Please contact the estate management to resolve your restricted access.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13.rf,
@@ -184,7 +191,7 @@ class FeatureAccessGuard extends ConsumerWidget {
 
                     // Pay Now CTA — matches system 6.5.h teal-gradient button pattern,
                     // amber-coloured here to reinforce the payment urgency.
-                    if (!isMember)
+                    if (!isMember && isAutomatedPayments)
                       GestureDetector(
                         onTap: () => context.push('/payments'),
                         child: Container(
@@ -230,7 +237,7 @@ class FeatureAccessGuard extends ConsumerWidget {
   // ── Grace period banner ───────────────────────────────────────────────────
 
   Widget _buildGracePeriodBanner(
-      BuildContext context, ResidentPaymentStatus? status) {
+      BuildContext context, ResidentPaymentStatus? status, bool isAutomatedPayments) {
     final daysRemaining = status?.graceEndDate != null
         ? status!.graceEndDate!.difference(DateTime.now()).inDays
         : null;
@@ -255,11 +262,13 @@ class FeatureAccessGuard extends ConsumerWidget {
           SizedBox(width: 2.5.w),
           Expanded(
             child: Text(
-              !isMember
-                  ? 'Your payment is overdue. '
-                    '${daysRemaining != null ? '$daysRemaining days' : 'Limited time'} '
-                    'remaining before feature restrictions apply.'
-                  : 'Please ask the principal member to complete their outstanding payments to regain access.',
+              isAutomatedPayments
+                  ? (!isMember
+                      ? 'Your payment is overdue. '
+                        '${daysRemaining != null ? '$daysRemaining days' : 'Limited time'} '
+                        'remaining before feature restrictions apply.'
+                      : 'Please ask the principal member to complete their outstanding payments to regain access.')
+                  : 'Your access is pending restriction. Please contact the estate manager.',
               style: TextStyle(
                 fontSize: 13.rf,
                 color: Color(0xFF92400E),
@@ -275,7 +284,7 @@ class FeatureAccessGuard extends ConsumerWidget {
 
   // ── Restricted banner ─────────────────────────────────────────────────────
 
-  Widget _buildRestrictedBanner(BuildContext context) {
+  Widget _buildRestrictedBanner(BuildContext context, bool isAutomatedPayments) {
     return Container(
       width: double.infinity,
       margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
@@ -291,7 +300,9 @@ class FeatureAccessGuard extends ConsumerWidget {
           SizedBox(width: 2.5.w),
           Expanded(
             child: Text(
-              !isMember ?'Feature restricted due to overdue payments.': 'Please ask the principal member to complete their outstanding payments to regain access.',
+              isAutomatedPayments
+                  ? (!isMember ? 'Feature restricted due to overdue payments.' : 'Please ask the principal member to complete their outstanding payments to regain access.')
+                  : 'Feature restricted. Please contact the estate manager.',
               style: TextStyle(
                 fontSize: 11.rf,
                 color: AppColors.statusError,
@@ -300,7 +311,7 @@ class FeatureAccessGuard extends ConsumerWidget {
             ),
           ),
           SizedBox(width: 2.w),
-          !isMember ? GestureDetector(
+          (!isMember && isAutomatedPayments) ? GestureDetector(
             onTap: () => context.push('/payments'),
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),

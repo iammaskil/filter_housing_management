@@ -63,6 +63,11 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
           statusLabel = 'Active';
           statusIcon  = Icons.verified_user_rounded;
           break;
+        case PaymentStatusType.suspended:
+          statusColor = AppColors.textMuted;
+          statusLabel = 'Suspended';
+          statusIcon  = Icons.gpp_bad_rounded;
+          break;
         case PaymentStatusType.grace:
           statusColor = AppColors.statusGrace;
           statusLabel = 'Grace Period';

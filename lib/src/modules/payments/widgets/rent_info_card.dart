@@ -58,6 +58,11 @@ class RentInfoCard extends ConsumerWidget {
         statusLabel = 'Overdue';
         statusIcon = Icons.warning_amber_rounded;
         break;
+      case PaymentStatusType.suspended:
+        statusColor = const Color(0xFFE74C3C);
+        statusLabel = 'Suspended';
+        statusIcon = Icons.warning_amber_rounded;
+        break;
     }
 
     return Container(

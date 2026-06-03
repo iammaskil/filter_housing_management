@@ -165,7 +165,7 @@ class AppDrawer extends ConsumerWidget {
                     physics: const BouncingScrollPhysics(),
                     children: [
                       // Members don't have bills — hide for member-type residents
-                      if (!isMember)
+                      if (!isMember && (estateState.estate.valueOrNull?.isAutomatedPayments ?? true))
                         _SidebarItem(
                           icon: Icons.receipt_long_outlined,
                           title: 'My Bills',
@@ -221,7 +221,7 @@ class AppDrawer extends ConsumerWidget {
                         },
                       ),
                       // Members don't have payment history
-                      if (!isMember)
+                      if (!isMember && (estateState.estate.valueOrNull?.isAutomatedPayments ?? true))
                         _SidebarItem(
                           icon: Icons.account_balance_wallet_outlined,
                           title: 'Payment History',
@@ -238,6 +238,38 @@ class AppDrawer extends ConsumerWidget {
                               ),
                             );
                           },
+                        ),
+                      // In manual mode: show informational tile explaining why
+                      // payment items (My Bills, Payment History) are not shown.
+                      if (!isMember &&
+                          !(estateState.estate.valueOrNull?.isAutomatedPayments ?? true))
+                        Container(
+                          margin: EdgeInsets.only(top: 0.5.h),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 4.w, vertical: 1.5.h),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.info_outline_rounded,
+                                  color: Colors.grey.shade500, size: 5.w),
+                              SizedBox(width: 3.w),
+                              Expanded(
+                                child: Text(
+                                  'Payments are managed by your estate office.',
+                                  style: TextStyle(
+                                    fontSize: 11.rf,
+                                    color: Colors.grey.shade600,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                     ],
                   ),

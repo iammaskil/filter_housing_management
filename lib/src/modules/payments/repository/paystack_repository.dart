@@ -54,7 +54,7 @@ class PaystackRepository {
   /// [amount]  — Amount in **naira** (the function converts to kobo).
   /// [type]    — Payment type for webhook routing.
   /// [description] — Human-readable label for this payment.
-  Future<Either<PaystackInitResult, Failure>> initializePayment({
+  Future<Either<PaystackInitResult, Failure>> initalizePayment({
     required int amount,
     required PaystackPaymentType type,
     String? description,

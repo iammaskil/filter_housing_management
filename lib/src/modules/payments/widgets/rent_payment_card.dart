@@ -68,8 +68,16 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
 
   Widget _buildReviewStep(BuildContext context) {
     final config      = widget.config;
-    final totalAmount = config.rentAmount * _selectedMultiplier;
+    final baseAmount  = config.rentAmount * _selectedMultiplier;
     final totalMonths = config.billingFrequency.months * _selectedMultiplier;
+
+    // Pro-rata credit: applies to 1-cycle payments only, and only if not yet applied.
+    final availableCredit = config.prorataCreditRemaining;
+    final creditApplied   = config.prorataCreditApplied;
+    final creditToApply   = (!creditApplied && availableCredit > 0 && _selectedMultiplier == 1)
+        ? availableCredit
+        : 0;
+    final totalAmount = (baseAmount - creditToApply).clamp(0, double.maxFinite).toInt();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -105,6 +113,21 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
                   letterSpacing: -1,
                 ),
               ),
+              if (creditToApply > 0) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.tealLight,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.teal.withOpacity(0.3)),
+                  ),
+                  child: Text(
+                    'Plan Transition Credit Applied: −${_currencyFmt.format(creditToApply)}',
+                    style: TextStyle(fontSize: 11, color: AppColors.teal, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -144,7 +167,6 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
         // ── New due date info ────────────────────────────────
         PaymentInfoBox(
           label: 'New Due Date',
-          // ✅ Fixed: safe month addition — no day overflow
           value: _dateFmt.format(
             addMonthsSafe(config.nextRentDueDate, totalMonths),
           ),
@@ -163,7 +185,13 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
   // ── Step 1: Confirm ───────────────────────────────────────────────────────
 
   Widget _buildConfirmStep(BuildContext context) {
-    final totalAmount = widget.config.rentAmount * _selectedMultiplier;
+    final baseAmount  = widget.config.rentAmount * _selectedMultiplier;
+    final availableCredit = widget.config.prorataCreditRemaining;
+    final creditApplied   = widget.config.prorataCreditApplied;
+    final creditToApply   = (!creditApplied && availableCredit > 0 && _selectedMultiplier == 1)
+        ? availableCredit
+        : 0;
+    final totalAmount = (baseAmount - creditToApply).clamp(0, double.maxFinite).toInt();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -183,7 +211,10 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
             PaymentReceiptRowData(
                 'Duration', _getDurationLabel(_selectedMultiplier)),
             PaymentReceiptRowData(
-                'Rent', _currencyFmt.format(totalAmount)),
+                'Rent', _currencyFmt.format(baseAmount)),
+            if (creditToApply > 0)
+              PaymentReceiptRowData(
+                  'Plan Transition Credit', '−${_currencyFmt.format(creditToApply)}'),
           ],
           totalLabel: 'Total Payment',
           totalValue: _currencyFmt.format(totalAmount),

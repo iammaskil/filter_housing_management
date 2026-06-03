@@ -3,6 +3,7 @@
 
 export function computePaymentRestriction(payment) {
   if (payment.status === 'restricted') return 'restricted';
+  if (payment.status === 'suspended') return 'suspended';
 
   const now = Date.now();
   const nextDueDate = payment.next_due_date?.toMillis?.() ?? 0;
@@ -19,6 +20,7 @@ export function computePaymentRestriction(payment) {
 
 export function computeRentRestriction(rent) {
   if (rent.status === 'restricted') return 'restricted';
+  if (rent.status === 'suspended') return 'suspended';
 
   const now = Date.now();
   const nextRentDueDate = rent.next_rent_due_date?.toMillis?.() ?? 0;
@@ -26,9 +28,7 @@ export function computeRentRestriction(rent) {
   if (now > nextRentDueDate) {
     const graceDays = rent.grace_period_days ?? 0;
     const graceEnds = nextRentDueDate + graceDays * 86_400_000;
-    if (now > graceEnds) {
-      if (rent.status !== 'active') return 'restricted';
-    }
+    if (now > graceEnds) return 'restricted'; // instant, no status-field guard
     return 'grace';
   }
 

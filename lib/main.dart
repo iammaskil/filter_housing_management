@@ -2,7 +2,6 @@ import 'package:filter_housing_management_app/src/app.dart';
 import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
 import 'package:filter_housing_management_app/src/common/utils/push_notification.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_lock_guard.dart';
-import 'package:filter_housing_management_app/src/utils/internet_snackbar.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,8 +22,7 @@ void main() async {
 
   runApp(
     const ProviderScope(
-      child:
-          NetworkOverlayWidget(child: AppLockInit(child: FilterResidentApp())),
+      child: AppLockInit(child: FilterResidentApp()),
     ),
   );
 }

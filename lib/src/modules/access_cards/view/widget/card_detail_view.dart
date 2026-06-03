@@ -7,6 +7,8 @@ import 'package:filter_housing_management_app/src/modules/access_cards/controlle
 import 'package:filter_housing_management_app/src/modules/access_cards/repository/access_cards_repository.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/dependent_schedule_screen.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:flutter/cupertino.dart';
@@ -48,6 +50,7 @@ class CardDetailScreen extends ConsumerWidget {
     final myCurrentUserId = ref.watch(userProvider).user.value?.uid;
     final isPrincipalViewing =
         ref.watch(userProvider).user.value?.isPrincipal ?? false;
+    final isAutomatedPayments = ref.watch(estateProvider).estate.valueOrNull?.isAutomatedPayments ?? true;
 
     // Try to find the request across all available providers
     if (isNewRequest) {
@@ -233,7 +236,8 @@ class CardDetailScreen extends ConsumerWidget {
                   isPrincipalViewing,
                   myCurrentUserId,
                   isActive,
-                  cardPriceLabel),
+                  cardPriceLabel,
+                  isAutomatedPayments),
               SizedBox(height: 4.h),
             ],
           ),
@@ -258,6 +262,7 @@ class CardDetailScreen extends ConsumerWidget {
     String? currentUserId,
     bool isActive,
     String cardPriceLabel,
+    bool isAutomatedPayments,
   ) {
     // 1. No card at all -> Request (blocked when inventory not set up)
     if (request == null || request.status == CardRequestStatus.rejected || request.status == CardRequestStatus.expired) {
@@ -358,7 +363,7 @@ class CardDetailScreen extends ConsumerWidget {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16)),
               ),
-              child: Text('Approve & Pay',
+              child: Text(isAutomatedPayments ? 'Approve & Pay' : 'Approve',
                   style:
                       TextStyle(fontWeight: FontWeight.w700, fontSize: 12.sp)),
             ),
@@ -401,7 +406,7 @@ class CardDetailScreen extends ConsumerWidget {
               ],
             ),
             SizedBox(height: 3.h),
-            SizedBox(
+            if (isAutomatedPayments) SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: controller.isLoading
@@ -425,6 +430,29 @@ class CardDetailScreen extends ConsumerWidget {
                     : Text('Pay Now',
                         style: TextStyle(
                             fontSize: 12.5.sp, fontWeight: FontWeight.w700)),
+              ),
+            ),
+            if (!isAutomatedPayments) SizedBox(
+              width: double.infinity,
+              child: Container(
+                padding: EdgeInsets.all(3.w),
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.blue.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
+                    SizedBox(width: 3.w),
+                    Expanded(
+                      child: Text(
+                        'Please settle the processing fee offline with the estate management to proceed.',
+                        style: TextStyle(color: Colors.blue.shade900, fontSize: 11.sp),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

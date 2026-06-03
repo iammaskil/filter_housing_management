@@ -15,6 +15,10 @@ class Estate {
   Features features;
   PilotSettings? pilotSettings;
 
+  /// Whether the estate is integrated with our automated payment system.
+  /// If false, the estate handles payments and billing offline/manually.
+  bool isAutomatedPayments;
+
   Estate({
     required this.name,
     required this.activated,
@@ -26,6 +30,7 @@ class Estate {
     this.email,
     required this.features,
     this.pilotSettings,
+    this.isAutomatedPayments = true,
   });
 
   Estate copyWith({
@@ -39,6 +44,7 @@ class Estate {
     String? email,
     Features? features,
     PilotSettings? pilotSettings,
+    bool? isAutomatedPayments,
   }) {
     return Estate(
         activated: activated ?? this.activated,
@@ -50,7 +56,8 @@ class Estate {
         password: password ?? this.password,
         email: email ?? this.email,
         features: features ?? this.features,
-        pilotSettings: pilotSettings ?? this.pilotSettings);
+        pilotSettings: pilotSettings ?? this.pilotSettings,
+        isAutomatedPayments: isAutomatedPayments ?? this.isAutomatedPayments);
   }
 
   Map<String, dynamic> toMap() {
@@ -63,6 +70,7 @@ class Estate {
       'location': location,
       'password': password,
       'features': features.toMap(),
+      'is_automated_payments': isAutomatedPayments,
       if (pilotSettings != null) 'pilot_settings': pilotSettings!.toMap(),
     };
 
@@ -90,7 +98,8 @@ class Estate {
             : Features.basePlan(),
         pilotSettings: map.containsKey('pilot_settings') && map['pilot_settings'] != null
             ? PilotSettings.fromMap(map['pilot_settings'] as Map<String, dynamic>)
-            : null);
+            : null,
+        isAutomatedPayments: map['is_automated_payments'] as bool? ?? true);
   }
 
   String toJson() => json.encode(toMap());
@@ -100,7 +109,7 @@ class Estate {
 
   @override
   String toString() {
-    return 'Estate(name: $name, phone_number: $phoneNumber, imageUrl: $imageUrl, estateId: $estateId, location: $location, password: $password, email: $email, features: $features, pilotSettings: $pilotSettings)';
+    return 'Estate(name: $name, phone_number: $phoneNumber, imageUrl: $imageUrl, estateId: $estateId, location: $location, password: $password, email: $email, features: $features, pilotSettings: $pilotSettings, isAutomatedPayments: $isAutomatedPayments)';
   }
 
   @override
@@ -115,7 +124,8 @@ class Estate {
         other.password == password &&
         other.email == email &&
         other.features == features &&
-        other.pilotSettings == pilotSettings;
+        other.pilotSettings == pilotSettings &&
+        other.isAutomatedPayments == isAutomatedPayments;
   }
 
   @override
@@ -128,7 +138,8 @@ class Estate {
         location.hashCode ^
         password.hashCode ^
         email.hashCode ^
-        pilotSettings.hashCode;
+        pilotSettings.hashCode ^
+        isAutomatedPayments.hashCode;
   }
 }
 

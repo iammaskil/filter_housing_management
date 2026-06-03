@@ -400,8 +400,7 @@ export const paystackWebhook = runWith({ rawBody: true })
           if (housingPlanId) {
             try {
               const planDoc = await db()
-                .collection('estates').doc(estateId)
-                .collection('housing_plans').doc(housingPlanId)
+                .doc(P.housingPlan(estateId, housingPlanId))
                 .get();
               if (planDoc.exists) {
                 gracePeriodDays = planDoc.data().dues_grace_period_days ?? gracePeriodDays ?? 7;
@@ -485,6 +484,8 @@ export const paystackWebhook = runWith({ rawBody: true })
             last_transaction_ref:   reference,
             next_rent_due_date:     newDueDate,   // ✅ correct field name matching Flutter RentRepository
             updated_at:             FieldValue.serverTimestamp(),
+            prorata_credit_remaining: 0,
+            prorata_credit_applied:   true,
           }, { merge: true });
 
         } else if (paymentType === 'bill') {

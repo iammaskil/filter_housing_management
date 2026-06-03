@@ -14,6 +14,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common/providers.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 
 /// Streams the current resident's assigned [HousingPlan] (if any).
 ///
@@ -56,7 +57,7 @@ final effectivePaymentStatusProvider =
   final user = ref.watch(userProvider).user.value;
   if (user == null) return Stream.value(null);
 
-  if (user.isMember && user.linkedPrincipalId != null) {
+  if (user.isMember && user.principalResidentId != null) {
     // ignore: deprecated_member_use
     return ref.watch(principalPaymentStatusProvider.stream);
   }
@@ -236,14 +237,14 @@ final duesOnlyStatusProvider = Provider<PaymentStatusType?>((ref) {
 
       final now = DateTime.now();
 
-      // If past due date...
+      // If past due date, compute grace window from plan (now reliable since
+      // userProvider reads estate-scoped users with housing_plan_id).
       if (now.isAfter(status.nextDueDate)) {
         final plan = ref.watch(myHousingPlanProvider).asData?.value;
         final config = configAsync.asData?.value;
-
-        // Prioritize plan-level grace period
-        final graceDays = plan?.hasDues == true ? plan!.duesGracePeriodDays 
-                         : (config?.gracePeriodDays ?? 7);
+        final graceDays = plan?.hasDues == true
+            ? plan!.duesGracePeriodDays
+            : (config?.gracePeriodDays ?? 7);
 
         final graceEnds = status.nextDueDate.add(Duration(days: graceDays));
         if (now.isAfter(graceEnds)) {
@@ -254,6 +255,42 @@ final duesOnlyStatusProvider = Provider<PaymentStatusType?>((ref) {
       }
 
       return status.status;
+    },
+    loading: () => null,
+    error: (_, __) => null,
+  );
+});
+
+/// Provides the rent-only status (ignores optional bills and dues).
+///
+/// The Rent card should use this so that other grace periods don't bleed into
+/// the rent status display.
+final rentOnlyStatusProvider = Provider<PaymentStatusType?>((ref) {
+  final rentConfigAsync = ref.watch(myRentConfigProvider);
+
+  return rentConfigAsync.when(
+    data: (config) {
+      if (config == null) return null;
+
+      // Check explicit restriction
+      if (config.status == PaymentStatusType.restricted) {
+        return PaymentStatusType.restricted;
+      }
+
+      final now = DateTime.now();
+
+      // If past due date, compute grace window
+      if (now.isAfter(config.nextRentDueDate)) {
+        final graceEnds =
+            config.nextRentDueDate.add(Duration(days: config.gracePeriodDays));
+        if (now.isAfter(graceEnds)) {
+          return PaymentStatusType.restricted;
+        }
+
+        return PaymentStatusType.grace;
+      }
+
+      return config.status;
     },
     loading: () => null,
     error: (_, __) => null,
@@ -293,10 +330,9 @@ final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
   if (status != null && now.isAfter(status.nextDueDate)) {
     final plan = ref.watch(myHousingPlanProvider).asData?.value;
     final config = configAsync.asData?.value;
-
-    final graceDays = plan?.hasDues == true ? plan!.duesGracePeriodDays 
-                     : (config?.gracePeriodDays ?? 7);
-
+    final graceDays = plan?.hasDues == true
+        ? plan!.duesGracePeriodDays
+        : (config?.gracePeriodDays ?? 7);
     final duesGraceEnd = status.nextDueDate.add(Duration(days: graceDays));
     if (now.isBefore(duesGraceEnd)) {
       closest = duesGraceEnd;
@@ -360,6 +396,15 @@ final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
 /// Also checks rent status for tenants — overdue rent restricts just like
 /// overdue dues.
 final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
+  // Check for Pilot Mode first (always active, no billing)
+  final estateValue = ref.watch(estateProvider).estate.valueOrNull;
+  if (estateValue?.pilotSettings?.isEnabled == true) {
+    return PaymentStatusType.active;
+  }
+
+  // Determine if this estate uses automated payments.
+  final isAutomatedPayments = estateValue?.isAutomatedPayments ?? true;
+
   final userAsync = ref.watch(unitUserStreamProvider);
   final user = userAsync.value ?? ref.watch(userProvider).user.value;
   if (user != null && user.principalResidentId != null) {
@@ -367,9 +412,20 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
       return PaymentStatusType.restricted;
     }
     final principalStatus = ref.watch(principalPaymentStatusProvider);
+
+    // Manual estate: bypass all time-based logic. Read the raw status from
+    // the principal's ResidentPaymentStatus doc. If the doc is missing, the
+    // principal is restricted by default (default-deny policy).
+    if (!isAutomatedPayments) {
+      return principalStatus.when(
+        data: (status) => status?.status ?? PaymentStatusType.restricted,
+        loading: () => null,
+        error: (_, __) => null,
+      );
+    }
+
     final rentConfigAsync = ref.watch(principalRentConfigProvider);
     final billsAsync = ref.watch(myBillsProvider);
-    final configAsync = ref.watch(estatePaymentConfigProvider);
     final duesStatus = principalStatus.when(
       data: (status) {
         if (status == null) return PaymentStatusType.restricted;
@@ -383,11 +439,15 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
 
         final now = DateTime.now();
         if (now.isAfter(status.nextDueDate)) {
+          // Members inherit principal's status — use principal's plan for grace period.
+          // principalPaymentStatusProvider already streams the principal's doc;
+          // we use the same myHousingPlanProvider (which resolves to the current
+          // user's plan — members should share the same plan as their principal).
           final plan = ref.watch(myHousingPlanProvider).asData?.value;
-          final config = configAsync.asData?.value;
-          
-          final graceDays = plan?.hasDues == true ? plan!.duesGracePeriodDays 
-                           : (config?.gracePeriodDays ?? 7);
+          final config = ref.watch(estatePaymentConfigProvider).asData?.value;
+          final graceDays = plan?.hasDues == true
+              ? plan!.duesGracePeriodDays
+              : (config?.gracePeriodDays ?? 7);
 
           final graceEnds = status.nextDueDate.add(Duration(days: graceDays));
           if (now.isAfter(graceEnds)) {
@@ -418,9 +478,8 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
         final rentGraceEnd = rentConfig.nextRentDueDate
             .add(Duration(days: rentConfig.gracePeriodDays));
         if (now.isAfter(rentGraceEnd)) {
-          if (rentConfig.status != PaymentStatusType.active) {
-            hasRestricted = true;
-          }
+          // Grace ended — restrict immediately (no status-field guard)
+          hasRestricted = true;
         } else {
           hasGrace = true;
         }
@@ -460,17 +519,32 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
   }
 
   final statusAsync = ref.watch(myPaymentStatusProvider);
-  final configAsync = ref.watch(estatePaymentConfigProvider);
-  final billsAsync = ref.watch(myBillsProvider);
-  final rentConfigAsync = ref.watch(myRentConfigProvider);
   final userState = ref.watch(userProvider);
   final userId = userState.user.value?.uid;
 
   if (userId == null) return null;
 
+  // Manual estate: bypass all time-based logic. Read the raw status from the
+  // resident's ResidentPaymentStatus doc. If the doc is missing, the resident
+  // is restricted by default until a manager explicitly enables access.
+  if (!isAutomatedPayments) {
+    return statusAsync.when(
+      data: (status) => status?.status ?? PaymentStatusType.restricted,
+      loading: () => null,
+      error: (_, __) => null,
+    );
+  }
+
+  final configAsync = ref.watch(estatePaymentConfigProvider);
+  final billsAsync = ref.watch(myBillsProvider);
+  final rentConfigAsync = ref.watch(myRentConfigProvider);
+
   return statusAsync.when(
     data: (status) {
-      if (status == null) return null;
+      // Fix: a missing payment-status doc (e.g. newly-created resident or the
+      // original infinite-spinner bug) now defaults to restricted rather than
+      // returning null and showing a perpetual loading indicator.
+      if (status == null) return PaymentStatusType.restricted;
 
       // 0. Check explicit restriction (admin override or initial state)
       if (status.status == PaymentStatusType.restricted) {
@@ -516,11 +590,8 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
               .add(Duration(days: rentConfig.gracePeriodDays));
 
           if (now.isAfter(rentGraceEnd)) {
-            // Only enforce restriction if the status isn't explicitly active
-            // (e.g. user just paid, but dates are still syncing or they're technically in the new cycle but haven't paid next yet)
-            if (rentConfig.status != PaymentStatusType.active) {
-              return PaymentStatusType.restricted;
-            }
+            // Grace ended — restrict immediately (same as dues, no status-field guard)
+            return PaymentStatusType.restricted;
           } else {
             hasGrace = true;
           }
@@ -531,9 +602,9 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
       if (now.isAfter(status.nextDueDate)) {
         final plan = ref.watch(myHousingPlanProvider).asData?.value;
         final config = configAsync.asData?.value;
-
-        final graceDays = plan?.hasDues == true ? plan!.duesGracePeriodDays 
-                         : (config?.gracePeriodDays ?? 7);
+        final graceDays = plan?.hasDues == true
+            ? plan!.duesGracePeriodDays
+            : (config?.gracePeriodDays ?? 7);
 
         final graceEnds = status.nextDueDate.add(Duration(days: graceDays));
         if (now.isAfter(graceEnds)) {

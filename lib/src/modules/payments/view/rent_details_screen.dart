@@ -28,7 +28,7 @@ class RentDetailsScreen extends ConsumerWidget {
       body: rentAsync.when(
         data: (config) {
           if (config == null) return _buildEmpty();
-          return _buildContent(context, config);
+          return _buildContent(context, ref, config);
         },
         loading: () => Center(
             child: SizedBox(
@@ -43,10 +43,10 @@ class RentDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildContent(BuildContext context, ResidentRentConfig config) {
+  Widget _buildContent(BuildContext context, WidgetRef ref, ResidentRentConfig config) {
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
     final dateFormat = DateFormat('MMM d, yyyy');
-    final actualStatus = config.status;
+    final actualStatus = ref.watch(rentOnlyStatusProvider) ?? config.status;
     final needsPayment = actualStatus == PaymentStatusType.grace ||
         actualStatus == PaymentStatusType.restricted;
     final isRestricted = actualStatus == PaymentStatusType.restricted;

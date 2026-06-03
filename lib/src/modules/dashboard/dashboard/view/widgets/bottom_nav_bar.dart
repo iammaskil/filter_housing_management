@@ -42,85 +42,123 @@ class BottomNavBar extends ConsumerWidget {
     // Members not in a unit: disable everything except Panic and Settings
     // Members in a unit but restricted by principal: also disable everything except Panic and Settings
     final memberBlocked = isMember && (!isInUnit || isRestrictedByPrincipal);
-    
+
     // pilot mode
     final estateState = ref.watch(estateProvider);
     final pilotSettings = estateState.estate.valueOrNull?.pilotSettings;
     final bool isPilotModeEnabled = pilotSettings?.isEnabled ?? false;
-    final bool communityLocked = isPilotModeEnabled && (pilotSettings?.communityLocked ?? false);
-    
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+    final bool communityLocked =
+        isPilotModeEnabled && (pilotSettings?.communityLocked ?? false);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── Pilot Mode pill ──────────────────────────────────────────
+        if (isPilotModeEnabled)
+          Container(
+            // margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [AppColors.tealDark, AppColors.teal],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.tealDark.withOpacity(0.35),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.rocket_launch_rounded,
+                    color: Colors.white, size: 13),
+                const SizedBox(width: 5),
+                Text(
+                  'Pilot Mode',
+                  style: AppTextStyles.hintText.copyWith(
+                    fontSize: 11,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ],
+            ),
           ),
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.05),
-            blurRadius: 40,
-            offset: const Offset(0, 4),
+
+        // ── Main nav bar ─────────────────────────────────────────────
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: AppColors.primary.withOpacity(0.05),
+                blurRadius: 40,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _NavIcon(
-            active: true,
-            label: 'Home',
-            asset: AppAssets.home,
-            onTap: () {},
-            isEnabled: true,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _NavIcon(
+                active: true,
+                label: 'Home',
+                asset: AppAssets.home,
+                onTap: () {},
+                isEnabled: true,
+              ),
+              _NavIcon(
+                active: false,
+                label: 'Meetings',
+                asset: AppAssets.meetingBnb,
+                onTap: !communityLocked
+                    ? () => context.push(AppRoutes.meetings)
+                    : null,
+                isEnabled: !communityLocked,
+              ),
+              _FloatingAddButton(
+                onTap: invitationsEnabled && !memberBlocked
+                    ? () => context.push(AppRoutes.createInvitation)
+                    : null,
+                isEnabled: invitationsEnabled && !memberBlocked,
+              ),
+              _NavIcon(
+                active: false,
+                asset: AppAssets.panic,
+                isPanic: true,
+                label: 'Panic',
+                onTap: !communityLocked
+                    ? () => _showModernPanicDialog(
+                        context, ref, panicNotifier, panicState)
+                    : null,
+                isEnabled: !communityLocked,
+              ),
+              _NavIcon(
+                active: false,
+                label: 'Settings',
+                asset: AppAssets.settingsBnb,
+                onTap: () => context.push(AppRoutes.settings),
+                isEnabled: true,
+              ),
+            ],
           ),
-          _NavIcon(
-            active: false,
-            label: 'Meetings',
-            asset: AppAssets.meetingBnb,
-            onTap:  !communityLocked
-                ? () => context.push(AppRoutes.meetings)
-                : null,
-            isEnabled: !communityLocked,
-            //  meetingsEnabled && !memberBlocked,
-          ),
-          _FloatingAddButton(
-            onTap: invitationsEnabled && !memberBlocked
-                ? () => context.push(AppRoutes.createInvitation)
-                : null,
-            isEnabled:invitationsEnabled && !memberBlocked,
-          ),
-          _NavIcon(
-            active: false,
-            asset: AppAssets.panic,
-            isPanic: true,
-            label: 'Panic',
-            onTap:  !communityLocked
-                ? () {
-                    _showModernPanicDialog(
-                      context,
-                      ref,
-                      panicNotifier,
-                      panicState,
-                    );
-                  }
-                : null,
-            isEnabled:!communityLocked
-            //  panicEnabled,
-          ),
-          _NavIcon(
-            active: false,
-            label: 'Settings',
-            asset: AppAssets.settingsBnb,
-            onTap: () => context.push(AppRoutes.settings),
-            isEnabled: true,
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -239,7 +277,6 @@ class _FloatingAddButton extends StatelessWidget {
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(18),
-
         ),
         child: Icon(
           Icons.add_rounded,
@@ -571,7 +608,6 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                             decoration: BoxDecoration(
                               color: AppColors.error,
                               shape: BoxShape.circle,
-
                             ),
                             child: _isSending
                                 ? Padding(

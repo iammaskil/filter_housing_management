@@ -171,6 +171,7 @@ export const generatePatrolTasks = pubsub
 
     for (const scheduleDoc of schedulesSnap.docs) {
       const schedule = scheduleDoc.data();
+      const estateId = schedule.estate_id || scheduleDoc.ref.parent.parent.id;
 
       try {
         console.log(
@@ -224,7 +225,7 @@ export const generatePatrolTasks = pubsub
         console.log(`[PATROL-GEN]   Patrol ID: ${patrolId}`);
 
         const existingPatrol = await db()
-          .collection(P.patrols(schedule.estate_id))
+          .collection(P.patrols(estateId))
           .doc(patrolId)
           .get();
 
@@ -235,7 +236,7 @@ export const generatePatrolTasks = pubsub
 
         // ── Zone validation ──────────────────────────────────────────────
         const zoneDoc = await db()
-          .collection(P.patrolZones(schedule.estate_id))
+          .collection(P.patrolZones(estateId))
           .doc(schedule.zone_id)
           .get();
 
@@ -256,8 +257,8 @@ export const generatePatrolTasks = pubsub
 
         // ── Beacon selection ─────────────────────────────────────────────
         const beaconsSnap = await db()
-          .collection(P.beacons(schedule.estate_id))
-          .where('estate_id', '==', schedule.estate_id)
+          .collection(P.beacons(estateId))
+          .where('estate_id', '==', estateId)
           .where('active', '==', true)
           .get();
 
@@ -367,7 +368,7 @@ export const generatePatrolTasks = pubsub
           guard_name: assignedGuardName,
           zone_id: schedule.zone_id,
           zone_name: schedule.zone_name,
-          estate_id: schedule.estate_id,
+          estate_id: estateId,
           start_time: null,
           end_time: null,
           status: 'pending',
@@ -384,7 +385,7 @@ export const generatePatrolTasks = pubsub
           max_round_minutes: deadlineMinutes,
         };
 
-        await db().collection(P.patrols(schedule.estate_id)).doc(patrolId).set(patrolData);
+        await db().collection(P.patrols(estateId)).doc(patrolId).set(patrolData);
 
         console.log(
           `[PATROL-GEN]   ✅ CREATED patrol ${patrolId} with ${checkpointOrder.length} checkpoints`
@@ -392,7 +393,7 @@ export const generatePatrolTasks = pubsub
 
         // ── Push notification to guard ────────────────────────────────────
         try {
-          await sendGuardNotification({ estateId: schedule.estate_id, 
+          await sendGuardNotification({ estateId: estateId, 
             guardId: assignedGuardId,
             title: 'Patrol Task Ready',
             body:

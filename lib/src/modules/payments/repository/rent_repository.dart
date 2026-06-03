@@ -104,6 +104,8 @@ class RentRepository {
         'last_payment_amount': amount,
         'last_transaction_ref': 'RENT_${now.millisecondsSinceEpoch}',
         'updated_at': now,
+        'prorata_credit_remaining': 0,
+        'prorata_credit_applied': true,
       });
 
       // Create transaction record

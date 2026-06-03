@@ -302,6 +302,26 @@ export const checkExpiredPayments = pubsub
     const nowMs = now.getTime();
     let restrictedCount = 0;
 
+    // Cache to prevent redundant estate reads
+    const automatedEstatesCache = new Map();
+    const isAutomated = async (estateId) => {
+      if (automatedEstatesCache.has(estateId)) return automatedEstatesCache.get(estateId);
+      const eDoc = await db().collection('estates').doc(estateId).get();
+      if (!eDoc.exists) {
+        automatedEstatesCache.set(estateId, true);
+        return true;
+      }
+      const data = eDoc.data();
+      // Skip restriction logic if pilot mode is enabled (always active, no billing)
+      if (data.pilot_settings?.is_enabled === true) {
+        automatedEstatesCache.set(estateId, false);
+        return false;
+      }
+      const val = data.is_automated_payments ?? true;
+      automatedEstatesCache.set(estateId, val);
+      return val;
+    };
+
     // ── 1. Sweep dues (resident_payments) ──────────────────────────────────────
     const duesSnap = await db()
       .collectionGroup('resident_payments')
@@ -310,20 +330,24 @@ export const checkExpiredPayments = pubsub
 
     for (const doc of duesSnap.docs) {
       const data = doc.data();
-      // Skip docs that are already explicitly restricted (admin override)
-      if (data.status === 'restricted') continue;
+      // Skip docs that are already explicitly restricted (admin override) or suspended
+      if (data.status === 'restricted' || data.status === 'suspended') continue;
 
       const nextDueMs  = data.next_due_date?.toMillis?.() ?? 0;
       const graceDays  = data.grace_period_days ?? 0;           // written by webhook since fix
       const graceEnds  = nextDueMs + graceDays * 86_400_000;
 
       if (nowMs > graceEnds) {
+        // Extract estateId from the doc path: estates/{estateId}/resident_payments/{residentId}
+        const pathParts = doc.ref.path.split('/');
+        const estateId  = pathParts[1];
+
+        // Skip restriction logic for manual estates
+        if (!(await isAutomated(estateId))) continue;
+
         // Grace has expired — mark restricted and sync cards
         try {
           await doc.ref.set({ status: 'restricted', updated_at: new Date() }, { merge: true });
-          // Extract estateId from the doc path: estates/{estateId}/resident_payments/{residentId}
-          const pathParts = doc.ref.path.split('/');
-          const estateId  = pathParts[1];
           const principalId = doc.id;
           await syncAllCardsForPrincipal(principalId, estateId);
           restrictedCount++;
@@ -341,18 +365,22 @@ export const checkExpiredPayments = pubsub
 
     for (const doc of rentSnap.docs) {
       const data = doc.data();
-      // Skip docs already explicitly restricted (admin override or already processed)
-      if (data.status === 'restricted') continue;
+      // Skip docs already explicitly restricted (admin override or already processed) or suspended
+      if (data.status === 'restricted' || data.status === 'suspended') continue;
 
       const nextDueMs  = data.next_rent_due_date?.toMillis?.() ?? 0;
       const graceDays  = data.grace_period_days ?? 30;
       const graceEnds  = nextDueMs + graceDays * 86_400_000;
 
       if (nowMs > graceEnds) {
+        const pathParts  = doc.ref.path.split('/');
+        const estateId   = pathParts[1];
+
+        // Skip restriction logic for manual estates
+        if (!(await isAutomated(estateId))) continue;
+
         try {
           await doc.ref.set({ status: 'restricted', updated_at: new Date() }, { merge: true });
-          const pathParts  = doc.ref.path.split('/');
-          const estateId   = pathParts[1];
           const principalId = doc.id;
           await syncAllCardsForPrincipal(principalId, estateId);
           restrictedCount++;
@@ -395,6 +423,10 @@ export const checkExpiredPayments = pubsub
         // Extract estateId from path: estates/{estateId}/one_time_bills/{billId}
         const pathParts = doc.ref.path.split('/');
         const estateId = pathParts[1];
+
+        // Skip sync for manual estates
+        if (!(await isAutomated(estateId))) continue;
+
         estatesNeedingBillSync.add(estateId);
       }
     }

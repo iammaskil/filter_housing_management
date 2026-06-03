@@ -11,6 +11,7 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
   cache.users = cache.users || {};
   cache.dependents = cache.dependents || {};
   cache.estateBills = cache.estateBills || {};
+  cache.estates = cache.estates || {};   // mode cache: estateId → is_automated_payments
 
   // Helper to fetch a document once per run
   const getDocCached = async (collectionPath, id, cacheMap) => {
@@ -39,8 +40,24 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
   const paymentDoc = await getDocCached(P.residentPayments(estateId), principalId, cache.payments);
 
   if (paymentDoc.exists) {
-    const status = computePaymentRestriction(paymentDoc.data());
-    if (status === 'restricted')
+    // Resolve estate payment mode (cached per run to avoid redundant reads)
+    if (cache.estates[estateId] === undefined) {
+      const eDoc = await db().collection('estates').doc(estateId).get();
+      cache.estates[estateId] = eDoc.exists
+        ? (eDoc.data().is_automated_payments ?? true)
+        : true;
+    }
+    const isAutomated = cache.estates[estateId];
+
+    let duesStatus;
+    if (!isAutomated) {
+      // Manual estate: read explicit status field only — no time-based logic.
+      // The estate manager controls access via direct status writes.
+      duesStatus = paymentDoc.data().status === 'restricted' ? 'restricted' : 'active';
+    } else {
+      duesStatus = computePaymentRestriction(paymentDoc.data());
+    }
+    if (duesStatus === 'restricted')
       return { eligible: false, reason: 'dues_restricted' };
   }
 

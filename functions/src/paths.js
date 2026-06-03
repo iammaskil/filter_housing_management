@@ -53,7 +53,7 @@ const P = {
 
   deletedResidents:  (eId) => `estates/${eId}/deleted_residents`,
 
-  // ── Payment paths ─────────────────────────────────────────────────────────
+  // ── Payment paths ─────────────────────────────────────────────────────────────────────
   // Global audit trail (one doc per Paystack reference)
   payments:            () => `payments`,
   payment:             (ref) => `payments/${ref}`,
@@ -61,6 +61,13 @@ const P = {
   // Per-estate transaction log
   paymentTransactions: (eId) => `estates/${eId}/payment_transactions`,
   paymentTransaction:  (eId, txId) => `estates/${eId}/payment_transactions/${txId}`,
+
+  // Housing plans
+  housingPlans:        (eId) => `estates/${eId}/housing_plans`,
+  housingPlan:         (eId, pId) => `estates/${eId}/housing_plans/${pId}`,
+
+  // Per-estate payment configuration (legacy / fallback config doc)
+  paymentConfig:       (eId) => `estates/${eId}/payment_config`,
 };
 
 export { P };

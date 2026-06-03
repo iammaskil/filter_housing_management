@@ -19,8 +19,11 @@ enum OccupancyType {
   /// Resident rents — must pay rent to the estate
   tenant,
 
-  /// Resident is a dependent or member of another resident's household
+  /// Resident is a member of a principal resident's household
   member,
+
+  /// Principal resident of an estate that handles its own payments
+  resident,
 }
 
 /// Extension for display and serialization helpers on [OccupancyType].
@@ -34,6 +37,8 @@ extension OccupancyTypeExtension on OccupancyType {
         return 'Tenant';
       case OccupancyType.member:
         return 'Member';
+      case OccupancyType.resident:
+        return 'Principal Resident';
     }
   }
 }
@@ -129,11 +134,11 @@ class EstateUser {
   /// Whether this resident is a tenant (convenience getter)
   bool get isTenant => occupancyType == OccupancyType.tenant;
 
-  /// Whether this resident is an owner (convenience getter)
-  bool get isOwner => occupancyType == OccupancyType.owner;
-
-  /// Whether this resident is a Household Member (convenience getter)
+  /// Whether this resident is a member (convenience getter)
   bool get isMember => occupancyType == OccupancyType.member;
+
+  /// Whether this resident is an owner or manual resident (convenience getter)
+  bool get isOwner => occupancyType == OccupancyType.owner || occupancyType == OccupancyType.resident;
 
   /// Whether this resident is a sub-tenant inside a unit.
   bool get isInUnit => principalResidentId != null;

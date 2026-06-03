@@ -57,7 +57,7 @@ class PaymentController extends ChangeNotifier {
     int? monthsPaid,
     bool? includesOneTimeBill,
   }) async {
-    final initResult = await _paystackRepository.initializePayment(
+    final initResult = await _paystackRepository.initalizePayment(
       amount: amount,
       type: type,
       description: description,

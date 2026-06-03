@@ -13,6 +13,11 @@ enum PaymentStatusType {
 
   /// Resident is past grace period - features are restricted
   restricted,
+
+  /// Resident has no housing plan assigned yet (pending migration after estate
+  /// moved to automated payments). Full access is granted; manager must
+  /// migrate them via the Batch Migration screen to resolve.
+  suspended,
 }
 
 /// Resident payment state model.

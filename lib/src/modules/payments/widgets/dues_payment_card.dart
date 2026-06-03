@@ -19,7 +19,7 @@ class DuesPaymentCard extends ConsumerStatefulWidget {
   final PaymentStatusType? computedStatus;
   final int unitMultiplier;
 
-   const DuesPaymentCard({
+  const DuesPaymentCard({
     super.key,
     required this.config,
     this.plan,

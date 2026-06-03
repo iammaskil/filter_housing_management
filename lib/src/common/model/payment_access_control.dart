@@ -51,8 +51,9 @@ class PaymentAccessControl {
     // Panic/emergency is ALWAYS accessible regardless of payment status
     if (feature == FeatureName.panic) return true;
 
-    // Active status has full access
+    // Active and suspended statuses have full access
     if (status == PaymentStatusType.active) return true;
+    if (status == PaymentStatusType.suspended) return true;
 
     // Grace status - full access (just a warning period)
     if (status == PaymentStatusType.grace) return true;
@@ -123,6 +124,8 @@ class PaymentAccessControl {
         return 'Your bills are overdue. Please pay to avoid feature restrictions.';
       case PaymentStatusType.restricted:
         return 'Your access is restricted due to bills being overdue. Some features are limited.';
+      case PaymentStatusType.suspended:
+        return 'Your account is pending billing plan assignment. Please contact your estate manager.';
     }
   }
 

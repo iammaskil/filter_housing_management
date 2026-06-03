@@ -10,6 +10,9 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
+
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
 class CardRequestScreen extends ConsumerWidget {
@@ -20,6 +23,7 @@ class CardRequestScreen extends ConsumerWidget {
     final controller = ref.watch(accessCardsControllerProvider);
     final inventoryState = ref.watch(cardInventoryProvider);
     final inventory = inventoryState.value;
+    final isAutomatedPayments = ref.watch(estateProvider).estate.valueOrNull?.isAutomatedPayments ?? true;
 
     final bool hasInventorySystem = inventory != null;
     final bool isClosed = hasInventorySystem && !inventory.isActive;
@@ -58,7 +62,9 @@ class CardRequestScreen extends ConsumerWidget {
                   iconColor: AppColors.primary,
                   backgroundColor: AppColors.primaryLight,
                   text:
-                      'Request your personal access card. Pay the processing fee to complete your request and receive your card.',
+                      isAutomatedPayments
+                          ? 'Request your personal access card. Pay the processing fee to complete your request and receive your card.'
+                          : 'Request your personal access card. Settle the processing fee offline to complete your request and receive your card.',
                 ),
               SizedBox(height: 3.h),
 
@@ -67,7 +73,7 @@ class CardRequestScreen extends ConsumerWidget {
               SizedBox(height: 3.h),
 
               // ── What to Expect ────────────────────────────
-              _StepsSection(),
+              _StepsSection(isAutomatedPayments: isAutomatedPayments),
               SizedBox(height: 4.h),
 
               // ── Submit ────────────────────────────────────
@@ -92,9 +98,9 @@ class CardRequestScreen extends ConsumerWidget {
 
 // ── Main Card ──────────────────────────────────────────────────────────────────
 
-class _MainCard extends StatelessWidget {
+class _MainCard extends ConsumerWidget {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -218,7 +224,11 @@ class _MainCard extends StatelessWidget {
 // ── Steps Section ──────────────────────────────────────────────────────────────
 
 class _StepsSection extends StatelessWidget {
-  static const _steps = [
+  final bool isAutomatedPayments;
+  
+  const _StepsSection({required this.isAutomatedPayments});
+
+  List<(IconData, String, String)> get _steps => [
     (
       Icons.send_rounded,
       'Submit Request',
@@ -226,8 +236,8 @@ class _StepsSection extends StatelessWidget {
     ),
     (
       Icons.payments_outlined,
-      'Pay the Fee',
-      '₦5,000 processing fee is generated for payment.'
+      isAutomatedPayments ? 'Pay the Fee' : 'Settle the Fee',
+      isAutomatedPayments ? '₦5,000 processing fee is generated for payment.' : '₦5,000 processing fee must be settled with the estate manager.'
     ),
     (
       Icons.credit_card_rounded,

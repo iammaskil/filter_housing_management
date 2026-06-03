@@ -33,7 +33,6 @@ class DuesDetailsScreen extends ConsumerWidget {
       body: planAsync.when(
         data: (plan) {
           final config = configAsync.asData?.value;
-          // Show if plan has dues OR legacy config is configured
           final hasDues = (plan != null && plan.hasDues) ||
               (config != null && config.isConfigured && config.duesAmount > 0);
 
@@ -47,7 +46,6 @@ class DuesDetailsScreen extends ConsumerWidget {
           );
         },
         loading: () => statusAsync.when(
-          // Fallback while plan loads — try legacy config
           data: (status) {
             final config = configAsync.asData?.value;
             if (config == null || !config.isConfigured) return _buildLoader();
@@ -70,13 +68,11 @@ class DuesDetailsScreen extends ConsumerWidget {
     ResidentPaymentStatus? status,
     PaymentStatusType? computedStatus,
   ) {
-    // Prefer plan-level dues values; fall back to legacy config
-    final duesAmount     = plan?.hasDues == true ? plan!.duesAmount
-                         : (config?.duesAmount ?? 0);
-    final duesFrequency  = plan?.hasDues == true ? plan!.duesFrequency
-                         : (config?.billingFrequency ?? BillingFrequency.monthly);
-    final gracePeriodDays = plan?.hasDues == true ? plan!.duesGracePeriodDays
-                          : (config?.gracePeriodDays ?? 7);
+    // Plan is the source of truth for amounts; legacy config is the fallback
+    final duesAmount     = plan?.hasDues == true ? plan!.duesAmount     : (config?.duesAmount ?? 0);
+    final duesFrequency  = plan?.hasDues == true ? plan!.duesFrequency  : (config?.billingFrequency ?? BillingFrequency.monthly);
+    final gracePeriodDays = plan?.hasDues == true ? plan!.duesGracePeriodDays : (config?.gracePeriodDays ?? 7);
+
     final payRef         = config?.paymentDestinationRef ?? '';
     final oneTimeBillEnabled = config?.oneTimeBillEnabled == true;
     final oneTimeBillAmount  = config?.oneTimeBillAmount ?? 0;
@@ -183,6 +179,8 @@ class DuesDetailsScreen extends ConsumerWidget {
               computedStatus: computedStatus,
               unitMultiplier: unitMultiplier,
             ),
+
+
           ),
         ),
       ],

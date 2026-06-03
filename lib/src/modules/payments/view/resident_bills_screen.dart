@@ -96,7 +96,7 @@ class ResidentBillsScreen extends ConsumerWidget {
 
   // ── Sections ────────────────────────────────────────────────────────────────
 
-  /// Resolves whether to show the dues card using plan (primary) or config (legacy fallback).
+  /// Resolves whether to show the dues card using plan (primary) or legacy config (fallback).
   Widget _buildDuesSectionWrapper(
     BuildContext context,
     WidgetRef ref,
@@ -108,22 +108,21 @@ class ResidentBillsScreen extends ConsumerWidget {
     final plan = planAsync.asData?.value;
     final config = configAsync.asData?.value;
 
-    // Primary: plan has dues
+    // Plan is primary — userProvider now reads estate-scoped users with housing_plan_id
     if (plan != null && plan.hasDues) {
       return _buildDuesSection(context, ref, config, plan, status, duesStatus);
     }
 
-    // Legacy fallback: estate-level config
+    // Legacy fallback
     if (config != null && config.isConfigured && config.duesAmount > 0) {
       return _buildDuesSection(context, ref, config, null, status, duesStatus);
     }
 
-    // Still loading plan — show loader
+    // Still loading
     if (planAsync.isLoading || configAsync.isLoading) {
       return _buildLoader();
     }
 
-    // No dues configured at all
     return _buildEmptyState();
   }
 
@@ -134,7 +133,7 @@ class ResidentBillsScreen extends ConsumerWidget {
         if (config == null) return const SizedBox.shrink();
         return Padding(
           padding: EdgeInsets.only(top: 3.h),
-          child: _buildRentSection(context, config),
+          child: _buildRentSection(context, ref, config),
         );
       },
       loading: () => Padding(
@@ -152,10 +151,13 @@ class ResidentBillsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildRentSection(BuildContext context, ResidentRentConfig config) {
+  Widget _buildRentSection(BuildContext context, WidgetRef ref, ResidentRentConfig config) {
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
     final dateFormat = DateFormat('MMM d, yyyy');
-    final props = _getStatusProps(config.status);
+    
+    // Use dynamic time-based status instead of static config.status
+    final dynamicStatus = ref.watch(rentOnlyStatusProvider) ?? config.status;
+    final props = _getStatusProps(dynamicStatus);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,7 +200,7 @@ class ResidentBillsScreen extends ConsumerWidget {
     ResidentPaymentStatus? status,
     PaymentStatusType? duesStatus,
   ) {
-    // Prefer plan-level dues; fall back to legacy config
+    // Plan is source of truth for amounts; config is legacy fallback
     final duesAmount = plan?.hasDues == true
         ? plan!.duesAmount
         : (config?.duesAmount ?? 0);
