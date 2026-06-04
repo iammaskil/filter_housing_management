@@ -68,6 +68,36 @@ const P = {
 
   // Per-estate payment configuration (legacy / fallback config doc)
   paymentConfig:       (eId) => `estates/${eId}/payment_config`,
+
+  // ── Facility Maintenance paths ────────────────────────────────────────────────
+
+  // Global collections
+  techniciansGlobal:      'technicians',
+  financialSecretariesGlobal: 'financial_secretaries',
+
+  // Estate-scoped FM paths
+  ticketCategories:     (eId) => `estates/${eId}/ticket_categories`,
+  financialApprovals:   (eId) => `estates/${eId}/financial_approvals`,
+  financialApproval:    (eId, aId) => `estates/${eId}/financial_approvals/${aId}`,
+  workOrders:           (eId) => `estates/${eId}/work_orders`,
+  workOrder:            (eId, wId) => `estates/${eId}/work_orders/${wId}`,
+  technicians:          (eId) => `estates/${eId}/technicians`,
+  technician:           (eId, uid) => `estates/${eId}/technicians/${uid}`,
+  financialSecretaries: (eId) => `estates/${eId}/financial_secretaries`,
+  financialSecretary:   (eId, uid) => `estates/${eId}/financial_secretaries/${uid}`,
+  fmAssets:             (eId) => `estates/${eId}/fm_assets`,
+  fmAsset:              (eId, aId) => `estates/${eId}/fm_assets/${aId}`,
+  metricSchemas:        (eId) => `estates/${eId}/metric_schemas`,
+  maintenanceSchedules: (eId) => `estates/${eId}/maintenance_schedules`,
+  maintenanceChecklists:(eId) => `estates/${eId}/maintenance_checklists`,
+  maintenanceLogs:      (eId) => `estates/${eId}/maintenance_logs`,
+  nfcTags:              (eId) => `estates/${eId}/nfc_tags`,
+  nfcScanLogs:          (eId) => `estates/${eId}/nfc_scan_logs`,
+  // Canonical singular form; slaConfigs kept as alias
+  slaConfig:            (eId) => `estates/${eId}/sla_config`,
+  slaConfigs:           (eId) => `estates/${eId}/sla_config`,
+  auditLogs:            (eId) => `estates/${eId}/audit_logs`,
+  emailLogs:            (eId) => `estates/${eId}/email_logs`,
 };
 
 export { P };

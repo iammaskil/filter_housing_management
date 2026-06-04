@@ -9,6 +9,8 @@ class UserType {
   static const String security = "security";
   static const String user = "user";
   static const String manager = "manager";
+  static const String technician = "technician";
+  static const String financialSecretary = "financial_secretary";
 }
 
 /// Whether a resident owns or rents their home in the estate.
@@ -103,6 +105,12 @@ class EstateUser {
   /// When this resident's deactivation was requested.
   final DateTime? deactivatedAt;
 
+  // ── FM fields ──
+  final String? specialty;
+  final String? currentTicketId;
+  final String? currentEstateId;
+  final List<String>? assignedEstateIds;
+
   EstateUser({
     required this.uid,
     required this.phoneNumber,
@@ -129,6 +137,10 @@ class EstateUser {
     this.createdAt,
     this.isDeactivated = false,
     this.deactivatedAt,
+    this.specialty,
+    this.currentTicketId,
+    this.currentEstateId,
+    this.assignedEstateIds,
   });
 
   /// Whether this resident is a tenant (convenience getter)
@@ -157,6 +169,9 @@ class EstateUser {
   /// Returns 1 for standalone residents.
   int get unitSize => isPrincipal ? 1 + (unitMembers?.length ?? 0) : 1;
 
+  /// Whether a technician is available for a new job.
+  bool get isAvailable => currentTicketId == null;
+
   EstateUser copyWith({
     String? uid,
     String? phoneNumber,
@@ -183,6 +198,10 @@ class EstateUser {
     DateTime? createdAt,
     bool? isDeactivated,
     DateTime? deactivatedAt,
+    String? specialty,
+    String? currentTicketId,
+    String? currentEstateId,
+    List<String>? assignedEstateIds,
   }) {
     return EstateUser(
       uid: uid ?? this.uid,
@@ -210,6 +229,10 @@ class EstateUser {
       createdAt: createdAt ?? this.createdAt,
       isDeactivated: isDeactivated ?? this.isDeactivated,
       deactivatedAt: deactivatedAt ?? this.deactivatedAt,
+      specialty: specialty ?? this.specialty,
+      currentTicketId: currentTicketId ?? this.currentTicketId,
+      currentEstateId: currentEstateId ?? this.currentEstateId,
+      assignedEstateIds: assignedEstateIds ?? this.assignedEstateIds,
     );
   }
 
@@ -240,6 +263,10 @@ class EstateUser {
       'created_at': createdAt != null ? Timestamp.fromDate(createdAt!) : null,
       'is_deactivated': isDeactivated,
       'deactivated_at': deactivatedAt != null ? Timestamp.fromDate(deactivatedAt!) : null,
+      'specialty': specialty,
+      'current_ticket_id': currentTicketId,
+      'current_estate_id': currentEstateId,
+      'assigned_estate_ids': assignedEstateIds,
     };
   }
 
@@ -296,6 +323,12 @@ class EstateUser {
       createdAt: _parseDateTime(map['created_at']),
       isDeactivated: map['is_deactivated'] as bool? ?? false,
       deactivatedAt: _parseDateTime(map['deactivated_at']),
+      specialty: map['specialty'] as String?,
+      currentTicketId: map['current_ticket_id'] as String?,
+      currentEstateId: map['current_estate_id'] as String?,
+      assignedEstateIds: map['assigned_estate_ids'] != null
+          ? List<String>.from(map['assigned_estate_ids'] as List<dynamic>)
+          : null,
     );
   }
 
@@ -306,7 +339,7 @@ class EstateUser {
 
   @override
   String toString() {
-    return 'EstateUser(uid: $uid, phoneNumber: $phoneNumber, name: $name, estateId: $estateId, userType: $userType, imageUrl: $imageUrl, address: $address, password: $password, email: $email, houseNumber: $houseNumber, blockOrStreetName: $blockOrStreetName, features: $features, tokens: $tokens, occupancyType: $occupancyType, housingPlanId: $housingPlanId, linkedPrincipalId: $linkedPrincipalId, principalResidentId: $principalResidentId, unitMembers: $unitMembers, unitInviteStatus: $unitInviteStatus, createdAt: $createdAt)';
+    return 'EstateUser(uid: $uid, phoneNumber: $phoneNumber, name: $name, estateId: $estateId, userType: $userType, imageUrl: $imageUrl, address: $address, password: $password, email: $email, houseNumber: $houseNumber, blockOrStreetName: $blockOrStreetName, features: $features, tokens: $tokens, occupancyType: $occupancyType, housingPlanId: $housingPlanId, linkedPrincipalId: $linkedPrincipalId, principalResidentId: $principalResidentId, unitMembers: $unitMembers, unitInviteStatus: $unitInviteStatus, createdAt: $createdAt, specialty: $specialty, currentTicketId: $currentTicketId, currentEstateId: $currentEstateId, assignedEstateIds: $assignedEstateIds)';
   }
 
   @override
@@ -335,7 +368,11 @@ class EstateUser {
         listEquals(other.unitMembers, unitMembers) &&
         other.unitInviteStatus == unitInviteStatus &&
         other.restrictedByPrincipal == restrictedByPrincipal &&
-        other.createdAt == createdAt;
+        other.createdAt == createdAt &&
+        other.specialty == specialty &&
+        other.currentTicketId == currentTicketId &&
+        other.currentEstateId == currentEstateId &&
+        listEquals(other.assignedEstateIds, assignedEstateIds);
   }
 
   @override
@@ -362,6 +399,10 @@ class EstateUser {
         unitMembers.hashCode ^
         unitInviteStatus.hashCode ^
         restrictedByPrincipal.hashCode ^
-        createdAt.hashCode;
+        createdAt.hashCode ^
+        specialty.hashCode ^
+        currentTicketId.hashCode ^
+        currentEstateId.hashCode ^
+        assignedEstateIds.hashCode;
   }
 }

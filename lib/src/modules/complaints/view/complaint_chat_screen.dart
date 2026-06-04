@@ -2,6 +2,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/user_bubble.dart';
@@ -152,6 +153,61 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                     buildStatusWidget(widget.complaint.status),
                   ],
                 ),
+                if (widget.complaint.isFacilityMaintenance) ...[
+                  1.5.sH(),
+                  Divider(color: Colors.grey.shade200),
+                  1.sH(),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text("Category", style: AppTextStyles.hintText.copyWith(fontSize: 11)),
+                          Text(widget.complaint.category ?? "N/A", style: AppTextStyles.cardTitle.copyWith(fontSize: 13)),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text("Priority", style: AppTextStyles.hintText.copyWith(fontSize: 11)),
+                          Text(widget.complaint.priority ?? "N/A", style: AppTextStyles.cardTitle.copyWith(fontSize: 13)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  if (widget.complaint.assignedTechnicianName != null) ...[
+                    1.5.sH(),
+                    Row(
+                      children: [
+                        Icon(Icons.engineering_outlined, size: 16, color: Colors.grey.shade600),
+                        1.sW(),
+                        Text(
+                          "Assigned to: ${widget.complaint.assignedTechnicianName}",
+                          style: AppTextStyles.estateInfoCardText.copyWith(fontSize: 12, color: Colors.grey.shade700),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (widget.complaint.status == StatusType.pendingSignoff) ...[
+                    2.sH(),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          // Sign off action
+                          complaintNotifier.signOffComplaint(widget.complaint.complaintId, userState.user.value!.uid);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.teal,
+                          padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        child: Text("Sign-off (Job Completed)", style: TextStyle(color: Colors.white, fontSize: 13.rf, fontWeight: FontWeight.bold)),
+                      ),
+                    )
+                  ]
+                ],
               ],
             ),
           ),

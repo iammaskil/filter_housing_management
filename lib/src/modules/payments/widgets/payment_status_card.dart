@@ -4,6 +4,7 @@ import 'package:filter_housing_management_app/src/common/utils/responsive_font.d
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 
 /// Displays a payment status card on the dashboard.
 class PaymentStatusCard extends ConsumerWidget {
@@ -14,16 +15,21 @@ class PaymentStatusCard extends ConsumerWidget {
     final paymentStatusAsync = ref.watch(effectivePaymentStatusProvider);
     final computedStatus = ref.watch(paymentStatusTypeProvider);
     final graceEndDate = ref.watch(closestGraceEndDateProvider);
+    
+    // Check if the estate is using automated payments
+    // NOTE: Requires importing user_provider.dart or estate_provider.dart if not already
+    // Actually, estate_provider is usually available. We'll import it at the top.
+    final isAutomatedPayments = ref.watch(estateProvider).estate.valueOrNull?.isAutomatedPayments ?? true;
 
     return paymentStatusAsync.when(
-      data: (status) => _buildCard(context, status, computedStatus, graceEndDate),
+      data: (status) => _buildCard(context, status, computedStatus, graceEndDate, isAutomatedPayments),
       loading: () => _buildLoadingCard(),
       error: (_, __) => const SizedBox.shrink(),
     );
   }
 
   Widget _buildCard(BuildContext context, ResidentPaymentStatus? status,
-      PaymentStatusType? computedStatus, DateTime? graceEndDate) {
+      PaymentStatusType? computedStatus, DateTime? graceEndDate, bool isAutomatedPayments) {
     // Use computedStatus as the authoritative value — it handles:
     //   • Manual estates with no payment doc (defaults to restricted)
     //   • Time-based grace/restriction for automated estates
@@ -55,7 +61,7 @@ class PaymentStatusCard extends ConsumerWidget {
         statusColor = Colors.red;
         statusIcon = Icons.warning;
         statusText = 'Restricted';
-        actionText = 'Resolve';
+        actionText = isAutomatedPayments ? 'Resolve' : 'Contact manager';
         break;
       case PaymentStatusType.suspended:
         statusColor = Colors.blueGrey;

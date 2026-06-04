@@ -418,7 +418,13 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
     // principal is restricted by default (default-deny policy).
     if (!isAutomatedPayments) {
       return principalStatus.when(
-        data: (status) => status?.status ?? PaymentStatusType.restricted,
+        data: (status) {
+          final s = status?.status ?? PaymentStatusType.restricted;
+          // In manual mode, "suspended" (Pending Plan) is invalid.
+          // Fallback to restricted until a manager explicitly activates them.
+          if (s == PaymentStatusType.suspended) return PaymentStatusType.restricted;
+          return s;
+        },
         loading: () => null,
         error: (_, __) => null,
       );
@@ -529,7 +535,13 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
   // is restricted by default until a manager explicitly enables access.
   if (!isAutomatedPayments) {
     return statusAsync.when(
-      data: (status) => status?.status ?? PaymentStatusType.restricted,
+      data: (status) {
+        final s = status?.status ?? PaymentStatusType.restricted;
+        // In manual mode, "suspended" (Pending Plan) is invalid.
+        // Fallback to restricted until a manager explicitly activates them.
+        if (s == PaymentStatusType.suspended) return PaymentStatusType.restricted;
+        return s;
+      },
       loading: () => null,
       error: (_, __) => null,
     );

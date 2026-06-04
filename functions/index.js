@@ -22,6 +22,17 @@ export {
   paystackWebhook,
 } from './src/paystack/paystack_functions.js';
 
+// Re-export Facility Maintenance triggers
+export {
+  onComplaintWrittenAudit,
+  onFinancialApprovalWrittenAudit
+} from './src/facility_maintenance/audit_trigger.js';
+
+export { onGlobalPersonnelChange } from './src/facility_maintenance/personnel_sync.js';
+export { onComplaintUpdated } from './src/facility_maintenance/complaint_triggers.js';
+export { onFinancialApprovalCreated, onFinancialApprovalUpdated } from './src/facility_maintenance/approval_triggers.js';
+export { checkSlaBreaches } from './src/facility_maintenance/sla_cron.js';
+
 initializeApp();
 
 const db = () => getFirestore();
@@ -83,7 +94,12 @@ export const onUserChange = firestore
     const before = change.before.data();
     const after = change.after.data();
 
-    // 1. Sync global /users mirror for routing
+    // 1. Skip sync back to global if this is a globally managed FM role
+    if (after?.user_type === 'technician' || after?.user_type === 'financial_secretary') {
+      return;
+    }
+
+    // 2. Sync global /users mirror for routing
     if (!change.after.exists) {
       // User deleted
       await db().collection('users').doc(userId).delete();
@@ -100,7 +116,7 @@ export const onUserChange = firestore
       }, { merge: true });
     }
 
-    // 2. Sync Cards if unit members changed
+    // 3. Sync Cards if unit members changed
     const membersBefore = JSON.stringify(before?.unit_members ?? []);
     const membersAfter = JSON.stringify(after?.unit_members ?? []);
     if (membersBefore !== membersAfter) {

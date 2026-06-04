@@ -194,6 +194,50 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     }
   }
 
+  Future<void> updateComplaint(Complaint complaint) async {
+    state = ComplaintState(
+      complaint: const AsyncLoading(),
+      file: state.file,
+      loadingState: ComplaintLoadingState.loading,
+    );
+    try {
+      await _repository.updateComplaint(complaint);
+      state = ComplaintState(
+        complaint: AsyncData(complaint),
+        file: state.file,
+        loadingState: ComplaintLoadingState.idle,
+      );
+    } catch (e) {
+      state = ComplaintState(
+        complaint: AsyncError(e.toString(), StackTrace.current),
+        file: state.file,
+        loadingState: ComplaintLoadingState.idle,
+      );
+    }
+  }
+
+  Future<void> signOffComplaint(String complaintId, String userId) async {
+    state = ComplaintState(
+      complaint: const AsyncLoading(),
+      file: state.file,
+      loadingState: ComplaintLoadingState.loading,
+    );
+    try {
+      await _repository.signOffComplaint(complaintId, userId);
+      state = ComplaintState(
+        complaint: state.complaint,
+        file: state.file,
+        loadingState: ComplaintLoadingState.idle,
+      );
+    } catch (e) {
+      state = ComplaintState(
+        complaint: AsyncError(e.toString(), StackTrace.current),
+        file: state.file,
+        loadingState: ComplaintLoadingState.idle,
+      );
+    }
+  }
+
   Future<void> uploadImage({
     required ComplaintConversation conversation,
     required bool isChatPage,

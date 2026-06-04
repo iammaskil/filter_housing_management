@@ -140,7 +140,7 @@ class FeatureAccessGuard extends ConsumerWidget {
               SizedBox(height: 1.h),
               Text(
                 restrictedMessage ??
-                    PaymentAccessControl.getStatusMessage(status),
+                    PaymentAccessControl.getStatusMessage(status, isAutomatedPayments: isAutomatedPayments),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 11.5.rf,
@@ -389,6 +389,8 @@ class PaymentStatusBadge extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statusType = ref.watch(paymentStatusTypeProvider);
+    final estateState = ref.watch(estateProvider);
+    final isAutomatedPayments = estateState.estate.valueOrNull?.isAutomatedPayments ?? true;
 
     if (statusType == null || statusType == PaymentStatusType.active) {
       return const SizedBox.shrink();
@@ -417,7 +419,7 @@ class PaymentStatusBadge extends ConsumerWidget {
           ),
           SizedBox(width: 1.5.w),
           Text(
-            isRestricted ? 'Payment Overdue' : 'Grace Period',
+            isRestricted ? (isAutomatedPayments ? 'Payment Overdue' : 'Restricted') : 'Grace Period',
             style: TextStyle(
               fontSize: 9.5.sp,
               fontWeight: FontWeight.w700,

@@ -95,6 +95,34 @@ class ComplaintRepository {
     }
   }
 
+  Future<Either<void, Failure>> updateComplaint(Complaint complaint) async {
+    try {
+      final result = await _db
+          .collection(FP.complaints(_eId))
+          .doc(complaint.complaintId)
+          .update(complaint.toMap());
+      return Left(result);
+    } on FirebaseException catch (e) {
+      return Right(Failure(message: e.message!));
+    }
+  }
+
+  Future<Either<void, Failure>> signOffComplaint(String complaintId, String userId) async {
+    try {
+      final result = await _db
+          .collection(FP.complaints(_eId))
+          .doc(complaintId)
+          .update({
+        'status': StatusType.completed,
+        'signed_off_by_resident_id': userId,
+        'signed_off_at': Timestamp.now(),
+      });
+      return Left(result);
+    } on FirebaseException catch (e) {
+      return Right(Failure(message: e.message!));
+    }
+  }
+
   Future<Either<void, Failure>> createComplaintConversation(
       ComplaintConversation conversationConversation) async {
     try {

@@ -81,6 +81,9 @@ class OneTimeBill {
   /// Only used for optional bills. One-time bills never expire.
   final DateTime? expiryDate;
 
+  /// Optional ID of the facility maintenance ticket/complaint that triggered this bill
+  final String? linkedComplaintId;
+
   OneTimeBill({
     required this.billId,
     required this.estateId,
@@ -97,6 +100,7 @@ class OneTimeBill {
     required this.createdAt,
     this.dueDate,
     this.expiryDate,
+    this.linkedComplaintId,
   })  : targetResidentIds = targetResidentIds ?? [],
         targetStreets = targetStreets ?? [],
         paidByResidentIds = paidByResidentIds ?? [],
@@ -186,6 +190,7 @@ class OneTimeBill {
     DateTime? createdAt,
     DateTime? dueDate,
     DateTime? expiryDate,
+    String? linkedComplaintId,
   }) {
     return OneTimeBill(
       billId: billId ?? this.billId,
@@ -203,6 +208,7 @@ class OneTimeBill {
       createdAt: createdAt ?? this.createdAt,
       dueDate: dueDate ?? this.dueDate,
       expiryDate: expiryDate ?? this.expiryDate,
+      linkedComplaintId: linkedComplaintId ?? this.linkedComplaintId,
     );
   }
 
@@ -225,6 +231,7 @@ class OneTimeBill {
       'created_at': createdAt,
       'due_date': dueDate,
       'expiry_date': expiryDate,
+      'linked_complaint_id': linkedComplaintId,
     };
   }
 
@@ -303,6 +310,7 @@ class OneTimeBill {
       createdAt: parseDateTime(map['created_at']) ?? DateTime.now(),
       dueDate: parseDateTime(map['due_date']),
       expiryDate: parseDateTime(map['expiry_date']),
+      linkedComplaintId: map['linked_complaint_id'] as String?,
     );
   }
 
@@ -313,7 +321,7 @@ class OneTimeBill {
 
   @override
   String toString() {
-    return 'OneTimeBill(billId: $billId, title: $title, amount: $amount, billType: $billType, canCauseRestriction: $canCauseRestriction)';
+    return 'OneTimeBill(billId: $billId, title: $title, amount: $amount, billType: $billType, canCauseRestriction: $canCauseRestriction, linkedComplaintId: $linkedComplaintId)';
   }
 
   @override
@@ -330,7 +338,8 @@ class OneTimeBill {
         other.targetType == targetType &&
         listEquals(other.targetResidentIds, targetResidentIds) &&
         listEquals(other.targetStreets, targetStreets) &&
-        listEquals(other.paidByResidentIds, paidByResidentIds);
+        listEquals(other.paidByResidentIds, paidByResidentIds) &&
+        other.linkedComplaintId == linkedComplaintId;
   }
 
   @override
@@ -345,7 +354,8 @@ class OneTimeBill {
         targetType.hashCode ^
         targetResidentIds.hashCode ^
         targetStreets.hashCode ^
-        paidByResidentIds.hashCode;
+        paidByResidentIds.hashCode ^
+        linkedComplaintId.hashCode;
   }
 }
 

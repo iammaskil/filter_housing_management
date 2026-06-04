@@ -27,6 +27,20 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
   final formKey = GlobalKey<FormState>();
   final subjectOfMatter = TextEditingController();
   final actualComplain = TextEditingController();
+  String? selectedCategory;
+  String? selectedPriority;
+
+  final List<String> _categories = [
+    'Plumbing',
+    'Electrical',
+    'Carpentry',
+    'Cleaning',
+    'Damage Report',
+    'General',
+    'Other'
+  ];
+
+  final List<String> _priorities = ['Low', 'Medium', 'High', 'Emergency'];
 
   @override
   void dispose() {
@@ -39,6 +53,9 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
   Widget build(BuildContext context) {
     final complaintNotifier = ref.read(complainrControllerProvider.notifier);
     final complaintState = ref.watch(complainrControllerProvider);
+    final user = ref.watch(userProvider).user.value;
+    final isFMEnabled = user?.features?.facilityManagement ?? false;
+
     return Stack(
       children: [
         Scaffold(
@@ -92,6 +109,63 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                             minLines: 5,
                           ),
                           SizedBox(height: 3.h),
+
+                          if (isFMEnabled) ...[
+                            DropdownButtonFormField<String>(
+                              decoration: InputDecoration(
+                                labelText: 'Category',
+                                labelStyle: TextStyle(
+                                  fontSize: 12.rf,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: AppColors.border),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: AppColors.border),
+                                ),
+                              ),
+                              value: selectedCategory,
+                              items: _categories.map((c) {
+                                return DropdownMenuItem(value: c, child: Text(c, style: TextStyle(fontSize: 13.rf)));
+                              }).toList(),
+                              onChanged: (val) => setState(() => selectedCategory = val),
+                              validator: (val) {
+                                if (val == null || val.isEmpty) return 'Select a category';
+                                return null;
+                              },
+                            ),
+                            SizedBox(height: 3.h),
+                            DropdownButtonFormField<String>(
+                              decoration: InputDecoration(
+                                labelText: 'Priority',
+                                labelStyle: TextStyle(
+                                  fontSize: 12.rf,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: AppColors.border),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: AppColors.border),
+                                ),
+                              ),
+                              value: selectedPriority,
+                              items: _priorities.map((p) {
+                                return DropdownMenuItem(value: p, child: Text(p, style: TextStyle(fontSize: 13.rf)));
+                              }).toList(),
+                              onChanged: (val) => setState(() => selectedPriority = val),
+                              validator: (val) {
+                                if (val == null || val.isEmpty) return 'Select a priority';
+                                return null;
+                              },
+                            ),
+                            SizedBox(height: 3.h),
+                          ],
 
                           // ── Image Upload ──────────────────────
                           GestureDetector(
@@ -199,6 +273,10 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                             status: StatusType.pending,
                             updatedAt: time,
                             createdAt: time,
+                            isFacilityMaintenance: isFMEnabled,
+                            category: isFMEnabled ? selectedCategory : null,
+                            priority: isFMEnabled ? selectedPriority : null,
+                            isEmergency: isFMEnabled && selectedPriority == 'Emergency',
                           );
 
                           ComplaintConversation complaintCoversation =

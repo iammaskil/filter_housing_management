@@ -184,4 +184,24 @@ class FP {
 
   /// `/estates/{eId}/payment_transactions`
   static String paymentTransactions(String eId) => 'estates/$eId/payment_transactions';
+
+  // ── Facility Maintenance Paths (Resident Relevant) ─────────────────────────────
+
+  /// `/estates/{eId}/ticket_categories` — FM ticket categories
+  static String ticketCategories(String eId) => 'estates/$eId/ticket_categories';
+
+  /// `/estates/{eId}/financial_approvals`
+  static String financialApprovals(String eId) => 'estates/$eId/financial_approvals';
+
+  /// `/estates/{eId}/work_orders`
+  static String workOrders(String eId) => 'estates/$eId/work_orders';
+
+  /// `/estates/{eId}/work_orders/{wId}`
+  static String workOrder(String eId, String wId) => 'estates/$eId/work_orders/$wId';
+
+  /// `/estates/{eId}/maintenance_logs`
+  static String maintenanceLogs(String eId) => 'estates/$eId/maintenance_logs';
+
+  /// `/estates/{eId}/audit_logs`
+  static String auditLogs(String eId) => 'estates/$eId/audit_logs';
 }

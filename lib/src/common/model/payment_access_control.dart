@@ -116,7 +116,19 @@ class PaymentAccessControl {
   }
 
   /// Gets a user-friendly message explaining the current payment status.
-  static String getStatusMessage(PaymentStatusType status) {
+  static String getStatusMessage(PaymentStatusType status, {bool isAutomatedPayments = true}) {
+    if (!isAutomatedPayments) {
+      switch (status) {
+        case PaymentStatusType.active:
+          return 'Your app access is currently enabled.';
+        case PaymentStatusType.restricted:
+          return 'Your app access has been restricted by estate management. Please contact your estate manager for assistance.';
+        case PaymentStatusType.grace:
+        case PaymentStatusType.suspended:
+          return 'Please contact your estate manager for assistance.';
+      }
+    }
+
     switch (status) {
       case PaymentStatusType.active:
         return 'Your payment is up to date.';

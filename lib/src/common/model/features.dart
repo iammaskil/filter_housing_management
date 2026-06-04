@@ -11,6 +11,8 @@ class Features {
   final bool panic;
   final bool patrols;
   final bool accessCards;
+  final bool facilityManagement;
+  final double financialApprovalThreshold;
 
   Features({
     required this.invitations,
@@ -22,6 +24,8 @@ class Features {
     required this.panic,
     required this.patrols,
     required this.accessCards,
+    required this.facilityManagement,
+    this.financialApprovalThreshold = 20000.0,
   });
 
   /// Factory constructor for a basic plan (all features disabled)
@@ -34,8 +38,10 @@ class Features {
       polls: false,
       ads: false,
       panic: false,
-      patrols: true,
-      accessCards: true,
+      patrols: false,
+      accessCards: false,
+      facilityManagement: false,
+      financialApprovalThreshold: 20000.0,
     );
   }
 
@@ -49,6 +55,8 @@ class Features {
     bool? panic,
     bool? patrols,
     bool? accessCards,
+    bool? facilityManagement,
+    double? financialApprovalThreshold,
   }) {
     return Features(
       invitations: invitations ?? this.invitations,
@@ -60,6 +68,8 @@ class Features {
       panic: panic ?? this.panic,
       patrols: patrols ?? this.patrols,
       accessCards: accessCards ?? this.accessCards,
+      facilityManagement: facilityManagement ?? this.facilityManagement,
+      financialApprovalThreshold: financialApprovalThreshold ?? this.financialApprovalThreshold,
     );
   }
 
@@ -74,6 +84,8 @@ class Features {
       'panic': panic,
       'patrols': patrols,
       'access_cards': accessCards,
+      'facility_management': facilityManagement,
+      'financial_approval_threshold': financialApprovalThreshold,
     };
   }
 
@@ -88,6 +100,8 @@ class Features {
       panic: map['panic'] as bool? ?? false,
       patrols: map['patrols'] as bool? ?? false,
       accessCards: map['access_cards'] as bool? ?? false,
+      facilityManagement: map['facility_management'] as bool? ?? false,
+      financialApprovalThreshold: (map['financial_approval_threshold'] as num?)?.toDouble() ?? 20000.0,
     );
   }
 
@@ -98,7 +112,7 @@ class Features {
 
   @override
   String toString() {
-    return 'Features(invitations: $invitations, complaints: $complaints, meetings: $meetings, announcements: $announcements, polls: $polls, ads: $ads, panic: $panic, patrols: $patrols, accessCards: $accessCards)';
+    return 'Features(invitations: $invitations, complaints: $complaints, meetings: $meetings, announcements: $announcements, polls: $polls, ads: $ads, panic: $panic, patrols: $patrols, accessCards: $accessCards, facilityManagement: $facilityManagement)';
   }
 
   @override
@@ -113,7 +127,8 @@ class Features {
         other.ads == ads &&
         other.panic == panic &&
         other.patrols == patrols &&
-        other.accessCards == accessCards;
+        other.accessCards == accessCards &&
+        other.facilityManagement == facilityManagement;
   }
 
   @override
@@ -126,7 +141,8 @@ class Features {
         ads.hashCode ^
         panic.hashCode ^
         patrols.hashCode ^
-        accessCards.hashCode;
+        accessCards.hashCode ^
+        facilityManagement.hashCode;
   }
 }
 
