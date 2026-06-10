@@ -9,15 +9,15 @@
     "logs": "firebase functions:log"
   },
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "index.js",
   "dependencies": {
+    "axios": "^1.7.9",
     "firebase-admin": "^13.6.0",
-    "firebase-functions": "^7.2.0",
+    "firebase-functions": "^7.2.5",
     "mailgen": "^2.0.32",
-    "nodemailer": "^8.0.5",
-    "axios": "^1.7.9"
+    "nodemailer": "^8.0.5"
   },
   "type": "module",
   "devDependencies": {

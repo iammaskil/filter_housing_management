@@ -19,6 +19,8 @@ import 'package:filter_housing_management_app/src/modules/complaints/controller/
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:uuid/uuid.dart';
+import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/optional_bill_payment_sheet.dart';
 
 class ComplaintChatScreen extends ConsumerStatefulWidget {
   final Complaint complaint;
@@ -206,7 +208,100 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                         child: Text("Sign-off (Job Completed)", style: TextStyle(color: Colors.white, fontSize: 13.rf, fontWeight: FontWeight.bold)),
                       ),
                     )
-                  ]
+                  ],
+                  if (widget.complaint.linkedBillId != null && widget.complaint.linkedBillId!.isNotEmpty) ...[
+                    2.sH(),
+                    StreamBuilder<DocumentSnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('estates')
+                          .doc(widget.complaint.estateId)
+                          .collection('one_time_bills')
+                          .doc(widget.complaint.linkedBillId)
+                          .snapshots(),
+                      builder: (context, billSnapshot) {
+                        if (!billSnapshot.hasData || !billSnapshot.data!.exists) {
+                          return const SizedBox.shrink();
+                        }
+                        final billData = billSnapshot.data!.data() as Map<String, dynamic>?;
+                        if (billData == null) return const SizedBox.shrink();
+
+                        final bill = OneTimeBill.fromMap(billData);
+                        final currentUser = userState.user.value!;
+                        final isPaid = bill.isPaidByResident(currentUser.uid) ||
+                            (currentUser.isMember &&
+                                currentUser.principalResidentId != null &&
+                                bill.isPaidByResident(currentUser.principalResidentId!));
+
+                        return Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                          decoration: BoxDecoration(
+                            color: isPaid ? AppColors.teal.withOpacity(0.08) : Colors.amber.shade50,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isPaid ? AppColors.teal.withOpacity(0.3) : Colors.amber.shade300,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                isPaid ? Icons.check_circle_outline_rounded : Icons.info_outline_rounded,
+                                color: isPaid ? AppColors.teal : Colors.amber.shade800,
+                              ),
+                              SizedBox(width: 2.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isPaid ? 'Damage Bill Paid' : 'Damage Bill Pending',
+                                      style: TextStyle(
+                                        fontSize: 12.rf,
+                                        fontWeight: FontWeight.bold,
+                                        color: isPaid ? AppColors.teal : Colors.amber.shade900,
+                                      ),
+                                    ),
+                                    SizedBox(height: 0.5.h),
+                                    Text(
+                                      'Amount: ₦${bill.amount}',
+                                      style: TextStyle(
+                                        fontSize: 10.rf,
+                                        color: isPaid ? Colors.grey.shade700 : Colors.amber.shade900.withOpacity(0.8),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (!isPaid && !bill.isExpired)
+                                ElevatedButton(
+                                  onPressed: () {
+                                    showModalBottomSheet(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      backgroundColor: Colors.white,
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.vertical(
+                                            top: Radius.circular(20)),
+                                      ),
+                                      builder: (_) => OptionalBillPaymentSheet(
+                                        bill: bill,
+                                        unitMultiplier: 1,
+                                      ),
+                                    );
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primary,
+                                    padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  ),
+                                  child: Text('Pay Now', style: TextStyle(color: Colors.white, fontSize: 10.rf)),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -269,16 +364,16 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                       },
                       itemCount: reverseData.length,
                       itemBuilder: (context, index) {
-                        if (reverseData[index].isManger) {
+                        if (!reverseData[index].isManger) {
                           return ManagerBubble(
                             complaint: widget.complaint,
                             conversation: reverseData[index],
-                            manager: estate,
+                            manager: widget.users.firstWhere((element) =>
+                                element.uid == widget.complaint.userId),
                           );
                         } else {
                           return UserBubble(
-                              user: widget.users.firstWhere((element) =>
-                                  element.uid == widget.complaint.userId),
+                              user: estate,
                               complaint: widget.complaint,
                               conversation: reverseData[index]);
                         }

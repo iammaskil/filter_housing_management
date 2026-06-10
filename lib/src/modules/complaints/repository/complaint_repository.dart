@@ -45,7 +45,7 @@ class ComplaintRepository {
       .snapshots();
 
   Stream<QuerySnapshot> get getComplaintConversation => _db
-      .collection('complaint_conversations')
+      .collectionGroup('conversations')
       .withConverter<ComplaintConversation>(
         fromFirestore: (snapshot, _) =>
             ComplaintConversation.fromMap(snapshot.data()!),
@@ -54,8 +54,9 @@ class ComplaintRepository {
       .snapshots();
 
   Stream<QuerySnapshot> getComplaintConversationById(String id) => _db
-      .collection('complaint_conversations')
-      .where('complaint_id', isEqualTo: id)
+      .collection(FP.complaints(_eId))
+      .doc(id)
+      .collection('conversations')
       .withConverter<ComplaintConversation>(
         fromFirestore: (snapshot, _) =>
             ComplaintConversation.fromMap(snapshot.data()!),
@@ -117,6 +118,44 @@ class ComplaintRepository {
         'signed_off_by_resident_id': userId,
         'signed_off_at': Timestamp.now(),
       });
+
+      try {
+        final woRef = _db
+            .collection('estates')
+            .doc(_eId)
+            .collection('work_orders')
+            .doc(complaintId);
+        final woDoc = await woRef.get();
+        if (woDoc.exists) {
+          await woRef.update({
+            'status': 'completed',
+          });
+
+          final assetId = (woDoc.data() as Map<String, dynamic>?)?['asset_id'] as String?;
+          if (assetId != null && assetId.isNotEmpty) {
+            final otherInProgress = await _db
+                .collection('estates')
+                .doc(_eId)
+                .collection('work_orders')
+                .where('asset_id', isEqualTo: assetId)
+                .where('status', isEqualTo: 'inProgress')
+                .get();
+            final hasOtherInProgress = otherInProgress.docs.any((doc) => doc.id != complaintId);
+            final targetStatus = hasOtherInProgress ? 'maintenance' : 'active';
+
+            await _db
+                .collection('estates')
+                .doc(_eId)
+                .collection('assets')
+                .doc(assetId)
+                .update({
+              'status': targetStatus,
+              'updated_at': DateTime.now().toIso8601String(),
+            });
+          }
+        }
+      } catch (_) {}
+
       return Left(result);
     } on FirebaseException catch (e) {
       return Right(Failure(message: e.message!));
@@ -127,7 +166,9 @@ class ComplaintRepository {
       ComplaintConversation conversationConversation) async {
     try {
       final result = await _db
-          .collection('complaint_conversations')
+          .collection(FP.complaints(_eId))
+          .doc(conversationConversation.complaintId)
+          .collection('conversations')
           .doc(conversationConversation.id)
           .set(conversationConversation.toMap());
 
@@ -143,7 +184,9 @@ class ComplaintRepository {
       ComplaintConversation complaintCoversation) async {
     try {
       final result = await _db
-          .collection('complaint_conversations')
+          .collection(FP.complaints(_eId))
+          .doc(complaintCoversation.complaintId)
+          .collection('conversations')
           .doc(complaintCoversation.id)
           .update(complaintCoversation.toMap());
 

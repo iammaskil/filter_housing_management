@@ -131,7 +131,7 @@ class ComplaintController extends StateNotifier<ComplaintState> {
         notificationTarget: NotificationTarget.manager.name,
         id: const Uuid().v4(),
         title: 'Compliant Notification',
-        details: complaint.subjectOfMatter,
+        details: conversationConversation.message,
         notificationType: NotificationType.complaint.name,
         createdDate: DateTime.now());
 

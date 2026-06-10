@@ -67,7 +67,7 @@ export const onFinancialApprovalCreated = firestore
         estate_id: estateId,
         technician_id: data.requested_by,
         financial_approval_id: approvalId,
-        status: 'Pending',
+        status: 'planned',
         created_at: FieldValue.serverTimestamp(),
       }));
 
@@ -169,7 +169,7 @@ export const onFinancialApprovalUpdated = firestore
         estate_id: estateId,
         technician_id: after.requested_by,
         financial_approval_id: approvalId,
-        status: 'Pending',
+        status: 'planned',
         created_at: FieldValue.serverTimestamp(),
       }));
 
