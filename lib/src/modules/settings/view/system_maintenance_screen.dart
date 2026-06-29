@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
@@ -19,45 +18,69 @@ class SystemMaintenanceScreen extends StatefulWidget {
   });
 
   @override
-  State<SystemMaintenanceScreen> createState() => _SystemMaintenanceScreenState();
+  State<SystemMaintenanceScreen> createState() =>
+      _SystemMaintenanceScreenState();
 }
 
-class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen> {
+class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
+    with TickerProviderStateMixin {
   late Timer _timer;
   Duration _timeRemaining = Duration.zero;
+
+  // Pulse animation for the live indicator badge
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseAnim;
+
+  // Tick animation: fires every second to briefly scale the seconds card
+  late final AnimationController _tickController;
+  late final Animation<double> _tickAnim;
 
   @override
   void initState() {
     super.initState();
     _calculateTimeRemaining();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       _calculateTimeRemaining();
+      _tickController.forward(from: 0);
     });
+
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat(reverse: true);
+    _pulseAnim = CurvedAnimation(
+      parent: _pulseController,
+      curve: Curves.easeInOut,
+    );
+
+    _tickController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _tickAnim = Tween<double>(begin: 1.0, end: 1.06).animate(
+      CurvedAnimation(parent: _tickController, curve: Curves.easeOut),
+    );
   }
 
   @override
   void dispose() {
     _timer.cancel();
+    _pulseController.dispose();
+    _tickController.dispose();
     super.dispose();
   }
 
   void _calculateTimeRemaining() {
     if (widget.endTime == null) {
-      setState(() {
-        _timeRemaining = Duration.zero;
-      });
+      setState(() => _timeRemaining = Duration.zero);
       return;
     }
-    final now = DateTime.now();
-    final difference = widget.endTime!.difference(now);
-    setState(() {
-      _timeRemaining = difference.isNegative ? Duration.zero : difference;
-    });
+    final difference = widget.endTime!.difference(DateTime.now());
+    setState(() =>
+        _timeRemaining = difference.isNegative ? Duration.zero : difference);
   }
 
-  String _formatNumber(int number) {
-    return number.toString().padLeft(2, '0');
-  }
+  String _pad(int n) => n.toString().padLeft(2, '0');
 
   @override
   Widget build(BuildContext context) {
@@ -67,8 +90,8 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen> {
     final seconds = _timeRemaining.inSeconds % 60;
 
     final formattedEndTime = widget.endTime != null
-        ? DateFormat('MMM dd, yyyy - hh:mm a').format(widget.endTime!)
-        : 'TBD';
+        ? DateFormat('MMM dd, yyyy · hh:mm a').format(widget.endTime!)
+        : 'To be confirmed';
 
     return PopScope(
       canPop: false,
@@ -76,131 +99,192 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen> {
         body: Container(
           width: double.infinity,
           height: double.infinity,
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                AppColors.navy,
-                AppColors.navyMid,
-                const Color(0xFF0F2C2C), // Deep dark teal/green
+                Color(0xFF0A1628), // deep navy
+                Color(0xFF0D2020), // navyMid
+                Color(0xFF0A1E1E), // deep dark teal
               ],
             ),
           ),
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 6.w),
+                padding: EdgeInsets.symmetric(
+                    horizontal: 5.w, vertical: 3.h),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(28),
                   child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                     child: Container(
-                      padding: EdgeInsets.all(6.w),
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 6.w, vertical: 4.h),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.06),
-                        borderRadius: BorderRadius.circular(24),
+                        color: Colors.white.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(28),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.12),
+                          color: Colors.white.withOpacity(0.10),
                           width: 1.5,
                         ),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Construction Icon Widget
-                          Container(
-                            padding: EdgeInsets.all(4.w),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withOpacity(0.12),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.primary.withOpacity(0.3),
-                                width: 1.5,
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.construction_rounded,
-                              color: AppColors.primary,
-                              size: 40.rf,
-                            ),
-                          ),
-                          3.h.sH(),
-                          // Title
+                          // ── Live status badge ──────────────────────────
+                          _LiveStatusBadge(pulseAnim: _pulseAnim),
+
+                          SizedBox(height: 3.h),
+
+                          // ── Icon ───────────────────────────────────────
+                          _IconBadge(pulseAnim: _pulseAnim),
+
+                          SizedBox(height: 3.h),
+
+                          // ── Title ──────────────────────────────────────
                           Text(
                             'System Maintenance',
                             style: AppTextStyles.appBarTitle.copyWith(
                               color: Colors.white,
                               fontSize: 22.rf,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.3,
                             ),
+                            textAlign: TextAlign.center,
                           ),
-                          1.5.h.sH(),
-                          // Subtitle/Message Notice
+
+                          SizedBox(height: 1.2.h),
+
+                          // ── Message ────────────────────────────────────
                           Text(
-                            widget.message ?? 'Filter app is currently undergoing scheduled maintenance to improve system stability and experience.',
+                            widget.message ??
+                                'Filter is undergoing scheduled maintenance to improve stability and performance. We\'ll be back shortly.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.75),
+                              color: Colors.white.withOpacity(0.65),
                               fontSize: 13.rf,
-                              height: 1.5,
+                              height: 1.6,
                             ),
                           ),
-                          4.h.sH(),
-                          // Timer Header
-                          Text(
-                            'ESTIMATED RESTORATION COUNTDOWN',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 10.rf,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                          2.5.h.sH(),
-                          // Countdown Grid Row
+
+                          SizedBox(height: 4.h),
+
+                          // ── Countdown label ────────────────────────────
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              _buildTimeCard(days, 'Days'),
-                              _buildDivider(),
-                              _buildTimeCard(hours, 'Hours'),
-                              _buildDivider(),
-                              _buildTimeCard(minutes, 'Mins'),
-                              _buildDivider(),
-                              _buildTimeCard(seconds, 'Secs'),
+                              Expanded(
+                                  child: Divider(
+                                      color:
+                                          Colors.white.withOpacity(0.08))),
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 3.w),
+                                child: Text(
+                                  'ESTIMATED RESTORATION',
+                                  style: TextStyle(
+                                    color: AppColors.primary
+                                        .withOpacity(0.85),
+                                    fontSize: 9.rf,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.8,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                  child: Divider(
+                                      color:
+                                          Colors.white.withOpacity(0.08))),
                             ],
                           ),
-                          4.h.sH(),
-                          // Footer/Date
+
+                          SizedBox(height: 2.5.h),
+
+                          // ── Countdown row ──────────────────────────────
+                          Row(
+                            mainAxisAlignment:
+                                MainAxisAlignment.center,
+                            children: [
+                              _TimeCard(
+                                value: _pad(days),
+                                label: 'Days',
+                                isActive: false,
+                              ),
+                              _ColonDivider(),
+                              _TimeCard(
+                                value: _pad(hours),
+                                label: 'Hours',
+                                isActive: false,
+                              ),
+                              _ColonDivider(),
+                              _TimeCard(
+                                value: _pad(minutes),
+                                label: 'Mins',
+                                isActive: false,
+                              ),
+                              _ColonDivider(),
+                              // Seconds card gets the tick animation
+                              ScaleTransition(
+                                scale: _tickAnim,
+                                child: _TimeCard(
+                                  value: _pad(seconds),
+                                  label: 'Secs',
+                                  isActive: true,
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          SizedBox(height: 4.h),
+
+                          // ── Estimated end time ─────────────────────────
                           Container(
-                            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                            width: double.infinity,
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 4.w, vertical: 1.6.h),
                             decoration: BoxDecoration(
                               color: Colors.white.withOpacity(0.04),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.06),
+                                color: Colors.white.withOpacity(0.07),
                               ),
                             ),
                             child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisAlignment:
+                                  MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  Icons.access_time_rounded,
-                                  color: Colors.white.withOpacity(0.6),
-                                  size: 16.rf,
+                                  Icons.schedule_rounded,
+                                  color: Colors.white.withOpacity(0.5),
+                                  size: 15,
                                 ),
                                 SizedBox(width: 2.w),
-                                Text(
-                                  'Estimated End: $formattedEndTime',
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.8),
-                                    fontSize: 12.rf,
-                                    fontWeight: FontWeight.w500,
+                                Flexible(
+                                  child: Text(
+                                    'Expected back by $formattedEndTime',
+                                    style: TextStyle(
+                                      color:
+                                          Colors.white.withOpacity(0.7),
+                                      fontSize: 12.rf,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    textAlign: TextAlign.center,
                                   ),
                                 ),
                               ],
+                            ),
+                          ),
+
+                          SizedBox(height: 2.h),
+
+                          // ── Apology note ───────────────────────────────
+                          Text(
+                            'We apologise for any inconvenience.',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.35),
+                              fontSize: 11.rf,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
@@ -215,28 +299,160 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen> {
       ),
     );
   }
+}
 
-  Widget _buildTimeCard(int value, String label) {
-    return Column(
+// =============================================================================
+// Live Status Badge
+// =============================================================================
+
+class _LiveStatusBadge extends StatelessWidget {
+  final Animation<double> pulseAnim;
+
+  const _LiveStatusBadge({required this.pulseAnim});
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.5, end: 1.0).animate(pulseAnim),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.orange.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.orange.withOpacity(0.25)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: Colors.orange.shade400,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.orange.withOpacity(0.5),
+                    blurRadius: 6,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 7),
+            Text(
+              'Maintenance in Progress',
+              style: TextStyle(
+                color: Colors.orange.shade300,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// Icon Badge with pulsing outer ring
+// =============================================================================
+
+class _IconBadge extends StatelessWidget {
+  final Animation<double> pulseAnim;
+
+  const _IconBadge({required this.pulseAnim});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
       children: [
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
-          decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.25),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.08),
+        // Outer pulsing ring
+        FadeTransition(
+          opacity: Tween<double>(begin: 0.0, end: 0.2).animate(pulseAnim),
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 1.0, end: 1.4).animate(pulseAnim),
+            child: Container(
+              width: 90,
+              height: 90,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.primary.withOpacity(0.15),
+              ),
             ),
           ),
+        ),
+        // Inner icon circle
+        Container(
+          padding: EdgeInsets.all(4.5.w),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withOpacity(0.10),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.primary.withOpacity(0.25),
+              width: 1.5,
+            ),
+          ),
+          child: Icon(
+            Icons.construction_rounded,
+            color: AppColors.primary,
+            size: 38.rf,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// =============================================================================
+// Time Card
+// =============================================================================
+
+class _TimeCard extends StatelessWidget {
+  final String value;
+  final String label;
+
+  /// When true, applies a subtle primary tint to distinguish the live unit.
+  final bool isActive;
+
+  const _TimeCard({
+    required this.value,
+    required this.label,
+    required this.isActive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
           constraints: BoxConstraints(minWidth: 15.w),
+          padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.6.h),
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.primary.withOpacity(0.10)
+                : Colors.black.withOpacity(0.25),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isActive
+                  ? AppColors.primary.withOpacity(0.30)
+                  : Colors.white.withOpacity(0.07),
+              width: 1.2,
+            ),
+          ),
           child: Center(
             child: Text(
-              _formatNumber(value),
+              value,
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 22.rf,
-                fontWeight: FontWeight.bold,
+                color: isActive ? AppColors.primary : Colors.white,
+                fontSize: 24.rf,
+                fontWeight: FontWeight.w800,
                 fontFeatures: const [FontFeature.tabularFigures()],
+                height: 1,
               ),
             ),
           ),
@@ -245,25 +461,38 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen> {
         Text(
           label.toUpperCase(),
           style: TextStyle(
-            color: Colors.white.withOpacity(0.5),
+            color: isActive
+                ? AppColors.primary.withOpacity(0.7)
+                : Colors.white.withOpacity(0.4),
             fontSize: 9.rf,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
           ),
         ),
       ],
     );
   }
+}
 
-  Widget _buildDivider() {
+// =============================================================================
+// Colon Divider
+// =============================================================================
+
+class _ColonDivider extends StatelessWidget {
+  const _ColonDivider();
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 2.w).copyWith(bottom: 2.5.h),
+      padding: EdgeInsets.symmetric(horizontal: 2.w)
+          .copyWith(bottom: 3.h),
       child: Text(
         ':',
         style: TextStyle(
-          color: Colors.white.withOpacity(0.3),
+          color: Colors.white.withOpacity(0.2),
           fontSize: 22.rf,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w300,
+          height: 1,
         ),
       ),
     );
@@ -273,8 +502,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen> {
 class SHorizontal extends StatelessWidget {
   final double width;
   const SHorizontal({super.key, required this.width});
+
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(width: width);
-  }
+  Widget build(BuildContext context) => SizedBox(width: width);
 }
