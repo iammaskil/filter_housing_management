@@ -8,6 +8,7 @@ import 'package:filter_housing_management_app/src/modules/push_notifications/ser
 
 import 'common/theme/theme_data.dart';
 import 'common/widgets/app_lock_guard.dart';
+import 'common/widgets/maintenance_guard.dart';
 
 class FilterResidentApp extends ConsumerStatefulWidget {
   const FilterResidentApp({super.key});
@@ -48,8 +49,10 @@ class _FilterResidentAppState extends ConsumerState<FilterResidentApp> {
             return MediaQuery(
               data: mq.copyWith(textScaler: TextScaler.linear(safeScale)),
               child: AppLifecycleObserver(
-                child: LockGuard(
-                  child: child!,
+                child: MaintenanceGuard(
+                  child: LockGuard(
+                    child: child!,
+                  ),
                 ),
               ),
             );

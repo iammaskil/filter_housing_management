@@ -110,6 +110,8 @@ class EstateUser {
   final String? currentTicketId;
   final String? currentEstateId;
   final List<String>? assignedEstateIds;
+  final bool isLocalStaff;
+  final bool isViewOnly;
 
   EstateUser({
     required this.uid,
@@ -141,6 +143,8 @@ class EstateUser {
     this.currentTicketId,
     this.currentEstateId,
     this.assignedEstateIds,
+    this.isLocalStaff = false,
+    this.isViewOnly = false,
   });
 
   /// Whether this resident is a tenant (convenience getter)
@@ -202,6 +206,8 @@ class EstateUser {
     String? currentTicketId,
     String? currentEstateId,
     List<String>? assignedEstateIds,
+    bool? isLocalStaff,
+    bool? isViewOnly,
   }) {
     return EstateUser(
       uid: uid ?? this.uid,
@@ -233,6 +239,8 @@ class EstateUser {
       currentTicketId: currentTicketId ?? this.currentTicketId,
       currentEstateId: currentEstateId ?? this.currentEstateId,
       assignedEstateIds: assignedEstateIds ?? this.assignedEstateIds,
+      isLocalStaff: isLocalStaff ?? this.isLocalStaff,
+      isViewOnly: isViewOnly ?? this.isViewOnly,
     );
   }
 
@@ -267,6 +275,8 @@ class EstateUser {
       'current_ticket_id': currentTicketId,
       'current_estate_id': currentEstateId,
       'assigned_estate_ids': assignedEstateIds,
+      'is_local_staff': isLocalStaff,
+      'is_view_only': isViewOnly,
     };
   }
 
@@ -329,6 +339,8 @@ class EstateUser {
       assignedEstateIds: map['assigned_estate_ids'] != null
           ? List<String>.from(map['assigned_estate_ids'] as List<dynamic>)
           : null,
+      isLocalStaff: map['is_local_staff'] as bool? ?? false,
+      isViewOnly: map['is_view_only'] as bool? ?? false,
     );
   }
 
@@ -339,7 +351,7 @@ class EstateUser {
 
   @override
   String toString() {
-    return 'EstateUser(uid: $uid, phoneNumber: $phoneNumber, name: $name, estateId: $estateId, userType: $userType, imageUrl: $imageUrl, address: $address, password: $password, email: $email, houseNumber: $houseNumber, blockOrStreetName: $blockOrStreetName, features: $features, tokens: $tokens, occupancyType: $occupancyType, housingPlanId: $housingPlanId, linkedPrincipalId: $linkedPrincipalId, principalResidentId: $principalResidentId, unitMembers: $unitMembers, unitInviteStatus: $unitInviteStatus, createdAt: $createdAt, specialty: $specialty, currentTicketId: $currentTicketId, currentEstateId: $currentEstateId, assignedEstateIds: $assignedEstateIds)';
+    return 'EstateUser(uid: $uid, phoneNumber: $phoneNumber, name: $name, estateId: $estateId, userType: $userType, imageUrl: $imageUrl, address: $address, password: $password, email: $email, houseNumber: $houseNumber, blockOrStreetName: $blockOrStreetName, features: $features, tokens: $tokens, occupancyType: $occupancyType, housingPlanId: $housingPlanId, linkedPrincipalId: $linkedPrincipalId, principalResidentId: $principalResidentId, unitMembers: $unitMembers, unitInviteStatus: $unitInviteStatus, createdAt: $createdAt, specialty: $specialty, currentTicketId: $currentTicketId, currentEstateId: $currentEstateId, assignedEstateIds: $assignedEstateIds, isLocalStaff: $isLocalStaff, isViewOnly: $isViewOnly)';
   }
 
   @override
@@ -372,6 +384,8 @@ class EstateUser {
         other.specialty == specialty &&
         other.currentTicketId == currentTicketId &&
         other.currentEstateId == currentEstateId &&
+        other.isLocalStaff == isLocalStaff &&
+        other.isViewOnly == isViewOnly &&
         listEquals(other.assignedEstateIds, assignedEstateIds);
   }
 
@@ -403,6 +417,8 @@ class EstateUser {
         specialty.hashCode ^
         currentTicketId.hashCode ^
         currentEstateId.hashCode ^
+        isLocalStaff.hashCode ^
+        isViewOnly.hashCode ^
         assignedEstateIds.hashCode;
   }
 }

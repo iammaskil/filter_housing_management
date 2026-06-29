@@ -12,6 +12,7 @@ class Features {
   final bool patrols;
   final bool accessCards;
   final bool facilityManagement;
+  final bool createOwnStaff;
   final double financialApprovalThreshold;
 
   Features({
@@ -25,6 +26,7 @@ class Features {
     required this.patrols,
     required this.accessCards,
     required this.facilityManagement,
+    this.createOwnStaff = false,
     this.financialApprovalThreshold = 20000.0,
   });
 
@@ -41,6 +43,7 @@ class Features {
       patrols: false,
       accessCards: false,
       facilityManagement: false,
+      createOwnStaff: false,
       financialApprovalThreshold: 20000.0,
     );
   }
@@ -56,6 +59,7 @@ class Features {
     bool? patrols,
     bool? accessCards,
     bool? facilityManagement,
+    bool? createOwnStaff,
     double? financialApprovalThreshold,
   }) {
     return Features(
@@ -69,6 +73,7 @@ class Features {
       patrols: patrols ?? this.patrols,
       accessCards: accessCards ?? this.accessCards,
       facilityManagement: facilityManagement ?? this.facilityManagement,
+      createOwnStaff: createOwnStaff ?? this.createOwnStaff,
       financialApprovalThreshold: financialApprovalThreshold ?? this.financialApprovalThreshold,
     );
   }
@@ -85,6 +90,7 @@ class Features {
       'patrols': patrols,
       'access_cards': accessCards,
       'facility_management': facilityManagement,
+      'create_own_staff': createOwnStaff,
       'financial_approval_threshold': financialApprovalThreshold,
     };
   }
@@ -101,6 +107,7 @@ class Features {
       patrols: map['patrols'] as bool? ?? false,
       accessCards: map['access_cards'] as bool? ?? false,
       facilityManagement: map['facility_management'] as bool? ?? false,
+      createOwnStaff: map['create_own_staff'] as bool? ?? false,
       financialApprovalThreshold: (map['financial_approval_threshold'] as num?)?.toDouble() ?? 20000.0,
     );
   }
@@ -112,7 +119,7 @@ class Features {
 
   @override
   String toString() {
-    return 'Features(invitations: $invitations, complaints: $complaints, meetings: $meetings, announcements: $announcements, polls: $polls, ads: $ads, panic: $panic, patrols: $patrols, accessCards: $accessCards, facilityManagement: $facilityManagement)';
+    return 'Features(invitations: $invitations, complaints: $complaints, meetings: $meetings, announcements: $announcements, polls: $polls, ads: $ads, panic: $panic, patrols: $patrols, accessCards: $accessCards, facilityManagement: $facilityManagement, createOwnStaff: $createOwnStaff)';
   }
 
   @override
@@ -128,7 +135,8 @@ class Features {
         other.panic == panic &&
         other.patrols == patrols &&
         other.accessCards == accessCards &&
-        other.facilityManagement == facilityManagement;
+        other.facilityManagement == facilityManagement &&
+        other.createOwnStaff == createOwnStaff;
   }
 
   @override
@@ -142,7 +150,8 @@ class Features {
         panic.hashCode ^
         patrols.hashCode ^
         accessCards.hashCode ^
-        facilityManagement.hashCode;
+        facilityManagement.hashCode ^
+        createOwnStaff.hashCode;
   }
 }
 

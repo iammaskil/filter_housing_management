@@ -19,6 +19,10 @@ class Estate {
   /// If false, the estate handles payments and billing offline/manually.
   bool isAutomatedPayments;
 
+  final String? viewOnlyEmail;
+  final String? viewOnlyPassword;
+  final String? viewOnlyPhoneNumber;
+
   Estate({
     required this.name,
     required this.activated,
@@ -30,6 +34,9 @@ class Estate {
     this.email,
     required this.features,
     this.pilotSettings,
+    this.viewOnlyEmail,
+    this.viewOnlyPassword,
+    this.viewOnlyPhoneNumber,
     this.isAutomatedPayments = true,
   });
 
@@ -45,6 +52,9 @@ class Estate {
     Features? features,
     PilotSettings? pilotSettings,
     bool? isAutomatedPayments,
+    String? viewOnlyEmail,
+    String? viewOnlyPassword,
+    String? viewOnlyPhoneNumber,
   }) {
     return Estate(
         activated: activated ?? this.activated,
@@ -57,7 +67,10 @@ class Estate {
         email: email ?? this.email,
         features: features ?? this.features,
         pilotSettings: pilotSettings ?? this.pilotSettings,
-        isAutomatedPayments: isAutomatedPayments ?? this.isAutomatedPayments);
+        isAutomatedPayments: isAutomatedPayments ?? this.isAutomatedPayments,
+        viewOnlyEmail: viewOnlyEmail ?? this.viewOnlyEmail,
+        viewOnlyPassword: viewOnlyPassword ?? this.viewOnlyPassword,
+        viewOnlyPhoneNumber: viewOnlyPhoneNumber ?? this.viewOnlyPhoneNumber);
   }
 
   Map<String, dynamic> toMap() {
@@ -77,6 +90,9 @@ class Estate {
     if (email != null && email!.isNotEmpty) {
       map['email'] = email;
     }
+    map['view_only_email'] = viewOnlyEmail ?? '';
+    map['view_only_password'] = viewOnlyPassword ?? '';
+    map['view_only_phone_number'] = viewOnlyPhoneNumber ?? '';
 
     return map;
   }
@@ -99,7 +115,10 @@ class Estate {
         pilotSettings: map.containsKey('pilot_settings') && map['pilot_settings'] != null
             ? PilotSettings.fromMap(map['pilot_settings'] as Map<String, dynamic>)
             : null,
-        isAutomatedPayments: map['is_automated_payments'] as bool? ?? true);
+        isAutomatedPayments: map['is_automated_payments'] as bool? ?? true,
+        viewOnlyEmail: map['view_only_email'] as String?,
+        viewOnlyPassword: map['view_only_password'] as String?,
+        viewOnlyPhoneNumber: map['view_only_phone_number'] as String?);
   }
 
   String toJson() => json.encode(toMap());
@@ -109,7 +128,7 @@ class Estate {
 
   @override
   String toString() {
-    return 'Estate(name: $name, phone_number: $phoneNumber, imageUrl: $imageUrl, estateId: $estateId, location: $location, password: $password, email: $email, features: $features, pilotSettings: $pilotSettings, isAutomatedPayments: $isAutomatedPayments)';
+    return 'Estate(name: $name, phone_number: $phoneNumber, imageUrl: $imageUrl, estateId: $estateId, location: $location, password: $password, email: $email, features: $features, pilotSettings: $pilotSettings, isAutomatedPayments: $isAutomatedPayments, viewOnlyEmail: $viewOnlyEmail, viewOnlyPassword: $viewOnlyPassword, viewOnlyPhoneNumber: $viewOnlyPhoneNumber)';
   }
 
   @override
@@ -125,7 +144,10 @@ class Estate {
         other.email == email &&
         other.features == features &&
         other.pilotSettings == pilotSettings &&
-        other.isAutomatedPayments == isAutomatedPayments;
+        other.isAutomatedPayments == isAutomatedPayments &&
+        other.viewOnlyEmail == viewOnlyEmail &&
+        other.viewOnlyPassword == viewOnlyPassword &&
+        other.viewOnlyPhoneNumber == viewOnlyPhoneNumber;
   }
 
   @override
@@ -139,7 +161,10 @@ class Estate {
         password.hashCode ^
         email.hashCode ^
         pilotSettings.hashCode ^
-        isAutomatedPayments.hashCode;
+        isAutomatedPayments.hashCode ^
+        (viewOnlyEmail?.hashCode ?? 0) ^
+        (viewOnlyPassword?.hashCode ?? 0) ^
+        (viewOnlyPhoneNumber?.hashCode ?? 0);
   }
 }
 

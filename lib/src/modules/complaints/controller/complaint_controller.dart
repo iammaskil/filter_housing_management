@@ -34,7 +34,7 @@ class ComplaintController extends StateNotifier<ComplaintState> {
         );
 
   Stream<QuerySnapshot> get getComplaints => _repository.getComplaints;
-  Stream<QuerySnapshot> getComplaintConversationById(String id) =>
+  Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(String id) =>
       _repository.getComplaintConversationById(id);
   Stream<QuerySnapshot> get getComplaintConversation =>
       _repository.getComplaintConversation;
@@ -77,6 +77,7 @@ class ComplaintController extends StateNotifier<ComplaintState> {
           conversationResult.fold((success) {
             if (state.file != null) {
               uploadImage(
+                file: state.file!,
                 isChatPage: false,
                 conversation: convesation,
                 context: context,
@@ -91,7 +92,7 @@ class ComplaintController extends StateNotifier<ComplaintState> {
         (failure) => AsyncError(failure.message, StackTrace.current),
       ),
       file: state.file,
-      loadingState: ComplaintLoadingState.loading,
+      loadingState: ComplaintLoadingState.idle,
     );
   }
 
@@ -107,8 +108,19 @@ class ComplaintController extends StateNotifier<ComplaintState> {
         if (!isChatPage) {
           context.pop();
         }
+        state = ComplaintState(
+          complaint: state.complaint,
+          file: state.file,
+          loadingState: ComplaintLoadingState.idle,
+        );
       },
-      (failure) => Failure(message: 'Something went wrong'),
+      (failure) {
+        state = ComplaintState(
+          complaint: state.complaint,
+          file: state.file,
+          loadingState: ComplaintLoadingState.idle,
+        );
+      },
     );
   }
 
@@ -117,6 +129,15 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     Complaint complaint,
     BuildContext context,
   ) async {
+    final fileToUpload = state.file;
+    if (fileToUpload != null) {
+      state = ComplaintState(
+        file: null,
+        complaint: state.complaint,
+        loadingState: state.loadingState,
+      );
+    }
+
     final result =
         await _repository.createComplaintConversation(conversationConversation);
 
@@ -142,8 +163,9 @@ class ComplaintController extends StateNotifier<ComplaintState> {
 
     result.fold(
       (l) {
-        if (state.file != null) {
+        if (fileToUpload != null) {
           uploadImage(
+            file: fileToUpload,
             conversation: conversationConversation,
             isChatPage: true,
             context: context,
@@ -224,6 +246,17 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     );
     try {
       await _repository.signOffComplaint(complaintId, userId);
+      try {
+        await _repository.createComplaintConversation(ComplaintConversation(
+          id: const Uuid().v4(),
+          complaintId: complaintId,
+          createdAt: DateTime.now(),
+          message: 'system: Resident successfully signed off this complaint as completed.',
+          imageUrl: '',
+          isManger: false,
+          uid: userId,
+        ));
+      } catch (_) {}
       state = ComplaintState(
         complaint: state.complaint,
         file: state.file,
@@ -239,11 +272,12 @@ class ComplaintController extends StateNotifier<ComplaintState> {
   }
 
   Future<void> uploadImage({
+    required File file,
     required ComplaintConversation conversation,
     required bool isChatPage,
     required BuildContext context,
   }) async {
-    final result = await _repository.uploadImage(state.file!, conversation);
+    final result = await _repository.uploadImage(file, conversation);
 
     result.fold(
       (downloadUrl) {
@@ -253,7 +287,13 @@ class ComplaintController extends StateNotifier<ComplaintState> {
           context,
         );
       },
-      (failure) => AsyncValue.error(failure.message, StackTrace.current),
+      (failure) {
+        state = ComplaintState(
+          complaint: state.complaint,
+          file: state.file,
+          loadingState: ComplaintLoadingState.idle,
+        );
+      },
     );
   }
 

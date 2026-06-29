@@ -320,7 +320,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
         Visibility(
           visible:
               complaintState.loadingState == ComplaintLoadingState.loading,
-          child: const LoadingWidget(),
+          child: const LoadingWidget(message: 'Creating complaint...'),
         ),
       ],
     );

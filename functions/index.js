@@ -23,15 +23,8 @@ export {
 } from './src/paystack/paystack_functions.js';
 
 // Re-export Facility Maintenance triggers
-export {
-  onComplaintWrittenAudit,
-  onFinancialApprovalWrittenAudit
-} from './src/facility_maintenance/audit_trigger.js';
-
 export { onGlobalPersonnelChange } from './src/facility_maintenance/personnel_sync.js';
 export { onComplaintUpdated } from './src/facility_maintenance/complaint_triggers.js';
-export { onFinancialApprovalCreated, onFinancialApprovalUpdated } from './src/facility_maintenance/approval_triggers.js';
-export { checkSlaBreaches } from './src/facility_maintenance/sla_cron.js';
 
 initializeApp();
 

@@ -67,9 +67,10 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
   @override
   Widget build(BuildContext context) {
     final notificationNotifier = ref.read(notificationControllerProvider);
-    final currentUserId = ref.read(userProvider).user.value!.uid;
-    final userEstateId = ref.read(userProvider).user.value!.estateId;
-    final userStreet = ref.read(userProvider).user.value!.blockOrStreetName;
+    final userValue = ref.read(userProvider).user.value;
+    final currentUserId = userValue?.uid ?? '';
+    final userEstateId = userValue?.estateId ?? '';
+    final userStreet = userValue?.blockOrStreetName;
 
     return StreamBuilder<List<NotificationModel>>(
       stream: widget.notificationStream,
@@ -282,8 +283,9 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                               ref
                                                   .read(estateProvider)
                                                   .estate
-                                                  .value!
-                                                  .name,
+                                                  .value
+                                                  ?.name ??
+                                              'Estate',
                                               style: TextStyle(
                                                 fontSize: (8.5).rf,
                                                 fontWeight: FontWeight.w600,

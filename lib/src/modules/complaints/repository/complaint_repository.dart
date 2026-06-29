@@ -53,7 +53,7 @@ class ComplaintRepository {
       )
       .snapshots();
 
-  Stream<QuerySnapshot> getComplaintConversationById(String id) => _db
+  Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(String id) => _db
       .collection(FP.complaints(_eId))
       .doc(id)
       .collection('conversations')
