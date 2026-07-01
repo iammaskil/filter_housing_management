@@ -1,12 +1,16 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
+
+// ── Design tokens ─────────────────────────────────────────────────────────────
+const _kCardBorder = Color(0xFFE8EDF4);
+const _kTextDark = Color(0xFF1A2B3C);
+const _kTextMuted = Color(0xFF8A9BB0);
 
 /// Displays rent information on the tenant's dashboard.
 ///
@@ -41,113 +45,175 @@ class RentInfoCard extends ConsumerWidget {
 
     switch (config.status) {
       case PaymentStatusType.active:
-        statusColor = const Color(0xFF27AE60);
+        statusColor = AppColors.primary;
         statusLabel = 'Paid';
-        statusIcon = Icons.check_circle_outline;
+        statusIcon = Icons.check_circle_outline_rounded;
         break;
       case PaymentStatusType.grace:
         final daysLeft =
             config.nextRentDueDate.difference(DateTime.now()).inDays +
                 config.gracePeriodDays;
-        statusColor = const Color(0xFFF39C12);
-        statusLabel = '${daysLeft}D Grace';
-        statusIcon = Icons.schedule;
+        statusColor = AppColors.amber;
+        statusLabel = '${daysLeft}d Grace';
+        statusIcon = Icons.schedule_rounded;
         break;
       case PaymentStatusType.restricted:
-        statusColor = const Color(0xFFE74C3C);
+        statusColor = AppColors.error;
         statusLabel = 'Overdue';
         statusIcon = Icons.warning_amber_rounded;
         break;
       case PaymentStatusType.suspended:
-        statusColor = const Color(0xFFE74C3C);
+        statusColor = AppColors.error;
         statusLabel = 'Suspended';
         statusIcon = Icons.warning_amber_rounded;
         break;
     }
 
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      margin: EdgeInsets.symmetric(vertical: 1.h),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-
-        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _kCardBorder),
       ),
-      child: Row(
-        children: [
-          // Icon Container
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
+          children: [
+            // ── Accent strip — color tracks payment status ────────────────
+            Container(
+              height: 4,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [statusColor, statusColor.withOpacity(0.5)],
+                ),
+              ),
             ),
-            child: Icon(Icons.home_work_outlined,
-                color: config.status == PaymentStatusType.active
-                    ? Colors.green
-                    : config.status == PaymentStatusType.grace
-                        ? Colors.orange
-                        : Colors.red,
-                size: 20),
-          ),
-          SizedBox(width: 14),
-          // Details Column
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Rent',
-                      style: AppTextStyles.cardTitle.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.grey[800],
-                      ),
+
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+              child: Row(
+                children: [
+                  // ── Icon container ────────────────────────────────────────
+                  Container(
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: statusColor.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(color: statusColor.withOpacity(0.20)),
                     ),
-                    const SizedBox(width: 8),
-                    // Status Badge
-                  ],
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Next due: ${dateFormat.format(config.nextRentDueDate)}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[500],
-                    fontWeight: FontWeight.w500,
+                    child: Icon(
+                      Icons.home_work_outlined,
+                      color: statusColor,
+                      size: 20,
+                    ),
                   ),
-                ),
-              ],
+
+                  SizedBox(width: 3.5.w),
+
+                  // ── Details ───────────────────────────────────────────────
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'Rent',
+                              style: TextStyle(
+                                fontSize: 15.5.sp,
+                                fontWeight: FontWeight.w800,
+                                color: _kTextDark,
+                              ),
+                            ),
+                            SizedBox(width: 2.w),
+                            // Status badge
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 2.w, vertical: 0.3.h),
+                              decoration: BoxDecoration(
+                                color: statusColor.withOpacity(0.10),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                    color: statusColor.withOpacity(0.25)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(statusIcon,
+                                      color: statusColor, size: 14.sp),
+                                  SizedBox(width: 1.w),
+                                  Text(
+                                    statusLabel,
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w800,
+                                      color: statusColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 0.5.h),
+                        Row(
+                          children: [
+                            Icon(Icons.calendar_today_rounded,
+                                size: 14.sp, color: _kTextMuted),
+                            SizedBox(width: 1.w),
+                            Text(
+                              'Due ${dateFormat.format(config.nextRentDueDate)}',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                color: _kTextMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // ── Amount + frequency ────────────────────────────────────
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        currencyFormat.format(config.rentAmount),
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w900,
+                          color: _kTextDark,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      SizedBox(height: 0.3.h),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 1.8.w, vertical: 0.2.h),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF4F7FB),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          config.billingFrequency.name,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w700,
+                            color: _kTextMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          // Amount
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                currencyFormat.format(config.rentAmount),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1A1A2E),
-                ),
-              ),
-              SizedBox(height: 2),
-              Text(
-                config.billingFrequency.name,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Colors.grey[400],
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
-

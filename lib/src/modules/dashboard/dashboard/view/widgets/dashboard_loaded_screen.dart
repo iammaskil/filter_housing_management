@@ -3,9 +3,9 @@ import 'package:filter_housing_management_app/src/common/model/notifications_mod
 import 'package:filter_housing_management_app/src/modules/activation_guard/activation_guard_provider.dart';
 import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/dashboard_notification_list.dart';
-import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/feature_notification_banner.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/image_carousel.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/notice_board.dart';
+import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/topbar.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_status_card.dart';
@@ -27,6 +27,10 @@ import '../../../../../routes/app_routes.dart';
 import 'bottom_nav_bar.dart';
 import 'dashboard_card.dart';
 import '../../../../../common/widgets/app_drawer.dart';
+
+const _kHeaderBg = Color(0xFFFFFFFF);
+const _kHeaderAccent = Color(0xFF0D9B8A);
+const _kBodyBg = Color(0xFFF4F7FB);
 
 class DashboardLoadedScreen extends ConsumerStatefulWidget {
   const DashboardLoadedScreen({super.key});
@@ -54,6 +58,41 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
     if (userId != null && userId.estateId.isNotEmpty) {
       await ref.read(estateProvider.notifier).getEstateById(userId.estateId);
     }
+  }
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  String _dateString() {
+    final now = DateTime.now();
+    const days = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday'
+    ];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+    return '${days[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}';
   }
 
   @override
@@ -85,205 +124,146 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
     final notification = ref.read(notificationControllerProvider);
 
     return Scaffold(
+      backgroundColor: _kBodyBg,
       drawer: const AppDrawer(),
-      appBar: AppBar(
-        centerTitle: false,
-        leading: Builder(
-          builder: (context) => GestureDetector(
-            onTap: () => Scaffold.of(context).openDrawer(),
-            child: Padding(
-              padding: EdgeInsets.all(3.w),
-              child: Container(
-                margin: EdgeInsets.all(1.w),
-                child: SvgPicture.asset(
-                  AppAssets.drawer,
-                  colorFilter: ColorFilter.mode(
-                    AppColors.primary,
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    userState.user.value?.name ?? 'User',
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                    style: AppTextStyles.appBarTitle.copyWith(
-                      color: AppColors.textColor,
-                      fontSize: 14.5.rf,
-                    ),
-                  ),
-                ),
-                SizedBox(width: 2.w),
-                // Payment status indicator — shown for all residents.
-                // For automated estates this reflects billing cycles; for
-                // manual estates it reflects the manager's access toggle.
-                const PaymentStatusCard(),
-              ],
-            ),
-            0.5.sH(),
-            // Properly handle AsyncValue with when() method
-            estateState.estate.when(
-              data: (estate) => Text(
-                estate.name,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-                style: AppTextStyles.hintText.copyWith(
-                  // color: AppColors.textColor,
-                  fontSize: 14.rf,
-                ),
-              ),
-              loading: () => Text(
-                'Loading estate...',
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-                style: AppTextStyles.hintText.copyWith(
-                  // color: AppColors.textColor,
-                  fontSize: 14.rf,
-                ),
-              ),
-              error: (error, stackTrace) => Text(
-                'Estate not found',
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-                style: AppTextStyles.hintText.copyWith(
-                  // color: AppColors.textColor,
-                  fontSize: 14.rf,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: EdgeInsets.only(right: 5.w),
-            child: const NotificationIconBadge(),
-          )
-        ],
-      ),
       body: SafeArea(
-        child: Stack(
-          alignment: Alignment.topCenter,
+        bottom: false,
+        child: Column(
           children: [
-            SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
+            // Pinned strip — sits above the scroll, doesn't scroll away.
+            TopAlertBanner(
+              notificationStream: notification.notificationListStreamForUser,
+            ),
+            Expanded(
+              child: Stack(
+                alignment: Alignment.topCenter,
                 children: [
-                  // Feature notification banner above ads
-                  FeatureNotificationBanner(
-                    notificationStream:
-                        notification.notificationListStreamForUser,
-                  ),
-                  // Rent info card (only visible for tenants, not members)
-                  if (!isMember && (estateState.estate.valueOrNull?.isAutomatedPayments ?? true)) const RentInfoCard(),
-                  const ImageCarousel(),
-                  NoticeBoard(
-                    notificationStream:
-                        notification.notificationListStreamForUser,
-                  ),
-
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 5.w),
-                    child: Column(
-                      children: [
-                        2.2.sH(),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DashboardCard(
-                                asset: AppAssets.addEstate,
-                                color: AppColors.purpleLight,
-                                onPressed: () => context.push(
-                                  AppRoutes.invitations,
-                                ),
-                                title: 'Invitations',
-                                subTitle: 'View invitation history',
-                                isEnabled: !memberBlocked &&
-                                    (userState.user.value?.features
-                                            ?.invitations ??
-                                        false),
-                              ),
-                            ),
-                            3.sW(),
-                            Expanded(
-                              child: DashboardCard(
-                                asset: AppAssets.residents,
-                                color: AppColors.peachLight,
-                                onPressed: () => context.push(
-                                  AppRoutes.meetings,
-                                ),
-                                title: 'Meetings',
-                                subTitle:
-                                    'Keep up with activities in your community',
-                                isEnabled: !memberBlocked &&
-                                    !communityLocked &&
-                                    (userState.user.value?.features?.meetings ??
-                                        false),
-                              ),
-                            ),
-                          ],
-                        ),
-                        2.2.sH(),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DashboardCard(
-                                asset: AppAssets.complaints,
-                                color: AppColors.greenLight,
-                                onPressed: () => context.push(
-                                  AppRoutes.complaints,
-                                ),
-                                title: 'Complaints',
-                                subTitle: '⁠File complaint',
-                                isEnabled: !memberBlocked &&
-                                    !communityLocked &&
-                                    (userState
-                                            .user.value?.features?.complaints ??
-                                        false),
-                              ),
-                            ),
-                            3.sW(),
-                            Expanded(
-                              child: DashboardCard(
-                                asset: AppAssets.poll,
-                                color: AppColors.blueLight,
-                                onPressed: () => context.push(
-                                  AppRoutes.poll,
-                                ),
-                                title: 'Poll',
-                                subTitle: 'Participate in decision making',
-                                isEnabled: !memberBlocked &&
-                                    !communityLocked &&
-                                    (userState.user.value?.features?.polls ??
-                                        false),
-                              ),
-                            ),
-                          ],
-                        ),
-                        2.2.sH(),
-                        DashboardNotificationList(
-                          notificationListStream:
+                  CustomScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: _DashboardHeader(
+                          userName: userState.user.value?.name ?? 'User',
+                          estateName:
+                              estateState.estate.valueOrNull?.name ?? 'Estate',
+                          greeting: _greeting(),
+                          dateString: _dateString(),
+                          notificationStream:
                               notification.notificationListStreamForUser,
                         ),
-                        15.sH(),
-                      ],
-                    ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 3.w),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Rent info card (only visible for tenants, not members)
+                              if (!isMember &&
+                                  (estateState.estate.valueOrNull
+                                          ?.isAutomatedPayments ??
+                                      true))
+                                const RentInfoCard(),
+                              const ImageCarousel(),
+                              NoticeBoard(
+                                notificationStream:
+                                    notification.notificationListStreamForUser,
+                              ),
+                              2.sH(),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: DashboardCard(
+                                      asset: AppAssets.addEstate,
+                                      color: AppColors.purple,
+                                      onPressed: () => context.push(
+                                        AppRoutes.invitations,
+                                      ),
+                                      title: 'Invitations',
+                                      subTitle: 'View invitation history',
+                                      isEnabled: !memberBlocked &&
+                                          (userState.user.value?.features
+                                                  ?.invitations ??
+                                              false),
+                                    ),
+                                  ),
+                                  3.sW(),
+                                  Expanded(
+                                    child: DashboardCard(
+                                      asset: AppAssets.residents,
+                                      color: Colors.deepOrange,
+                                      onPressed: () => context.push(
+                                        AppRoutes.meetings,
+                                      ),
+                                      title: 'Meetings',
+                                      subTitle:
+                                          'Keep up with activities in your community',
+                                      isEnabled: !memberBlocked &&
+                                          !communityLocked &&
+                                          (userState.user.value?.features
+                                                  ?.meetings ??
+                                              false),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              2.2.sH(),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: DashboardCard(
+                                      asset: AppAssets.complaints,
+                                      color: Colors.green,
+                                      onPressed: () => context.push(
+                                        AppRoutes.complaints,
+                                      ),
+                                      title: 'Complaints',
+                                      subTitle: '⁠File complaint',
+                                      isEnabled: !memberBlocked &&
+                                          !communityLocked &&
+                                          (userState.user.value?.features
+                                                  ?.complaints ??
+                                              false),
+                                    ),
+                                  ),
+                                  3.sW(),
+                                  Expanded(
+                                    child: DashboardCard(
+                                      asset: AppAssets.poll,
+                                      color: Colors.blue,
+                                      onPressed: () => context.push(
+                                        AppRoutes.poll,
+                                      ),
+                                      title: 'Poll',
+                                      subTitle: 'Participate in decision making',
+                                      isEnabled: !memberBlocked &&
+                                          !communityLocked &&
+                                          (userState.user.value?.features
+                                                  ?.polls ??
+                                              false),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              2.2.sH(),
+                              DashboardNotificationList(
+                                notificationListStream:
+                                    notification.notificationListStreamForUser,
+                              ),
+                              15.sH(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                  const Align(
+                    alignment: Alignment.bottomCenter,
+                    child: BottomNavBar(),
+                  )
                 ],
               ),
             ),
-            const Align(
-              alignment: Alignment.bottomCenter,
-              child: BottomNavBar(),
-            )
           ],
         ),
       ),
@@ -306,19 +286,22 @@ class NotificationIconBadge extends ConsumerWidget {
         clipBehavior: Clip.none,
         children: [
           Container(
-            height: 50,
-            padding: const EdgeInsets.all(12),
-            width: 50,
+            height: 40,
+            padding: const EdgeInsets.all(10),
+            width: 40,
             decoration: BoxDecoration(
-              color: AppColors.greyExtremeLight,
+              color: Colors.transparent,
               border: Border.all(
-                color: AppColors.greyLight,
+                color: const Color(0xFF0D9B8A).withOpacity(0.18),
               ),
               shape: BoxShape.circle,
             ),
             child: SvgPicture.asset(
               AppAssets.notificationBnb,
-              color: AppColors.primary,
+              colorFilter: const ColorFilter.mode(
+                Color(0xFF0D9B8A),
+                BlendMode.srcIn,
+              ),
             ),
           ),
           StreamBuilder<List<NotificationModel>>(
@@ -341,10 +324,10 @@ class NotificationIconBadge extends ConsumerWidget {
               if (unreadCount == 0) return const SizedBox.shrink();
 
               return Positioned(
-                top: 0,
-                right: 0,
+                top: -2,
+                right: -2,
                 child: Container(
-                  padding: const EdgeInsets.all(5),
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: AppColors.error,
                     shape: BoxShape.circle,
@@ -367,4 +350,204 @@ class NotificationIconBadge extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _DashboardHeader extends StatelessWidget {
+  final String userName;
+  final String estateName;
+  final String greeting;
+  final String dateString;
+  final Stream<List<NotificationModel>> notificationStream;
+
+  const _DashboardHeader({
+    required this.userName,
+    required this.estateName,
+    required this.greeting,
+    required this.dateString,
+    required this.notificationStream,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: _kHeaderBg,
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFE8EDF4), width: 1),
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(child: CustomPaint(painter: _GridPainter())),
+          Positioned(
+            top: -3.h,
+            right: -5.w,
+            child: Container(
+              width: 40.w,
+              height: 40.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    _kHeaderAccent.withOpacity(0.08),
+                    _kHeaderAccent.withOpacity(0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(4.5.w, 1.5.h, 4.5.w, 2.8.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Builder(
+                      builder: (context) => GestureDetector(
+                        onTap: () => Scaffold.of(context).openDrawer(),
+                        child: Container(
+                          padding: EdgeInsets.all(2.5.w),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0FAFA),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFF0D9B8A).withOpacity(0.18),
+                            ),
+                          ),
+                          child: SvgPicture.asset(
+                            AppAssets.drawer,
+                            colorFilter: const ColorFilter.mode(
+                              Color(0xFF0D9B8A),
+                              BlendMode.srcIn,
+                            ),
+                            width: 5.w,
+                            height: 5.w,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 3.w, vertical: 0.8.h),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF4F7FB),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: const Color(0xFFE3EAF2),
+                        ),
+                      ),
+                      child: Text(
+                        dateString,
+                        style: TextStyle(
+                          color: const Color(0xFF5A7184),
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ),
+                    _HeaderNotificationButton(
+                        notificationStream: notificationStream),
+                  ],
+                ),
+                SizedBox(height: 2.8.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            greeting.toUpperCase(),
+                            style: TextStyle(
+                              color: const Color(0xFF8A9BB0),
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          SizedBox(height: 0.4.h),
+                          Text(
+                            userName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: const Color(0xFF0D1B2A),
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.w800,
+                              height: 1.15,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const PaymentStatusCard(),
+                  ],
+                ),
+                SizedBox(height: 1.2.h),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.location_on_outlined,
+                      color: const Color(0xFF0D9B8A),
+                      size: 15.sp,
+                    ),
+                    SizedBox(width: 1.5.w),
+                    Expanded(
+                      child: Text(
+                        estateName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: const Color(0xFF5A7184),
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderNotificationButton extends StatelessWidget {
+  final Stream<List<NotificationModel>> notificationStream;
+  const _HeaderNotificationButton({required this.notificationStream});
+
+  @override
+  Widget build(BuildContext context) {
+    return const NotificationIconBadge();
+  }
+}
+
+class _GridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF0D9B8A).withOpacity(0.04)
+      ..strokeWidth = 0.6
+      ..style = PaintingStyle.stroke;
+
+    const step = 28.0;
+
+    for (double x = 0; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    for (double y = 0; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

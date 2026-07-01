@@ -20,6 +20,11 @@ import 'package:filter_housing_management_app/src/common/utils/responsive_font.d
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 
+// ── Design tokens (matches estate drawer) ───────────────────────────────────
+const _kDrawerBg = Color(0xFFF4F7FB);
+const _kTeal = Color(0xFF0D9B8A);
+const _kSectionLabel = Color(0xFF8A9BB0);
+
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
@@ -33,13 +38,18 @@ class AppDrawer extends ConsumerWidget {
     final pilotSettings = estateState.estate.valueOrNull?.pilotSettings;
     final bool isPilotModeEnabled = pilotSettings?.isEnabled ?? false;
 
-    final bool billsLocked = isPilotModeEnabled && (pilotSettings?.paymentsLocked ?? false);
-    final bool unitLocked = isPilotModeEnabled && (pilotSettings?.servicesLocked ?? false);
-    final bool accessCardsLocked = isPilotModeEnabled && (pilotSettings?.servicesLocked ?? false);
-    final bool paymentHistoryLocked = isPilotModeEnabled && (pilotSettings?.paymentsLocked ?? false);
+    final bool billsLocked =
+        isPilotModeEnabled && (pilotSettings?.paymentsLocked ?? false);
+    final bool unitLocked =
+        isPilotModeEnabled && (pilotSettings?.servicesLocked ?? false);
+    final bool accessCardsLocked =
+        isPilotModeEnabled && (pilotSettings?.servicesLocked ?? false);
+    final bool paymentHistoryLocked =
+        isPilotModeEnabled && (pilotSettings?.paymentsLocked ?? false);
 
     final accessCardsEnabled =
-        (userState.user.value?.features?.accessCards ?? false) && !accessCardsLocked;
+        (userState.user.value?.features?.accessCards ?? false) &&
+            !accessCardsLocked;
 
     return Padding(
       padding: EdgeInsets.only(left: 2.w, top: 1.5.h, bottom: 1.5.h),
@@ -47,8 +57,9 @@ class AppDrawer extends ConsumerWidget {
         borderRadius: BorderRadius.circular(24),
         child: Drawer(
           width: 80.w,
-          backgroundColor: const Color(0xFFF8F9FA),
+          backgroundColor: _kDrawerBg,
           surfaceTintColor: Colors.transparent,
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
@@ -58,12 +69,13 @@ class AppDrawer extends ConsumerWidget {
               children: [
                 // ── Sidebar Header (Profile) ──
                 Container(
-                  margin: EdgeInsets.fromLTRB(4.w, 2.5.h, 4.w, 1.5.h),
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+                  margin: EdgeInsets.fromLTRB(3.5.w, 2.h, 3.5.w, 1.5.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.2.h),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.grey.shade200),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFEDF1F6)),
                   ),
                   child: StreamBuilder(
                     stream: settingsController.residentStream,
@@ -77,14 +89,19 @@ class AppDrawer extends ConsumerWidget {
                           children: [
                             Container(
                               padding: const EdgeInsets.all(2.5),
-                              decoration: BoxDecoration(
+                              decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.primary,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    _kTeal,
+                                    Color(0xFF4DD8C8),
+                                  ],
+                                ),
                               ),
                               child: ClipOval(
                                 child: SizedBox(
-                                  height: 9.h,
-                                  width: 9.h,
+                                  height: 8.h,
+                                  width: 8.h,
                                   child: user.imageUrl.isNotEmpty
                                       ? CachedNetworkImage(
                                           imageUrl: user.imageUrl,
@@ -92,10 +109,10 @@ class AppDrawer extends ConsumerWidget {
                                           placeholder: (context, url) =>
                                               const LoadingImage(),
                                           errorWidget: (context, url, error) =>
-                                              Icon(
+                                              const Icon(
                                             Icons.person,
-                                            color: Colors.grey,
-                                            size: 3.5.h,
+                                            color: Color(0xFF8A9BB0),
+                                            size: 30,
                                           ),
                                         )
                                       : Container(
@@ -116,23 +133,53 @@ class AppDrawer extends ConsumerWidget {
                                 children: [
                                   Text(
                                     user.name,
-                                    style: AppTextStyles.cardTitle.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15.rf,
-                                      color: const Color(0xFF1A1D1E),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15.5.sp,
+                                      color: const Color(0xFF1A2B3C),
+                                      letterSpacing: -0.2,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  SizedBox(height: 0.5.h),
-                                  Text(
-                                    user.address,
-                                    style: AppTextStyles.smallLabel.copyWith(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 12.rf,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  SizedBox(height: 0.7.h),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 2.4.w,
+                                            vertical: 0.45.h),
+                                        decoration: BoxDecoration(
+                                          color: _kTeal.withOpacity(0.08),
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                          border: Border.all(
+                                            color: _kTeal.withOpacity(0.18),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          isMember ? 'Member' : 'Resident',
+                                          style: TextStyle(
+                                            color: _kTeal,
+                                            fontSize: 11.5.sp,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(width: 1.6.w),
+                                      Expanded(
+                                        child: Text(
+                                          user.address,
+                                          style: TextStyle(
+                                            color: const Color(0xFF8A9BB0),
+                                            fontSize: 12.sp,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -145,30 +192,23 @@ class AppDrawer extends ConsumerWidget {
                   ),
                 ),
 
-                Padding(
-                  padding: EdgeInsets.only(left: 7.w, top: 2.h, bottom: 1.h),
-                  child: Text(
-                    'MAIN MENU',
-                    style: TextStyle(
-                      color: Colors.grey.shade500,
-                      fontSize: 10.5.rf,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                ),
-
                 // ── Sidebar Menu Items ──
                 Expanded(
                   child: ListView(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w),
+                    padding: EdgeInsets.symmetric(horizontal: 3.5.w),
                     physics: const BouncingScrollPhysics(),
                     children: [
+                      _buildSectionHeader('My Account'),
+
                       // Members don't have bills — hide for member-type residents
-                      if (!isMember && (estateState.estate.valueOrNull?.isAutomatedPayments ?? true))
+                      if (!isMember &&
+                          (estateState
+                                  .estate.valueOrNull?.isAutomatedPayments ??
+                              true))
                         _SidebarItem(
                           icon: Icons.receipt_long_outlined,
                           title: 'My Bills',
+                          accent: const Color(0xFF3B82F6),
                           isEnabled: !billsLocked,
                           onTap: () async {
                             if (billsLocked) return;
@@ -186,6 +226,7 @@ class AppDrawer extends ConsumerWidget {
                       _SidebarItem(
                         icon: Icons.home_work_outlined,
                         title: 'My Unit',
+                        accent: const Color(0xFF8A9BB0),
                         isEnabled: !unitLocked,
                         onTap: () async {
                           if (unitLocked) return;
@@ -200,16 +241,17 @@ class AppDrawer extends ConsumerWidget {
                           );
                         },
                       ),
-
                       _SidebarItem(
                         icon: Icons.credit_card_outlined,
                         title: 'Access Cards',
+                        accent: const Color(0xFF378ADD),
                         isEnabled: accessCardsEnabled,
                         onTap: () async {
                           if (!accessCardsEnabled) {
                             showInfoSnack(
                               context: context,
-                              message: 'Access Cards are not available for your estate',
+                              message:
+                                  'Access Cards are not available for your estate',
                             );
                             return;
                           }
@@ -221,10 +263,14 @@ class AppDrawer extends ConsumerWidget {
                         },
                       ),
                       // Members don't have payment history
-                      if (!isMember && (estateState.estate.valueOrNull?.isAutomatedPayments ?? true))
+                      if (!isMember &&
+                          (estateState
+                                  .estate.valueOrNull?.isAutomatedPayments ??
+                              true))
                         _SidebarItem(
                           icon: Icons.account_balance_wallet_outlined,
                           title: 'Payment History',
+                          accent: const Color(0xFF3B82F6),
                           isEnabled: !paymentHistoryLocked,
                           onTap: () async {
                             if (paymentHistoryLocked) return;
@@ -242,28 +288,30 @@ class AppDrawer extends ConsumerWidget {
                       // In manual mode: show informational tile explaining why
                       // payment items (My Bills, Payment History) are not shown.
                       if (!isMember &&
-                          !(estateState.estate.valueOrNull?.isAutomatedPayments ?? true))
+                          !(estateState
+                                  .estate.valueOrNull?.isAutomatedPayments ??
+                              true))
                         Container(
-                          margin: EdgeInsets.only(top: 0.5.h),
+                          margin: EdgeInsets.only(top: 0.8.h, bottom: 0.5.h),
                           padding: EdgeInsets.symmetric(
                               horizontal: 4.w, vertical: 1.5.h),
                           decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
+                            color: Colors.white,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.grey.shade200),
+                            border: Border.all(color: const Color(0xFFEDF1F6)),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Icon(Icons.info_outline_rounded,
-                                  color: Colors.grey.shade500, size: 5.w),
+                                  color: _kSectionLabel, size: 5.w),
                               SizedBox(width: 3.w),
                               Expanded(
                                 child: Text(
                                   'Payments are managed by your estate office.',
                                   style: TextStyle(
-                                    fontSize: 11.rf,
-                                    color: Colors.grey.shade600,
+                                    fontSize: 12.sp,
+                                    color: const Color(0xFF5A6B7D),
                                     height: 1.4,
                                   ),
                                 ),
@@ -271,52 +319,58 @@ class AppDrawer extends ConsumerWidget {
                             ],
                           ),
                         ),
+
+                      SizedBox(height: 1.h),
                     ],
                   ),
                 ),
 
                 // ── Sidebar Footer (Logout) ──
                 Container(
-                  margin: EdgeInsets.symmetric(horizontal: 4.w),
-                  padding: EdgeInsets.only(top: 1.5.h, bottom: 2.h),
-                  decoration: BoxDecoration(
-                    border:
-                        Border(top: BorderSide(color: Colors.grey.shade200)),
+                  margin: EdgeInsets.fromLTRB(3.5.w, 0, 3.5.w, 1.5.h),
+                  padding: EdgeInsets.only(top: 1.6.h),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: Color(0xFFE3EAF2)),
+                    ),
                   ),
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
-                    child: InkWell(
-                      onTap: () {
-                        authNotifier
-                            .signOut(ref)
-                            .then((_) => context.go(AppRoutes.login));
-                      },
-                      borderRadius: BorderRadius.circular(14),
-                      splashColor: AppColors.error.withOpacity(0.15),
-                      highlightColor: AppColors.error.withOpacity(0.08),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 4.w, vertical: 1.8.h),
-                        decoration: BoxDecoration(
-                          color: AppColors.error.withOpacity(0.05),
-                          borderRadius: BorderRadius.circular(14),
+                  child: GestureDetector(
+                    onTap: () {
+                      authNotifier
+                          .signOut(ref)
+                          .then((_) => context.go(AppRoutes.login));
+                    },
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 4.w, vertical: 1.7.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppColors.error.withOpacity(0.14),
                         ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.logout_rounded,
-                                color: AppColors.error, size: 6.w),
-                            SizedBox(width: 3.5.w),
-                            Text(
-                              'Log out',
-                              style: TextStyle(
-                                color: AppColors.error,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 15.rf,
-                              ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(1.8.w),
+                            decoration: BoxDecoration(
+                              color: AppColors.error.withOpacity(0.10),
+                              borderRadius: BorderRadius.circular(10),
                             ),
-                          ],
-                        ),
+                            child: Icon(Icons.logout_rounded,
+                                color: AppColors.error, size: 4.8.w),
+                          ),
+                          SizedBox(width: 3.2.w),
+                          Text(
+                            'Log out',
+                            style: TextStyle(
+                              color: AppColors.error,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5.sp,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -329,6 +383,34 @@ class AppDrawer extends ConsumerWidget {
     );
   }
 
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: EdgeInsets.only(left: 2.5.w, top: 1.2.h, bottom: 1.1.h),
+      child: Row(
+        children: [
+          Container(
+            width: 3,
+            height: 12,
+            decoration: BoxDecoration(
+              color: _kTeal,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          SizedBox(width: 1.8.w),
+          Text(
+            title.toUpperCase(),
+            style: TextStyle(
+              color: _kSectionLabel,
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.0,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHeaderShimmer() {
     return Row(
       children: [
@@ -336,8 +418,8 @@ class AppDrawer extends ConsumerWidget {
           highlightColor: Colors.grey.shade100,
           baseColor: Colors.grey.shade200,
           child: Container(
-            height: 9.h,
-            width: 9.h,
+            height: 7.h,
+            width: 7.h,
             decoration: const BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
@@ -385,59 +467,68 @@ class AppDrawer extends ConsumerWidget {
 class _SidebarItem extends StatelessWidget {
   final IconData icon;
   final String title;
-  final bool isEnabled;
   final VoidCallback onTap;
+  final bool isEnabled;
+  final Color accent;
 
   const _SidebarItem({
     required this.icon,
     required this.title,
     required this.onTap,
     this.isEnabled = true,
+    this.accent = _kTeal,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsets.only(bottom: 0.5.h),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          hoverColor: AppColors.primaryLight,
-          splashColor: AppColors.primaryLight,
-          highlightColor: AppColors.primary,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.8.h),
+      margin: EdgeInsets.only(bottom: 0.2.h),
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedOpacity(
+          opacity: isEnabled ? 1.0 : 0.5,
+          duration: const Duration(milliseconds: 150),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.1.h),
+            decoration: const BoxDecoration(
+              color: Colors.transparent,
+            ),
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  color: isEnabled ? AppColors.primary : Colors.grey,
-                  size: 6.5.w,
+                Container(
+                  padding: EdgeInsets.all(2.w),
+                  decoration: BoxDecoration(
+                    color: isEnabled
+                        ? AppColors.primary.withValues(alpha: 0.1)
+                        : const Color(0xFFF1F4F8),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    isEnabled ? icon : Icons.lock_rounded,
+                    color:
+                        isEnabled ? AppColors.primary : const Color(0xFFB0BEC5),
+                    size: 4.8.w,
+                  ),
                 ),
-                SizedBox(width: 4.w),
+                SizedBox(width: 3.2.w),
                 Expanded(
-                  child: Opacity(
-                    opacity: isEnabled ? 1.0 : 0.5,
-                    child: Text(
-                      title,
-                      style: AppTextStyles.cardTitle.copyWith(
-                        color:
-                            isEnabled ? const Color(0xFF344054) : Colors.grey,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 12.rf,
-                      ),
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: isEnabled
+                          ? const Color(0xFF1A2B3C)
+                          : const Color(0xFFB0BEC5),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5.sp,
                     ),
                   ),
                 ),
-                if (!isEnabled)
-                  Icon(
-                    Icons.lock_outline,
-                    color: AppColors.textMuted,
-                    size: 4.5.w,
-                  )
+                if (isEnabled)
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: Color(0xFFD0D9E4),
+                    size: 11,
+                  ),
               ],
             ),
           ),

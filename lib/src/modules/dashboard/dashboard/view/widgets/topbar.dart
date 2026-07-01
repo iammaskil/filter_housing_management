@@ -1,0 +1,410 @@
+// lib/src/modules/dashboard/dashboard/view/widgets/top_alert_banner.dart
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/model/meeting_model.dart';
+import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/meetings/controller/meeting_controller.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sizer/sizer.dart';
+
+/// Flattened shape every alert type gets mapped into. Add a new source
+/// later (e.g. overdue payments) by writing one more `_xItems()` method
+/// that returns `List<_AlertItem>` and spreading it into `items` in build().
+class _AlertItem {
+  final String id;
+  final Color accentColor;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onDismiss;
+
+  _AlertItem({
+    required this.id,
+    required this.accentColor,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onDismiss,
+  });
+}
+
+class TopAlertBanner extends ConsumerStatefulWidget {
+  final Stream<List<NotificationModel>> notificationStream;
+
+  const TopAlertBanner({super.key, required this.notificationStream});
+
+  @override
+  ConsumerState<TopAlertBanner> createState() => _TopAlertBannerState();
+}
+
+class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
+    with SingleTickerProviderStateMixin {
+  late final PageController _pageController;
+  late final AnimationController _progressController;
+  int _currentPage = 0;
+  int _lastItemCount = 0;
+
+  Set<String> _dismissedMeetingIds = {};
+  Set<String> _dismissedNotificationIds = {};
+
+  static const _navy = Color(0xFF1A1A2E);
+  static const _meetingAccent = Color(0xFFD97706);
+  static const _featureAccent = Color(0xFF0D9B8A);
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _progressController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _advance();
+      });
+    _loadDismissed();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    _progressController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadDismissed() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _dismissedMeetingIds =
+          (prefs.getStringList('dismissed_today_meetings') ?? []).toSet();
+      _dismissedNotificationIds =
+          (prefs.getStringList('dismissed_feature_notifications') ?? [])
+              .toSet();
+    });
+  }
+
+  Future<void> _dismissMeeting(String meetingId) async {
+    final prefs = await SharedPreferences.getInstance();
+    _dismissedMeetingIds.add(meetingId);
+    await prefs.setStringList(
+        'dismissed_today_meetings', _dismissedMeetingIds.toList());
+    setState(() {});
+  }
+
+  Future<void> _dismissNotification(String notificationId) async {
+    final prefs = await SharedPreferences.getInstance();
+    _dismissedNotificationIds.add(notificationId);
+    await prefs.setStringList('dismissed_feature_notifications',
+        _dismissedNotificationIds.toList());
+    setState(() {});
+  }
+
+  void _advance() {
+    if (!_pageController.hasClients) return;
+    _pageController.animateToPage(
+      _currentPage + 1,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  void _restartProgress(int itemCount) {
+    _progressController.stop();
+    if (itemCount > 1) {
+      _progressController.forward(from: 0);
+    } else {
+      _progressController.value = 0;
+    }
+  }
+
+  void _syncItemCount(int itemCount) {
+    if (itemCount != _lastItemCount) {
+      _lastItemCount = itemCount;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _restartProgress(itemCount);
+      });
+    }
+  }
+
+  bool _isMeetingToday(Meeting meeting) {
+    try {
+      final meetingDate = DateTime.parse(meeting.startDate);
+      final today = DateTime.now();
+      return meetingDate.year == today.year &&
+          meetingDate.month == today.month &&
+          meetingDate.day == today.day;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  DateTime? _getMeetingDateTime(Meeting meeting) {
+    try {
+      final datePart = DateTime.parse(meeting.startDate);
+      final timePart = DateFormat('h:mm a').parse(meeting.startTime);
+      return DateTime(datePart.year, datePart.month, datePart.day,
+          timePart.hour, timePart.minute);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _isExpired(NotificationModel notification) {
+    if (notification.expiresAt == null) return false;
+    return DateTime.now().isAfter(notification.expiresAt!);
+  }
+
+  List<_AlertItem> _meetingItems(List<Meeting> meetings, String estateId) {
+    final todayMeetings = meetings.where((meeting) {
+      if (!_isMeetingToday(meeting)) return false;
+      if (meeting.estateId != estateId) return false;
+      if (_dismissedMeetingIds.contains(meeting.meetingId)) return false;
+      return true;
+    }).toList();
+
+    todayMeetings.sort((a, b) {
+      final dtA = _getMeetingDateTime(a);
+      final dtB = _getMeetingDateTime(b);
+      if (dtA == null || dtB == null) return 0;
+      return dtA.compareTo(dtB);
+    });
+
+    return todayMeetings.map((meeting) {
+      final meetingTime = _getMeetingDateTime(meeting);
+      final isPassed =
+          meetingTime != null && DateTime.now().isAfter(meetingTime);
+      final label = isPassed ? 'Meeting today' : 'Upcoming meeting';
+
+      return _AlertItem(
+        id: 'meeting_${meeting.meetingId}',
+        accentColor: _meetingAccent,
+        icon: Icons.groups_rounded,
+        title: '$label · ${meeting.topic}',
+        subtitle: '${meeting.startTime} · ${meeting.venue}',
+        onDismiss: () => _dismissMeeting(meeting.meetingId),
+      );
+    }).toList();
+  }
+
+  List<_AlertItem> _featureItems(
+    List<NotificationModel> notifications,
+    String currentUserId,
+    String userEstateId,
+  ) {
+    final filtered = notifications.where((item) {
+      if (item.notificationType != NotificationType.feature.name) return false;
+      if (_isExpired(item)) return false;
+      if (_dismissedNotificationIds.contains(item.id)) return false;
+      if (item.estateId != userEstateId) return false;
+      if (item.general) return true;
+      if (item.targetUid.contains(currentUserId)) return true;
+      return false;
+    }).toList();
+
+    filtered.sort((a, b) => b.createdDate.compareTo(a.createdDate));
+
+    return filtered.map((notification) {
+      return _AlertItem(
+        id: 'feature_${notification.id}',
+        accentColor: _featureAccent,
+        icon: Icons.campaign_outlined,
+        title: notification.title,
+        subtitle: notification.details,
+        onDismiss: () => _dismissNotification(notification.id),
+      );
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final estateState = ref.watch(estateProvider);
+    final estateId = estateState.estate.valueOrNull?.estateId;
+    final currentUserId = ref.read(userProvider).user.value!.uid;
+    final userEstateId = ref.read(userProvider).user.value!.estateId;
+
+    if (estateId == null) return const SizedBox.shrink();
+
+    final meetingNotifier = ref.read(meetingControllerProvider.notifier);
+
+    return StreamBuilder<QuerySnapshot>(
+      stream: meetingNotifier.getMeetings,
+      builder: (context, meetingSnapshot) {
+        return StreamBuilder<List<NotificationModel>>(
+          stream: widget.notificationStream,
+          builder: (context, notificationSnapshot) {
+            final meetings = meetingSnapshot.hasData
+                ? meetingSnapshot.data!.docs
+                    .map((d) =>
+                        Meeting.fromMap(d.data() as Map<String, dynamic>))
+                    .toList()
+                : <Meeting>[];
+            final notifications = notificationSnapshot.data ?? [];
+
+            final items = [
+              ..._meetingItems(meetings, estateId),
+              ..._featureItems(notifications, currentUserId, userEstateId),
+            ];
+
+            _syncItemCount(items.length);
+
+            if (items.isEmpty) return const SizedBox.shrink();
+
+            return _BannerShell(
+              items: items,
+              pageController: _pageController,
+              progressController: _progressController,
+              currentPage: _currentPage,
+              onPageChanged: (index) {
+                setState(() => _currentPage = index);
+                _restartProgress(items.length);
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _BannerShell extends StatelessWidget {
+  final List<_AlertItem> items;
+  final PageController pageController;
+  final AnimationController progressController;
+  final int currentPage;
+  final ValueChanged<int> onPageChanged;
+
+  const _BannerShell({
+    required this.items,
+    required this.pageController,
+    required this.progressController,
+    required this.currentPage,
+    required this.onPageChanged,
+  });
+
+  static const _navy = Color(0xFF1A1A2E);
+
+  @override
+  Widget build(BuildContext context) {
+    final activeIndex = currentPage % items.length;
+    final activeItem = items[activeIndex];
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 350),
+      color: Color.lerp(Colors.white, activeItem.accentColor, 0.07),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 6.5.h,
+            child: PageView.builder(
+              controller: pageController,
+              itemCount: items.length * 100,
+              onPageChanged: (index) => onPageChanged(index % items.length),
+              itemBuilder: (context, index) {
+                final item = items[index % items.length];
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4.w),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(2.w),
+                        decoration: BoxDecoration(
+                          color: item.accentColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child:
+                            Icon(item.icon, color: Colors.white, size: 14.sp),
+                      ),
+                      SizedBox(width: 2.8.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w700,
+                                color: _navy,
+                              ),
+                            ),
+                            Text(
+                              item.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.w500,
+                                color: _navy.withOpacity(0.55),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right_rounded,
+                          color: _navy.withOpacity(0.25), size: 18),
+                      SizedBox(width: 1.5.w),
+                      GestureDetector(
+                        onTap: item.onDismiss,
+                        child: Icon(Icons.close_rounded,
+                            color: _navy.withOpacity(0.35), size: 16),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          if (items.length > 1)
+            Padding(
+              padding: EdgeInsets.only(bottom: 0.8.h),
+              child: Row(
+                children: List.generate(items.length, (index) {
+                  return Expanded(
+                    child: Container(
+                      height: 2.5,
+                      margin: EdgeInsets.symmetric(horizontal: 1.w),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(2),
+                        color: _navy.withOpacity(0.10),
+                      ),
+                      child: AnimatedBuilder(
+                        animation: progressController,
+                        builder: (context, _) {
+                          double fraction;
+                          if (index < activeIndex) {
+                            fraction = 1;
+                          } else if (index == activeIndex) {
+                            fraction = progressController.value;
+                          } else {
+                            fraction = 0;
+                          }
+                          return FractionallySizedBox(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: fraction,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(2),
+                                color: _navy.withOpacity(0.55),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

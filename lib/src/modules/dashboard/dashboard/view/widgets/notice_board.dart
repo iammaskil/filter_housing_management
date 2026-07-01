@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 
 class NoticeBoard extends ConsumerStatefulWidget {
@@ -76,8 +77,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
       stream: widget.notificationStream,
       builder: (context, snapshot) {
         if (snapshot.hasData) {
-          var notifications = snapshot.data!
-              .where((item) {
+          var notifications = snapshot.data!.where((item) {
             if (item.notificationType != NotificationType.notice.name) {
               return false;
             }
@@ -129,185 +129,212 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 2.5.sH(),
-                // Minimal Header
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 5.w),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Estate Notices 📣',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black87,
-                          letterSpacing: -0.5,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      GestureDetector(
-                        onTap: () => context.push(AppRoutes.notifiaction),
-                        child: Text(
-                          'View all',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
+                // Header with Notices
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const SectionLabel(title: 'Notice Board'),
+                    GestureDetector(
+                      onTap: () => context.push(AppRoutes.notifiaction),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 3.w, vertical: 0.7.h),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
                             color: AppColors.primary,
                           ),
                         ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'View all',
+                              style: TextStyle(
+                                fontSize: (10).rf,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            SizedBox(width: 1.w),
+                            Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              color: AppColors.primary,
+                              size: 9,
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 1.8.sH(),
-                // Clean Card Layout
+                // Card carousel
                 SizedBox(
-                  height: 13.h,
-                  width: 100.w,
+                  height: 15.5.h,
+                  width: double.infinity,
                   child: PageView.builder(
                     controller: _pageController,
                     itemCount: notification.length,
                     itemBuilder: (context, index) {
-                      final notice = notification[index];
-                      final isPinned = notice.pinnedBy.contains(currentUserId);
-                      final isExpired = _isNoticeExpired(notice);
-                      final isFromAdmin = notice.source == 'admin';
+                      final noticeItem = notification[index];
+                      final isPinned =
+                          noticeItem.pinnedBy.contains(currentUserId);
+                      final isExpired = _isNoticeExpired(noticeItem);
+                      final isFromAdmin = noticeItem.source == 'admin';
                       final isActive = _currentPage == index;
                       final hasUnread =
-                          !notice.usersViewed.contains(currentUserId);
+                          !noticeItem.usersViewed.contains(currentUserId);
 
                       return AnimatedScale(
-                        scale: isActive ? 1.0 : 0.94,
+                        scale: isActive ? 1.0 : 0.96,
                         duration: const Duration(milliseconds: 300),
                         child: AnimatedOpacity(
-                          opacity: isActive ? 1.0 : 0.4,
+                          opacity: isActive ? 1.0 : 0.55,
                           duration: const Duration(milliseconds: 300),
                           child: GestureDetector(
                             onTap: () {
                               if (hasUnread) {
                                 notificationNotifier.addToUserViewedList(
-                                    notificationId: notice.id);
+                                  notificationId: noticeItem.id,
+                                );
                               }
                               _showNoticeDialog(
                                   context,
-                                  notice,
+                                  noticeItem,
                                   isFromAdmin,
                                   isPinned,
                                   notificationNotifier,
                                   pinnedNotices.length);
                             },
                             child: Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 6),
-                              padding: const EdgeInsets.all(18),
+                              padding: EdgeInsets.all(3.8.w),
                               decoration: BoxDecoration(
-                                color: Colors.blue.withOpacity(0.05),
-                                borderRadius: BorderRadius.circular(12),
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
                                   color: isPinned
-                                      ? Colors.blue.shade700
-                                      : Colors.grey[200]!,
-                                  width: isPinned ? 1.5 : 1,
+                                      ? AppColors.primary
+                                      : AppColors.border,
+                                  width: isPinned ? 1.4 : 1,
                                 ),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Top Row - Minimal badges
+                                  // Top Row - Badges
                                   Row(
                                     children: [
-                                      if (isFromAdmin)
-                                        Image.asset(
+                                      Container(
+                                        padding: EdgeInsets.all(1.6.w),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFD97706)
+                                              .withOpacity(0.10),
+                                          borderRadius:
+                                              BorderRadius.circular(9),
+                                        ),
+                                        child: Image.asset(
                                           AppAssets.adminNotificationBell,
-                                          width: 3.h,
-                                          height: 3.h,
+                                          width: 2.2.h,
+                                          height: 2.2.h,
                                         ),
-                                      if (notice.updatedAt == null &&
-                                          isFromAdmin) ...[
-                                        const SizedBox(width: 6),
+                                      ),
+                                      SizedBox(width: 2.w),
+                                      if (noticeItem.updatedAt != null) ...[
                                         Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 7, vertical: 3),
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal: 1.8.w,
+                                              vertical: 0.35.h),
                                           decoration: BoxDecoration(
-                                            color: const Color.fromARGB(
-                                                255, 102, 58, 42),
+                                            color: const Color(0xFF0D9B8A)
+                                                .withOpacity(0.12),
                                             borderRadius:
-                                                BorderRadius.circular(4),
-                                          ),
-                                          child: Text(
-                                            'Filter App',
-                                            style: TextStyle(
-                                              fontSize: (8.5).rf,
-                                              fontWeight: FontWeight.w600,
-                                              color: Colors.white,
-                                              letterSpacing: 0.5,
+                                                BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: const Color(0xFF0D9B8A)
+                                                  .withOpacity(0.25),
                                             ),
-                                          ),
-                                        ),
-                                      ],
-                                      if (notice.updatedAt != null) ...[
-                                        SizedBox(width: 1.w),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 7, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: Colors.teal,
-                                            borderRadius:
-                                                BorderRadius.circular(4),
                                           ),
                                           child: Text(
                                             'UPDATED',
                                             style: TextStyle(
-                                              fontSize: (8.5).rf,
-                                              fontWeight: FontWeight.w600,
-                                              color: Colors.white,
-                                              letterSpacing: 0.5,
+                                              fontSize: (8).rf,
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xFF0D9B8A),
+                                              letterSpacing: 0.4,
                                             ),
                                           ),
                                         ),
                                       ],
-                                      if (notice.updatedAt == null &&
-                                          !isFromAdmin) ...[
-                                        SizedBox(width: 1.w),
-                                        Flexible(
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 7, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: Colors.teal,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
+                                      if (noticeItem.updatedAt == null &&
+                                          isFromAdmin) ...[
+                                        Container(
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal: 1.8.w,
+                                              vertical: 0.35.h),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF663A2A)
+                                                .withOpacity(0.10),
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: const Color(0xFF663A2A)
+                                                  .withOpacity(0.22),
                                             ),
-                                            child: Text(
-                                              ref
-                                                  .read(estateProvider)
-                                                  .estate
-                                                  .value
-                                                  ?.name ??
-                                              'Estate',
-                                              style: TextStyle(
-                                                fontSize: (8.5).rf,
-                                                fontWeight: FontWeight.w600,
-                                                color: Colors.white,
-                                                letterSpacing: 0.5,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
+                                          ),
+                                          child: Text(
+                                            'Filter App',
+                                            style: TextStyle(
+                                              fontSize: (8).rf,
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xFF663A2A),
+                                              letterSpacing: 0.4,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      if (noticeItem.updatedAt == null &&
+                                          !isFromAdmin) ...[
+                                        Container(
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal: 1.8.w,
+                                              vertical: 0.35.h),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF0D9B8A)
+                                                .withOpacity(0.12),
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: const Color(0xFF0D9B8A)
+                                                  .withOpacity(0.25),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            ref
+                                                    .read(estateProvider)
+                                                    .estate
+                                                    .value
+                                                    ?.name ??
+                                                'Estate',
+                                            style: TextStyle(
+                                              fontSize: (8).rf,
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xFF0D9B8A),
+                                              letterSpacing: 0.4,
                                             ),
                                           ),
                                         ),
                                       ],
                                       if (isPinned) ...[
-                                        if (isFromAdmin ||
-                                            notice.updatedAt != null)
-                                          const SizedBox(width: 6),
+                                        SizedBox(width: 1.5.w),
                                         Icon(
-                                          Icons.push_pin,
-                                          size: 14,
+                                          Icons.push_pin_rounded,
+                                          size: 13,
                                           color: isFromAdmin
-                                              ? Colors.deepOrange
-                                              : Colors.black54,
+                                              ? const Color(0xFFD97706)
+                                              : AppColors.primary,
                                         ),
                                       ],
                                       const Spacer(),
@@ -315,51 +342,51 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                         Container(
                                           width: 6,
                                           height: 6,
+                                          margin:
+                                              const EdgeInsets.only(right: 5),
                                           decoration: BoxDecoration(
-                                            color: AppColors.primary,
+                                            color: const Color(0xFFD97706),
                                             shape: BoxShape.circle,
                                           ),
                                         ),
-                                      if (notice.expiresAt != null) ...[
-                                        if (hasUnread) const SizedBox(width: 8),
+                                      if (noticeItem.expiresAt != null)
                                         Text(
                                           _formatTimeRemaining(
-                                              notice.expiresAt!),
+                                              noticeItem.expiresAt!),
                                           style: TextStyle(
-                                            fontSize: (11).rf,
-                                            fontWeight: FontWeight.w500,
+                                            fontSize: (9).rf,
+                                            fontWeight: FontWeight.w600,
                                             color: isExpired
-                                                ? Colors.red[400]
-                                                : Colors.black38,
+                                                ? const Color(0xFFEF4444)
+                                                : const Color(0xFF8A9BB0),
                                           ),
                                         ),
-                                      ],
                                     ],
                                   ),
-                                  SizedBox(height: 0.5.h),
+                                  SizedBox(height: 1.h),
                                   // Title
                                   Text(
-                                    notice.title,
+                                    noticeItem.title,
                                     style: TextStyle(
-                                      fontSize: 14.rf,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.black87,
+                                      fontSize: (12.5).rf,
+                                      fontWeight: FontWeight.w800,
+                                      color: const Color(0xFF1A2B3C),
                                       height: 1.3,
-                                      letterSpacing: -0.3,
+                                      letterSpacing: -0.2,
                                     ),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  // SizedBox(height: 0.5.h),
+                                  SizedBox(height: 0.4.h),
                                   // Description
                                   Expanded(
                                     child: Text(
-                                      notice.details,
+                                      noticeItem.details,
                                       style: TextStyle(
-                                        fontSize: 12.rf,
+                                        fontSize: (10.5).rf,
                                         height: 1.4,
-                                        color: Colors.black54,
-                                        fontWeight: FontWeight.w400,
+                                        color: const Color(0xFF8A9BB0),
+                                        fontWeight: FontWeight.w500,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -374,9 +401,9 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                     },
                   ),
                 ),
-                // Minimal Page Indicators
+                // Page indicators
                 if (notification.length > 1) ...[
-                  1.5.sH(),
+                  1.3.sH(),
                   Center(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -441,7 +468,6 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -584,7 +610,6 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                     ? Colors.deepOrange
                                     : AppColors.primary,
                                 shape: BoxShape.circle,
-
                               ),
                               child: Icon(
                                 Icons.push_pin_rounded,
@@ -784,7 +809,6 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                               decoration: BoxDecoration(
                                 color: AppColors.primary,
                                 borderRadius: BorderRadius.circular(14),
-
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,

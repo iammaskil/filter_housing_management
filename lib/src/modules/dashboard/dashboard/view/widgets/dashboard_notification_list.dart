@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
@@ -9,6 +10,7 @@ import 'package:filter_housing_management_app/src/modules/notifications/views/no
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
@@ -35,7 +37,8 @@ class DashboardNotificationList extends ConsumerWidget {
           final notifications = _sorted(
             snapshot.data!
                 .where((item) =>
-                    item.notificationType != NotificationType.feature.name)
+                    item.notificationType != NotificationType.feature.name &&
+                    item.notificationType != NotificationType.notice.name)
                 .toList(),
           );
           return _buildBody(context, notifications, ref);
@@ -47,14 +50,16 @@ class DashboardNotificationList extends ConsumerWidget {
       stream: notificationStream,
       builder: (context, snapshot) {
         if (!snapshot.hasData) return const SizedBox();
-        final currentUid      = ref.read(userProvider).user.value!.uid;
+        final currentUid = ref.read(userProvider).user.value!.uid;
         final currentEstateId = ref.read(userProvider).user.value!.estateId;
-        final userStreet      = ref.read(userProvider).user.value!.blockOrStreetName;
+        final userStreet = ref.read(userProvider).user.value!.blockOrStreetName;
 
         final notifications = _sorted(
           snapshot.data!.docs
-              .map((e) => NotificationModel.fromMap(e.data() as Map<String, dynamic>))
-              .where((item) => _shouldShow(item, currentUid, currentEstateId, userStreet))
+              .map((e) =>
+                  NotificationModel.fromMap(e.data() as Map<String, dynamic>))
+              .where((item) =>
+                  _shouldShow(item, currentUid, currentEstateId, userStreet))
               .toList(),
         );
 
@@ -65,148 +70,130 @@ class DashboardNotificationList extends ConsumerWidget {
 
   // ── Body ──────────────────────────────────────────────────────────────────
 
-  Widget _buildBody(BuildContext context, List<NotificationModel> notifications, WidgetRef ref) {
+  Widget _buildBody(BuildContext context, List<NotificationModel> notifications,
+      WidgetRef ref) {
     if (notifications.isEmpty) {
-      return SizedBox(
-        height: 10.h,
-        child: Center(
-          child: Text(
-            'No notifications',
-            style: TextStyle(fontSize: 11.5.rf, fontWeight: FontWeight.w500, color: AppColors.textMuted),
-          ),
-        ),
-      );
+      return _EmptyNotifications();
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ── Section header ─────────────────────────────────────
-        Padding(
-          padding: EdgeInsets.only(bottom: 1.8.h),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(width: 3, height: 14, decoration: BoxDecoration(color: AppColors.teal, borderRadius: BorderRadius.circular(2))),
-                  SizedBox(width: 2.w),
-                  Text(
-                    'Notifications',
-                    style: TextStyle(fontSize: 13.5.rf, fontWeight: FontWeight.w800, color: AppColors.textPrimary, letterSpacing: -0.2),
-                  ),
-                ],
-              ),
-              GestureDetector(
-                onTap: () => context.push(AppRoutes.notifiaction),
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.tealLight,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.teal.withOpacity(0.3)),
-                  ),
-                  child: Text(
-                    'View all',
-                    style: TextStyle(fontSize: 10.rf, fontWeight: FontWeight.w700, color: AppColors.teal),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // ── Notification card ─────────────────────────────────
-        Column(
-          children: _buildItems(notifications, context, ref),
-        ),
-      ],
-    );
-  }
-
-  // ── Items ─────────────────────────────────────────────────────────────────
-
-  List<Widget> _buildItems(List<NotificationModel> notifications, BuildContext context, WidgetRef ref) {
     final itemCount = notifications.length > 4 ? 4 : notifications.length;
-    final List<Widget> children = [];
+    final currentUid = ref.read(userProvider).user.value!.uid;
+    final notificationController = ref.read(notificationControllerProvider);
 
-    for (int i = 0; i < itemCount; i++) {
-      final notification = notifications[i];
-
-      children.add(
-        InkWell(
-          onTap: () {
-            final currentUid = ref.read(userProvider).user.value!.uid;
-            if (!notification.usersViewed.contains(currentUid)) {
-              ref.read(notificationControllerProvider).addToUserViewedList(
-                notificationId: notification.id,
-              );
-            }
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => NotificationDetails(model: notification)),
-            );
-          },
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 1.h),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Type icon ──────────────────────────────────
-                Padding(
-                  padding: EdgeInsets.only(right: 3.w),
-                  child: leadingNotification(
-                    notificationTypeFromString(notification.notificationType),
-                    notification.source == 'admin',
-                    notification.title.contains('Entry')
-                        ? 'Entry'
-                        : 'Exit',
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE8EDF4)),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Card header
+            Padding(
+              padding: EdgeInsets.fromLTRB(4.w, 2.h, 3.w, 1.6.h),
+              child: Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(2.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.teal.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.notifications_rounded,
+                      color: AppColors.teal,
+                      size: 15.sp,
+                    ),
                   ),
-                ),
-
-                // ── Content ────────────────────────────────────
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  SizedBox(width: 2.5.w),
+                  Text(
+                    'Recent Notifications',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF1A2B3C),
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => context.push(AppRoutes.notifiaction),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 3.w, vertical: 0.7.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.teal.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.teal.withOpacity(0.2),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Text(
-                              notification.title,
-                              style: TextStyle(fontSize: 12.5.rf, fontWeight: FontWeight.w700, color: AppColors.textPrimary, height: 1.25),
+                          Text(
+                            'View all',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.teal,
                             ),
                           ),
-                          SizedBox(width: 2.w),
-                          Text(
-                            _formatDate(notification.createdDate),
-                            style: TextStyle(fontSize: 9.5.rf, fontWeight: FontWeight.w500, color: AppColors.textMuted),
+                          SizedBox(width: 1.w),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: AppColors.teal,
+                            size: 12.sp,
                           ),
                         ],
                       ),
-                      SizedBox(height: 0.4.h),
-                      Text(
-                        notification.details,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.rf, fontWeight: FontWeight.w400, color: AppColors.textSecondary, height: 1.4),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+
+            // Divider
+            Container(height: 1, color: const Color(0xFFF0F4F8)),
+
+            // Notification items
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: itemCount,
+              separatorBuilder: (_, __) =>
+                  Container(height: 1, color: const Color(0xFFF0F4F8)),
+              itemBuilder: (context, i) {
+                final notification = notifications[i];
+                final bool userHasViewed =
+                    notification.usersViewed.contains(currentUid);
+
+                return _NotificationTile(
+                  notification: notification,
+                  userHasViewed: userHasViewed,
+                  onTap: () {
+                    if (!userHasViewed) {
+                      notificationController.addToUserViewedList(
+                        notificationId: notification.id,
+                      );
+                    }
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            NotificationDetails(model: notification),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ],
         ),
-      );
-
-      if (i != itemCount - 1) {
-        children.add(FadingDivider(horizontalPadding: 0, verticalPadding: 0.2.h));
-      }
-    }
-
-    return children;
+      ),
+    );
   }
 
   // ── Filtering (logic unchanged) ───────────────────────────────────────────
@@ -220,25 +207,17 @@ class DashboardNotificationList extends ConsumerWidget {
     if (item.notificationType == NotificationType.feature.name) return false;
 
     if (item.notificationType == NotificationType.notice.name) {
-      final isAdminNotice = item.source == 'admin' || item.estateId.isEmpty;
-      if (isAdminNotice) {
-        if (item.general && item.isShownToResident == true) return true;
-        if (item.estateIds != null && item.estateIds!.contains(currentEstateId) && item.isShownToResident == true) return true;
-        return false;
-      }
-      if (item.estateId == currentEstateId) {
-        if (item.general && item.isShownToResident == true) return true;
-        if (item.targetStreets.isNotEmpty) return userStreet != null && item.targetStreets.contains(userStreet);
-        return item.targetUid.contains(currentUid) && item.isShownToResident == true;
-      }
       return false;
     }
 
-    final isForUser      = item.targetUid.contains(currentUid) && item.isShownToResident == true;
-    final isGeneral      = item.general == true;
-    final isForEstate    = item.estateId == currentEstateId;
-    final isForAll       = item.notificationTarget == NotificationTarget.all.name;
-    final isForResidents = item.notificationTarget == NotificationTarget.resident.name && isForEstate;
+    final isForUser =
+        item.targetUid.contains(currentUid) && item.isShownToResident == true;
+    final isGeneral = item.general == true;
+    final isForEstate = item.estateId == currentEstateId;
+    final isForAll = item.notificationTarget == NotificationTarget.all.name;
+    final isForResidents =
+        item.notificationTarget == NotificationTarget.resident.name &&
+            isForEstate;
     return (isForUser || isGeneral) && (isForAll || isForResidents);
   }
 
@@ -251,21 +230,266 @@ class DashboardNotificationList extends ConsumerWidget {
     });
     return copy;
   }
+}
 
-  // ── Date helper (unchanged) ───────────────────────────────────────────────
+// ── Single notification tile ──────────────────────────────────────────────────
+
+class _NotificationTile extends StatelessWidget {
+  final NotificationModel notification;
+  final bool userHasViewed;
+  final VoidCallback onTap;
+
+  const _NotificationTile({
+    required this.notification,
+    required this.userHasViewed,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // final typeColor = _typeColor(notification.notificationType);
+    final typeIcon = _typeIcon(notification.notificationType);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        color: userHasViewed
+            ? Colors.transparent
+            : const Color(0xFF0D9B8A).withOpacity(0.03),
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Icon badge
+            Container(
+              padding: EdgeInsets.all(2.2.w),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+                border:
+                    Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+              ),
+              child: typeIcon,
+            ),
+
+            SizedBox(width: 3.w),
+
+            // Text content
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          notification.title,
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: userHasViewed
+                                ? FontWeight.w600
+                                : FontWeight.w800,
+                            color: const Color(0xFF1A2B3C),
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 2.w),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            _formatDate(notification.createdDate),
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF8A9BB0),
+                            ),
+                          ),
+                          if (!userHasViewed) ...[
+                            SizedBox(height: 0.4.h),
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: AppColors.teal,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+
+                  SizedBox(height: 0.4.h),
+
+                  Text(
+                    notification.details,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF8A9BB0),
+                      height: 1.4,
+                    ),
+                  ),
+
+                  SizedBox(height: 0.8.h),
+
+                  // // Type chip
+                  // Container(
+                  //   padding:
+                  //       EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
+                  //   decoration: BoxDecoration(
+                  //     color: typeColor.withOpacity(0.08),
+                  //     borderRadius: BorderRadius.circular(20),
+                  //   ),
+                  //   child: Text(
+                  //     _typeLabel(notification.notificationType),
+                  //     style: TextStyle(
+                  //       fontSize: 13.sp,
+                  //       fontWeight: FontWeight.w700,
+                  //       color: typeColor,
+                  //     ),
+                  //   ),
+                  // ),
+                ],
+              ),
+            ),
+
+            SizedBox(width: 2.w),
+
+            Icon(
+              Icons.chevron_right_rounded,
+              color: const Color(0xFFD0D9E4),
+              size: 14.sp,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _typeIcon(String type) {
+    final t = notificationTypeFromString(type);
+    final color = AppColors.primary;
+    final double iconSize = 18.sp;
+    switch (t) {
+      case NotificationType.poll:
+        return SvgPicture.asset(
+          AppAssets.poll,
+          width: iconSize,
+          height: iconSize,
+          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+        );
+      case NotificationType.notice:
+        return SvgPicture.asset(
+          AppAssets.notification,
+          width: iconSize,
+          height: iconSize,
+          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+        );
+      case NotificationType.complaint:
+        return SvgPicture.asset(
+          AppAssets.complaints,
+          width: iconSize,
+          height: iconSize,
+          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+        );
+      case NotificationType.invitation:
+        return SvgPicture.asset(
+          AppAssets.residents,
+          width: iconSize,
+          height: iconSize,
+          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+        );
+      case NotificationType.meeting:
+        return SvgPicture.asset(
+          AppAssets.meetingBnb,
+          width: iconSize,
+          height: iconSize,
+          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+        );
+      default:
+        return Icon(Icons.notifications_rounded, color: color, size: iconSize);
+    }
+  }
 
   String _formatDate(DateTime dateString) {
     try {
-      final date       = dateString.toLocal();
-      final now        = DateTime.now();
+      final date = dateString.toLocal();
+      final now = DateTime.now();
       final difference = now.difference(date);
-      if (difference.inMinutes < 60)  return '${difference.inMinutes}m ago';
-      if (difference.inHours < 24)    return '${difference.inHours}h ago';
-      if (difference.inDays == 1)     return 'Yesterday';
-      if (difference.inDays < 7)      return '${difference.inDays}d ago';
-      return '${date.day}/${date.month}/${date.year}';
+
+      if (difference.inMinutes < 60) {
+        return '${difference.inMinutes}m ago';
+      } else if (difference.inHours < 24) {
+        return '${difference.inHours}h ago';
+      } else if (difference.inDays == 1) {
+        return 'Yesterday';
+      } else if (difference.inDays < 7) {
+        return '${difference.inDays}d ago';
+      } else {
+        return '${date.day}/${date.month}/${date.year}';
+      }
     } catch (e) {
       return dateString.toString();
     }
+  }
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+
+class _EmptyNotifications extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(vertical: 4.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE8EDF4)),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: EdgeInsets.all(4.w),
+              decoration: BoxDecoration(
+                color: AppColors.teal.withOpacity(0.07),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.notifications_none_rounded,
+                color: AppColors.teal.withOpacity(0.4),
+                size: 22.sp,
+              ),
+            ),
+            SizedBox(height: 1.5.h),
+            Text(
+              'All caught up',
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1A2B3C),
+              ),
+            ),
+            SizedBox(height: 0.5.h),
+            Text(
+              'No new notifications right now',
+              style: TextStyle(
+                fontSize: 10.sp,
+                color: const Color(0xFF8A9BB0),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

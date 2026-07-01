@@ -9,6 +9,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:sizer/sizer.dart';
 
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_tile_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -198,7 +199,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                       TextStyle(color: Colors.red.shade700, fontSize: 12.rf)),
             );
           } else {
-            return const LoadingTileWidget();
+            return AppShimmer(child: AppShimmer.notificationList());
           }
         },
       ),
