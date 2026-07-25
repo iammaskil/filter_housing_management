@@ -10,13 +10,19 @@ enum NotificationType {
   admin,
   invitation,
   feature,
+  facilityMaintenance,
+  accessCard,
+  payment,
+  resident,
+  incident,
+  complaintWorkOrder,
   access,
-  // Payment-related notification types
   paymentDue,
   graceStarted,
   restrictionApplied,
   duesChanged,
   newMandatoryBill,
+  patrol,
 }
 
 enum NotificationTarget { resident, manager, all }

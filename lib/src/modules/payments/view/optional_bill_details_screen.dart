@@ -4,10 +4,10 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/optional_bill_payment_sheet.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 // [MY UNIT FEATURE COMMENTED OUT]
 // import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
@@ -101,14 +101,7 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── Info Banner ──────────────────────────
-                  ScreenNote(
-                    icon: Icons.receipt_long_rounded,
-                    iconColor: AppColors.teal,
-                    backgroundColor: AppColors.tealLight,
-                    text:
-                        'View the details of this bill. Make a payment or check the current status here.',
-                  ),
-                  SizedBox(height: 3.h),
+                                    SizedBox(height: 3.h),
 
                   // ── Hero Card ────────────────────────────
                   _HeroCard(
@@ -481,45 +474,26 @@ class _BottomAction extends StatelessWidget {
                 ],
               ),
             )
-          : SizedBox(
-              width: double.infinity,
-              height: 6.5.h,
-              child: ElevatedButton(
-                onPressed: (!isPaid && !isExpired)
-                    ? () => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: AppColors.surface,
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(20)),
-                          ),
-                          builder: (_) => OptionalBillPaymentSheet(
-                            bill: currentBill,
-                            unitMultiplier: unitMultiplier,
-                          ),
-                        )
-                    : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      isExpired ? AppColors.textMuted : statusColor,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.border,
-                  disabledForegroundColor: AppColors.textMuted,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                ),
-                child: Text(
-                  isExpired
-                      ? 'Bill Expired'
-                      : 'Pay ${currencyFormat.format(displayAmount)}',
-                  style: TextStyle(
-                    fontSize: 13.rf,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
+          : AppButton.solid(
+              text: isExpired
+                  ? 'Bill Expired'
+                  : 'Pay ${currencyFormat.format(displayAmount)}',
+              backgroundColor: isExpired ? AppColors.textMuted : statusColor,
+              onPressed: (!isPaid && !isExpired)
+                  ? () => showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: AppColors.surface,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(20)),
+                        ),
+                        builder: (_) => OptionalBillPaymentSheet(
+                          bill: currentBill,
+                          unitMultiplier: unitMultiplier,
+                        ),
+                      )
+                  : null,
             ),
     );
   }

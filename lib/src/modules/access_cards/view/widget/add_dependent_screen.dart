@@ -2,7 +2,7 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'dart:io';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
@@ -91,14 +91,7 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── Info Banner ──────────────────────────────
-                ScreenNote(
-                  icon: Icons.person_add_rounded,
-                  iconColor: AppColors.primary,
-                  backgroundColor: AppColors.primaryLight,
-                  text:
-                      'Add a dependent (family member or staff) to request access cards on their behalf. Upload a profile photo and provide their details.',
-                ),
-                SizedBox(height: 3.h),
+                                SizedBox(height: 3.h),
 
                 // ── Photo Picker ─────────────────────────────
                 _buildSectionLabel('Profile Photo', required: true),
@@ -316,50 +309,11 @@ class _SubmitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 6.5.h,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
-          elevation: isLoading ? 0 : 6,
-
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: isLoading
-              ? SizedBox(
-                  key: const ValueKey('loader'),
-                  width: 5.w,
-                  height: 5.w,
-                  child: const CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
-                  ),
-                )
-              : Row(
-                  key: const ValueKey('label'),
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.check_rounded, size: 4.5.w),
-                    SizedBox(width: 2.w),
-                    Text(
-                      'Save Dependent',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.rf,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ],
-                ),
-        ),
-      ),
+    return AppButton.solid(
+      text: 'Save Dependent',
+      icon: Icon(Icons.check_rounded, size: 4.5.w, color: Colors.white),
+      isLoading: isLoading,
+      onPressed: onPressed,
     );
   }
 }

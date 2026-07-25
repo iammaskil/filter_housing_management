@@ -180,12 +180,7 @@ class DashboardNotificationList extends ConsumerWidget {
                         notificationId: notification.id,
                       );
                     }
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            NotificationDetails(model: notification),
-                      ),
-                    );
+                    navigateToNotificationTarget(context, ref, notification);
                   },
                 );
               },
@@ -401,7 +396,7 @@ class _NotificationTile extends StatelessWidget {
         );
       case NotificationType.invitation:
         return SvgPicture.asset(
-          AppAssets.residents,
+          AppAssets.invitations,
           width: iconSize,
           height: iconSize,
           colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
@@ -409,6 +404,20 @@ class _NotificationTile extends StatelessWidget {
       case NotificationType.meeting:
         return SvgPicture.asset(
           AppAssets.meetingBnb,
+          width: iconSize,
+          height: iconSize,
+          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+        );
+      case NotificationType.accessCard:
+        return SvgPicture.asset(
+          AppAssets.accessCard,
+          width: iconSize,
+          height: iconSize,
+          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+        );
+      case NotificationType.patrol:
+        return SvgPicture.asset(
+          AppAssets.patrol,
           width: iconSize,
           height: iconSize,
           colorFilter: ColorFilter.mode(color, BlendMode.srcIn),

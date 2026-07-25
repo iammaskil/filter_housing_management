@@ -1,7 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/auth/controller/auth_controller.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
@@ -11,6 +10,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../common/widgets/loading_widget.dart';
+import '../../../common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 
 class DeleteAccountScreen extends ConsumerStatefulWidget {
   const DeleteAccountScreen({super.key});
@@ -26,73 +27,14 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   Future<void> _handleDeleteAccount() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => Dialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: EdgeInsets.all(5.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Confirm Deletion',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14.rf,
-                      color: AppColors.textPrimary)),
-              SizedBox(height: 1.5.h),
-              Text(
-                'This action cannot be undone. Your account will be deactivated immediately and permanently deleted after 30 days.\n\nAre you sure you want to proceed?',
-                style: TextStyle(
-                    fontSize: 11.rf,
-                    color: AppColors.textSecondary,
-                    height: 1.5),
-              ),
-              SizedBox(height: 3.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(context, false),
-                      child: Container(
-                        height: 5.5.h,
-                        decoration: BoxDecoration(
-                            color: AppColors.bgBase,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.border)),
-                        child: Center(
-                            child: Text('Keep Account',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 11.rf,
-                                    color: AppColors.textSecondary))),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(context, true),
-                      child: Container(
-                        height: 5.5.h,
-                        decoration: BoxDecoration(
-                          color: AppColors.error,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Center(
-                            child: Text('Yes, Delete',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11.rf,
-                                    color: Colors.white))),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+      builder: (context) => const ManagerActionConfirmDialog(
+        title: 'Delete Account',
+        subtitle: 'Account Settings',
+        description:
+            'This action cannot be undone. Your account will be deactivated immediately and permanently deleted after 30 days.\n\nAre you sure you want to proceed?',
+        confirmText: 'Yes, Delete',
+        cancelText: 'Keep Account',
+        isDelete: true,
       ),
     );
 
@@ -136,14 +78,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      ScreenNote(
-                        icon: Icons.warning_amber_rounded,
-                        iconColor: AppColors.error,
-                        backgroundColor: AppColors.statusErrorLight,
-                        text:
-                            'Account deletion is permanent. Please read the information below carefully before proceeding.',
-                      ),
-                      SizedBox(height: 3.h),
+                                            SizedBox(height: 3.h),
 
                       // ── Warning Icon ──────────────────────────
                       Container(
@@ -282,51 +217,18 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 ),
                 child: Column(
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      height: 6.5.h,
-                      child: ElevatedButton(
-                        onPressed:
-                            _isProcessing ? null : _handleDeleteAccount,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.error,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
-                        ),
-                        child: Text(
-                          'Delete My Account',
-                          style: TextStyle(
-                              fontSize: 13.rf,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.2),
-                        ),
-                      ),
+                    AppButton.solid(
+                      text: 'Delete My Account',
+                      backgroundColor: AppColors.error,
+                      isLoading: _isProcessing,
+                      onPressed: _isProcessing ? null : _handleDeleteAccount,
                     ),
                     SizedBox(height: 1.5.h),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 5.5.h,
-                      child: GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.bgBase,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Center(
-                            child: Text(
-                              'Cancel',
-                              style: TextStyle(
-                                fontSize: 13.rf,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    AppButton.outline(
+                      text: 'Cancel',
+                      borderColor: AppColors.border,
+                      textColor: AppColors.textSecondary,
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),

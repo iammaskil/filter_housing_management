@@ -80,6 +80,28 @@ export const onComplaintUpdated = firestore
       }
     }
 
+    // ── 2. Technician reassignment — clear former technician busy state ────
+    if (before.assigned_technician_id &&
+        before.assigned_technician_id !== after.assigned_technician_id) {
+      const formerTechId = before.assigned_technician_id;
+
+      // Clear global /users mirror
+      promises.push(
+        db().collection('users').doc(formerTechId).set(
+          { current_ticket_id: null, current_estate_id: null },
+          { merge: true }
+        ).catch(err => console.error('[FM] Failed to clear former tech in /users:', err))
+      );
+
+      // Clear estate-scoped fan-out
+      promises.push(
+        db().collection(P.technicians(estateId)).doc(formerTechId).set(
+          { current_ticket_id: null, current_estate_id: null },
+          { merge: true }
+        ).catch(err => console.error('[FM] Failed to clear former tech in technicians fan-out:', err))
+      );
+    }
+
     // ── 2. Technician assignment — mark technician as busy ──────────────────
     if (after.assigned_technician_id &&
         before.assigned_technician_id !== after.assigned_technician_id) {

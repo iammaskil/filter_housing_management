@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 abstract class StatusType {
   // Legacy (unchanged)
+  static const String unread = 'Unread';
   static const String pending = 'Pending';
   static const String close = 'Close';
   static const String open = 'Open';

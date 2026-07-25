@@ -1,5 +1,7 @@
+// ── payment_receipt_sheet.dart ──────────────────────────────────────────────
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -8,12 +10,7 @@ class PaymentReceiptSheet extends StatefulWidget {
   final String paymentType;
   final int amountPaid;
   final String reference;
-
-  /// Timestamp of when the payment actually completed.
-  /// Pass `DateTime.now()` immediately after receiving `result == true`
-  /// from `PaymentWebViewScreen` in your controller.
   final DateTime completedAt;
-
   final VoidCallback? onDone;
   final String? description;
   final String? periodDescription;
@@ -31,10 +28,6 @@ class PaymentReceiptSheet extends StatefulWidget {
     this.onDone,
   });
 
-  /// Convenience method to show the sheet.
-  ///
-  /// Pass [completedAt] as `DateTime.now()` the instant you know the payment
-  /// succeeded — before any async gaps (navigation, state updates, etc.).
   static Future<void> show(
     BuildContext context, {
     required String paymentType,
@@ -85,10 +78,8 @@ class _PaymentReceiptSheetState extends State<PaymentReceiptSheet>
       vsync: this,
       duration: const Duration(milliseconds: 600),
     );
-    _checkScale =
-        CurvedAnimation(parent: _checkController, curve: Curves.elasticOut);
-    _checkOpacity =
-        CurvedAnimation(parent: _checkController, curve: Curves.easeIn);
+    _checkScale = CurvedAnimation(parent: _checkController, curve: Curves.elasticOut);
+    _checkOpacity = CurvedAnimation(parent: _checkController, curve: Curves.easeIn);
 
     Future.delayed(const Duration(milliseconds: 250), () {
       if (mounted) _checkController.forward();
@@ -108,110 +99,121 @@ class _PaymentReceiptSheetState extends State<PaymentReceiptSheet>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.bgBase,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewPadding.bottom + 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // ── Handle ──────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 8),
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
+    final maxHeight = MediaQuery.of(context).size.height * 0.9;
 
-          // ── Animated checkmark ───────────────────────────────
-          const SizedBox(height: 24),
-          ScaleTransition(
-            scale: _checkScale,
-            child: FadeTransition(
-              opacity: _checkOpacity,
-              child: Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFF00C48C).withOpacity(0.12),
-                  border: Border.all(
-                    color: const Color(0xFF00C48C).withOpacity(0.3),
-                    width: 2,
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.bgBase,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewPadding.bottom + 24,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Handle ──────────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 8),
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  color: Color(0xFF00C48C),
-                  size: 44,
+              ),
+
+              // ── Animated checkmark ───────────────────────────────
+              const SizedBox(height: 22),
+              ScaleTransition(
+                scale: _checkScale,
+                child: FadeTransition(
+                  opacity: _checkOpacity,
+                  child: Container(
+                    width: 76,
+                    height: 76,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF00C48C).withOpacity(0.12),
+                      border: Border.all(
+                        color: const Color(0xFF00C48C).withOpacity(0.3),
+                        width: 2,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Color(0xFF00C48C),
+                      size: 42,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
+              const SizedBox(height: 16),
 
-          // ── Headline ─────────────────────────────────────────
-          Text(
-            'Payment Successful',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              color: AppColors.textPrimary,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            widget.paymentType,
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.textMuted,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 28),
+              // ── Headline ─────────────────────────────────────────
+              Text(
+                'Payment Successful',
+                style: TextStyle(
+                  fontSize: 21.rf,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.textPrimary,
+                  letterSpacing: -0.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                widget.paymentType,
+                style: TextStyle(
+                  fontSize: 12.5.rf,
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 26),
 
-          // ── Receipt card ─────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _ReceiptCard(
-              amountPaid: _currency.format(widget.amountPaid),
-              reference: widget.reference,
-              dateTime: _dateTimeFormat.format(widget.completedAt),
-              paymentType: widget.paymentType,
-              description: widget.description,
-              periodDescription: widget.periodDescription,
-              billId: widget.billId,
-            ),
-          ),
-          const SizedBox(height: 28),
+              // ── Receipt card ─────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _ReceiptCard(
+                  amountPaid: _currency.format(widget.amountPaid),
+                  reference: widget.reference,
+                  dateTime: _dateTimeFormat.format(widget.completedAt),
+                  paymentType: widget.paymentType,
+                  description: widget.description,
+                  periodDescription: widget.periodDescription,
+                  billId: widget.billId,
+                ),
+              ),
+              const SizedBox(height: 26),
 
-          // ── Done button ───────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _DoneButton(onPressed: _close),
-          ),
-          const SizedBox(height: 8),
+              // ── Done button ───────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _DoneButton(onPressed: _close),
+              ),
+              const SizedBox(height: 10),
 
-          Text(
-            'Your account will reflect this payment shortly.',
-            style: TextStyle(
-              fontSize: 11.5,
-              color: AppColors.textMuted,
-              height: 1.4,
-            ),
-            textAlign: TextAlign.center,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  'Your account will reflect this payment shortly.',
+                  style: TextStyle(
+                    fontSize: 11.rf,
+                    color: AppColors.textMuted,
+                    height: 1.4,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -246,51 +248,37 @@ class _ReceiptCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          // ── Amount hero
+          // ── Amount hero (solid tint, no gradient/shadow)
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.teal.withOpacity(0.08),
-                  AppColors.teal.withOpacity(0.02),
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(20)),
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 22),
+            color: AppColors.tealLight,
             child: Column(
               children: [
                 Text(
                   'AMOUNT PAID',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 10.5.rf,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textMuted,
                     letterSpacing: 1.5,
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  amountPaid,
-                  style: TextStyle(
-                    fontSize: 38,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.teal,
-                    letterSpacing: -1,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    amountPaid,
+                    style: TextStyle(
+                      fontSize: 34.rf,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.teal,
+                      letterSpacing: -1,
+                    ),
                   ),
                 ),
               ],
@@ -304,34 +292,25 @@ class _ReceiptCard extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
-                // Payment type
                 _ReceiptRow(label: 'Payment Type', value: paymentType),
-                // Description
                 if (description != null && description!.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   _ReceiptRow(label: 'Description', value: description!),
                 ],
-                // Period covered
-                if (periodDescription != null &&
-                    periodDescription!.isNotEmpty) ...[
+                if (periodDescription != null && periodDescription!.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   _ReceiptRow(label: 'Period', value: periodDescription!),
                 ],
                 const SizedBox(height: 12),
                 _ReceiptRow(label: 'Date & Time', value: dateTime),
                 const SizedBox(height: 12),
-                // Payment channel
-                _ReceiptRow(
-                  label: 'Channel',
-                  value: 'Paystack',
-                ),
+                _ReceiptRow(label: 'Channel', value: 'Paystack'),
                 const SizedBox(height: 12),
                 _ReceiptRow(
                   label: 'Reference',
                   value: reference.toUpperCase(),
                   trailing: IconButton(
-                    icon: Icon(Icons.copy_rounded,
-                        size: 16, color: AppColors.textMuted),
+                    icon: Icon(Icons.copy_rounded, size: 16, color: AppColors.textMuted),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: reference));
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -348,25 +327,18 @@ class _ReceiptCard extends StatelessWidget {
                 ),
                 if (billId != null) ...[
                   const SizedBox(height: 12),
-                  _ReceiptRow(
-                    label: 'Bill ID',
-                    value: billId!,
-                  ),
+                  _ReceiptRow(label: 'Bill ID', value: billId!),
                 ],
                 const SizedBox(height: 12),
                 _ReceiptRow(
                   label: 'Status',
                   value: 'Successful',
-                  valueStyle: const TextStyle(
-                    fontSize: 13,
+                  valueStyle: TextStyle(
+                    fontSize: 12.5.rf,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF00C48C),
+                    color: const Color(0xFF00C48C),
                   ),
-                  trailing: const Icon(
-                    Icons.verified_rounded,
-                    size: 16,
-                    color: Color(0xFF00C48C),
-                  ),
+                  trailing: const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF00C48C)),
                 ),
               ],
             ),
@@ -393,31 +365,29 @@ class _ReceiptRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SizedBox(
-          width: 110,
+          width: 100,
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11.5.rf,
               color: AppColors.textMuted,
               fontWeight: FontWeight.w500,
             ),
           ),
         ),
-        const Spacer(),
-        Flexible(
+        Expanded(
           child: Text(
             value,
             textAlign: TextAlign.right,
+            overflow: TextOverflow.ellipsis,
             style: valueStyle ??
                 TextStyle(
                   fontSize: 11.rf,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
-                  // elipsis
-                  overflow: TextOverflow.ellipsis,
                 ),
           ),
         ),
@@ -474,38 +444,10 @@ class _DoneButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        width: double.infinity,
-        height: 54,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.teal, AppColors.tealDark],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.teal.withOpacity(0.35),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: const Center(
-          child: Text(
-            'Done',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-              letterSpacing: 0.2,
-            ),
-          ),
-        ),
-      ),
+    return AppButton.solid(
+      text: 'Done',
+      height: 54,
+      onPressed: onPressed,
     );
   }
 }

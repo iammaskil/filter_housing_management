@@ -14,6 +14,28 @@ class LoadingWidget extends StatefulWidget {
     this.message = 'Please wait...',
   });
 
+  static Future<void> show(
+    BuildContext context, {
+    String message = 'Please wait...',
+  }) {
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.45),
+      builder: (_) => Stack(
+        children: [
+          LoadingWidget(message: message),
+        ],
+      ),
+    );
+  }
+
+  static void hide(BuildContext context) {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
   /// Exposes the same unified spinner style for button/inline loaders.
   static Widget spinner({double size = 18.0}) {
     return SizedBox(width: size, height: size, child: SpinKitThreeBounce(

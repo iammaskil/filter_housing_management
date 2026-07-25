@@ -1,27 +1,31 @@
+// ── payment_sheet_widgets.dart ──────────────────────────────────────────────
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 
-// ── payment_sheet_widgets.dart ─────────────────────────────────────────────────
-//
 // Single source of truth for all shared sub-widgets used across:
 //   • dues_payment_card.dart
 //   • rent_payment_card.dart
 //   • optional_bill_payment_sheet.dart
-//
 // Import this file in each of the above; delete the private copies.
 
-// ── Headers ────────────────────────────────────────────────────────────────────
+// ── Headers ──────────────────────────────────────────────────────────────────
 
 class PaymentSheetHeader extends StatelessWidget {
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final VoidCallback onClose;
+  final int? currentStep;
+  final int? totalSteps;
 
-   const PaymentSheetHeader({
+  const PaymentSheetHeader({
     super.key,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.onClose,
+    this.currentStep,
+    this.totalSteps,
   });
 
   @override
@@ -29,46 +33,86 @@ class PaymentSheetHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style:  TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary, // ignore: deprecated_member_use
-                letterSpacing: -0.5,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 19.rf,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                  letterSpacing: -0.5,
+                ),
               ),
-            ),
-            Text(
-              subtitle,
-              style:  TextStyle(
-                fontSize: 12,
-                color: AppColors.textMuted,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
+              if (subtitle != null || (currentStep != null && totalSteps != null)) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: TextStyle(
+                          fontSize: 11.5.rf,
+                          color: AppColors.textMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    if (currentStep != null && totalSteps != null) ...[
+                      if (subtitle != null) const SizedBox(width: 8),
+                      _StepDots(current: currentStep!, total: totalSteps!),
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          ),
         ),
+        const SizedBox(width: 12),
         GestureDetector(
           onTap: onClose,
           child: Container(
-            width: 34,
-            height: 34,
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
               color: AppColors.bgBase,
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.border),
             ),
-            child:  Icon(
+            child: Icon(
               Icons.close_rounded,
-              size: 18,
+              size: 17,
               color: AppColors.textSecondary,
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _StepDots extends StatelessWidget {
+  final int current;
+  final int total;
+  const _StepDots({required this.current, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(total, (i) {
+        final active = i == (current - 1);
+        return Container(
+          margin: const EdgeInsets.only(right: 4),
+          width: active ? 14 : 5,
+          height: 5,
+          decoration: BoxDecoration(
+            color: active ? AppColors.teal : AppColors.border,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        );
+      }),
     );
   }
 }
@@ -90,27 +134,30 @@ class PaymentBackHeader extends StatelessWidget {
         GestureDetector(
           onTap: onBack,
           child: Container(
-            width: 34,
-            height: 34,
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
               color: AppColors.bgBase,
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.border),
             ),
-            child:  Icon(
+            child: Icon(
               Icons.arrow_back_ios_new_rounded,
               size: 14,
               color: AppColors.textSecondary,
             ),
           ),
         ),
-         SizedBox(width: 12),
-        Text(
-          title,
-          style:  TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 17.rf,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -118,7 +165,7 @@ class PaymentBackHeader extends StatelessWidget {
   }
 }
 
-// ── Drag handle ────────────────────────────────────────────────────────────────
+// ── Drag handle ──────────────────────────────────────────────────────────────
 
 class PaymentDragHandle extends StatelessWidget {
   const PaymentDragHandle({super.key});
@@ -129,7 +176,7 @@ class PaymentDragHandle extends StatelessWidget {
       child: Container(
         width: 36,
         height: 4,
-        margin:  EdgeInsets.only(bottom: 18),
+        margin: const EdgeInsets.only(bottom: 18),
         decoration: BoxDecoration(
           color: AppColors.border,
           borderRadius: BorderRadius.circular(2),
@@ -156,7 +203,7 @@ class PaymentDurationDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       decoration: BoxDecoration(
         color: AppColors.bgBase,
         borderRadius: BorderRadius.circular(14),
@@ -165,10 +212,7 @@ class PaymentDurationDropdown extends StatelessWidget {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
           value: value,
-          icon:  Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: AppColors.teal,
-          ),
+          icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.teal),
           isExpanded: true,
           borderRadius: BorderRadius.circular(14),
           items: [1, 2, 3, 4, 6, 8, 12, 18, 24, 36].map((m) {
@@ -177,24 +221,27 @@ class PaymentDurationDropdown extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    padding:  EdgeInsets.all(6),
-                    decoration:  BoxDecoration(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
                       color: AppColors.tealLight,
                       shape: BoxShape.circle,
                     ),
-                    child:  Icon(
+                    child: Icon(
                       Icons.calendar_month_rounded,
                       size: 14,
                       color: AppColors.teal,
                     ),
                   ),
-                   SizedBox(width: 12),
-                  Text(
-                    getDurationLabel(m),
-                    style:  TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                      fontSize: 14,
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      getDurationLabel(m),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                        fontSize: 13.5.rf,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -210,7 +257,7 @@ class PaymentDurationDropdown extends StatelessWidget {
   }
 }
 
-// ── Info box ───────────────────────────────────────────────────────────────────
+// ── Info box ─────────────────────────────────────────────────────────────────
 
 class PaymentInfoBox extends StatelessWidget {
   final String label;
@@ -225,48 +272,48 @@ class PaymentInfoBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding:  EdgeInsets.all(14),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.accentLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.accent.withOpacity(0.2)),
+        border: Border(left: BorderSide(color: AppColors.accent, width: 3)),
       ),
       child: Row(
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
-              color: AppColors.accent.withOpacity(0.1),
+              color: AppColors.accent.withOpacity(0.12),
               shape: BoxShape.circle,
             ),
-            child:  Icon(
-              Icons.info_outline_rounded,
-              size: 16,
-              color: AppColors.accent,
-            ),
+            child: Icon(Icons.info_outline_rounded, size: 15, color: AppColors.accent),
           ),
-           SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style:  TextStyle(
-                  fontSize: 11,
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w500,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 10.5.rf,
+                    color: AppColors.accent,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              Text(
-                value,
-                style:  TextStyle(
-                  fontSize: 13,
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 13.rf,
+                    color: AppColors.accent,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -274,13 +321,13 @@ class PaymentInfoBox extends StatelessWidget {
   }
 }
 
-// ── Receipt card ───────────────────────────────────────────────────────────────
+// ── Receipt card (left-accent style) ────────────────────────────────────────
 
 class PaymentReceiptRowData {
   final String label;
   final String value;
 
-   PaymentReceiptRowData(this.label, this.value);
+  PaymentReceiptRowData(this.label, this.value);
 }
 
 class PaymentReceiptCard extends StatelessWidget {
@@ -289,7 +336,7 @@ class PaymentReceiptCard extends StatelessWidget {
   final String? totalLabel;
   final String? totalValue;
 
-   const PaymentReceiptCard({
+  const PaymentReceiptCard({
     super.key,
     required this.rows,
     this.showTotal = true,
@@ -300,105 +347,124 @@ class PaymentReceiptCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding:  EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.bgBase,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
-      child: Column(
-        children: [
-          ...rows.map((r) {
-            final isLast = r == rows.last;
-            return Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 4, color: AppColors.teal),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 18, 18),
+                child: Column(
                   children: [
-                    Text(
-                      r.label,
-                      style:  TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
+                    ...rows.map((r) {
+                      final isLast = r == rows.last;
+                      return Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                r.label,
+                                style: TextStyle(
+                                  fontSize: 12.5.rf,
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Flexible(
+                                child: Text(
+                                  r.value,
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 12.5.rf,
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (!isLast || showTotal)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Divider(height: 1, thickness: 1, color: AppColors.border),
+                            ),
+                        ],
+                      );
+                    }),
+                    if (showTotal && totalLabel != null && totalValue != null)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            totalLabel!,
+                            style: TextStyle(
+                              fontSize: 14.rf,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Flexible(
+                            child: Text(
+                              totalValue!,
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 17.rf,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.teal,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    Text(
-                      r.value,
-                      style:  TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
                   ],
                 ),
-                if (!isLast || showTotal)
-                   Padding(
-                    padding: EdgeInsets.symmetric(vertical: 10),
-                    child: Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: AppColors.border,
-                    ),
-                  ),
-              ],
-            );
-          }),
-          if (showTotal && totalLabel != null && totalValue != null)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  totalLabel!,
-                  style:  TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                Text(
-                  totalValue!,
-                  style:  TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.teal,
-                  ),
-                ),
-              ],
+              ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-// ── Error banner ───────────────────────────────────────────────────────────────
+// ── Error banner (left-accent style) ────────────────────────────────────────
 
 class PaymentErrorBanner extends StatelessWidget {
   final String message;
 
- const  PaymentErrorBanner({super.key, required this.message});
+  const PaymentErrorBanner({super.key, required this.message});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding:  EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.statusErrorLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.statusError.withOpacity(0.2)),
+        border: Border(left: BorderSide(color: AppColors.statusError, width: 3)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-           Icon(Icons.error_rounded, size: 18, color: AppColors.statusError),
-           SizedBox(width: 10),
+          Icon(Icons.error_rounded, size: 17, color: AppColors.statusError),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
               style: TextStyle(
                 color: AppColors.statusError,
-                fontSize: 12,
+                fontSize: 12.rf,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -409,14 +475,14 @@ class PaymentErrorBanner extends StatelessWidget {
   }
 }
 
-// ── Primary button ─────────────────────────────────────────────────────────────
+// ── Primary button (no elevation) ───────────────────────────────────────────
 
 class PaymentSheetButton extends StatelessWidget {
   final String label;
   final IconData? trailingIcon;
   final VoidCallback onPressed;
 
-   const PaymentSheetButton({
+  const PaymentSheetButton({
     super.key,
     required this.label,
     this.trailingIcon,
@@ -425,47 +491,24 @@ class PaymentSheetButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
+    return AppButton.solid(
+      text: label,
       height: 54,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.teal,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              style:  TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-            if (trailingIcon != null) ...[
-               SizedBox(width: 8),
-              Icon(trailingIcon, size: 18),
-            ],
-          ],
-        ),
-      ),
+      icon: trailingIcon != null ? Icon(trailingIcon, size: 18) : null,
+      onPressed: onPressed,
     );
   }
 }
 
-// ── Processing step ────────────────────────────────────────────────────────────
-//
-// Copy: updated to reflect WebView flow — no device verification prompt.
+// ── Processing step ──────────────────────────────────────────────────────────
 
 class PaymentProcessingStep extends StatelessWidget {
-   const PaymentProcessingStep({super.key});
+  const PaymentProcessingStep({super.key});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 280,
+      height: 260,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -473,43 +516,39 @@ class PaymentProcessingStep extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               SizedBox(
-                width: 72,
-                height: 72,
+                width: 68,
+                height: 68,
                 child: CircularProgressIndicator(
                   color: AppColors.teal.withOpacity(0.15),
                   strokeWidth: 3,
                 ),
               ),
               SizedBox(
-                width: 72,
-                height: 72,
+                width: 68,
+                height: 68,
                 child: CircularProgressIndicator(
                   color: AppColors.teal,
                   strokeWidth: 3,
                   strokeCap: StrokeCap.round,
                 ),
               ),
-              Icon(
-                Icons.lock_outline_rounded,
-                color: AppColors.teal,
-                size: 22,
-              ),
+              Icon(Icons.lock_outline_rounded, color: AppColors.teal, size: 20),
             ],
           ),
-           SizedBox(height: 28),
+          const SizedBox(height: 26),
           Text(
             'Verifying Payment…',
             style: TextStyle(
-              fontSize: 17,
+              fontSize: 16.rf,
               fontWeight: FontWeight.w800,
               color: AppColors.textPrimary,
             ),
           ),
-           SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
             'Please do not close this screen',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12.5.rf, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -517,44 +556,40 @@ class PaymentProcessingStep extends StatelessWidget {
   }
 }
 
-// ── Success step ───────────────────────────────────────────────────────────────
+// ── Success step ─────────────────────────────────────────────────────────────
 
 class PaymentSuccessStep extends StatelessWidget {
-   const PaymentSuccessStep({super.key});
+  const PaymentSuccessStep({super.key});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 280,
+      height: 260,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 80,
-            height: 80,
+            width: 76,
+            height: 76,
             decoration: BoxDecoration(
               color: AppColors.statusSuccess.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
-            child:  Icon(
-              Icons.check_rounded,
-              size: 40,
-              color: AppColors.statusSuccess,
-            ),
+            child: Icon(Icons.check_rounded, size: 38, color: AppColors.statusSuccess),
           ),
-           SizedBox(height: 20),
-           Text(
+          const SizedBox(height: 20),
+          Text(
             'Payment Successful!',
             style: TextStyle(
-              fontSize: 20,
+              fontSize: 18.rf,
               fontWeight: FontWeight.w800,
               color: AppColors.textPrimary,
             ),
           ),
-           SizedBox(height: 6),
-           Text(
+          const SizedBox(height: 6),
+          Text(
             'Opening your receipt…',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12.5.rf, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -562,20 +597,13 @@ class PaymentSuccessStep extends StatelessWidget {
   }
 }
 
-// ── Safe date helper ───────────────────────────────────────────────────────────
-//
-// Dart's DateTime silently overflows days when a month has fewer days than
-// the source day (e.g. Jan 31 + 1 month → Mar 3 instead of Feb 28).
-// This helper clamps the day to the last valid day of the target month.
+// ── Safe date helper (unchanged) ─────────────────────────────────────────────
 
 DateTime addMonthsSafe(DateTime base, int months) {
   final targetMonth = base.month + months;
-  final year  = base.year + (targetMonth - 1) ~/ 12;
+  final year = base.year + (targetMonth - 1) ~/ 12;
   final month = ((targetMonth - 1) % 12) + 1;
-
-  // Last day of target month
   final lastDay = DateTime(year, month + 1, 0).day;
-  final day     = base.day.clamp(1, lastDay);
-
+  final day = base.day.clamp(1, lastDay);
   return DateTime(year, month, day);
 }

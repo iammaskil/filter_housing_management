@@ -128,7 +128,7 @@
 //     IconData billStatusIcon;
 
 //     if (isPaid) {
-//       billStatusColor = Colors.green;
+//       billStatusColor =AppColors.primary;
 //       billStatusLabel = 'Paid';
 //       billStatusIcon = Icons.check_circle;
 //     } else if (isExpired) {
@@ -139,7 +139,7 @@
 //       final billStatus = computeBillStatus(bill, userId);
 //       switch (billStatus) {
 //         case PaymentStatusType.active:
-//           billStatusColor = Colors.green;
+//           billStatusColor =AppColors.primary;
 //           billStatusLabel = 'Active';
 //           billStatusIcon = Icons.check_circle;
 //           break;
@@ -272,7 +272,7 @@
 
 //     switch (effectiveStatus) {
 //       case PaymentStatusType.active:
-//         statusColor = Colors.green;
+//         statusColor =AppColors.primary;
 //         statusIcon = Icons.check_circle;
 //         statusTitle = 'Good Standing';
 //         statusMessage = 'Your payments are up to date';
@@ -471,4 +471,3 @@
 //     );
 //   }
 // }
-

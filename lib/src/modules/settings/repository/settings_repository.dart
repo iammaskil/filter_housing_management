@@ -1,7 +1,7 @@
-import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 // import 'package:firebase_storage/firebase_storage.dart' as str;
@@ -165,6 +165,42 @@ class SettingsRepository {
       if (user == null) return Left(Failure(message: 'No user logged in'));
 
       final estateUser = _reader(userProvider).user.value!;
+
+      // Check for unpaid payments or rent before deactivation
+      final paymentDoc = await _db.collection(FP.residentPayments(_eIdRequired)).doc(user.uid).get();
+      if (paymentDoc.exists && paymentDoc.data() != null) {
+        final status = paymentDoc.data()!['payment_status'] as String?;
+        if (status == 'unpaid' || status == 'restricted' || status == 'overdue') {
+          return Left(Failure(message: 'Please settle your outstanding estate dues before requesting account deletion.'));
+        }
+      }
+
+      final rentDoc = await _db.collection(FP.residentRent(_eIdRequired)).doc(user.uid).get();
+      if (rentDoc.exists && rentDoc.data() != null) {
+        final status = rentDoc.data()!['payment_status'] as String?;
+        if (status == 'unpaid' || status == 'restricted' || status == 'overdue') {
+          return Left(Failure(message: 'Please settle your outstanding rent dues before requesting account deletion.'));
+        }
+      }
+
+      // Check for unpaid one-time or optional bills
+      try {
+        final billsSnap = await _db.collection(FP.oneTimeBills(_eIdRequired)).get();
+        for (final doc in billsSnap.docs) {
+          final bill = OneTimeBill.fromMap(doc.data());
+          if (bill.isActive &&
+              bill.appliesToResident(
+                  residentId: user.uid, streetName: estateUser.blockOrStreetName) &&
+              !bill.isPaidByResident(user.uid)) {
+            return Left(Failure(
+                message:
+                    'Please settle your outstanding bill ("${bill.title}") before requesting account deletion.'));
+          }
+        }
+      } catch (e) {
+        if (kDebugMode) print('Error checking bills: $e🔴');
+      }
+
       final batch = _db.batch();
       final now = Timestamp.now();
 
@@ -213,16 +249,25 @@ class SettingsRepository {
   }
 
   // Restore a deactivated account (resident logs back in within 30 days)
-  Future<Either<Failure, void>> restoreDeactivatedAccount(String uid) async {
+  Future<Either<Failure, void>> restoreDeactivatedAccount({
+    required String uid,
+    String? estateId,
+  }) async {
     try {
+      final targetEstateId = estateId ?? _eId;
+      if (targetEstateId == null || targetEstateId.isEmpty) {
+        return Left(Failure(message: 'Estate ID not provided for account restoration.'));
+      }
+
       final batch = _db.batch();
-      final userDoc = await _db.collection(FP.users(_eIdRequired)).doc(uid).get();
+      final userDoc =
+          await _db.collection(FP.users(targetEstateId)).doc(uid).get();
       if (!userDoc.exists) return Left(Failure(message: 'Account does not exist'));
 
       final estateUser = EstateUser.fromMap(userDoc.data()!);
 
       // 1. Restore this resident
-      batch.update(_db.collection(FP.users(_eIdRequired)).doc(uid), {
+      batch.update(_db.collection(FP.users(targetEstateId)).doc(uid), {
         'is_deactivated': false,
         'deactivated_at': null,
       });
@@ -239,7 +284,7 @@ class SettingsRepository {
       // 3. If principal, restore all members + cards
       if (estateUser.isPrincipal && estateUser.unitMembers != null) {
         for (final memberId in estateUser.unitMembers!) {
-          batch.update(_db.collection(FP.users(_eIdRequired)).doc(memberId), {
+          batch.update(_db.collection(FP.users(targetEstateId)).doc(memberId), {
             'is_deactivated': false,
             'deactivated_at': null,
           });

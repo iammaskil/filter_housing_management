@@ -1,6 +1,6 @@
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
@@ -42,30 +42,6 @@ class CardRequestScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Info Banner ───────────────────────────────
-              if (isClosed)
-                ScreenNote(
-                  icon: Icons.info_outline_rounded,
-                  iconColor: AppColors.error,
-                  backgroundColor: AppColors.errorLight,  
-                  text: 'The estate has currently closed new access card requests.',
-                )
-              else if (isSoldOut)
-                ScreenNote(
-                  icon: Icons.info_outline_rounded,
-                  iconColor: AppColors.statusError,
-                  backgroundColor: AppColors.statusErrorLight,
-                  text: 'Access cards are currently out of stock. Please check back later.',
-                )
-              else
-                ScreenNote(
-                  icon: Icons.nfc_rounded,
-                  iconColor: AppColors.primary,
-                  backgroundColor: AppColors.primaryLight,
-                  text:
-                      isAutomatedPayments
-                          ? 'Request your personal access card. Pay the processing fee to complete your request and receive your card.'
-                          : 'Request your personal access card. Settle the processing fee offline to complete your request and receive your card.',
-                ),
               SizedBox(height: 3.h),
 
               // ── Main Card ─────────────────────────────────
@@ -385,47 +361,11 @@ class _SubmitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 6.5.h,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
-
-
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: isLoading
-              ? SizedBox(
-                  key: const ValueKey('loader'),
-                  width: 5.w,
-                  height: 5.w,
-                  child: const CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2),
-                )
-              : Row(
-                  key: const ValueKey('label'),
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.check_rounded, size: 4.5.w),
-                    SizedBox(width: 2.w),
-                    Text(
-                      buttonText,
-                      style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.rf,
-                          letterSpacing: 0.2),
-                    ),
-                  ],
-                ),
-        ),
-      ),
+    return AppButton.solid(
+      text: buttonText,
+      isLoading: isLoading,
+      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+      onPressed: onPressed,
     );
   }
 }

@@ -5,9 +5,9 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/rent_payment_card.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -63,23 +63,9 @@ class RentDetailsScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── Info Banner ──────────────────────────────
-                ScreenNote(
-                  icon: Icons.home_rounded,
-                  iconColor: AppColors.teal,
-                  backgroundColor: AppColors.tealLight,
-                  text:
-                      'Track your rent payment details and status. Ensure timely payments to avoid account restrictions.',
-                ),
-                if (config.prorataCreditRemaining > 0) ...[
+                                if (config.prorataCreditRemaining > 0) ...[
                   SizedBox(height: 2.h),
-                  ScreenNote(
-                    icon: Icons.stars_rounded,
-                    iconColor: Colors.white,
-                    backgroundColor: AppColors.teal,
-                    text:
-                        'PRO-RATA CREDIT: You have a credit of ${currencyFormat.format(config.prorataCreditRemaining)} from your previous plan. This will be automatically applied to your next payment.',
-                  ),
-                ],
+                                  ],
                 SizedBox(height: 3.h),
 
                 // ── Hero Amount Card ─────────────────────────
@@ -367,38 +353,17 @@ class _BottomAction extends StatelessWidget {
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: SizedBox(
-        width: double.infinity,
-        height: 6.5.h,
-        child: ElevatedButton(
-          onPressed: () => showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: AppColors.surface,
-            shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-            builder: (_) => RentPaymentCard(config: config),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: buttonColor,
-            foregroundColor: Colors.white,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.account_balance_wallet_outlined, size: 5.w),
-              SizedBox(width: 2.w),
-              Text(
-                needsPayment ? 'Pay Overdue Amount' : 'Pay Rent Now',
-                style: TextStyle(
-                    fontSize: 13.rf,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2),
-              ),
-            ],
-          ),
+      child: AppButton.solid(
+        text: needsPayment ? 'Pay Overdue Amount' : 'Pay Rent Now',
+        icon: Icon(Icons.account_balance_wallet_outlined, size: 5.w, color: Colors.white),
+        backgroundColor: buttonColor,
+        onPressed: () => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: AppColors.surface,
+          shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+          builder: (_) => RentPaymentCard(config: config),
         ),
       ),
     );

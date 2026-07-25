@@ -2,6 +2,7 @@ import { firestore } from 'firebase-functions/v1';
 import { pubsub } from 'firebase-functions/v1';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 import { syncCardToActiveCollection, syncAllCardsForPrincipal, syncAllCardsForEstate, syncAllDependentCards } from './src/access_cards/sync.js';
 import { generatePatrolTasks, validatePatrols, rotateGuardAssignments } from './src/patrol/patrol_functions.js';
@@ -88,7 +89,8 @@ export const onUserChange = firestore
     const after = change.after.data();
 
     // 1. Skip sync back to global if this is a globally managed FM role
-    if (after?.user_type === 'technician' || after?.user_type === 'financial_secretary') {
+    const userType = after?.user_type || before?.user_type;
+    if (userType === 'technician' || userType === 'financial_secretary') {
       return;
     }
 
@@ -270,10 +272,16 @@ export const processScheduledDeletions = pubsub
           .doc(principalId)
           .set(archiveData);
 
+        const memberTokenRefs = membersSnap.docs.map((d) =>
+          db().collection(P.tokens(estateId)).doc(d.id)
+        );
+
         const allRefs = [
           ...membersSnap.docs.map((d) => d.ref),
           ...dependentsSnap.docs.map((d) => d.ref),
           ...cardsSnap.docs.map((d) => d.ref),
+          ...memberTokenRefs,
+          db().collection(P.tokens(estateId)).doc(principalId),
           db().collection(P.residentPayments(estateId)).doc(principalId),
           db().collection(P.residentRent(estateId)).doc(principalId),
           principalDoc.ref,
@@ -286,14 +294,58 @@ export const processScheduledDeletions = pubsub
           await b.commit();
         }
 
-        // Also clean the global /users mirror
+        // Clean global /users mirror for principal and members
         try {
           await db().collection('users').doc(principalId).delete();
+          for (const mDoc of membersSnap.docs) {
+            await db().collection('users').doc(mDoc.id).delete();
+          }
         } catch (_) { }
 
-        console.log(`Archived and deleted account: ${principalId} (estate: ${estateId})`);
+        // Permanently delete Firebase Auth accounts so phone numbers/emails can re-register
+        const authUserIds = [principalId, ...membersSnap.docs.map((d) => d.id)];
+        for (const authUid of authUserIds) {
+          try {
+            await getAuth().deleteUser(authUid);
+          } catch (authErr) {
+            console.warn(`Could not delete Auth user ${authUid}:`, authErr);
+          }
+        }
+
+        console.log(`Archived and permanently deleted account: ${principalId} (estate: ${estateId})`);
       } catch (err) {
         console.error(`Failed to process deletion for ${principalId}:`, err);
+      }
+    }
+  });
+
+// ── Delete Auth user whenever a resident is archived to deleted_residents ─────
+export const onResidentDeleted = firestore
+  .document('estates/{estateId}/deleted_residents/{docId}')
+  .onCreate(async (snap, context) => {
+    const docId = context.params.docId;
+    const data = snap.data();
+
+    // 1. Delete primary target Auth account
+    try {
+      await getAuth().deleteUser(docId);
+      console.log(`Deleted Auth user for archived resident: ${docId}`);
+    } catch (err) {
+      console.warn(`Could not delete Auth user ${docId}:`, err.message);
+    }
+
+    // 2. Delete member Auth accounts if archived
+    if (data && Array.isArray(data.members)) {
+      for (const m of data.members) {
+        const memberUid = m.uid || m.user_id;
+        if (memberUid) {
+          try {
+            await getAuth().deleteUser(memberUid);
+            console.log(`Deleted Auth user for archived member: ${memberUid}`);
+          } catch (err) {
+            console.warn(`Could not delete Auth user ${memberUid}:`, err.message);
+          }
+        }
       }
     }
   });

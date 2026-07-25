@@ -8,7 +8,6 @@ import 'package:filter_housing_management_app/src/common/model/one_time_bill.dar
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
@@ -50,13 +49,7 @@ class ResidentBillsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ScreenNote(
-                  iconColor: AppColors.teal,
-                  backgroundColor: AppColors.tealLight,
-                  text:
-                      'Track all your bills and payments here. View dues, rent, and optional bills owed to the estate.',
-                ),
-                SizedBox(height: 3.h),
+                                SizedBox(height: 3.h),
 
                 // [MY UNIT FEATURE COMMENTED OUT]
                 // if (isSubTenant) ...[_buildUnitBanner(ref), SizedBox(height: 2.h)],

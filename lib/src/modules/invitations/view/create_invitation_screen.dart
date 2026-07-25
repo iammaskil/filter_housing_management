@@ -2,7 +2,6 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/state/invitation_state.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/one_time_invite.dart';
@@ -55,10 +54,7 @@ class _CreateInvitationScreenState extends ConsumerState<CreateInvitationScreen>
                 child: Column(
                   children: [
                     SizedBox(height: 1.5.h),
-                    const ScreenNote(
-                      text: 'Create a new invitation to allow visitors to access the estate.',
-                    ),
-                    SizedBox(height: 1.5.h),
+                                        SizedBox(height: 1.5.h),
 
                     // ── Type toggle ──────────────────────────────
                     Container(

@@ -4,6 +4,7 @@ import 'package:filter_housing_management_app/src/common/utils/responsive_font.d
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/polls/controller/poll_controller.dart';
 import 'package:filter_housing_management_app/src/modules/polls/state/poll_state.dart';
@@ -257,8 +258,9 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                 ),
                 child: SafeArea(
                   top: false,
-                  child: GestureDetector(
-                    onTap: () {
+                  child: AppButton.solid(
+                    text: 'Submit Vote',
+                    onPressed: () {
                       final optionSelected =
                           selectedOptions.any((e) => e.active);
                       if (optionSelected) {
@@ -278,23 +280,6 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                         );
                       }
                     },
-                    child: Container(
-                      height: 6.5.h,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                            colors: [AppColors.teal, AppColors.tealDark],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Center(
-                        child: Text('Submit Vote',
-                            style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white)),
-                      ),
-                    ),
                   ),
                 ),
               ),
@@ -381,8 +366,9 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                       // View results button
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 5.w),
-                        child: GestureDetector(
-                          onTap: () {
+                        child: AppButton.solid(
+                          text: 'View Results',
+                          onPressed: () {
                             ref
                                 .read(pollControllerProvider.notifier)
                                 .updatePoll(poll, context);
@@ -394,26 +380,6 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                                               PollResultScreen(poll.id)),
                                     ));
                           },
-                          child: Container(
-                            height: 6.5.h,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                    colors: [
-                                      AppColors.teal,
-                                      AppColors.tealDark
-                                    ],
-                                    begin: Alignment.centerLeft,
-                                    end: Alignment.centerRight),
-                                borderRadius: BorderRadius.circular(14)),
-                            child: const Center(
-                              child: Text('View Results',
-                                  style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white)),
-                            ),
-                          ),
                         ),
                       ),
                     ],

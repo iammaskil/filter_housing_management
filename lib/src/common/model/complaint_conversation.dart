@@ -11,6 +11,7 @@ class ComplaintConversation {
   String imageUrl;
   bool isManger;
   String uid;
+  bool isRead;
   ComplaintConversation({
     required this.id,
     required this.complaintId,
@@ -19,6 +20,7 @@ class ComplaintConversation {
     required this.imageUrl,
     required this.isManger,
     required this.uid,
+    this.isRead = false,
   });
 
   ComplaintConversation copyWith({
@@ -29,6 +31,7 @@ class ComplaintConversation {
     String? imageUrl,
     bool? isManger,
     String? uid,
+    bool? isRead,
   }) {
     return ComplaintConversation(
       id: id ?? this.id,
@@ -38,6 +41,7 @@ class ComplaintConversation {
       imageUrl: imageUrl ?? this.imageUrl,
       isManger: isManger ?? this.isManger,
       uid: uid ?? this.uid,
+      isRead: isRead ?? this.isRead,
     );
   }
 
@@ -50,6 +54,7 @@ class ComplaintConversation {
       'uid': uid,
       'complaint_id': complaintId,
       'created_at': createdAt,
+      'is_read': isRead,
     };
   }
 
@@ -62,6 +67,7 @@ class ComplaintConversation {
       imageUrl: map['image_url'] as String,
       isManger: map['is_manger'] as bool,
       uid: map['uid'] as String,
+      isRead: map['is_read'] as bool? ?? true,
     );
   }
 
@@ -73,7 +79,7 @@ class ComplaintConversation {
 
   @override
   String toString() {
-    return 'ComplaintCoversation(id: $id, created:$createdAt, $message, imageUrl: $imageUrl, isManger: $isManger, uid: $uid)';
+    return 'ComplaintCoversation(id: $id, created:$createdAt, $message, imageUrl: $imageUrl, isManger: $isManger, uid: $uid, isRead: $isRead)';
   }
 
   @override
@@ -84,7 +90,8 @@ class ComplaintConversation {
         other.message == message &&
         other.imageUrl == imageUrl &&
         other.isManger == isManger &&
-        other.uid == uid;
+        other.uid == uid &&
+        other.isRead == isRead;
   }
 
   @override
@@ -93,6 +100,7 @@ class ComplaintConversation {
         message.hashCode ^
         imageUrl.hashCode ^
         isManger.hashCode ^
-        uid.hashCode;
+        uid.hashCode ^
+        isRead.hashCode;
   }
 }

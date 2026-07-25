@@ -29,5 +29,8 @@ abstract class AppAssets {
   static String get reInvite => 'assets/icons/re_invite.svg';
   static String get drawer => 'assets/icons/drawer.svg';
   static String get feet => 'assets/icons/feet.svg';
+  static String get patrol => 'assets/icons/patrol.svg';
+  static String get accessCard => 'assets/icons/access_card.svg';
+  static String get invitations => 'assets/icons/invitation.svg';
 }
 

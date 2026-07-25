@@ -1,7 +1,6 @@
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/receipt_dialog.dart';
 import 'package:flutter/material.dart';
@@ -99,18 +98,6 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
 
     return Column(
       children: [
-        // ── Info Banner ──────────────────────────────────────
-        Padding(
-          padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 0),
-          child: ScreenNote(
-            icon: Icons.history,
-            iconColor: AppColors.teal,
-            backgroundColor: AppColors.tealLight,
-            text:
-                'View a complete record of your past transactions. Note: Only successful and completed payments are shown here.',
-          ),
-        ),
-
         // ── Search & Filters ─────────────────────────────────
         Container(
           color: AppColors.bgBase,

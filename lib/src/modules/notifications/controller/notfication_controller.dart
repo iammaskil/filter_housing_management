@@ -26,17 +26,21 @@ class NotificationController {
       );
   void addToUserViewedList({
     required String notificationId,
+    String? estateId,
+    String? source,
   }) =>
       _repository.addUserToViewedUsersList(
-          notificationId, ref.read(userProvider).user.value!.uid);
+        notificationId,
+        ref.read(userProvider).user.value!.uid,
+        estateId: estateId,
+        source: source,
+      );
 
   void markAllAsRead(List<NotificationModel> notifications) {
     final uid = ref.read(userProvider).user.value!.uid;
-    for (var notification in notifications) {
-      if (!notification.usersViewed.contains(uid)) {
-        addToUserViewedList(notificationId: notification.id);
-      }
-    }
+    final unread = notifications.where((n) => !n.usersViewed.contains(uid)).toList();
+    if (unread.isEmpty) return;
+    _repository.markNotificationsAsRead(unread, uid);
   }
 
   bool userHasViewed(NotificationModel notification) =>

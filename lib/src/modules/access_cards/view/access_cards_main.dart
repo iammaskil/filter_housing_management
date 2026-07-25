@@ -2,6 +2,7 @@ import 'package:filter_housing_management_app/src/modules/access_cards/view/widg
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/access_cards_screen_principal.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,7 +17,10 @@ class AccessCardsMain extends ConsumerWidget {
 
     if (!accessCardsEnabled) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Access Cards')),
+        appBar: const CustomAppBar(
+          title: 'ACCESS CARDS',
+          subtitle: 'Management',
+        ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24.0),

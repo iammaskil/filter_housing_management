@@ -32,11 +32,11 @@ class ComplaintRepository {
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
-  String get _eId => _reader(userProvider).user.value!.estateId;
+  String get eid => _reader(estateProvider).estate.value!.estateId;
   str.FirebaseStorage get _storage => _reader(Dependency.storage);
 
   Stream<QuerySnapshot> get getComplaints => _db
-      .collection(FP.complaints(_eId))
+      .collection(FP.complaints(eid))
       .where('user_id', isEqualTo: _reader(userProvider).user.value!.uid)
       .withConverter<Complaint>(
         fromFirestore: (snapshot, _) => Complaint.fromMap(snapshot.data()!),
@@ -54,7 +54,7 @@ class ComplaintRepository {
       .snapshots();
 
   Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(String id) => _db
-      .collection(FP.complaints(_eId))
+      .collection(FP.complaints(eid))
       .doc(id)
       .collection('conversations')
       .withConverter<ComplaintConversation>(
@@ -67,7 +67,7 @@ class ComplaintRepository {
   Future<Either<void, Failure>> createComplaint(Complaint complaint) async {
     try {
       final result = await _db
-          .collection(FP.complaints(_eId))
+          .collection(FP.complaints(eid))
           .doc(complaint.complaintId)
           .set(complaint.toMap());
 
@@ -83,7 +83,7 @@ class ComplaintRepository {
       {required DateTime updatedAt, required String id}) async {
     FirebaseFirestore firestore = FirebaseFirestore.instance;
     CollectionReference complaintsCollection =
-        firestore.collection(FP.complaints(_eId));
+        firestore.collection(FP.complaints(eid));
     try {
       Map<String, dynamic> updateData = {
         'updated_at': updatedAt,
@@ -99,7 +99,7 @@ class ComplaintRepository {
   Future<Either<void, Failure>> updateComplaint(Complaint complaint) async {
     try {
       final result = await _db
-          .collection(FP.complaints(_eId))
+          .collection(FP.complaints(eid))
           .doc(complaint.complaintId)
           .update(complaint.toMap());
       return Left(result);
@@ -111,7 +111,7 @@ class ComplaintRepository {
   Future<Either<void, Failure>> signOffComplaint(String complaintId, String userId) async {
     try {
       final result = await _db
-          .collection(FP.complaints(_eId))
+          .collection(FP.complaints(eid))
           .doc(complaintId)
           .update({
         'status': StatusType.completed,
@@ -122,7 +122,7 @@ class ComplaintRepository {
       try {
         final woRef = _db
             .collection('estates')
-            .doc(_eId)
+            .doc(eid)
             .collection('work_orders')
             .doc(complaintId);
         final woDoc = await woRef.get();
@@ -135,7 +135,7 @@ class ComplaintRepository {
           if (assetId != null && assetId.isNotEmpty) {
             final otherInProgress = await _db
                 .collection('estates')
-                .doc(_eId)
+                .doc(eid)
                 .collection('work_orders')
                 .where('asset_id', isEqualTo: assetId)
                 .where('status', isEqualTo: 'inProgress')
@@ -145,7 +145,7 @@ class ComplaintRepository {
 
             await _db
                 .collection('estates')
-                .doc(_eId)
+                .doc(eid)
                 .collection('assets')
                 .doc(assetId)
                 .update({
@@ -166,7 +166,7 @@ class ComplaintRepository {
       ComplaintConversation conversationConversation) async {
     try {
       final result = await _db
-          .collection(FP.complaints(_eId))
+          .collection(FP.complaints(eid))
           .doc(conversationConversation.complaintId)
           .collection('conversations')
           .doc(conversationConversation.id)
@@ -184,7 +184,7 @@ class ComplaintRepository {
       ComplaintConversation complaintCoversation) async {
     try {
       final result = await _db
-          .collection(FP.complaints(_eId))
+          .collection(FP.complaints(eid))
           .doc(complaintCoversation.complaintId)
           .collection('conversations')
           .doc(complaintCoversation.id)
@@ -225,7 +225,7 @@ class ComplaintRepository {
 
   Future<void> createNotification(NotificationModel model) async {
     try {
-      await _db.collection(FP.notifications(_eId)).doc(model.id).set(
+      await _db.collection(FP.notifications(eid)).doc(model.id).set(
             model.toMap(),
           );
     } catch (e) {

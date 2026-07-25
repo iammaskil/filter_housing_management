@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import '../../../common/widgets/app_button.dart';
 import '../../../common/colors.dart';
 import '../../../common/theme/text_style.dart';
 import '../../../common/widgets/loading_widget.dart';
@@ -130,7 +131,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                 ),
                         ),
-                        ElevatedButton(
+                        AppButton.solid(
+                          text: 'Login',
+                          isLoading: authState.loadingState == AuthLoadingState.loading,
                           onPressed: () {
                             closeKeyboard(context);
                             if (_formkey.currentState!.validate()) {
@@ -141,7 +144,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ref: ref);
                             }
                           },
-                          child: const Text('Login'),
                         ),
                         5.sH()
                       ],

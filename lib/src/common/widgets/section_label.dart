@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
@@ -14,7 +15,7 @@ class SectionLabel extends StatelessWidget {
           width: 3,
           height: 14,
           decoration: BoxDecoration(
-            color: const Color(0xFF0D9B8A),
+            color: AppColors.primary,
             borderRadius: BorderRadius.circular(2),
           ),
         ),

@@ -1,11 +1,11 @@
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import '../../../../../common/colors.dart';
 import '../../../../../common/theme/text_style.dart';
+import '../../../../../common/widgets/app_button.dart';
 import '../../../../estate/provider/user_provider.dart';
 
 class ErrorDashboardScreen extends ConsumerWidget {
@@ -22,9 +22,7 @@ class ErrorDashboardScreen extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const ScreenNote(
-                  text: 'There was a problem loading dashboard data.'),
-              Icon(
+                            Icon(
                 CupertinoIcons.xmark_octagon,
                 color: AppColors.error,
                 size: 40,
@@ -36,11 +34,12 @@ class ErrorDashboardScreen extends ConsumerWidget {
                 textAlign: TextAlign.center,
               ),
               2.sH(),
-              ElevatedButton(
-                  onPressed: () {
-                    userNotifier.getUser();
-                  },
-                  child: const Text('Try again'))
+              AppButton.solid(
+                text: 'Try again',
+                onPressed: () {
+                  userNotifier.getUser();
+                },
+              ),
             ],
           ),
         ),

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 512 512" style="enable-background:new 0 0 512 512;" xml:space="preserve">
+<g>
+	<rect x="32" y="96" rx="32" ry="32" width="448" height="320" fill="none" stroke="#000000" stroke-width="32" stroke-miterlimit="10"/>
+	<line x1="32" y1="176" x2="480" y2="176" fill="none" stroke="#000000" stroke-width="32" stroke-miterlimit="10"/>
+	<rect x="80" y="240" rx="8" ry="8" width="80" height="64" fill="#000000"/>
+	<path fill="#000000" d="M384,304c-17.67,0-32-14.33-32-32s14.33-32,32-32s32,14.33,32,32S401.67,304,384,304z"/>
+	<path fill="#000000" d="M304,304c-17.67,0-32-14.33-32-32s14.33-32,32-32s32,14.33,32,32S321.67,304,304,304z"/>
+</g>
+</svg>

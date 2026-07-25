@@ -83,9 +83,12 @@ abstract class AppRoutes {
   static String get addDependent => _addDependent;
   static String get cardDetail => '/card-detail';
   static String get cardRequest => '/card-request';
+  static String get payments => _payments;
 }
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final router = GoRouter(
+  navigatorKey: rootNavigatorKey,
   initialLocation: _onboarding,
   routes: [
     GoRoute(

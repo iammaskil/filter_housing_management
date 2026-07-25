@@ -3,8 +3,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/widgets/circle_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/user_bubble.dart';
@@ -51,13 +53,223 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     super.dispose();
   }
 
+  void _markMessagesAsRead(List<ComplaintConversation> conversations,
+      {required bool isManager}) {
+    final estateId = widget.complaint.estateId;
+    final complaintId = widget.complaint.complaintId;
+    for (final convo in conversations) {
+      if (isManager) {
+        // Manager reads resident's messages (where isManger is false)
+        if (!convo.isManger && !convo.isRead) {
+          FirebaseFirestore.instance
+              .collection('estates')
+              .doc(estateId)
+              .collection('complaints')
+              .doc(complaintId)
+              .collection('conversations')
+              .doc(convo.id)
+              .update({'is_read': true}).catchError((e) {
+            debugPrint('Failed to mark message as read: $e');
+          });
+        }
+      } else {
+        // Resident reads manager's messages (where isManger is true)
+        if (convo.isManger && !convo.isRead) {
+          FirebaseFirestore.instance
+              .collection('estates')
+              .doc(estateId)
+              .collection('complaints')
+              .doc(complaintId)
+              .collection('conversations')
+              .doc(convo.id)
+              .update({'is_read': true}).catchError((e) {
+            debugPrint('Failed to mark message as read: $e');
+          });
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Small reusable style helpers (pure UI — no business logic here)
+  // ---------------------------------------------------------------------
+
+  BoxDecoration _softCardDecoration({Color? color, double radius = 18}) {
+    return BoxDecoration(
+      color: color ?? Colors.white,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: AppColors.border.withOpacity(0.6)),
+    );
+  }
+
+  Widget _sheetHandle() {
+    return Container(
+      margin: const EdgeInsets.only(top: 10, bottom: 4),
+      width: 42,
+      height: 5,
+      decoration: BoxDecoration(
+        color: Colors.grey.shade300,
+        borderRadius: BorderRadius.circular(3),
+      ),
+    );
+  }
+
+  Widget _sheetHeader({
+    required String title,
+    required IconData icon,
+    Color? accent,
+    VoidCallback? onClose,
+  }) {
+    final color = accent ?? AppColors.primary;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 18),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 15.5.rf,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+                letterSpacing: -0.2,
+              ),
+            ),
+          ),
+          if (onClose != null)
+            InkWell(
+              onTap: onClose,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.close_rounded,
+                    size: 18, color: Colors.grey.shade600),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _primaryActionButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onPressed,
+    Color? color,
+    bool outlined = false,
+  }) {
+    final c = color ?? AppColors.teal;
+    if (outlined) {
+      return AppButton.outline(
+        text: label,
+        icon: Icon(icon, color: c, size: 18),
+        borderColor: c.withOpacity(0.4),
+        textColor: c,
+        onPressed: onPressed,
+      );
+    }
+    return AppButton.solid(
+      text: label,
+      icon: Icon(icon, color: Colors.white, size: 18),
+      backgroundColor: c,
+      onPressed: onPressed,
+    );
+  }
+
+  Widget _buildDetailSection(String label, Widget child) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: TextStyle(
+            fontSize: 9.5.rf,
+            color: AppColors.textMuted,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
+          ),
+        ),
+        SizedBox(height: 0.8.h),
+        child,
+      ],
+    );
+  }
+
+  Widget _buildBadgeDetailCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    Color? valueColor,
+  }) {
+    final color = valueColor ?? AppColors.primary;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.6.h),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withOpacity(0.18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 14, color: color),
+              ),
+              SizedBox(width: 2.w),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 9.5.rf,
+                    color: color.withOpacity(0.85),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 13.rf,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     EstateUser estate = widget.users.firstWhere((element) =>
         element.estateId == widget.complaint.estateId &&
         element.userType == UserType.manager);
 
-    final userNotfier = ref.read(userProvider.notifier);
     final userState = ref.read(userProvider);
     final complaintNotifier = ref.read(complainrControllerProvider.notifier);
     final complaintState = ref.watch(complainrControllerProvider);
@@ -78,485 +290,639 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           }
         }
 
+        final isClosed = complaint.status == StatusType.close ||
+            complaint.status == StatusType.completed ||
+            complaint.status == 'Closed';
+
         return Stack(
           children: [
             Scaffold(
-              backgroundColor: Colors.grey.shade50,
+              backgroundColor: AppColors.bgBase,
               appBar: AppBar(
-                backgroundColor: Colors.white,
-                surfaceTintColor: Colors.white,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                backgroundColor: AppColors.bgBase,
+                surfaceTintColor: AppColors.bgBase,
+                leadingWidth: 12.w,
+                leading: Padding(
+                  padding: EdgeInsets.only(left: 3.w),
+                  child: CircleBackButton(
+                    onTap: () => Navigator.pop(context),
+                  ),
+                ),
+                titleSpacing: 0,
                 title: Row(
                   children: [
                     Container(
-                      height: 5.h,
-                      width: 5.h,
-                      decoration: const BoxDecoration(
+                      height: 10.5.w,
+                      width: 10.5.w,
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [AppColors.primary, AppColors.teal],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                       ),
                       child: ClipOval(
-                        child: estate.imageUrl.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: estate.imageUrl,
-                                fit: BoxFit.cover,
-                                placeholder: (context, url) => const LoadingImage(),
-                                errorWidget: (context, url, error) =>
-                                    const Icon(Icons.error),
-                              )
-                            : Container(
-                                color: Colors.grey.shade300,
-                                child:
-                                    Icon(Icons.business, color: Colors.grey.shade600),
-                              ),
+                        child: Container(
+                          color: Colors.white,
+                          padding: const EdgeInsets.all(1.5),
+                          child: ClipOval(
+                            child: estate.imageUrl.isNotEmpty
+                                ? CachedNetworkImage(
+                                    imageUrl: estate.imageUrl,
+                                    fit: BoxFit.cover,
+                                    placeholder: (context, url) =>
+                                        const LoadingImage(),
+                                    errorWidget: (context, url, error) =>
+                                        const Icon(Icons.error),
+                                  )
+                                : Container(
+                                    color: Colors.grey.shade200,
+                                    child: Icon(Icons.business,
+                                        color: Colors.grey.shade500),
+                                  ),
+                          ),
+                        ),
                       ),
                     ),
-                    3.sW(),
+                    SizedBox(width: 3.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             estate.name,
-                            style: AppTextStyles.cardTitle.copyWith(fontSize: 16),
-                          ),
-                          Text(
-                            estate.address,
-                            style: AppTextStyles.subHeadings.copyWith(
-                              fontSize: 12,
-                              color: Colors.grey.shade600,
+                            style: TextStyle(
+                              fontSize: 13.5.rf,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                              letterSpacing: -0.2,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                          )
+                          ),
+                          if (estate.address.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 1),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.place_outlined,
+                                      size: 11, color: AppColors.textMuted),
+                                  const SizedBox(width: 2),
+                                  Expanded(
+                                    child: Text(
+                                      estate.address,
+                                      style: TextStyle(
+                                        fontSize: 9.rf,
+                                        color: AppColors.textMuted,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                         ],
                       ),
                     ),
                   ],
                 ),
                 actions: [
-                  IconButton(
-                    icon: Icon(Icons.info_outline, color: AppColors.primary),
-                    onPressed: () => _showDetailsBottomSheet(
-                      context,
-                      complaint,
-                      complaintNotifier,
+                  Container(
+                    margin: EdgeInsets.only(right: 3.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withOpacity(0.08),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: Icon(Icons.info_outline_rounded,
+                          color: AppColors.primary, size: 20),
+                      onPressed: () => _showDetailsBottomSheet(
+                        context,
+                        complaint,
+                        complaintNotifier,
+                      ),
                     ),
                   ),
                 ],
               ),
-              body: Column(
-                children: [
-                  // Minimal Top Info Bar
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      border: Border(bottom: BorderSide(color: Color(0xFFEEEEEE))),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.topic_outlined, size: 18, color: AppColors.primary),
-                        1.5.sW(),
-                        Expanded(
-                          child: Text(
-                            complaint.subjectOfMatter,
-                            style: AppTextStyles.cardTitle.copyWith(fontSize: 13.rf),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        buildStatusWidget(complaint.status),
-                      ],
-                    ),
-                  ),
-
-                  if (complaint.status == StatusType.pendingSignoff)
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(4.w),
-                      color: AppColors.teal.withOpacity(0.08),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.check_circle_outline_rounded, color: AppColors.teal),
-                              const SizedBox(width: 8),
-                              Expanded(
+              body: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Column(
+                    children: [
+                      // Sleek top info bar
+                      Container(
+                        width: double.infinity,
+                        margin: EdgeInsets.fromLTRB(3.w, 0, 3.w, 1.2.h),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 4.w, vertical: 1.5.h),
+                        decoration: _softCardDecoration(radius: 18),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withOpacity(0.08),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Icon(Icons.topic_outlined,
+                                  size: 16, color: AppColors.primary),
+                            ),
+                            SizedBox(width: 2.5.w),
+                            Expanded(
+                              child: Text(
+                                complaint.subjectOfMatter,
+                                style: TextStyle(
+                                  fontSize: 12.rf,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            SizedBox(width: 2.w),
+                            if (complaint.priority != null) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: _getPriorityColor(complaint.priority)
+                                      .withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                      color:
+                                          _getPriorityColor(complaint.priority)
+                                              .withOpacity(0.3)),
+                                ),
                                 child: Text(
-                                  'Job Ready for Sign-off',
+                                  complaint.priority!.toUpperCase(),
                                   style: TextStyle(
-                                    fontSize: 13.rf,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.teal,
+                                    fontSize: 8.rf,
+                                    fontWeight: FontWeight.w800,
+                                    color:
+                                        _getPriorityColor(complaint.priority),
+                                    letterSpacing: 0.3,
                                   ),
                                 ),
+                              ),
+                              SizedBox(width: 2.w),
+                            ],
+                            buildStatusWidget(complaint.status),
+                          ],
+                        ),
+                      ),
+
+                      if (complaint.status == StatusType.pendingSignoff)
+                        Container(
+                          width: double.infinity,
+                          margin: EdgeInsets.fromLTRB(3.w, 0, 3.w, 1.2.h),
+                          padding: EdgeInsets.all(4.w),
+                          decoration: _softCardDecoration(
+                                  color: AppColors.teal.withOpacity(0.06),
+                                  radius: 18)
+                              .copyWith(
+                            border: Border.all(
+                                color: AppColors.teal.withOpacity(0.2)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.teal.withOpacity(0.15),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                        Icons.check_circle_outline_rounded,
+                                        color: AppColors.teal,
+                                        size: 16),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Job Ready for Sign-off',
+                                      style: TextStyle(
+                                        fontSize: 13.rf,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.teal,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'The technician has completed the tasks. Please verify and sign off to close this complaint.',
+                                style: TextStyle(
+                                  fontSize: 11.rf,
+                                  color: Colors.grey.shade700,
+                                  height: 1.3,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              _primaryActionButton(
+                                label: "Sign-off (Job Completed)",
+                                icon: Icons.verified_outlined,
+                                color: AppColors.teal,
+                                onPressed: () {
+                                  setState(() {
+                                    _isSigningOff = true;
+                                  });
+                                  complaintNotifier
+                                      .signOffComplaint(complaint.complaintId,
+                                          userState.user.value!.uid)
+                                      .then((_) {
+                                    if (mounted)
+                                      setState(() => _isSigningOff = false);
+                                  }).catchError((_) {
+                                    if (mounted)
+                                      setState(() => _isSigningOff = false);
+                                  });
+                                },
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'The technician has completed the tasks. Please verify and sign off to close this complaint.',
-                            style: TextStyle(
-                              fontSize: 11.rf,
-                              color: Colors.grey.shade700,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () {
-                                setState(() {
-                                  _isSigningOff = true;
-                                });
-                                complaintNotifier
-                                    .signOffComplaint(
-                                        complaint.complaintId,
-                                        userState.user.value!.uid)
-                                    .then((_) {
-                                  if (mounted) setState(() => _isSigningOff = false);
-                                }).catchError((_) {
-                                  if (mounted) setState(() => _isSigningOff = false);
-                                });
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.teal,
-                                elevation: 0,
-                                padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10)),
-                              ),
-                              child: Text(
-                                "Sign-off (Job Completed)",
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13.rf,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
+
+                      // Messages Area
+                      Expanded(
+                        child:
+                            StreamBuilder<QuerySnapshot<ComplaintConversation>>(
+                          stream:
+                              complaintNotifier.getComplaintConversationById(
+                                  complaint.complaintId),
+                          builder: (context, snapshot) {
+                            if (snapshot.hasData) {
+                              List<ComplaintConversation> conversations =
+                                  snapshot.data!.docs
+                                      .map((e) => e.data())
+                                      .toList();
+
+                              conversations.sort(
+                                (a, b) => b.createdAt.compareTo(a.createdAt),
+                              );
+
+                              _markMessagesAsRead(conversations,
+                                  isManager: false);
+
+                              return _buildMessageList(context, userState,
+                                  conversations, complaint, estate);
+                            } else {
+                              final reverseData =
+                                  List<ComplaintConversation>.from(
+                                      widget.complaintConversation);
+                              reverseData.sort(
+                                (a, b) => b.createdAt.compareTo(a.createdAt),
+                              );
+
+                              return _buildMessageList(context, userState,
+                                  reverseData, complaint, estate);
+                            }
+                          },
+                        ),
                       ),
-                    ),
 
-                  // Messages Area
-                  Expanded(
-                    child: StreamBuilder<QuerySnapshot<ComplaintConversation>>(
-                      stream: complaintNotifier.getComplaintConversationById(complaint.complaintId),
-                      builder: (context, snapshot) {
-                        if (snapshot.hasData) {
-                          List<ComplaintConversation> conversations = snapshot.data!.docs
-                              .map((e) => e.data())
-                              .toList();
-
-                          conversations.sort(
-                            (a, b) => b.createdAt.compareTo(a.createdAt),
-                          );
-
-                          final reverseData = conversations;
-
-                          return ListView.separated(
-                            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 2.h),
-                            reverse: true,
-                            separatorBuilder: (context, index) {
-                              return 1.5.sH();
-                            },
-                            itemCount: reverseData.length,
-                            itemBuilder: (context, index) {
-                              final msg = reverseData[index];
-                              if (msg.message.startsWith('system:')) {
-                                var displayMsg = msg.message.replaceFirst('system:', '').trim();
-                                if (displayMsg == 'Resident successfully signed off this complaint as completed.') {
-                                  displayMsg = 'You successfully signed off this complaint as completed.';
-                                }
-                                return Center(
-                                  child: Container(
-                                    margin: EdgeInsets.symmetric(vertical: 1.h),
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey.shade100,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(color: Colors.grey.shade200),
-                                    ),
-                                    child: Text(
-                                      displayMsg,
-                                      style: TextStyle(
-                                        fontSize: 11.rf,
-                                        color: Colors.grey.shade600,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                );
-                              }
-
-                              if (!msg.isManger) {
-                                final residentUser = widget.users.firstWhere(
-                                  (element) => element.uid == complaint.userId,
-                                  orElse: () => userState.user.value!,
-                                );
-                                return UserBubble(
-                                  user: residentUser,
-                                  complaint: complaint,
-                                  conversation: msg,
-                                );
-                              } else {
-                                final sender = widget.users.firstWhere(
-                                  (u) => u.uid == msg.uid,
-                                  orElse: () => estate,
-                                );
-                                return ManagerBubble(
-                                  manager: sender,
-                                  complaint: complaint,
-                                  conversation: msg,
-                                );
-                              }
-                            },
-                          );
-                        } else {
-                          final reverseData = List<ComplaintConversation>.from(widget.complaintConversation);
-                          reverseData.sort(
-                            (a, b) => b.createdAt.compareTo(a.createdAt),
-                          );
-
-                          return ListView.separated(
-                              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 2.h),
-                              reverse: true,
-                              separatorBuilder: (context, index) {
-                                return 1.5.sH();
-                              },
-                              itemCount: reverseData.length,
-                              itemBuilder: (context, index) {
-                                final msg = reverseData[index];
-                                if (msg.message.startsWith('system:')) {
-                                  var displayMsg = msg.message.replaceFirst('system:', '').trim();
-                                  if (displayMsg == 'Resident successfully signed off this complaint as completed.') {
-                                    displayMsg = 'You successfully signed off this complaint as completed.';
-                                  }
-                                  return Center(
-                                    child: Container(
-                                      margin: EdgeInsets.symmetric(vertical: 1.h),
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey.shade100,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: Colors.grey.shade200),
-                                      ),
-                                      child: Text(
-                                        displayMsg,
-                                        style: TextStyle(
-                                          fontSize: 11.rf,
-                                          color: Colors.grey.shade600,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  );
-                                }
-
-                                if (!msg.isManger) {
-                                  final residentUser = widget.users.firstWhere(
-                                    (element) => element.uid == complaint.userId,
-                                    orElse: () => userState.user.value!,
-                                  );
-                                  return UserBubble(
-                                    user: residentUser,
-                                    complaint: complaint,
-                                    conversation: msg,
-                                  );
-                                } else {
-                                  final sender = widget.users.firstWhere(
-                                    (u) => u.uid == msg.uid,
-                                    orElse: () => estate,
-                                  );
-                                  return ManagerBubble(
-                                    manager: sender,
-                                    complaint: complaint,
-                                    conversation: msg,
-                                  );
-                                }
-                              });
-                        }
-                      },
-                    ),
-                  ),
-
-                  // Input Area
-                  Container(
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                    ),
-                    padding: EdgeInsets.fromLTRB(3.w, 1.5.h, 3.w, 2.h),
-                    child: SafeArea(
-                      top: false,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (complaintState.file != null) ...[
-                            Container(
-                              margin: EdgeInsets.only(bottom: 1.h),
-                              height: 12.h,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Stack(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Image.file(
-                                      complaintState.file!,
-                                      fit: BoxFit.cover,
-                                      width: double.infinity,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 8,
-                                    right: 8,
-                                    child: InkWell(
-                                      onTap: () {
-                                        complaintNotifier.removeImage();
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.all(6),
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: Colors.black.withOpacity(0.6),
-                                        ),
-                                        child: const Icon(
-                                          Icons.close,
-                                          color: Colors.white,
-                                          size: 18,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                ],
-                              ),
-                            ),
-                          ],
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: Container(
+                      // Input Area
+                      if (isClosed)
+                        Container(
+                          width: double.infinity,
+                          color: AppColors.surface,
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 4.w, vertical: 2.h),
+                          child: SafeArea(
+                            top: false,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
                                     color: Colors.grey.shade100,
-                                    borderRadius: BorderRadius.circular(24),
-                                    border: Border.all(
-                                      color: Colors.grey.shade200,
-                                      width: 1,
-                                    ),
+                                    shape: BoxShape.circle,
                                   ),
-                                  child: Form(
-                                    key: formKey,
-                                    child: TextFormField(
-                                      style: AppTextStyles.subHeadings.copyWith(
-                                        color: AppColors.textColor,
-                                        fontSize: 14,
-                                      ),
-                                      controller: messageController,
-                                      maxLines: null,
-                                      textInputAction: TextInputAction.newline,
-                                      decoration: InputDecoration(
-                                        filled: true,
-                                        fillColor: Colors.transparent,
-                                        suffixIcon: Padding(
-                                          padding: const EdgeInsets.only(right: 4),
-                                          child: IconButton(
-                                            onPressed: () {
-                                              complaintNotifier.pickImage();
-                                            },
-                                            icon: Icon(
-                                              Icons.image_outlined,
-                                              color: Colors.grey.shade600,
-                                              size: 22,
+                                  child: Icon(Icons.lock_outline_rounded,
+                                      color: AppColors.textMuted, size: 15),
+                                ),
+                                2.sW(),
+                                Text(
+                                  'This complaint is closed',
+                                  style: TextStyle(
+                                    fontSize: 11.rf,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            border: Border(
+                              top: BorderSide(color: AppColors.border),
+                            ),
+                          ),
+                          padding: EdgeInsets.fromLTRB(3.w, 1.5.h, 3.w, 2.h),
+                          child: SafeArea(
+                            top: false,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (complaintState.file != null) ...[
+                                  Container(
+                                    margin: EdgeInsets.only(bottom: 1.2.h),
+                                    height: 12.h,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Stack(
+                                      children: [
+                                        ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          child: Image.file(
+                                            complaintState.file!,
+                                            fit: BoxFit.cover,
+                                            width: double.infinity,
+                                          ),
+                                        ),
+                                        Positioned(
+                                          left: 8,
+                                          bottom: 8,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black
+                                                  .withOpacity(0.55),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(Icons.image_outlined,
+                                                    color: Colors.white,
+                                                    size: 12),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  'Photo attached',
+                                                  style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 9.rf,
+                                                      fontWeight:
+                                                          FontWeight.w600),
+                                                ),
+                                              ],
                                             ),
                                           ),
                                         ),
-                                        border: InputBorder.none,
-                                        enabledBorder: InputBorder.none,
-                                        focusedBorder: InputBorder.none,
-                                        errorBorder: InputBorder.none,
-                                        focusedErrorBorder: InputBorder.none,
-                                        contentPadding: EdgeInsets.symmetric(
-                                          horizontal: 5.w,
-                                          vertical: 1.5.h,
-                                        ),
-                                        hintStyle: AppTextStyles.hintText.copyWith(
-                                          fontSize: 14,
-                                          color: Colors.grey.shade500,
-                                        ),
-                                        hintText: 'Type a message...',
-                                      ),
-                                      validator: (value) {
-                                        if (value!.isEmpty) {
-                                          return 'Message cannot be empty';
-                                        }
-                                        return null;
-                                      },
+                                        Positioned(
+                                          top: 8,
+                                          right: 8,
+                                          child: InkWell(
+                                            onTap: () {
+                                              complaintNotifier.removeImage();
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.all(6),
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: Colors.black
+                                                    .withOpacity(0.6),
+                                              ),
+                                              child: const Icon(
+                                                Icons.close,
+                                                color: Colors.white,
+                                                size: 18,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      ],
                                     ),
                                   ),
-                                ),
-                              ),
-                              2.sW(),
-                              Container(
-                                height: 50,
-                                width: 50,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: IconButton(
-                                  onPressed: () async {
-                                    closeKeyboard(context);
-                                    if (formKey.currentState!.validate()) {
-                                      final message = messageController.text;
-                                      messageController.clear();
-                                      await complaintNotifier
-                                          .createComplaintConversation(
+                                ],
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Expanded(
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: AppColors.border
+                                              .withOpacity(0.22),
+                                          borderRadius:
+                                              BorderRadius.circular(26),
+                                          border: Border.all(
+                                            color: AppColors.border
+                                                .withOpacity(0.5),
+                                          ),
+                                        ),
+                                        child: Form(
+                                          key: formKey,
+                                          child: TextFormField(
+                                            style: TextStyle(
+                                              color: AppColors.textPrimary,
+                                              fontSize: 11.rf,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            controller: messageController,
+                                            maxLines: null,
+                                            textInputAction:
+                                                TextInputAction.newline,
+                                            decoration: InputDecoration(
+                                              filled: true,
+                                              fillColor: Colors.transparent,
+                                              suffixIcon: IconButton(
+                                                onPressed: () {
+                                                  complaintNotifier.pickImage();
+                                                },
+                                                icon: Icon(
+                                                  Icons.image_outlined,
+                                                  color: AppColors.textMuted,
+                                                  size: 22,
+                                                ),
+                                              ),
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              errorBorder: InputBorder.none,
+                                              focusedErrorBorder:
+                                                  InputBorder.none,
+                                              contentPadding:
+                                                  EdgeInsets.symmetric(
+                                                horizontal: 4.w,
+                                                vertical: 1.4.h,
+                                              ),
+                                              hintStyle: TextStyle(
+                                                fontSize: 11.rf,
+                                                color: AppColors.textMuted,
+                                                fontWeight: FontWeight.w400,
+                                              ),
+                                              hintText: 'Type a message...',
+                                            ),
+                                            validator: (value) {
+                                              if (value!.isEmpty) {
+                                                return 'Message cannot be empty';
+                                              }
+                                              return null;
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    2.sW(),
+                                    Container(
+                                      height: 50,
+                                      width: 50,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            AppColors.primary,
+                                            AppColors.teal
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: IconButton(
+                                        onPressed: () async {
+                                          closeKeyboard(context);
+                                          if (formKey.currentState!
+                                              .validate()) {
+                                            final messageText =
+                                                messageController.text;
+                                            messageController.clear();
+                                            await complaintNotifier
+                                                .createComplaintConversation(
                                               ComplaintConversation(
                                                 id: const Uuid().v4(),
                                                 complaintId:
                                                     complaint.complaintId,
                                                 createdAt: DateTime.now(),
-                                                message: message,
+                                                message: messageText,
                                                 imageUrl: '',
                                                 isManger: false,
                                                 uid: userState.user.value!.uid,
                                               ),
                                               complaint,
-                                              context);
-                                    }
-                                  },
-                                  icon: const Icon(
-                                    Icons.send_rounded,
-                                    color: Colors.white,
-                                    size: 20,
-                                  ),
+                                              context,
+                                            );
+                                          }
+                                        },
+                                        icon: const Icon(
+                                          Icons.send_rounded,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    )
+                                  ],
                                 ),
-                              )
-                            ],
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
             Visibility(
-              visible: complaintState.loadingState == ComplaintLoadingState.loading && _isSigningOff,
+              visible: complaintState.loadingState ==
+                      ComplaintLoadingState.loading &&
+                  _isSigningOff,
               child: const LoadingWidget(
                 message: 'Processing sign-off...',
               ),
             ),
           ],
         );
+      },
+    );
+  }
+
+  Widget _buildMessageList(
+    BuildContext context,
+    dynamic userState,
+    List<ComplaintConversation> reverseData,
+    Complaint complaint,
+    EstateUser estate,
+  ) {
+    return ListView.separated(
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 2.h),
+      shrinkWrap: true,
+      reverse: true,
+      separatorBuilder: (context, index) => 1.5.sH(),
+      itemCount: reverseData.length,
+      itemBuilder: (context, index) {
+        final msg = reverseData[index];
+        if (msg.message.startsWith('system:')) {
+          var displayMsg = msg.message.replaceFirst('system:', '').trim();
+          if (displayMsg ==
+              'Resident successfully signed off this complaint as completed.') {
+            displayMsg =
+                'You successfully signed off this complaint as completed.';
+          } else if (displayMsg == 'opened_by_management') {
+            displayMsg = 'Management opened your complaint';
+          }
+          return Center(
+            child: Container(
+              margin: EdgeInsets.symmetric(vertical: 1.h),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Text(
+                displayMsg,
+                style: TextStyle(
+                  fontSize: 11.rf,
+                  color: Colors.grey.shade600,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
+        }
+
+        if (!msg.isManger) {
+          final residentUser = widget.users.firstWhere(
+            (element) => element.uid == complaint.userId,
+            orElse: () => userState.user.value!,
+          );
+          return UserBubble(
+            user: residentUser,
+            complaint: complaint,
+            conversation: msg,
+          );
+        } else {
+          final sender = widget.users.firstWhere(
+            (u) => u.uid == msg.uid,
+            orElse: () => estate,
+          );
+          return ManagerBubble(
+            manager: sender,
+            complaint: complaint,
+            conversation: msg,
+          );
+        }
       },
     );
   }
@@ -571,110 +937,145 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (modalContext) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          minChildSize: 0.4,
-          maxChildSize: 0.9,
-          expand: false,
-          builder: (scrollContext, scrollController) {
-            return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(modalContext).viewInsets.bottom,
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12, bottom: 8),
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
+                  Center(child: _sheetHandle()),
+                  _sheetHeader(
+                    title: "Ticket Details",
+                    icon: Icons.receipt_long_outlined,
+                    accent: AppColors.primary,
+                    onClose: () => Navigator.pop(modalContext),
                   ),
-                  Expanded(
-                    child: ListView(
-                      controller: scrollController,
-                      padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 3.h),
-                      children: [
-                        Text(
-                          'Complaint Details',
-                          style: AppTextStyles.cardTitle.copyWith(fontSize: 18.rf),
-                        ),
-                        const SizedBox(height: 20),
-                        _buildDetailSection(
-                          title: 'Subject of Matter',
-                          child: Text(
-                            complaint.subjectOfMatter,
-                            style: AppTextStyles.subHeadings.copyWith(
-                              fontSize: 14.rf,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        _buildDetailSection(
-                          title: 'Status',
-                          child: Row(
-                            children: [
-                              buildStatusWidget(complaint.status),
-                            ],
-                          ),
-                        ),
-                        if (complaint.isFacilityMaintenance) ...[
-                          const SizedBox(height: 20),
+                  Divider(height: 1, color: AppColors.border.withOpacity(0.6)),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Subject of matter
+                          _buildDetailSection(
+                              "Subject",
+                              Text(
+                                complaint.subjectOfMatter,
+                                style: TextStyle(
+                                  fontSize: 14.5.rf,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                  height: 1.3,
+                                ),
+                              )),
+                          SizedBox(height: 2.5.h),
+
+                          // Status Details
                           Row(
                             children: [
                               Expanded(
-                                child: _buildBadgeDetailCard(
-                                  title: 'Category',
-                                  value: complaint.category ?? 'N/A',
-                                  icon: Icons.category_outlined,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: _buildBadgeDetailCard(
-                                  title: 'Priority',
-                                  value: complaint.priority ?? 'N/A',
-                                  icon: Icons.priority_high_rounded,
-                                  valueColor: _getPriorityColor(complaint.priority),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      "CURRENT STATUS",
+                                      style: TextStyle(
+                                        fontSize: 9.5.rf,
+                                        color: AppColors.textMuted,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                    SizedBox(height: 1.h),
+                                    buildStatusWidget(complaint.status),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
-                          if (complaint.assignedTechnicianName != null) ...[
-                            const SizedBox(height: 20),
-                            _buildDetailSection(
-                              title: 'Assigned Technician',
-                              child: Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade50,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.grey.shade200),
+                          SizedBox(height: 2.8.h),
+
+                          // Category & Priority
+                          if (complaint.isFacilityMaintenance) ...[
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildBadgeDetailCard(
+                                    title: "Category",
+                                    value: complaint.category ?? "N/A",
+                                    icon: Icons.category_outlined,
+                                    valueColor: AppColors.primary,
+                                  ),
                                 ),
+                                SizedBox(width: 4.w),
+                                Expanded(
+                                  child: _buildBadgeDetailCard(
+                                    title: "Priority",
+                                    value: complaint.priority ?? "N/A",
+                                    icon: Icons.flag_outlined,
+                                    valueColor:
+                                        _getPriorityColor(complaint.priority),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 2.8.h),
+
+                            // Assigned Technician
+                            if (complaint.assignedTechnicianName != null) ...[
+                              Text(
+                                "ASSIGNED TECHNICIAN",
+                                style: TextStyle(
+                                  fontSize: 9.5.rf,
+                                  color: AppColors.textMuted,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                              SizedBox(height: 1.2.h),
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: _softCardDecoration(
+                                    color: AppColors.surface, radius: 16),
                                 child: Row(
                                   children: [
                                     CircleAvatar(
-                                      backgroundColor: AppColors.tealLight,
-                                      child: Icon(Icons.engineering_outlined, color: AppColors.teal),
+                                      radius: 20,
+                                      backgroundColor:
+                                          AppColors.teal.withOpacity(0.1),
+                                      child: Icon(Icons.engineering_outlined,
+                                          color: AppColors.teal),
                                     ),
-                                    const SizedBox(width: 12),
+                                    SizedBox(width: 3.w),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             complaint.assignedTechnicianName!,
-                                            style: AppTextStyles.cardTitle.copyWith(fontSize: 14.rf),
+                                            style: TextStyle(
+                                              fontSize: 12.5.rf,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppColors.textPrimary,
+                                            ),
                                           ),
+                                          SizedBox(height: 0.4.h),
                                           Text(
-                                            'Technician',
-                                            style: AppTextStyles.hintText.copyWith(fontSize: 12.rf),
+                                            "Technician",
+                                            style: TextStyle(
+                                              fontSize: 10.rf,
+                                              color: AppColors.textMuted,
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -682,13 +1083,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                   ],
                                 ),
                               ),
-                            ),
-                          ],
-                          if (complaint.linkedBillId != null && complaint.linkedBillId!.isNotEmpty) ...[
-                            const SizedBox(height: 20),
-                            _buildDetailSection(
-                              title: 'Linked Bill',
-                              child: StreamBuilder<DocumentSnapshot>(
+                              SizedBox(height: 2.8.h),
+                            ],
+
+                            // Linked Bill / Cost
+                            if (complaint.linkedBillId != null &&
+                                complaint.linkedBillId!.isNotEmpty) ...[
+                              StreamBuilder<DocumentSnapshot>(
                                 stream: FirebaseFirestore.instance
                                     .collection('estates')
                                     .doc(complaint.estateId)
@@ -696,177 +1097,154 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                     .doc(complaint.linkedBillId)
                                     .snapshots(),
                                 builder: (context, billSnapshot) {
-                                  if (!billSnapshot.hasData || !billSnapshot.data!.exists) {
+                                  if (!billSnapshot.hasData ||
+                                      !billSnapshot.data!.exists) {
                                     return const SizedBox.shrink();
                                   }
-                                  final billData = billSnapshot.data!.data() as Map<String, dynamic>?;
-                                  if (billData == null) return const SizedBox.shrink();
+                                  final billData = billSnapshot.data!.data()
+                                      as Map<String, dynamic>?;
+                                  if (billData == null)
+                                    return const SizedBox.shrink();
 
                                   final bill = OneTimeBill.fromMap(billData);
                                   final userState = ref.read(userProvider);
                                   final currentUser = userState.user.value!;
-                                  final isPaid = bill.isPaidByResident(currentUser.uid) ||
+                                  final isPaid = bill
+                                          .isPaidByResident(currentUser.uid) ||
                                       (currentUser.isMember &&
-                                          currentUser.principalResidentId != null &&
-                                          bill.isPaidByResident(currentUser.principalResidentId!));
+                                          currentUser.principalResidentId !=
+                                              null &&
+                                          bill.isPaidByResident(currentUser
+                                              .principalResidentId!));
 
                                   return Container(
                                     width: double.infinity,
-                                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 4.w, vertical: 1.6.h),
                                     decoration: BoxDecoration(
-                                      color: isPaid ? AppColors.teal.withOpacity(0.08) : Colors.amber.shade50,
-                                      borderRadius: BorderRadius.circular(12),
+                                      color: isPaid
+                                          ? AppColors.teal.withOpacity(0.08)
+                                          : Colors.amber.shade50,
+                                      borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
-                                        color: isPaid ? AppColors.teal.withOpacity(0.3) : Colors.amber.shade300,
+                                        color: isPaid
+                                            ? AppColors.teal.withOpacity(0.3)
+                                            : Colors.amber.shade300,
                                       ),
                                     ),
                                     child: Row(
                                       children: [
-                                        Icon(
-                                          isPaid ? Icons.check_circle_outline_rounded : Icons.info_outline_rounded,
-                                          color: isPaid ? AppColors.teal : Colors.amber.shade800,
+                                        Container(
+                                          padding: const EdgeInsets.all(8),
+                                          decoration: BoxDecoration(
+                                            color: (isPaid
+                                                    ? AppColors.teal
+                                                    : Colors.amber.shade800)
+                                                .withOpacity(0.12),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            isPaid
+                                                ? Icons
+                                                    .check_circle_outline_rounded
+                                                : Icons.info_outline_rounded,
+                                            color: isPaid
+                                                ? AppColors.teal
+                                                : Colors.amber.shade800,
+                                            size: 18,
+                                          ),
                                         ),
-                                        SizedBox(width: 2.w),
+                                        SizedBox(width: 3.w),
                                         Expanded(
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                isPaid ? 'Damage Bill Paid' : 'Damage Bill Pending',
+                                                isPaid
+                                                    ? 'Damage Bill Paid'
+                                                    : 'Damage Bill Pending',
                                                 style: TextStyle(
-                                                  fontSize: 12.rf,
+                                                  fontSize: 12.5.rf,
                                                   fontWeight: FontWeight.bold,
-                                                  color: isPaid ? AppColors.teal : Colors.amber.shade900,
+                                                  color: isPaid
+                                                      ? AppColors.tealDark
+                                                      : Colors.amber.shade900,
                                                 ),
                                               ),
-                                              SizedBox(height: 0.5.h),
+                                              SizedBox(height: 0.4.h),
                                               Text(
                                                 'Amount: ₦${bill.amount}',
                                                 style: TextStyle(
-                                                  fontSize: 10.rf,
-                                                  color: isPaid ? Colors.grey.shade700 : Colors.amber.shade900.withOpacity(0.8),
+                                                  fontSize: 10.5.rf,
+                                                  color: isPaid
+                                                      ? AppColors.textSecondary
+                                                      : Colors.amber.shade900
+                                                          .withOpacity(0.8),
                                                 ),
                                               ),
                                             ],
                                           ),
                                         ),
                                         if (!isPaid && !bill.isExpired)
-                                          ElevatedButton(
+                                          _primaryActionButton(
+                                            label: 'Pay Now',
+                                            icon: Icons.payments_outlined,
+                                            color: AppColors.primary,
                                             onPressed: () {
-                                              Navigator.pop(modalContext); // Close details sheet first
+                                              Navigator.pop(
+                                                  modalContext); // Close details sheet first
                                               showModalBottomSheet(
                                                 context: outerContext,
                                                 isScrollControlled: true,
                                                 backgroundColor: Colors.white,
-                                                shape: const RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.vertical(
-                                                      top: Radius.circular(20)),
+                                                shape:
+                                                    const RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.vertical(
+                                                          top: Radius.circular(
+                                                              24)),
                                                 ),
-                                                builder: (_) => OptionalBillPaymentSheet(
+                                                builder: (_) =>
+                                                    OptionalBillPaymentSheet(
                                                   bill: bill,
                                                   unitMultiplier: 1,
                                                 ),
                                               );
                                             },
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: AppColors.primary,
-                                              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                            ),
-                                            child: Text('Pay Now', style: TextStyle(color: Colors.white, fontSize: 10.rf)),
                                           ),
                                       ],
                                     ),
                                   );
                                 },
                               ),
-                            ),
+                            ],
                           ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ],
               ),
-            );
-          },
+            ),
+          ),
         );
       },
     );
   }
 
-  Widget _buildDetailSection({required String title, required Widget child}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title.toUpperCase(),
-          style: AppTextStyles.hintText.copyWith(
-            fontSize: 11.rf,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey.shade500,
-            letterSpacing: 0.5,
-          ),
-        ),
-        const SizedBox(height: 6),
-        child,
-      ],
-    );
-  }
-
-  Widget _buildBadgeDetailCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    Color? valueColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 14, color: Colors.grey.shade500),
-              const SizedBox(width: 4),
-              Text(
-                title,
-                style: AppTextStyles.hintText.copyWith(
-                  fontSize: 11.rf,
-                  color: Colors.grey.shade500,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: AppTextStyles.cardTitle.copyWith(
-              fontSize: 14.rf,
-              color: valueColor ?? AppColors.textPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Color _getPriorityColor(String? priority) {
     switch (priority?.toLowerCase()) {
-      case 'high':
-      case 'critical':
-        return Colors.red.shade700;
-      case 'medium':
-        return Colors.orange.shade700;
       case 'low':
-        return Colors.green.shade700;
+        return AppColors.primary;
+      case 'medium':
+        return Colors.blue;
+      case 'high':
+        return Colors.orange;
+      case 'emergency':
+        return Colors.red;
       default:
-        return AppColors.textPrimary;
+        return Colors.grey;
     }
   }
 }

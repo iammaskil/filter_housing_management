@@ -5,8 +5,10 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/common/model/card_inventory.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/repository/access_cards_repository.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/dependent_schedule_screen.dart';
@@ -992,97 +994,14 @@ class _DependentListTile extends ConsumerWidget {
     } else {
       final confirm = await showDialog<bool>(
         context: context,
-        builder: (ctx) => Dialog(
-          backgroundColor: AppColors.surface,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: Padding(
-            padding: EdgeInsets.all(5.w),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              // Delete icon bubble
-              Container(
-                width: 14.w,
-                height: 14.w,
-                decoration: BoxDecoration(
-                  color: AppColors.statusErrorLight,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: AppColors.statusError.withOpacity(0.25),
-                      width: 1.5),
-                ),
-                child: Icon(Icons.person_remove_rounded,
-                    size: 6.5.w, color: AppColors.statusError),
-              ),
-              SizedBox(height: 2.h),
-
-              Text('Remove dependent',
-                  style: TextStyle(
-                      fontSize: 15.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary)),
-              SizedBox(height: 0.8.h),
-              Text(
-                'Are you sure you want to remove ${dependent.name} from your household? This cannot be undone.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 11.rf,
-                    color: AppColors.textSecondary,
-                    height: 1.55),
-              ),
-
-              SizedBox(height: 3.h),
-
-              Row(children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(ctx, false),
-                    child: Container(
-                      height: 5.5.h,
-                      decoration: BoxDecoration(
-                        color: AppColors.bgBase,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Center(
-                        child: Text('Cancel',
-                            style: TextStyle(
-                                fontSize: 12.rf,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary)),
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(width: 3.w),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(ctx, true),
-                    child: Container(
-                      height: 5.5.h,
-                      decoration: BoxDecoration(
-                        color: AppColors.statusError,
-                        borderRadius: BorderRadius.circular(12),
-                        // boxShadow: [
-                        //   BoxShadow(
-                        //     color: AppColors.statusError.withOpacity(0.28),
-                        //     blurRadius: 8,
-                        //     offset: const Offset(0, 3),
-                        //   )
-                        // ],
-                      ),
-                      child: Center(
-                        child: Text('Remove',
-                            style: TextStyle(
-                                fontSize: 12.rf,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white)),
-                      ),
-                    ),
-                  ),
-                ),
-              ]),
-            ]),
-          ),
+        builder: (ctx) => ManagerActionConfirmDialog(
+          title: 'Remove Dependent',
+          subtitle: dependent.name,
+          description:
+              'Are you sure you want to remove ${dependent.name} from your household? This cannot be undone.',
+          confirmText: 'Remove',
+          cancelText: 'Cancel',
+          isDelete: true,
         ),
       );
 
@@ -1555,37 +1474,19 @@ class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
             ],
           ),
           SizedBox(height: 3.h),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _submitting
-                  ? null
-                  : () async {
-                      setState(() => _submitting = true);
-                      try {
-                        await widget.onSubmit(_count);
-                      } finally {
-                        if (mounted) setState(() => _submitting = false);
-                      }
-                    },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-                elevation: 0,
-              ),
-              child: _submitting
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                          color: Colors.white, strokeWidth: 2))
-                  : Text('Register Interest',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 12.sp)),
-            ),
+          AppButton.solid(
+            text: 'Register Interest',
+            isLoading: _submitting,
+            onPressed: _submitting
+                ? null
+                : () async {
+                    setState(() => _submitting = true);
+                    try {
+                      await widget.onSubmit(_count);
+                    } finally {
+                      if (mounted) setState(() => _submitting = false);
+                    }
+                  },
           ),
         ],
       ),

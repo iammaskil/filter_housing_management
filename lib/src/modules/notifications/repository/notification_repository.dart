@@ -158,33 +158,35 @@ class NotificationRepository {
   // ─────────────────────────────────────────────────────────────────────────
 
   Future<void> addUserToViewedUsersList(
-      String notificationId, String userId) async {
-    // Determine the correct collection: admin_notices or estate subcollection
-    // We check admin_notices first since admin notices don't have an estateId.
+      String notificationId, String userId, {String? estateId, String? source}) async {
     try {
-      final eId = _eId ?? '';
+      final docRef = (source == 'admin')
+          ? db.collection(FP.adminNotices).doc(notificationId)
+          : db.collection(FP.notifications(estateId ?? _eId ?? '')).doc(notificationId);
 
-      // Try admin_notices first
-      final adminRef = db.collection(FP.adminNotices).doc(notificationId);
-      final adminSnap = await adminRef.get();
-
-      final docRef = adminSnap.exists
-          ? adminRef
-          : (eId.isEmpty ? null : db.collection(FP.notifications(eId)).doc(notificationId));
-
-      if (docRef == null) return;
-      final notificationSnapshot = await docRef.get();
-      final data = notificationSnapshot.data() as Map<String, dynamic>?;
-      if (data == null) return;
-
-      List<dynamic> usersViewedList = (data['users_viewed'] as List?) ?? [];
-
-      if (!usersViewedList.contains(userId)) {
-        usersViewedList.add(userId);
-        await docRef.update({'users_viewed': usersViewedList});
-      }
+      await docRef.update({
+        'users_viewed': FieldValue.arrayUnion([userId])
+      });
     } catch (e) {
       print('Error adding user to viewed users list: $e');
+    }
+  }
+
+  Future<void> markNotificationsAsRead(
+      List<NotificationModel> notifications, String userId) async {
+    try {
+      final batch = db.batch();
+      for (var notification in notifications) {
+        final docRef = (notification.source == 'admin')
+            ? db.collection(FP.adminNotices).doc(notification.id)
+            : db.collection(FP.notifications(notification.estateId)).doc(notification.id);
+        batch.update(docRef, {
+          'users_viewed': FieldValue.arrayUnion([userId])
+        });
+      }
+      await batch.commit();
+    } catch (e) {
+      print('Error batch marking notifications as read: $e');
     }
   }
 

@@ -165,16 +165,16 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                       true))
                                 const RentInfoCard(),
                               const ImageCarousel(),
-                              NoticeBoard(
-                                notificationStream:
-                                    notification.notificationListStreamForUser,
-                              ),
+                              // NoticeBoard(
+                              //   notificationStream:
+                              //       notification.notificationListStreamForUser,
+                              // ),
                               2.sH(),
                               Row(
                                 children: [
                                   Expanded(
                                     child: DashboardCard(
-                                      asset: AppAssets.addEstate,
+                                      asset: AppAssets.invitations,
                                       color: AppColors.purple,
                                       onPressed: () => context.push(
                                         AppRoutes.invitations,
@@ -190,7 +190,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                   3.sW(),
                                   Expanded(
                                     child: DashboardCard(
-                                      asset: AppAssets.residents,
+                                      asset: AppAssets.meetingBnb,
                                       color: Colors.deepOrange,
                                       onPressed: () => context.push(
                                         AppRoutes.meetings,
@@ -213,7 +213,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                   Expanded(
                                     child: DashboardCard(
                                       asset: AppAssets.complaints,
-                                      color: Colors.green,
+                                      color: AppColors.primary,
                                       onPressed: () => context.push(
                                         AppRoutes.complaints,
                                       ),
@@ -235,7 +235,8 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                         AppRoutes.poll,
                                       ),
                                       title: 'Poll',
-                                      subTitle: 'Participate in decision making',
+                                      subTitle:
+                                          'Participate in decision making',
                                       isEnabled: !memberBlocked &&
                                           !communityLocked &&
                                           (userState.user.value?.features

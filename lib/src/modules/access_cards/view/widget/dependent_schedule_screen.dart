@@ -147,13 +147,6 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
             color: Colors.white,
             borderRadius:
                 const BorderRadius.vertical(top: Radius.circular(28)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, -4),
-              ),
-            ],
           ),
           child: Column(
             children: [
@@ -292,7 +285,10 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: AppColors.cardShadow,
+        border: Border.all(
+          color: AppColors.border,
+          width: 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,15 +360,6 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
             color: selected ? AppColors.primary : AppColors.border,
             width: selected ? 0 : 1.5,
           ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
         ),
         child: Center(
           child: Text(
@@ -396,7 +383,10 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: AppColors.cardShadow,
+        border: Border.all(
+          color: AppColors.border,
+          width: 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,15 +530,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
                     : null,
                 color: _isValid ? null : AppColors.border,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: _isValid
-                    ? [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ]
-                    : null,
+              
               ),
               child: Center(
                 child: Text(

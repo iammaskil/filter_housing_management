@@ -1,12 +1,16 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
+import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:sizer/sizer.dart';
 import 'package:go_router/go_router.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
@@ -22,16 +26,10 @@ class AccessCardsMemberScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6F9),
-      appBar: AppBar(
-        title: Text('My Access Cards',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.rf)),
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () => context.pop(),
-        ),
+      appBar: CustomAppBar(
+        title: 'MY ACCESS CARDS',
+        subtitle: 'Digital & Physical Cards',
+        onBackPressed: () => context.pop(),
       ),
       body: SafeArea(
         child: statusAsync.when(
@@ -97,7 +95,10 @@ class AccessCardsMemberScreen extends ConsumerWidget {
 
     return Tooltip(
       message: hasActiveCard ? disabledButtonTooltip : enabledButtonTooltip,
-      child: ElevatedButton.icon(
+      child: AppButton.solid(
+        text: 'Request New Card',
+        icon: const Icon(Icons.add_card_rounded, color: Colors.white, size: 18),
+        backgroundColor: hasActiveCard ? Colors.grey.shade400 : AppColors.primary,
         onPressed: hasActiveCard
             ? null
             : () {
@@ -113,21 +114,6 @@ class AccessCardsMemberScreen extends ConsumerWidget {
                   },
                 );
               },
-        icon: const Icon(Icons.add_card_rounded),
-        label: Padding(
-          padding: EdgeInsets.symmetric(vertical: 1.5.h),
-          child: Text(
-            'Request New Card',
-            style: TextStyle(fontSize: 12.5.rf, fontWeight: FontWeight.w700),
-          ),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: hasActiveCard ? Colors.grey.shade400 : AppColors.primary,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          elevation: hasActiveCard ? 0 : 4,
-
-        ),
       ),
     );
   }
@@ -146,8 +132,13 @@ class AccessCardsMemberScreen extends ConsumerWidget {
                 shape: BoxShape.circle,
 
               ),
-              child: Icon(Icons.credit_card_off_rounded,
-                  size: 10.h, color: Colors.grey.shade300),
+              child: SvgPicture.asset(
+                AppAssets.accessCard,
+                width: 6.h,
+                height: 6.h,
+                colorFilter:
+                    ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+              ),
             ),
             SizedBox(height: 4.h),
             Text(

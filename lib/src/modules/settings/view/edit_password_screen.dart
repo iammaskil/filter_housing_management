@@ -1,7 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/forget_password_screen.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +9,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/loading_widget.dart';
+import '../../../common/widgets/app_button.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -67,14 +67,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       key: formKey,
                       child: Column(
                         children: [
-                          ScreenNote(
-                            icon: Icons.lock_outline_rounded,
-                            iconColor: AppColors.teal,
-                            backgroundColor: AppColors.tealLight,
-                            text:
-                                'Update your password regularly to keep your account secure.',
-                          ),
-                          SizedBox(height: 3.h),
+                                                    SizedBox(height: 3.h),
                           AppTextFormField(
                             obscureText: true,
                             title: 'Current Password',
@@ -160,36 +153,21 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     border: Border(
                         top: BorderSide(color: AppColors.border)),
                   ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 6.5.h,
-                    child: ElevatedButton(
-                      onPressed: passWordResetState.isLoading
-                          ? null
-                          : () async {
-                              if (formKey.currentState!.validate()) {
-                                await passWordResetController
-                                    .reauthenticateUser(
-                                  context,
-                                  _currentPasswordController.text.trim(),
-                                  _newPasswordController.text.trim(),
-                                );
-                              }
-                            },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.teal,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                      ),
-                      child: Text(
-                        'Update Password',
-                        style: TextStyle(
-                            fontSize: 13.rf,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.2),
-                      ),
-                    ),
+                  child: AppButton.solid(
+                    text: 'Update Password',
+                    isLoading: passWordResetState.isLoading,
+                    onPressed: passWordResetState.isLoading
+                        ? null
+                        : () async {
+                            if (formKey.currentState!.validate()) {
+                              await passWordResetController
+                                  .reauthenticateUser(
+                                context,
+                                _currentPasswordController.text.trim(),
+                                _newPasswordController.text.trim(),
+                              );
+                            }
+                          },
                   ),
                 ),
               ],

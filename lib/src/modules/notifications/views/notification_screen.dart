@@ -3,20 +3,25 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/widgets/notification_list.dart';
+import 'package:filter_housing_management_app/src/modules/notifications/views/notification_details.dart';
+import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_tile_widget.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 
 import '../../../common/assets.dart';
 import '../../../common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
+import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -35,6 +40,9 @@ class NotificationScreen extends ConsumerStatefulWidget {
 class _NotificationScreenState extends ConsumerState<NotificationScreen>
     with TickerProviderStateMixin {
   late TabController _tabController;
+  DateTime? _selectedDate;
+  int _limit = 20;
+  bool _isMoreLoading = false;
 
   @override
   void initState() {
@@ -56,55 +64,63 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
           CustomAppBar(title: 'NOTIFICATIONS', subtitle: 'Alerts & Messages'),
       body: StreamBuilder<List<NotificationModel>>(
         stream: notificationProvider.notificationListStreamForUser,
-        builder: (BuildContext context, AsyncSnapshot<List<NotificationModel>> snapshot) {
+        builder: (BuildContext context,
+            AsyncSnapshot<List<NotificationModel>> snapshot) {
           if (snapshot.hasData) {
-            final notifications = _filterNotifications(snapshot.data!, ref);
+            var notifications = _filterNotifications(snapshot.data!, ref);
 
-            if (notifications.isEmpty) {
+            if (_selectedDate != null) {
+              notifications = notifications.where((n) {
+                final d = n.updatedAt ?? n.createdDate;
+                return Utils.isSameDay(d, _selectedDate!);
+              }).toList();
+            }
+
+            if (notifications.isEmpty && _selectedDate == null) {
               return _buildEmptyState();
+            }
+
+            Widget buildPaginatedList(List<NotificationModel> list) {
+              final hasMore = list.length > _limit;
+              final paginated = list.take(_limit).toList();
+
+              return AppPaginatedListView<NotificationModel>(
+                items: paginated,
+                customItemCount: 1,
+                isLoading: false,
+                isMoreLoading: _isMoreLoading,
+                hasMore: hasMore,
+                onRefresh: () async {
+                  ref.invalidate(notificationControllerProvider);
+                },
+                onLoadMore: () async {
+                  if (hasMore && !_isMoreLoading) {
+                    setState(() => _isMoreLoading = true);
+                    await Future.delayed(const Duration(milliseconds: 400));
+                    if (mounted) {
+                      setState(() {
+                        _limit += 20;
+                        _isMoreLoading = false;
+                      });
+                    }
+                  }
+                },
+                emptyBuilder: (_) => _buildEmptyState(),
+                customItemBuilder: (context, index) {
+                  return NotificationList(
+                    notifications: paginated,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                  );
+                },
+              );
             }
 
             return Column(
               children: [
-                // ── Info banner ──────────────────────────────
-                Padding(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
-                  child: const ScreenNote(
-                    text:
-                        'View and manage all your estate alerts and messages here.',
-                  ),
-                ),
-                // ── Action Row ──────────────────────────────
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 5.w).copyWith(bottom: 1.5.h),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      InkWell(
-                        onTap: () {
-                          notificationProvider.markAllAsRead(notifications);
-                        },
-                        borderRadius: BorderRadius.circular(4),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                          child: Text(
-                            'Mark all as read',
-                            style: TextStyle(
-                              fontSize: 11.rf,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 // ── Tab bar ──────────────────────────────────
                 Padding(
-                  padding:
-                      EdgeInsets.only(left: 5.w, right: 5.w, bottom: 1.5.h),
+                  padding: const EdgeInsets.all(8.0),
                   child: Container(
                     decoration: BoxDecoration(
                       color: AppColors.border.withOpacity(0.5),
@@ -144,46 +160,92 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                   ),
                 ),
 
+                // ── Date Picker Header ────────────────────────
+                AppDatePickerHeader(
+                  selectedDate: _selectedDate,
+                  allLabel: 'All Notifications',
+                  onDateChanged: (newDate) {
+                    setState(() {
+                      _selectedDate = newDate;
+                      _limit = 20;
+                    });
+                  },
+                ),
+
+                // ── Action Row ──────────────────────────────
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 5.w)
+                      .copyWith(bottom: 1.h),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      InkWell(
+                        onTap: () {
+                          notificationProvider.markAllAsRead(notifications);
+                        },
+                        borderRadius: BorderRadius.circular(4),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 4, horizontal: 8),
+                          child: Text(
+                            'Mark all as read',
+                            style: TextStyle(
+                              fontSize: 11.rf,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
                 // ── Tab views ─────────────────────────────────
                 Expanded(
                   child: TabBarView(
                     controller: _tabController,
                     children: [
-                      NotificationList(notifications: notifications),
-                      NotificationList(
-                        notifications: notifications
+                      buildPaginatedList(notifications),
+                      buildPaginatedList(
+                        notifications
                             .where((e) =>
-                                e.notificationType ==
-                                NotificationType.notice.name)
+                                notificationTypeFromString(
+                                    e.notificationType) ==
+                                NotificationType.notice)
                             .toList(),
                       ),
-                      NotificationList(
-                        notifications: notifications
+                      buildPaginatedList(
+                        notifications
                             .where((e) =>
-                                e.notificationType ==
-                                NotificationType.invitation.name)
+                                notificationTypeFromString(
+                                    e.notificationType) ==
+                                NotificationType.invitation)
                             .toList(),
                       ),
-                      NotificationList(
-                        notifications: notifications
+                      buildPaginatedList(
+                        notifications
                             .where((e) =>
-                                e.notificationType ==
-                                NotificationType.complaint.name)
+                                notificationTypeFromString(
+                                    e.notificationType) ==
+                                NotificationType.complaint)
                             .toList(),
                       ),
-                      NotificationList(
-                        notifications: notifications
+                      buildPaginatedList(
+                        notifications
                             .where((e) =>
-                                e.notificationType ==
-                                    NotificationType.access.name &&
+                                notificationTypeFromString(
+                                        e.notificationType) ==
+                                    NotificationType.access &&
                                 !e.title.toLowerCase().contains('dependent'))
                             .toList(),
                       ),
-                      NotificationList(
-                        notifications: notifications
+                      buildPaginatedList(
+                        notifications
                             .where((e) =>
-                                e.notificationType ==
-                                    NotificationType.access.name &&
+                                notificationTypeFromString(
+                                        e.notificationType) ==
+                                    NotificationType.access &&
                                 e.title.toLowerCase().contains('dependent'))
                             .toList(),
                       ),
@@ -299,100 +361,215 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
 // ── Helpers (unchanged logic) ──────────────────────────────────────────────────
 
 NotificationType notificationTypeFromString(String type) {
-  return NotificationType.values.firstWhere(
-    (e) => e.name == type,
-    orElse: () => NotificationType.invitation,
-  );
+  if (type == 'notice') return NotificationType.notice;
+  if (type == 'invitation' || type == 'invite')
+    return NotificationType.invitation;
+  if (type == 'meeting') return NotificationType.meeting;
+  if (type == 'poll') return NotificationType.poll;
+  if (type == 'complaint' || type == 'complaintWorkOrder')
+    return NotificationType.complaint;
+  if (type == 'incident') return NotificationType.incident;
+  if (type == 'admin') return NotificationType.admin;
+  if (type == 'feature') return NotificationType.feature;
+  if (type == 'facilityMaintenance' || type == 'workOrder') {
+    return NotificationType.facilityMaintenance;
+  }
+  if (type == 'accessCard') return NotificationType.accessCard;
+  if (type == 'patrol') return NotificationType.patrol;
+  if (type == 'payment' ||
+      type == 'bill' ||
+      type == 'rent' ||
+      type == 'paymentDue' ||
+      type == 'graceStarted' ||
+      type == 'restrictionApplied' ||
+      type == 'duesChanged' ||
+      type == 'newMandatoryBill') {
+    return NotificationType.payment;
+  }
+  if (type == 'resident' || type == 'unitMember')
+    return NotificationType.resident;
+  if (type == 'access') return NotificationType.access;
+  return NotificationType.notice;
 }
 
 Widget leadingNotification(
     NotificationType notificationType, bool isAdmin, String direction) {
+  if (isAdmin || notificationType == NotificationType.admin) {
+    return _LeadingBubble(
+      bgColor: const Color(0xFFE4FFFC),
+      borderColor: AppColors.greyLight,
+      padding: 0,
+      child: Image.asset(AppAssets.adminNotificationBell, fit: BoxFit.cover),
+    );
+  }
+
+  final primaryColor = AppColors.primary;
+  final bgTint = AppColors.tealLight;
+
   switch (notificationType) {
     case NotificationType.notice:
-      return isAdmin
-          ? Image.asset(
-              AppAssets.adminNotificationBell,
-              fit: BoxFit.cover,
-              scale: 2,
-            )
-          : _LeadingBubble(
-              bgColor: const Color(0xFFE4FFFC),
-              borderColor: AppColors.primary,
-              child: SvgPicture.asset(AppAssets.notification,
-                  color: AppColors.primary),
-            );
-
-    case NotificationType.invitation:
-      return _LeadingBubble(
-        bgColor: const Color(0xFFF4F4FF),
-        borderColor: AppColors.purple,
-        child: SvgPicture.asset(AppAssets.addEstate, color: AppColors.purple),
-      );
-
-    case NotificationType.meeting:
-      return _LeadingBubble(
-        bgColor: const Color(0xFFFDE3E3),
-        borderColor: AppColors.error,
-        child: SvgPicture.asset(AppAssets.residents, color: AppColors.error),
-      );
-
-    case NotificationType.poll:
-      return _LeadingBubble(
-        bgColor: const Color(0xFFF4F8FF),
-        borderColor: Colors.blue.shade600,
-        padding: 7,
-        child: SvgPicture.asset(AppAssets.poll, color: Colors.blue.shade600),
-      );
-
-    case NotificationType.complaint:
-      return _LeadingBubble(
-        bgColor: const Color(0xFFFAFFF4),
-        borderColor: const Color(0xFF34D719),
-        child: SvgPicture.asset(AppAssets.complaints,
-            color: const Color(0xFF34D719)),
-      );
-
-    case NotificationType.admin:
-      return _LeadingBubble(
-        bgColor: const Color(0xFFE4FFFC),
-        borderColor: AppColors.greyLight,
-        padding: 0,
-        child: Image.asset(AppAssets.adminNotificationBell, fit: BoxFit.cover),
-      );
-
     case NotificationType.feature:
       return _LeadingBubble(
-        bgColor: Colors.brown.shade50,
-        borderColor: Colors.brown,
-        child:
-            const Icon(Icons.settings_rounded, color: Colors.brown, size: 20),
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
+        child: SvgPicture.asset(
+          AppAssets.notification,
+          colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
+        ),
       );
-    case NotificationType.access:
+    case NotificationType.invitation:
       return _LeadingBubble(
-        bgColor:
-            direction == 'Entry' ? Colors.green.shade50 : Colors.red.shade50,
-        borderColor: direction == 'Entry' ? Colors.green : Colors.red,
-        child: SvgPicture.asset(AppAssets.feet, 
-            colorFilter: direction == 'Entry'
-                ? ColorFilter.mode(Colors.green, BlendMode.srcIn)
-                : ColorFilter.mode(Colors.red, BlendMode.srcIn)),
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
+        child: SvgPicture.asset(
+          AppAssets.invitations,
+          colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
+        ),
       );
-
+    case NotificationType.meeting:
+      return _LeadingBubble(
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
+        child: SvgPicture.asset(
+          AppAssets.meetingBnb,
+          colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
+        ),
+      );
+    case NotificationType.poll:
+      return _LeadingBubble(
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
+        padding: 7,
+        child: SvgPicture.asset(
+          AppAssets.poll,
+          colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
+        ),
+      );
+    case NotificationType.complaint:
+    case NotificationType.complaintWorkOrder:
+      return _LeadingBubble(
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
+        child: SvgPicture.asset(
+          AppAssets.complaints,
+          colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
+        ),
+      );
+    case NotificationType.accessCard:
+      return _LeadingBubble(
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
+        child: Icon(Icons.credit_card_rounded, color: primaryColor, size: 20),
+      );
+    case NotificationType.payment:
     case NotificationType.paymentDue:
     case NotificationType.graceStarted:
     case NotificationType.restrictionApplied:
     case NotificationType.duesChanged:
     case NotificationType.newMandatoryBill:
       return _LeadingBubble(
-        bgColor: Colors.orange.shade50,
-        borderColor: Colors.orange,
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
+        child: Icon(Icons.payments_outlined, color: primaryColor, size: 20),
+      );
+    case NotificationType.resident:
+      return _LeadingBubble(
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
         child:
-            const Icon(Icons.payment_rounded, color: Colors.orange, size: 20),
+            Icon(Icons.people_outline_rounded, color: primaryColor, size: 20),
+      );
+    case NotificationType.access:
+      return _LeadingBubble(
+        bgColor: direction == 'Entry'
+            ? AppColors.primaryLight
+            : Colors.red.shade50,
+        borderColor: direction == 'Entry' ? AppColors.primary : Colors.red,
+        child: SvgPicture.asset(AppAssets.feet,
+            colorFilter: direction == 'Entry'
+                ? const ColorFilter.mode(Colors.green, BlendMode.srcIn)
+                : const ColorFilter.mode(Colors.red, BlendMode.srcIn)),
+      );
+    case NotificationType.accessCard:
+      return _LeadingBubble(
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
+        child: SvgPicture.asset(
+          AppAssets.accessCard,
+          fit: BoxFit.cover,
+          colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
+        ),
+      );
+    case NotificationType.patrol:
+      return _LeadingBubble(
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
+        child: SvgPicture.asset(
+          AppAssets.patrol,
+          fit: BoxFit.cover,
+          colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
+        ),
+      );
+    default:
+      return _LeadingBubble(
+        bgColor: bgTint,
+        borderColor: primaryColor.withValues(alpha: 0.3),
+        child: SvgPicture.asset(
+          AppAssets.notification,
+          colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
+        ),
       );
   }
 }
 
-/// Reusable leading icon bubble — replaces the repeated inline Container pattern.
+void navigateToNotificationTarget(
+  BuildContext context,
+  WidgetRef ref,
+  NotificationModel notification,
+) {
+  final type = notificationTypeFromString(notification.notificationType);
+
+  switch (type) {
+    case NotificationType.complaint:
+    case NotificationType.complaintWorkOrder:
+      context.push(AppRoutes.complaints);
+      break;
+    case NotificationType.poll:
+      context.push(AppRoutes.poll);
+      break;
+    case NotificationType.meeting:
+      context.push(AppRoutes.meetings);
+      break;
+    case NotificationType.invitation:
+      context.push(AppRoutes.invitations);
+      break;
+    case NotificationType.accessCard:
+      context.push(AppRoutes.accessCards);
+      break;
+    case NotificationType.resident:
+      context.push(AppRoutes.myUnit);
+      break;
+    case NotificationType.payment:
+    case NotificationType.paymentDue:
+    case NotificationType.graceStarted:
+    case NotificationType.restrictionApplied:
+    case NotificationType.duesChanged:
+    case NotificationType.newMandatoryBill:
+      context.push(AppRoutes.payments);
+      break;
+    case NotificationType.notice:
+    case NotificationType.feature:
+    case NotificationType.admin:
+    default:
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => NotificationDetails(model: notification),
+        ),
+      );
+      break;
+  }
+}
+
 class _LeadingBubble extends StatelessWidget {
   final Color bgColor;
   final Color borderColor;

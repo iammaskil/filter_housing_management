@@ -4,7 +4,6 @@ import 'package:filter_housing_management_app/src/common/model/meeting_model.dar
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/controller/meeting_controller.dart';
@@ -20,6 +19,9 @@ import 'package:shimmer/shimmer.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
+import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -32,6 +34,9 @@ class MeetingScreen extends ConsumerStatefulWidget {
 
 class _MeetingScreenState extends ConsumerState<MeetingScreen> {
   final Set<String> _expandedDates = {};
+  DateTime? _selectedDate;
+  int _limit = 20;
+  bool _isMoreLoading = false;
   // read user role from provider
   
 
@@ -73,10 +78,11 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                   ),
                   child: Center(
                     child: SvgPicture.asset(
-                      AppAssets.addEstate,
+                      AppAssets.meetingBnb,
                       width: 4.w,
                       height: 4.w,
-                      color: AppColors.teal,
+                      colorFilter: ColorFilter.mode(
+                          AppColors.primary, BlendMode.srcIn),
                     ),
                   ),
                 ),
@@ -143,115 +149,158 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         isMember: isMember,
         child: StreamBuilder<QuerySnapshot>(
           stream: meetingNotifier.getMeetings,
-          builder:
-              (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
+          builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
             if (snapshot.hasData) {
               List<Meeting> meetings = snapshot.data!.docs
                   .map((d) => Meeting.fromMap(d.data() as Map<String, dynamic>))
                   .toList()
                 ..sort((a, b) => a.startDate.compareTo(b.startDate));
 
+              if (_selectedDate != null) {
+                meetings = meetings.where((m) {
+                  final d = DateTime.tryParse(m.startDate) ?? DateTime.now();
+                  return Utils.isSameDay(d, _selectedDate!);
+                }).toList();
+              }
+
+              final hasMore = meetings.length > _limit;
+              final paginatedMeetings = meetings.take(_limit).toList();
+              final grouped = paginatedMeetings.sortList();
+
               return Column(
                 children: [
-                  // ── Info banner ──────────────────────────────
-                  ScreenNote(
-                    text:
-                        'View upcoming and past meetings. Tap a meeting to see details.',
-                    margin:
-                        EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.2.h),
+                  AppDatePickerHeader(
+                    selectedDate: _selectedDate,
+                    allLabel: 'All Meetings',
+                    onDateChanged: (newDate) {
+                      setState(() {
+                        _selectedDate = newDate;
+                        _limit = 20;
+                      });
+                    },
                   ),
                   Expanded(
-                    child: meetings.isEmpty
-                        ? _buildEmptyState()
-                        : ListView.builder(
-                            physics: const BouncingScrollPhysics(),
-                            padding: EdgeInsets.only(top: 0.5.h, bottom: 3.h),
-                            itemCount: meetings.sortList().length,
-                            itemBuilder: (context, index) {
-                              final date =
-                                  meetings.sortList()[index].keys.first;
-                              final meetingList =
-                                  meetings.sortList()[index][date];
-                              final isExpanded = _expandedDates.contains(date);
-                              final hasMore = (meetingList?.length ?? 0) > 4;
-                              final toShow = isExpanded
-                                  ? meetingList
-                                  : hasMore
-                                      ? meetingList!.sublist(0, 4)
-                                      : meetingList;
+                    child: AppPaginatedListView<dynamic>(
+                      customItemCount: grouped.length,
+                      isLoading: false,
+                      isMoreLoading: _isMoreLoading,
+                      hasMore: hasMore,
+                      onRefresh: () async {
+                        ref.invalidate(meetingControllerProvider);
+                      },
+                      onLoadMore: () async {
+                        if (hasMore && !_isMoreLoading) {
+                          setState(() => _isMoreLoading = true);
+                          await Future.delayed(
+                              const Duration(milliseconds: 400));
+                          if (mounted) {
+                            setState(() {
+                              _limit += 20;
+                              _isMoreLoading = false;
+                            });
+                          }
+                        }
+                      },
+                      emptyBuilder: (_) => _buildEmptyState(),
+                      customItemBuilder: (context, index) {
+                        final date = grouped[index].keys.first;
+                        final meetingList = grouped[index][date];
+                        final isExpanded = _expandedDates.contains(date);
+                        final hasMoreThanFour = (meetingList?.length ?? 0) > 4;
+                        final toShow = isExpanded
+                            ? meetingList
+                            : hasMoreThanFour
+                                ? meetingList!.sublist(0, 4)
+                                : meetingList;
 
-                              return Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 5.w),
-                                child: Column(
-                                  children: [
-                                    SectionLabel(title: date),
-                                    Container(
-                                      margin: EdgeInsets.only(
-                                          bottom: 1.8.h, top: 0.5.h),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.surface,
-                                        borderRadius: BorderRadius.circular(16),
-                                        border:
-                                            Border.all(color: AppColors.border),
-                                        //
-                                      ),
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 3.5.w, vertical: 1.2.h),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          // ── Meeting items ─────────────────────
-                                          ..._buildMeetingItems(
-                                              toShow ?? <Meeting>[]),
-
-                                          // ── Overflow count ────────────────────
-                                          if (!isExpanded && hasMore)
-                                            InkWell(
-                                              onTap: () =>
-                                                  _toggleDateExpansion(date),
-                                              child: Padding(
-                                                padding:
-                                                    EdgeInsets.only(top: 1.h),
-                                                child: Center(
-                                                  child: Text(
-                                                    '+ ${meetingList!.length - 4} more',
-                                                    style: TextStyle(
-                                                        fontSize: 10.rf,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color: AppColors.teal),
-                                                  ),
+                        return Column(
+                          children: [
+                            SectionLabel(title: date),
+                            Container(
+                              margin: EdgeInsets.only(
+                                  bottom: 1.8.h, top: 0.5.h),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 3.5.w, vertical: 1.2.h),
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  if (hasMoreThanFour)
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: GestureDetector(
+                                        onTap: () => _toggleDateExpansion(date),
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal: 2.5.w, vertical: 0.5.h),
+                                          margin: EdgeInsets.only(bottom: 0.3.h),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.teal.withValues(alpha: 0.08),
+                                            borderRadius: BorderRadius.circular(20),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                isExpanded ? 'See less' : 'See more',
+                                                style: TextStyle(
+                                                  fontSize: 9.5.rf,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppColors.teal,
                                                 ),
                                               ),
-                                            ),
-                                          if (isExpanded && hasMore)
-                                            InkWell(
-                                              onTap: () =>
-                                                  _toggleDateExpansion(date),
-                                              child: Padding(
-                                                padding:
-                                                    EdgeInsets.only(top: 1.h),
-                                                child: Center(
-                                                  child: Text(
-                                                    'See less',
-                                                    style: TextStyle(
-                                                        fontSize: 10.rf,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color: AppColors.teal),
-                                                  ),
-                                                ),
+                                              SizedBox(width: 0.8.w),
+                                              Icon(
+                                                isExpanded
+                                                    ? Icons.keyboard_arrow_up_rounded
+                                                    : Icons.keyboard_arrow_down_rounded,
+                                                color: AppColors.teal,
+                                                size: 13,
                                               ),
-                                            ),
-                                        ],
+                                            ],
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+                                  ..._buildMeetingItems(
+                                      toShow ?? <Meeting>[]),
+                                  if (!isExpanded && hasMoreThanFour)
+                                    Padding(
+                                      padding: EdgeInsets.only(top: 0.8.h),
+                                      child: Center(
+                                        child: GestureDetector(
+                                          onTap: () => _toggleDateExpansion(date),
+                                          child: Container(
+                                            padding: EdgeInsets.symmetric(
+                                                horizontal: 3.w, vertical: 0.7.h),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFF4F7FB),
+                                              borderRadius: BorderRadius.circular(20),
+                                            ),
+                                            child: Text(
+                                              '+${meetingList!.length - 4} more',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.textMuted,
+                                                fontSize: 10.rf,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ],
               );
@@ -280,8 +329,15 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                 color: AppColors.tealLight,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.teal.withOpacity(0.3))),
-            child:
-                Icon(Icons.groups_2_outlined, size: 8.w, color: AppColors.teal),
+            child: Center(
+              child: SvgPicture.asset(
+                AppAssets.meetingBnb,
+                colorFilter:
+                    ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+                width: 8.w,
+                height: 8.w,
+              ),
+            ),
           ),
           SizedBox(height: 2.h),
           Text('No meetings yet',

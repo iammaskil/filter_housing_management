@@ -1,4 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
@@ -18,7 +19,10 @@ class NotificationDetails extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
-      appBar: _buildAppBar(context, cfg),
+      appBar: const CustomAppBar(
+        title: 'NOTIFICATION',
+        subtitle: 'Alerts & Messages',
+      ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         child: Column(
@@ -65,48 +69,6 @@ class NotificationDetails extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar(BuildContext context, _NotifCfg cfg) {
-    return AppBar(
-      backgroundColor: AppColors.surface,
-      scrolledUnderElevation: 0,
-      centerTitle: true,
-      titleSpacing: 0,
-      leading: Padding(
-        padding: EdgeInsets.only(left: 3.w),
-        child: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            width: 9.w,
-            height: 9.w,
-            decoration: BoxDecoration(
-              color: AppColors.bgBase,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Icon(Icons.arrow_back_ios_new_rounded,
-                color: AppColors.textPrimary, size: 4.w),
-          ),
-        ),
-      ),
-      title: Column(
-        children: [
-          Text('NOTIFICATION',
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 10.rf,
-                  color: AppColors.textPrimary,
-                  letterSpacing: 2.5)),
-          Text('Details',
-              style: TextStyle(
-                  fontSize: 8.rf,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: 0.5)),
-        ],
       ),
     );
   }
@@ -338,127 +300,35 @@ class _NotifCfg {
 }
 
 _NotifCfg _notifConfig(NotificationModel model) {
-  final titleLow = model.title.toLowerCase();
-  final detailsLow = model.details.toLowerCase();
+  final primaryColor = AppColors.primary;
 
   switch (NotificationType.values.firstWhere(
     (e) => e.name == model.notificationType,
-    orElse: () => NotificationType.invitation,
+    orElse: () => NotificationType.notice,
   )) {
-    case NotificationType.invitation:
-      if (titleLow.contains('exit request') ||
-          detailsLow.contains('wants to leave') ||
-          detailsLow.contains('open filter')) {
-        return _NotifCfg(
-            accent: AppColors.amber,
-            icon: Icons.lock_clock_rounded,
-            typeLabel: 'Exit Request');
-      }
-      if (titleLow.contains('exit') ||
-          titleLow.contains('left') ||
-          detailsLow.contains('has left') ||
-          detailsLow.contains('departed')) {
-        return _NotifCfg(
-            accent: AppColors.amber,
-            icon: Icons.logout_rounded,
-            typeLabel: 'Guest Exited');
-      }
-      if (titleLow.contains('arriv') ||
-          titleLow.contains('invitation notification') ||
-          detailsLow.contains('has arrived') ||
-          detailsLow.contains('granted access')) {
-        return _NotifCfg(
-            accent: AppColors.statusSuccess,
-            icon: Icons.person_pin_rounded,
-            typeLabel: 'Guest Arrived');
-      }
-      if (titleLow.contains('unit') || titleLow.contains('accepted')) {
-        return _NotifCfg(
-            accent: AppColors.teal,
-            icon: Icons.home_rounded,
-            typeLabel: 'Unit Access');
-      }
-      return _NotifCfg(
-          accent: AppColors.purple,
-          icon: Icons.mail_rounded,
-          typeLabel: 'Invitation');
-
     case NotificationType.notice:
       return _NotifCfg(
-          accent: AppColors.accent,
+          accent: primaryColor,
           icon: Icons.campaign_rounded,
           typeLabel: 'Notice');
 
-    case NotificationType.complaint:
-      return _NotifCfg(
-          accent: const Color(0xFF34D719),
-          icon: Icons.report_problem_rounded,
-          typeLabel: 'Complaint');
-
-    case NotificationType.meeting:
-      return _NotifCfg(
-          accent: AppColors.error,
-          icon: Icons.groups_rounded,
-          typeLabel: 'Meeting');
-
-    case NotificationType.poll:
-      return _NotifCfg(
-          accent: Colors.blue.shade600,
-          icon: Icons.how_to_vote_rounded,
-          typeLabel: 'Poll');
-
     case NotificationType.admin:
       return _NotifCfg(
-          accent: AppColors.teal,
+          accent: primaryColor,
           icon: Icons.admin_panel_settings_rounded,
-          typeLabel: 'Admin');
+          typeLabel: 'Admin Announcement');
 
     case NotificationType.feature:
       return _NotifCfg(
-          accent: Colors.brown,
+          accent: primaryColor,
           icon: Icons.new_releases_rounded,
           typeLabel: 'Feature Update');
 
-    case NotificationType.access:
-      final isEntry = titleLow.contains('entry') ||
-          detailsLow.contains('entered') ||
-          detailsLow.contains('arrived') ||
-          detailsLow.contains('opened') ||
-          (!titleLow.contains('exit') && !detailsLow.contains('left'));
+    default:
       return _NotifCfg(
-          accent: isEntry ? AppColors.statusSuccess : AppColors.amber,
-          icon: isEntry ? Icons.login_rounded : Icons.logout_rounded,
-          typeLabel: isEntry ? 'Entry' : 'Exit');
-
-    case NotificationType.paymentDue:
-      return _NotifCfg(
-          accent: Colors.orange,
-          icon: Icons.payment_rounded,
-          typeLabel: 'Payment Due');
-
-    case NotificationType.graceStarted:
-      return _NotifCfg(
-          accent: Colors.orange,
-          icon: Icons.hourglass_top_rounded,
-          typeLabel: 'Grace Period');
-
-    case NotificationType.restrictionApplied:
-      return _NotifCfg(
-          accent: AppColors.error,
-          icon: Icons.block_rounded,
-          typeLabel: 'Restricted');
-
-    case NotificationType.duesChanged:
-      return _NotifCfg(
-          accent: AppColors.accent,
-          icon: Icons.edit_note_rounded,
-          typeLabel: 'Dues Changed');
-
-    case NotificationType.newMandatoryBill:
-      return _NotifCfg(
-          accent: AppColors.error,
-          icon: Icons.receipt_long_rounded,
-          typeLabel: 'New Bill');
+          accent: primaryColor,
+          icon: Icons.notifications_rounded,
+          typeLabel: 'Notice');
   }
 }
 

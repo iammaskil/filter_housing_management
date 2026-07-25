@@ -21,10 +21,14 @@ import '../../../estate/provider/user_provider.dart';
 
 class NotificationList extends ConsumerStatefulWidget {
   final List<NotificationModel> notifications;
+  final ScrollPhysics? physics;
+  final bool shrinkWrap;
 
   const NotificationList({
     super.key,
     required this.notifications,
+    this.physics,
+    this.shrinkWrap = false,
   });
 
   @override
@@ -60,17 +64,15 @@ class _NotificationListState extends ConsumerState<NotificationList> {
             if (!userHasViewed) {
               notificationNotifier.addToUserViewedList(
                 notificationId: notification.id,
+                estateId: notification.estateId,
+                source: notification.source,
               );
             }
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => NotificationDetails(model: notification),
-              ),
-            );
+            navigateToNotificationTarget(context, ref, notification);
           },
           borderRadius: BorderRadius.circular(10),
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 0.8.h),
+            padding: EdgeInsets.symmetric(vertical: 0.4.h),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -155,7 +157,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
 
       if (i != notifications.length - 1) {
         children
-            .add(FadingDivider(horizontalPadding: 3.w, verticalPadding: 0.4.h));
+            .add(FadingDivider(horizontalPadding: 3.w, verticalPadding: 0.1.h));
       }
     }
 
@@ -192,7 +194,8 @@ class _NotificationListState extends ConsumerState<NotificationList> {
     }
 
     return ListView.builder(
-      physics: const BouncingScrollPhysics(),
+      physics: widget.physics ?? const BouncingScrollPhysics(),
+      shrinkWrap: widget.shrinkWrap,
       padding: EdgeInsets.only(top: 0.5.h, bottom: 3.h),
       itemCount: widget.notifications.sortList().length,
       itemBuilder: (context, index) {
@@ -208,59 +211,85 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                 : notificationsForDate;
 
         return Padding(
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 0.5.h),
+          padding: EdgeInsets.symmetric( vertical: 0.5.h),
           child: Column(
             children: [
               SectionLabel(
                 title: date,
               ),
               Container(
-                margin: EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
+                margin: EdgeInsets.only(bottom: 1.2.h, top: 0.5.h),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.border),
-                  //
                 ),
                 padding:
-                    EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
+                    EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.8.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (hasMore)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: GestureDetector(
+                          onTap: () => _toggleDateExpansion(date),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 2.5.w, vertical: 0.5.h),
+                            margin: EdgeInsets.only(bottom: 0.3.h),
+                            decoration: BoxDecoration(
+                              color: AppColors.teal.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  isExpanded ? 'See less' : 'See more',
+                                  style: TextStyle(
+                                    fontSize: 9.5.rf,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.teal,
+                                  ),
+                                ),
+                                SizedBox(width: 0.8.w),
+                                Icon(
+                                  isExpanded
+                                      ? Icons.keyboard_arrow_up_rounded
+                                      : Icons.keyboard_arrow_down_rounded,
+                                  color: AppColors.teal,
+                                  size: 13,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     // ── Notification items ────────────────────────
                     ..._buildNotificationItems(notificationsToShow),
 
                     // ── Overflow count ────────────────────────────
                     if (!isExpanded && hasMore)
-                      InkWell(
-                        onTap: () => _toggleDateExpansion(date),
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 1.h, bottom: 1.h),
-                          child: Center(
-                            child: Text(
-                              '+ ${notificationsForDate.length - 4} more',
-                              style: TextStyle(
-                                fontSize: 11.rf,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.teal,
+                      Padding(
+                        padding: EdgeInsets.only(top: 0.8.h),
+                        child: Center(
+                          child: GestureDetector(
+                            onTap: () => _toggleDateExpansion(date),
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 3.w, vertical: 0.7.h),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF4F7FB),
+                                borderRadius: BorderRadius.circular(20),
                               ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    // ── See less ────────────────────────────
-                    if (isExpanded && hasMore)
-                      InkWell(
-                        onTap: () => _toggleDateExpansion(date),
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 1.h, bottom: 1.h),
-                          child: Center(
-                            child: Text(
-                              'See less',
-                              style: TextStyle(
-                                fontSize: 11.rf,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.teal,
+                              child: Text(
+                                '+${notificationsForDate.length - 4} more',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textMuted,
+                                  fontSize: 10.rf,
+                                ),
                               ),
                             ),
                           ),

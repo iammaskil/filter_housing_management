@@ -1,4 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/model/duration_model.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
@@ -84,7 +85,10 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
       children: [
         Scaffold(
           backgroundColor: AppColors.bgBase,
-          appBar: _buildAppBar(context, 'EDIT INVITE', 'Update guest details'),
+          appBar: const CustomAppBar(
+            title: 'EDIT INVITE',
+            subtitle: 'Update guest details',
+          ),
           body: Column(
             children: [
               Expanded(
@@ -249,27 +253,5 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
   }
 }
 
-// ── Shared AppBar factory ──────────────────────────────────────────────────────
 
-PreferredSizeWidget _buildAppBar(BuildContext context, String title, String subtitle) {
-  return AppBar(
-    backgroundColor: AppColors.bgBase,
- scrolledUnderElevation: 0, centerTitle: true, titleSpacing: 0,
-    leading: Padding(
-      padding: EdgeInsets.only(left: 3.w),
-      child: GestureDetector(
-        onTap: () => Navigator.pop(context),
-        child: Container(
-          width: 9.w, height: 9.w,
-          decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle, border: Border.all(color: AppColors.border),),
-          child: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary, size: 4.w),
-        ),
-      ),
-    ),
-    title: Column(children: [
-      Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.rf, color: AppColors.textPrimary, letterSpacing: 2.5)),
-      Text(subtitle, style: TextStyle(fontSize: 9.rf, color: AppColors.textSecondary, fontWeight: FontWeight.w400)),
-    ]),
-  );
-}
 

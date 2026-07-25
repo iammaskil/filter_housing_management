@@ -33,9 +33,6 @@ Widget loadingHomePage() {
                     // Image Carousel shimmer
                     AppShimmer.block(width: double.infinity, height: 18.h, radius: 20),
                     2.sH(),
-                    // Notice board shimmer
-                    AppShimmer.block(width: double.infinity, height: 12.h, radius: 18),
-                    2.sH(),
                     // Cards grid shimmer
                     _buildCardsGridShimmer(),
                     2.sH(),

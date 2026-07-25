@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/model/invite_code.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/circle_shape.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
@@ -234,25 +235,9 @@ class InviteCTA extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 6.5.h,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-              colors: [AppColors.teal, AppColors.tealDark],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Center(
-          child: Text(label,
-              style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white)),
-        ),
-      ),
+    return AppButton.solid(
+      text: label,
+      onPressed: onTap,
     );
   }
 }

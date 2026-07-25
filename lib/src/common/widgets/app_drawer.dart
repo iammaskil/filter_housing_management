@@ -11,8 +11,10 @@ import 'package:filter_housing_management_app/src/modules/unit/view/my_unit_scre
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
+import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:sizer/sizer.dart';
@@ -242,7 +244,7 @@ class AppDrawer extends ConsumerWidget {
                         },
                       ),
                       _SidebarItem(
-                        icon: Icons.credit_card_outlined,
+                        svgAsset: AppAssets.accessCard,
                         title: 'Access Cards',
                         accent: const Color(0xFF378ADD),
                         isEnabled: accessCardsEnabled,
@@ -465,14 +467,16 @@ class AppDrawer extends ConsumerWidget {
 }
 
 class _SidebarItem extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final String? svgAsset;
   final String title;
   final VoidCallback onTap;
   final bool isEnabled;
   final Color accent;
 
   const _SidebarItem({
-    required this.icon,
+    this.icon,
+    this.svgAsset,
     required this.title,
     required this.onTap,
     this.isEnabled = true,
@@ -503,12 +507,25 @@ class _SidebarItem extends StatelessWidget {
                         : const Color(0xFFF1F4F8),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(
-                    isEnabled ? icon : Icons.lock_rounded,
-                    color:
-                        isEnabled ? AppColors.primary : const Color(0xFFB0BEC5),
-                    size: 4.8.w,
-                  ),
+                  child: !isEnabled
+                      ? Icon(
+                          Icons.lock_rounded,
+                          color: const Color(0xFFB0BEC5),
+                          size: 4.8.w,
+                        )
+                      : svgAsset != null
+                          ? SvgPicture.asset(
+                              svgAsset!,
+                              width: 4.8.w,
+                              height: 4.8.w,
+                              colorFilter: ColorFilter.mode(
+                                  AppColors.primary, BlendMode.srcIn),
+                            )
+                          : Icon(
+                              icon,
+                              color: AppColors.primary,
+                              size: 4.8.w,
+                            ),
                 ),
                 SizedBox(width: 3.2.w),
                 Expanded(

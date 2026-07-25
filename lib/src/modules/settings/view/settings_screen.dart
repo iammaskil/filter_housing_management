@@ -22,7 +22,6 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../common/widgets/loading_widget.dart';
-import '../../../common/widgets/screen_note.dart';
 import '../../auth/state/auth_state.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
@@ -69,11 +68,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
 
                   SizedBox(height: 3.h),
-                  const ScreenNote(
-                    text:
-                        'Manage your profile, preferences, and account security.',
-                  ),
-                  SizedBox(height: 3.h),
+                                    SizedBox(height: 3.h),
 
                   // ── General settings ──────────────────────────
                   SectionLabel(title: 'ACCOUNT'),

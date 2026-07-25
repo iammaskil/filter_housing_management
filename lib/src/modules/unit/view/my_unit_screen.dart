@@ -9,8 +9,8 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/controller/unit_controller.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
@@ -21,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -54,14 +55,7 @@ class MyUnitScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ScreenNote(
-                icon: Icons.apartment_rounded,
-                iconColor: AppColors.primary,
-                backgroundColor: AppColors.primaryLight,
-                text:
-                    'Manage your unit details, view members, and track invitations.',
-              ),
-              SizedBox(height: 3.h),
+                            SizedBox(height: 3.h),
               if (isMember)
                 _buildSubTenantView(context, ref, user)
               else if (isPrincipal)
@@ -344,82 +338,22 @@ class MyUnitScreen extends ConsumerWidget {
       );
 
   void _confirmRemoveMember(
-      BuildContext context, WidgetRef ref, EstateUser member) {
-    showDialog(
+      BuildContext context, WidgetRef ref, EstateUser member) async {
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: EdgeInsets.all(5.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Remove Member',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14.rf,
-                      color: AppColors.textPrimary)),
-              SizedBox(height: 1.5.h),
-              Text(
-                  'Remove ${member.name} from your unit? They will lose access to unit features.',
-                  style: TextStyle(
-                      fontSize: 11.rf,
-                      color: AppColors.textSecondary,
-                      height: 1.5)),
-              SizedBox(height: 3.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(ctx),
-                      child: Container(
-                        height: 5.5.h,
-                        decoration: BoxDecoration(
-                            color: AppColors.bgBase,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.border)),
-                        child: Center(
-                            child: Text('Cancel',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 11.rf,
-                                    color: AppColors.textSecondary))),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        ref
-                            .read(unitControllerProvider)
-                            .removeMember(member.uid, context);
-                      },
-                      child: Container(
-                        height: 5.5.h,
-                        decoration: BoxDecoration(
-                          color: AppColors.statusBlocked,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Center(
-                            child: Text('Remove',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11.rf,
-                                    color: Colors.white))),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'Remove Member',
+        subtitle: member.name,
+        description:
+            'Remove ${member.name} from your unit? They will lose access to unit features.',
+        confirmText: 'Remove',
+        cancelText: 'Cancel',
+        isDelete: true,
       ),
     );
+    if (confirmed == true && context.mounted) {
+      ref.read(unitControllerProvider).removeMember(member.uid, context);
+    }
   }
 }
 
@@ -1111,25 +1045,13 @@ class _DangerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 6.5.h,
-      child: ElevatedButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 4.5.w),
-        label: Text(label,
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.rf)),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.statusBlocked.withOpacity(0.08),
-          foregroundColor: AppColors.statusBlocked,
-          disabledBackgroundColor: AppColors.bgBase,
-          disabledForegroundColor: AppColors.textMuted,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side:
-                  BorderSide(color: AppColors.statusBlocked.withOpacity(0.2))),
-        ),
-      ),
+    return AppButton.outline(
+      text: label,
+      icon: Icon(icon, size: 4.5.w, color: AppColors.statusBlocked),
+      backgroundColor: AppColors.statusBlocked.withOpacity(0.08),
+      borderColor: AppColors.statusBlocked.withOpacity(0.2),
+      textColor: AppColors.statusBlocked,
+      onPressed: onPressed,
     );
   }
 }

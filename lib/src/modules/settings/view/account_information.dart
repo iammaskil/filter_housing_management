@@ -3,7 +3,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -59,8 +58,7 @@ class _AccountInformationDetailsState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const ScreenNote(text: 'View and edit your account details.'),
-            SizedBox(height: 2.h),
+                        SizedBox(height: 2.h),
 
             // ── Avatar ────────────────────────────────
             Center(

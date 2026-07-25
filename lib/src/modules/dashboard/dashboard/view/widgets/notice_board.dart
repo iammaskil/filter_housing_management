@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+/* import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -11,6 +11,7 @@ import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
@@ -230,16 +231,22 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                       Container(
                                         padding: EdgeInsets.all(1.6.w),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFD97706)
-                                              .withOpacity(0.10),
+                                          color: isFromAdmin
+                                              ? const Color(0xFFD97706)
+                                                  .withValues(alpha: 0.10)
+                                              : AppColors.primary
+                                                  .withValues(alpha: 0.10),
                                           borderRadius:
                                               BorderRadius.circular(9),
                                         ),
-                                        child: Image.asset(
-                                          AppAssets.adminNotificationBell,
-                                          width: 2.2.h,
-                                          height: 2.2.h,
-                                        ),
+                                        child: isFromAdmin
+                                            ? Image.asset(
+                                                AppAssets.adminNotificationBell,
+                                                width: 2.2.h,
+                                                height: 2.2.h,
+                                              )
+                                            : SvgPicture.asset(
+                                                AppAssets.notificationSolid),
                                       ),
                                       SizedBox(width: 2.w),
                                       if (noticeItem.updatedAt != null) ...[
@@ -845,3 +852,4 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
     );
   }
 }
+*/

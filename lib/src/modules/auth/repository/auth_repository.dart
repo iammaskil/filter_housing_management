@@ -247,6 +247,7 @@ class AuthRepository {
   /// }
 
   Future<void> signOut() async {
+    
     await removeToken();
     return _auth.signOut();
   }

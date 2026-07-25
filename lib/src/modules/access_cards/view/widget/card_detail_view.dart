@@ -2,7 +2,8 @@ import 'dart:async';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/repository/access_cards_repository.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
@@ -120,14 +121,7 @@ class CardDetailScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Screen Note
-              ScreenNote(
-                text:
-                    'View and manage your access card details. Track the status of your card request and payment information.',
-                icon: Icons.nfc_outlined,
-                backgroundColor: AppColors.primary.withOpacity(0.1),
-                iconColor: AppColors.primary,
-              ),
-              SizedBox(height: 2.h),
+                            SizedBox(height: 2.h),
 
               // 1. The Card Visual
               Hero(
@@ -303,28 +297,13 @@ class CardDetailScreen extends ConsumerWidget {
         );
       }
 
-      return SizedBox(
-        width: double.infinity,
-        child: ElevatedButton.icon(
-          onPressed: controller.isLoading
-              ? null
-              : () => _showRequestDialog(context, ref, controller, isSelf, cardPriceLabel),
-          icon: const Icon(Icons.add_card_rounded),
-          label: Padding(
-            padding: EdgeInsets.symmetric(vertical: 1.5.h),
-            child: Text(
-              'Request This Card',
-              style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700),
-            ),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            elevation: 0,
-          ),
-        ),
+      return AppButton.solid(
+        text: 'Request This Card',
+        icon: const Icon(Icons.add_card_rounded, color: Colors.white, size: 18),
+        isLoading: controller.isLoading,
+        onPressed: controller.isLoading
+            ? null
+            : () => _showRequestDialog(context, ref, controller, isSelf, cardPriceLabel),
       );
     }
 
@@ -333,39 +312,23 @@ class CardDetailScreen extends ConsumerWidget {
       return Row(
         children: [
           Expanded(
-            child: OutlinedButton(
+            child: AppButton.outline(
+              text: 'Reject',
+              textColor: const Color(0xFFEF4444),
+              borderColor: const Color(0xFFFCA5A5),
               onPressed: controller.isLoading
                   ? null
                   : () => _confirmReject(context, ref, controller, request.id),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFEF4444),
-                side: const BorderSide(color: Color(0xFFFCA5A5)),
-                padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16)),
-              ),
-              child: Text('Reject',
-                  style:
-                      TextStyle(fontWeight: FontWeight.w700, fontSize: 12.sp)),
             ),
           ),
           SizedBox(width: 3.w),
           Expanded(
-            child: ElevatedButton(
+            child: AppButton.solid(
+              text: isAutomatedPayments ? 'Approve & Pay' : 'Approve',
+              backgroundColor: const Color(0xFF10B981),
               onPressed: controller.isLoading
                   ? null
                   : () => _confirmApprove(context, ref, controller, request.id, cardPriceLabel),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF10B981),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16)),
-              ),
-              child: Text(isAutomatedPayments ? 'Approve & Pay' : 'Approve',
-                  style:
-                      TextStyle(fontWeight: FontWeight.w700, fontSize: 12.sp)),
             ),
           ),
         ],
@@ -406,32 +369,15 @@ class CardDetailScreen extends ConsumerWidget {
               ],
             ),
             SizedBox(height: 3.h),
-            if (isAutomatedPayments) SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
+            if (isAutomatedPayments)
+              AppButton.solid(
+                text: 'Pay Now',
+                isLoading: controller.isLoading,
                 onPressed: controller.isLoading
                     ? null
                     : () =>
                         _confirmPayment(context, ref, controller, request.id, cardPriceLabel),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                  elevation: 0,
-                ),
-                child: controller.isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2))
-                    : Text('Pay Now',
-                        style: TextStyle(
-                            fontSize: 12.5.sp, fontWeight: FontWeight.w700)),
               ),
-            ),
             if (!isAutomatedPayments) SizedBox(
               width: double.infinity,
               child: Container(
@@ -686,46 +632,26 @@ class CardDetailScreen extends ConsumerWidget {
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Request Access Card',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp)),
-        content: Text(
-          isSelf && targetType == 'member'
-              ? 'Your principal will be notified to approve this request.'
-              : 'A card fee of $cardPriceLabel will be generated.',
-          style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel',
-                style: TextStyle(
-                    color: Colors.grey.shade500, fontWeight: FontWeight.w600)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              if (targetType == 'principal') {
-                await controller.requestMyCard();
-              } else if (isSelf && targetType == 'member') {
-                await controller.memberRequestCard();
-              } else {
-                await controller.requestAccessCard(
-                    targetId: targetId,
-                    targetName: targetName,
-                    targetType: targetType);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 0),
-            child: const Text('Confirm',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ],
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'REQUEST ACCESS CARD',
+        subtitle: 'Request Access Card',
+        description: isSelf && targetType == 'member'
+            ? 'Your principal will be notified to approve this request.'
+            : 'A card fee of $cardPriceLabel will be generated.',
+        confirmText: 'Confirm',
+        cancelText: 'Cancel',
+        onConfirm: () async {
+          if (targetType == 'principal') {
+            await controller.requestMyCard();
+          } else if (isSelf && targetType == 'member') {
+            await controller.memberRequestCard();
+          } else {
+            await controller.requestAccessCard(
+                targetId: targetId,
+                targetName: targetName,
+                targetType: targetType);
+          }
+        },
       ),
     );
   }
@@ -916,29 +842,13 @@ class CardDetailScreen extends ConsumerWidget {
       AccessCardsController controller, String requestId, String cardPriceLabel) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Approve Request',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp)),
-        content: Text(
-            'Approve card for $targetName? A fee of $cardPriceLabel will be generated.',
-            style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              controller.approveCardRequest(requestId);
-            },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF10B981),
-                foregroundColor: Colors.white,
-                elevation: 0),
-            child: const Text('Approve'),
-          ),
-        ],
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'APPROVE REQUEST',
+        subtitle: 'Approve Card Request',
+        description: 'Approve card for $targetName? A fee of $cardPriceLabel will be generated.',
+        confirmText: 'Approve',
+        cancelText: 'Cancel',
+        onConfirm: () => controller.approveCardRequest(requestId),
       ),
     );
   }
@@ -947,29 +857,17 @@ class CardDetailScreen extends ConsumerWidget {
       AccessCardsController controller, String requestId) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Reject Request',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp)),
-        content: Text('Delete this request from $targetName?',
-            style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              controller.rejectCardRequest(requestId);
-              context.pop(); // Go back to list
-            },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEF4444),
-                foregroundColor: Colors.white,
-                elevation: 0),
-            child: const Text('Reject'),
-          ),
-        ],
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'REJECT REQUEST',
+        subtitle: 'Reject Card Request',
+        description: 'Delete this request from $targetName?',
+        confirmText: 'Reject',
+        cancelText: 'Cancel',
+        isDelete: true,
+        onConfirm: () {
+          controller.rejectCardRequest(requestId);
+          context.pop(); // Go back to list
+        },
       ),
     );
   }
@@ -978,28 +876,15 @@ class CardDetailScreen extends ConsumerWidget {
       AccessCardsController controller, String requestId, String cardPriceLabel) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Confirm Payment',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp)),
-        content: Text('Pay $cardPriceLabel for this card?',
-            style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await controller.payForCard(requestId);
-            },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 0),
-            child: const Text('Pay Now'),
-          ),
-        ],
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'CONFIRM PAYMENT',
+        subtitle: 'Card Fee Payment',
+        description: 'Pay $cardPriceLabel for this card?',
+        confirmText: 'Pay Now',
+        cancelText: 'Cancel',
+        onConfirm: () async {
+          await controller.payForCard(requestId);
+        },
       ),
     );
   }
@@ -1008,38 +893,20 @@ class CardDetailScreen extends ConsumerWidget {
       AccessCardsController controller, String requestId) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Cancel Card Request',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp)),
-        content: Text(
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'CANCEL REQUEST',
+        subtitle: 'Cancel Card Request',
+        description:
             'Cancel this request? Your reserved slot will be released and the unpaid bill will be removed.',
-            style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('Keep Request',
-                  style: TextStyle(
-                      color: Colors.grey.shade500,
-                      fontWeight: FontWeight.w600))),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              final success =
-                  await controller.cancelCardRequest(requestId);
-              if (success && context.mounted) {
-                context.pop();
-              }
-            },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEF4444),
-                foregroundColor: Colors.white,
-                elevation: 0),
-            child: const Text('Cancel Request',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ],
+        confirmText: 'Cancel Request',
+        cancelText: 'Keep Request',
+        isDelete: true,
+        onConfirm: () async {
+          final success = await controller.cancelCardRequest(requestId);
+          if (success && context.mounted) {
+            context.pop();
+          }
+        },
       ),
     );
   }
@@ -1048,32 +915,20 @@ class CardDetailScreen extends ConsumerWidget {
       AccessCardsController controller, String requestId) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Delete Request',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp)),
-        content: Text(
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'DELETE REQUEST',
+        subtitle: 'Delete Request Data',
+        description:
             'Completely remove this card request and its data? Action cannot be undone.',
-            style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await controller.deleteCardRequest(requestId);
-              if (context.mounted) {
-                context.pop();
-              }
-            },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEF4444),
-                foregroundColor: Colors.white,
-                elevation: 0),
-            child: const Text('Delete'),
-          ),
-        ],
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        isDelete: true,
+        onConfirm: () async {
+          await controller.deleteCardRequest(requestId);
+          if (context.mounted) {
+            context.pop();
+          }
+        },
       ),
     );
   }
@@ -1082,29 +937,17 @@ class CardDetailScreen extends ConsumerWidget {
       AccessCardsController controller, String requestId) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Blacklist Card',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp)),
-        content: Text(
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'BLACKLIST CARD',
+        subtitle: 'Blacklist Access Card',
+        description:
             'Permanently blacklist this card? It will no longer work, cannot be unblocked, and a new one must be requested if needed later.',
-            style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await controller.blacklistCard(requestId);
-            },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.grey.shade800,
-                foregroundColor: Colors.white,
-                elevation: 0),
-            child: const Text('Blacklist'),
-          ),
-        ],
+        confirmText: 'Blacklist',
+        cancelText: 'Cancel',
+        isDelete: true,
+        onConfirm: () async {
+          await controller.blacklistCard(requestId);
+        },
       ),
     );
   }

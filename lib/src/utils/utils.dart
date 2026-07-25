@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 
+bool isSameDay(DateTime a, DateTime b) {
+  return a.year == b.year && a.month == b.month && a.day == b.day;
+}
+
 typedef Reader = T Function<T>(ProviderBase<T> provider);
 void closeKeyboard(context) => FocusScope.of(context).unfocus();
 

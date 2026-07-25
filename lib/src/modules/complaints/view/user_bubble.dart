@@ -1,5 +1,5 @@
-import 'dart:ui' show ImageFilter;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
@@ -22,94 +22,24 @@ class UserBubble extends StatelessWidget {
     required this.conversation,
   });
 
-  void _showFullPhotoDialog(BuildContext context, String imageUrl, DateTime timestamp) {
-    showDialog(
-      context: context,
-      barrierColor: Colors.black.withOpacity(0.7),
-      builder: (context) {
-        return BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: Dialog(
-            backgroundColor: Colors.transparent,
-            insetPadding: EdgeInsets.zero,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // Interactive zoomable image
-                InteractiveViewer(
-                  minScale: 0.5,
-                  maxScale: 4.0,
-                  child: Center(
-                    child: CachedNetworkImage(
-                      imageUrl: imageUrl,
-                      fit: BoxFit.contain,
-                      placeholder: (context, url) => const Center(
-                        child: SizedBox(
-                          width: 50,
-                          height: 50,
-                          child: LoadingImage(),
-                        ),
-                      ),
-                      errorWidget: (context, url, error) => const Center(
-                        child: Icon(Icons.error, color: Colors.white, size: 40),
-                      ),
-                    ),
-                  ),
-                ),
-                // Safe area for close button and timestamp
-                SafeArea(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Top Row: Close button
-                      Align(
-                        alignment: Alignment.topRight,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: CircleAvatar(
-                            backgroundColor: Colors.black.withOpacity(0.5),
-                            child: IconButton(
-                              icon: const Icon(Icons.close, color: Colors.white),
-                              onPressed: () => Navigator.of(context).pop(),
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Bottom Row: Date/Time pill
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 24.0),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.6),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            DateFormat('MMM dd, yyyy - hh:mm a').format(timestamp),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+  // ---- UNCHANGED ----
+  void _showFullPhotoDialog(
+      BuildContext context, String imageUrl, DateTime timestamp) {
+    FullScreenPhotoViewer.open(
+      context,
+      imageProvider: CachedNetworkImageProvider(imageUrl),
+      description: '',
+      timestamp: timestamp,
     );
   }
 
+  // ---- UI ONLY BELOW ----
+
   @override
   Widget build(BuildContext context) {
+    final hasImage = conversation.imageUrl.isNotEmpty;
+    final hasMessage = conversation.message.isNotEmpty;
+
     return Align(
       alignment: Alignment.centerRight,
       child: Row(
@@ -123,105 +53,152 @@ class UserBubble extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 4.w,
-                      vertical: 1.2.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: Colors.grey.shade200,
-                        width: 1,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (conversation.imageUrl.isNotEmpty) ...[
-                          GestureDetector(
-                            onTap: () => _showFullPhotoDialog(
-                              context,
-                              conversation.imageUrl,
-                              conversation.createdAt,
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: CachedNetworkImage(
-                                imageUrl: conversation.imageUrl,
-                                fit: BoxFit.cover,
-                                width: double.infinity,
-                                height: 20.h,
-                                placeholder: (context, url) =>
-                                    const LoadingImage(),
-                                errorWidget: (context, url, error) => Container(
-                                  height: 20.h,
-                                  color: Colors.grey.shade300,
-                                  child: const Icon(Icons.error),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: hasImage
+                          ? () => _showFullPhotoDialog(
+                                context,
+                                conversation.imageUrl,
+                                conversation.createdAt,
+                              )
+                          : null,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: hasImage ? 1.5.w : 3.5.w,
+                          vertical: hasImage ? 1.5.w : 1.3.h,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppColors.primary,
+                              AppColors.primary.withOpacity(0.88),
+                            ],
+                          ),
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(18),
+                            topRight: Radius.circular(18),
+                            bottomLeft: Radius.circular(18),
+                            bottomRight: Radius.circular(4),
+                          ),
+                         
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (hasImage) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: Stack(
+                                  children: [
+                                    CachedNetworkImage(
+                                      imageUrl: conversation.imageUrl,
+                                      fit: BoxFit.cover,
+                                      width: double.infinity,
+                                      height: 20.h,
+                                      placeholder: (context, url) => Container(
+                                        height: 20.h,
+                                        color: Colors.white.withOpacity(0.15),
+                                        child: const LoadingImage(),
+                                      ),
+                                      errorWidget: (context, url, error) =>
+                                          Container(
+                                        height: 20.h,
+                                        color: Colors.white.withOpacity(0.15),
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          color: Colors.white.withOpacity(0.8),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 8,
+                                      bottom: 8,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(5),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withOpacity(0.4),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.zoom_in_rounded,
+                                          size: 15,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                          ),
-                          SizedBox(height: 1.h),
-                        ],
-                        Text(
-                          conversation.message,
-                          style: AppTextStyles.estateInfoCardText.copyWith(
-                            color: AppColors.textColor,
-                            fontSize: 13.5,
-                            height: 1.4,
-                          ),
+                              if (hasMessage) SizedBox(height: 1.h),
+                              if (hasMessage)
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 2.w,
+                                    vertical: 0.3.h,
+                                  ),
+                                  child:
+                                      _MessageText(text: conversation.message),
+                                ),
+                              if (hasMessage) SizedBox(height: 0.3.h),
+                            ] else if (hasMessage)
+                              _MessageText(text: conversation.message),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                   Padding(
-                    padding: EdgeInsets.only(top: 0.5.h, right: 1.w),
-                    child: Text(
-                      conversation.createdAt.getTimeInAmAndPm(),
-                      style: AppTextStyles.smallLabel.copyWith(
-                        color: Colors.grey.shade500,
-                        fontSize: 11,
-                      ),
+                    padding: EdgeInsets.only(top: 0.6.h, right: 1.w),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          conversation.createdAt.getTimeInAmAndPm(),
+                          style: AppTextStyles.smallLabel.copyWith(
+                            color: Colors.grey.shade500,
+                            fontSize: 12.sp,
+                          ),
+                        ),
+                        SizedBox(width: 1.w),
+                        Icon(
+                          conversation.isRead
+                              ? Icons.done_all_rounded
+                              : Icons.done_rounded,
+                          size: 14,
+                          color: conversation.isRead
+                              ? AppColors.primary
+                              : Colors.grey.shade400,
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-          SizedBox(width: 2.w),
-          // Resident avatar
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.grey.shade200,
-                width: 2,
-              ),
-            ),
-            child: ClipOval(
-              child: user.imageUrl.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: user.imageUrl,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) => const LoadingImage(),
-                      errorWidget: (context, url, error) =>
-                          const Icon(Icons.error, size: 16),
-                    )
-                  : Container(
-                      color: Colors.grey.shade300,
-                      child: Icon(
-                        Icons.person,
-                        size: 16,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-            ),
-          ),
+          )
         ],
+      ),
+    );
+  }
+}
+
+class _MessageText extends StatelessWidget {
+  final String text;
+  const _MessageText({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: AppTextStyles.estateInfoCardText.copyWith(
+        color: Colors.white,
+        fontSize: 13.5.sp,
+        height: 1.4,
       ),
     );
   }

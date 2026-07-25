@@ -16,6 +16,7 @@ import '../../../../../common/assets.dart';
 import '../../../../../common/colors.dart';
 import '../../../../../common/theme/text_style.dart';
 import '../../../../../routes/app_routes.dart';
+import '../../../../../common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 
 class BottomNavBar extends ConsumerWidget {
@@ -640,19 +641,13 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
 
           // Cancel button
           if (!_isActivated && !_isSending)
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              style: TextButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 16, horizontal: 40),
-              ),
-              child: Text(
-                'Cancel',
-                style: TextStyle(
-                  color: Colors.grey.shade700,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: AppButton.outline(
+                text: 'Cancel',
+                textColor: Colors.grey.shade700,
+                borderColor: Colors.grey.shade300,
+                onPressed: () => Navigator.pop(context),
               ),
             ),
           const SizedBox(height: 16),

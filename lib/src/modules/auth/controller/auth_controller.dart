@@ -1,8 +1,9 @@
-// ignore_for_file: use_build_context_synchronously
+import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/token/controller/token_controller.dart';
-import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:io' show Platform;
@@ -14,7 +15,8 @@ import '../../../routes/app_routes.dart';
 // import '../../../utils/app_snackbar.dart';
 import '../repository/auth_repository.dart';
 import '../state/auth_state.dart';
-import 'package:filter_housing_management_app/src/modules/settings/repository/settings_repository.dart' as filter_settings;
+import 'package:filter_housing_management_app/src/modules/settings/repository/settings_repository.dart'
+    as filter_settings;
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
@@ -60,9 +62,11 @@ class AuthController extends StateNotifier<AuthState> {
           // ── Deactivation intercept ────────────────────────────────────
           final sentinelMsg = residentResult.failure?.message;
           if (sentinelMsg == 'account_deactivated_restorable') {
-            state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
+            state =
+                AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
             if (context.mounted) {
-              _showRestoreDialog(context, ref, residentResult.user.uid, token, residentResult);
+              _showRestoreDialog(
+                  context, ref, residentResult.user.uid, token, residentResult);
             }
             return;
           } else if (sentinelMsg == 'account_deactivated_principal') {
@@ -95,9 +99,8 @@ class AuthController extends StateNotifier<AuthState> {
               .getEstateById(residentResult.estate.estateId);
 
           if (token != null) {
-            ref
-                .read(tokenControllerProvider)
-                .addTokenIfNotExists(uid: residentResult.user.uid, fcmToken: token);
+            ref.read(tokenControllerProvider).addTokenIfNotExists(
+                uid: residentResult.user.uid, fcmToken: token);
           }
 
           if (context.mounted) {
@@ -130,56 +133,60 @@ class AuthController extends StateNotifier<AuthState> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Account Deactivated'),
-        content: const Text(
-          'Your account is currently deactivated and scheduled for deletion.\n\n'
-          'Would you like to restore your account and continue using the app?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: Colors.green),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              state = AuthState(const AsyncValue.loading(), AuthLoadingState.loading);
-              
-              // We'll require SettingsRepository via Riverpod inside here:
-              final repo = ref.read(
-                  filter_settings.settingRepositoryProvider); // requires an import alias
-              
-              final restoreResult = await repo.restoreDeactivatedAccount(uid);
-              restoreResult.fold(
-                (failure) {
-                  showErrorSnack(context: context, errorMessage: failure.message);
-                  state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
-                },
-                (_) async {
-                  await _authRepository.saveToken(residentResult.estate.estateId, uid);
-                  await _userProvider.getUser();
-                  // Invalidate stale data providers for the restored account
-                  _invalidateDataProviders(ref);
-                  // Re-bind OneSignal on account restore
-                  OneSignal.login(uid);
-                  // Load estate before registering the FCM token.
-                  await ref
-                      .read(estateProvider.notifier)
-                      .getEstateById(residentResult.estate.estateId);
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'ACCOUNT DEACTIVATED',
+        subtitle: 'Account Restoration',
+        description:
+            'Your account is currently deactivated and scheduled for permanent deletion.\n\nDo you want to restore your account now to continue logging in?',
+        confirmText: 'Restore Account',
+        cancelText: 'Cancel',
+        headerBgColor: const Color(0xFFFFF8E1),
+        iconBoxColor: const Color(0xFFFFECB3),
+        iconColor: const Color(0xFFFFA000),
+        iconData: Icons.history_rounded,
+        confirmBtnColor: AppColors.teal,
+        onConfirm: () async {
+          Navigator.pop(ctx);
+          state = AuthState(
+              const AsyncValue.loading(), AuthLoadingState.loading);
 
-                  if (token != null) {
-                    ref.read(tokenControllerProvider).addTokenIfNotExists(uid: uid, fcmToken: token);
-                  }
-                  if (context.mounted) context.go(AppRoutes.dashboard);
-                  state = AuthState(AsyncValue.data(residentResult.estate), AuthLoadingState.idle);
-                },
-              );
+          final repo = ref.read(filter_settings.settingRepositoryProvider);
+
+          final restoreResult = await repo.restoreDeactivatedAccount(
+            uid: uid,
+            estateId: residentResult.estate.estateId,
+          );
+          restoreResult.fold(
+            (failure) {
+              showErrorSnack(
+                  context: context, errorMessage: failure.message);
+              state = AuthState(
+                  const AsyncValue.loading(), AuthLoadingState.idle);
             },
-            child: const Text('Restore Account'),
-          ),
-        ],
+            (_) async {
+              await _authRepository.saveToken(
+                  residentResult.estate.estateId, uid);
+              await _userProvider.getUser();
+              // Invalidate stale data providers for the restored account
+              _invalidateDataProviders(ref);
+              // Re-bind OneSignal on account restore
+              OneSignal.login(uid);
+              // Load estate before registering the FCM token.
+              await ref
+                  .read(estateProvider.notifier)
+                  .getEstateById(residentResult.estate.estateId);
+
+              if (token != null) {
+                ref
+                    .read(tokenControllerProvider)
+                    .addTokenIfNotExists(uid: uid, fcmToken: token);
+              }
+              if (context.mounted) context.go(AppRoutes.dashboard);
+              state = AuthState(AsyncValue.data(residentResult.estate),
+                  AuthLoadingState.idle);
+            },
+          );
+        },
       ),
     );
   }
@@ -187,25 +194,29 @@ class AuthController extends StateNotifier<AuthState> {
   void _showBlockedDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Account Unavailable'),
-        content: const Text(
-          'Your account is currently deactivated because the principal '
-          'resident in your unit has requested account deletion.\n\n'
-          'Please ask the principal resident to log in and restore the account if you wish to continue.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-        ],
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'ACCOUNT UNAVAILABLE',
+        subtitle: 'Deactivated by Principal',
+        description:
+            'Your account is currently deactivated because the principal resident in your unit has requested account deletion.\n\nPlease ask the principal resident to log in and restore the unit account.',
+        confirmText: 'OK',
+        cancelText: 'Close',
+        headerBgColor: const Color(0xFFFFF5F5),
+        iconBoxColor: Colors.red.shade100,
+        iconColor: Colors.red.shade700,
+        iconData: Icons.block_rounded,
+        confirmBtnColor: AppColors.teal,
+        onConfirm: () => Navigator.pop(ctx),
       ),
     );
   }
 
   Future<void> signOut(dynamic ref) async {
-    state = AuthState(const AsyncValue.loading(), AuthLoadingState.loading);
+    // state = AuthState(const AsyncValue.loading(), AuthLoadingState.loading);
+    final context = rootNavigatorKey.currentContext;
+    if (context != null && context.mounted) {
+      LoadingWidget.show(context, message: 'Signing out');
+    }
     await ref
         .read(tokenControllerProvider)
         .removeToken(uid: ref.read(userProvider).user.value!.uid);
@@ -219,7 +230,10 @@ class AuthController extends StateNotifier<AuthState> {
     _invalidateDataProviders(ref);
 
     ref.read(userProvider.notifier).clearUser();
-    state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
+    // state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
+    if (context != null && context.mounted) {
+      LoadingWidget.hide(context);
+    }
   }
 
   /// Invalidates all user-scoped data providers so they rebuild fresh

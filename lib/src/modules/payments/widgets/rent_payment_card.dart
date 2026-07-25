@@ -1,5 +1,7 @@
+// ── rent_payment_card.dart ──────────────────────────────────────────────────
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_receipt_sheet.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_sheet.dart';
@@ -28,56 +30,54 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
   String? _error;
 
   final _currencyFmt = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
-  final _dateFmt     = DateFormat('MMM d, yyyy');
+  final _dateFmt = DateFormat('MMM d, yyyy');
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-        left: 16,
-        right: 16,
-        top: 16,
-      ),
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 300),
-        alignment: Alignment.topCenter,
-        curve: Curves.easeInOut,
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-          child: _buildCurrentStep(context),
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 300),
+      alignment: Alignment.topCenter,
+      curve: Curves.easeInOut,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
         ),
+        padding: const EdgeInsets.fromLTRB(22, 22, 22, 28),
+        child: _buildCurrentStep(context),
       ),
     );
   }
 
   Widget _buildCurrentStep(BuildContext context) {
     switch (_step) {
-      case 0:  return _buildReviewStep(context);
-      case 1:  return _buildConfirmStep(context);
-      case 2:  return const PaymentProcessingStep();
-      default: return const SizedBox.shrink();
+      case 0:
+        return _buildReviewStep(context);
+      case 1:
+        return _buildConfirmStep(context);
+      case 2:
+        return const PaymentProcessingStep();
+      default:
+        return const SizedBox.shrink();
     }
   }
 
   // ── Step 0: Review ────────────────────────────────────────────────────────
 
   Widget _buildReviewStep(BuildContext context) {
-    final config      = widget.config;
-    final baseAmount  = config.rentAmount * _selectedMultiplier;
+    final config = widget.config;
+    final baseAmount = config.rentAmount * _selectedMultiplier;
     final totalMonths = config.billingFrequency.months * _selectedMultiplier;
 
     // Pro-rata credit: applies to 1-cycle payments only, and only if not yet applied.
     final availableCredit = config.prorataCreditRemaining;
-    final creditApplied   = config.prorataCreditApplied;
-    final creditToApply   = (!creditApplied && availableCredit > 0 && _selectedMultiplier == 1)
-        ? availableCredit
-        : 0;
-    final totalAmount = (baseAmount - creditToApply).clamp(0, double.maxFinite).toInt();
+    final creditApplied = config.prorataCreditApplied;
+    final creditToApply =
+        (!creditApplied && availableCredit > 0 && _selectedMultiplier == 1)
+            ? availableCredit
+            : 0;
+    final totalAmount =
+        (baseAmount - creditToApply).clamp(0, double.maxFinite).toInt();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -85,53 +85,78 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
       children: [
         PaymentSheetHeader(
           title: 'Make Payment',
-          subtitle: 'Step 1 of 2',
+          currentStep: 1,
+          totalSteps: 2,
           onClose: () => Navigator.pop(context),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 26),
 
         // ── Hero amount ──────────────────────────────────────
-        Center(
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+          decoration: BoxDecoration(
+            color: AppColors.bgBase,
+            borderRadius: BorderRadius.circular(18),
+          ),
           child: Column(
             children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: AppColors.tealLight,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.home_work_rounded,
+                    size: 18, color: AppColors.teal),
+              ),
+              const SizedBox(height: 10),
               Text(
                 'Total Amount',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.rf,
                   color: AppColors.textMuted,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1,
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
-                _currencyFmt.format(totalAmount),
-                style: TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.teal,
-                  letterSpacing: -1,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _currencyFmt.format(totalAmount),
+                  style: TextStyle(
+                    fontSize: 32.rf,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.teal,
+                    letterSpacing: -1,
+                  ),
                 ),
               ),
               if (creditToApply > 0) ...[
                 const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
-                    color: AppColors.tealLight,
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: AppColors.teal.withOpacity(0.3)),
                   ),
                   child: Text(
                     'Plan Transition Credit Applied: −${_currencyFmt.format(creditToApply)}',
-                    style: TextStyle(fontSize: 11, color: AppColors.teal, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                        fontSize: 10.5.rf,
+                        color: AppColors.teal,
+                        fontWeight: FontWeight.w700),
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ],
             ],
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
 
         // ── Breakdown mini-card ──────────────────────────────
         PaymentReceiptCard(
@@ -151,7 +176,7 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
         Text(
           'Payment Duration',
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 12.5.rf,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
           ),
@@ -167,11 +192,10 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
         // ── New due date info ────────────────────────────────
         PaymentInfoBox(
           label: 'New Due Date',
-          value: _dateFmt.format(
-            addMonthsSafe(config.nextRentDueDate, totalMonths),
-          ),
+          value: _dateFmt
+              .format(addMonthsSafe(config.nextRentDueDate, totalMonths)),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
 
         PaymentSheetButton(
           label: 'Review Payment',
@@ -185,13 +209,15 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
   // ── Step 1: Confirm ───────────────────────────────────────────────────────
 
   Widget _buildConfirmStep(BuildContext context) {
-    final baseAmount  = widget.config.rentAmount * _selectedMultiplier;
+    final baseAmount = widget.config.rentAmount * _selectedMultiplier;
     final availableCredit = widget.config.prorataCreditRemaining;
-    final creditApplied   = widget.config.prorataCreditApplied;
-    final creditToApply   = (!creditApplied && availableCredit > 0 && _selectedMultiplier == 1)
-        ? availableCredit
-        : 0;
-    final totalAmount = (baseAmount - creditToApply).clamp(0, double.maxFinite).toInt();
+    final creditApplied = widget.config.prorataCreditApplied;
+    final creditToApply =
+        (!creditApplied && availableCredit > 0 && _selectedMultiplier == 1)
+            ? availableCredit
+            : 0;
+    final totalAmount =
+        (baseAmount - creditToApply).clamp(0, double.maxFinite).toInt();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -201,31 +227,27 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
           title: 'Confirm Details',
           onBack: () => setState(() {
             _error = null;
-            _step  = 0;
+            _step = 0;
           }),
         ),
         const SizedBox(height: 20),
-
         PaymentReceiptCard(
           rows: [
             PaymentReceiptRowData(
                 'Duration', _getDurationLabel(_selectedMultiplier)),
-            PaymentReceiptRowData(
-                'Rent', _currencyFmt.format(baseAmount)),
+            PaymentReceiptRowData('Rent', _currencyFmt.format(baseAmount)),
             if (creditToApply > 0)
-              PaymentReceiptRowData(
-                  'Plan Transition Credit', '−${_currencyFmt.format(creditToApply)}'),
+              PaymentReceiptRowData('Plan Transition Credit',
+                  '−${_currencyFmt.format(creditToApply)}'),
           ],
           totalLabel: 'Total Payment',
           totalValue: _currencyFmt.format(totalAmount),
         ),
-
         if (_error != null) ...[
           const SizedBox(height: 14),
           PaymentErrorBanner(message: _error!),
         ],
-        const SizedBox(height: 24),
-
+        const SizedBox(height: 22),
         PaymentSheetButton(
           label: 'Confirm & Pay Now',
           onPressed: () => _processPayment(context, totalAmount: totalAmount),
@@ -234,19 +256,19 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
     );
   }
 
-  // ── Payment logic ─────────────────────────────────────────────────────────
+  // ── Payment logic (untouched) ───────────────────────────────────────────────
 
   Future<void> _processPayment(
     BuildContext context, {
     required int totalAmount,
   }) async {
     setState(() {
-      _step  = 2;
+      _step = 2;
       _error = null;
     });
 
     try {
-      final controller  = ref.read(paymentControllerProvider.notifier);
+      final controller = ref.read(paymentControllerProvider.notifier);
       final totalMonths =
           widget.config.billingFrequency.months * _selectedMultiplier;
 
@@ -259,44 +281,49 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
       if (!mounted) return;
 
       if (success) {
-        final payRef     = controller.lastPaymentReference ?? 'REF_NOT_FOUND';
-        final paidAt     = controller.lastPaymentCompletedAt ?? DateTime.now();
+        final payRef = controller.lastPaymentReference ?? 'REF_NOT_FOUND';
+        final paidAt = controller.lastPaymentCompletedAt ?? DateTime.now();
         final monthLabel = '$totalMonths Month${totalMonths > 1 ? 's' : ''}';
         Navigator.pop(context); // close rent sheet
         PaymentReceiptSheet.show(
           context,
-          paymentType:       'Estate Rent',
-          amountPaid:        totalAmount,
-          reference:         payRef,
-          completedAt:       paidAt,
-          description:       'Rent Payment — $monthLabel',
+          paymentType: 'Estate Rent',
+          amountPaid: totalAmount,
+          reference: payRef,
+          completedAt: paidAt,
+          description: 'Rent Payment — $monthLabel',
           periodDescription: monthLabel,
         );
       } else {
         setState(() {
           _error = controller.error ?? 'Payment failed. Please try again.';
-          _step  = 1;
+          _step = 1;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _error = 'An error occurred: $e';
-          _step  = 1;
+          _step = 1;
         });
       }
     }
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────────
+  // ── Helpers (untouched) ──────────────────────────────────────────────────────
 
   String _frequencyLabel(BillingFrequency freq) {
     switch (freq) {
-      case BillingFrequency.monthly:      return 'Monthly';
-      case BillingFrequency.biMonthly:    return 'Bi-Monthly';
-      case BillingFrequency.quarterly:    return 'Quarterly';
-      case BillingFrequency.semiAnnually: return 'Semi-Annual';
-      case BillingFrequency.annually:     return 'Annual';
+      case BillingFrequency.monthly:
+        return 'Monthly';
+      case BillingFrequency.biMonthly:
+        return 'Bi-Monthly';
+      case BillingFrequency.quarterly:
+        return 'Quarterly';
+      case BillingFrequency.semiAnnually:
+        return 'Semi-Annual';
+      case BillingFrequency.annually:
+        return 'Annual';
     }
   }
 
@@ -306,7 +333,7 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
       return '$totalMonths Month${totalMonths > 1 ? 's' : ''}';
     }
     final years = totalMonths ~/ 12;
-    final rem   = totalMonths % 12;
+    final rem = totalMonths % 12;
     if (rem == 0) return '$years Year${years > 1 ? 's' : ''}';
     return '$years Year${years > 1 ? 's' : ''}, $rem Month${rem > 1 ? 's' : ''}';
   }

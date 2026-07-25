@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
@@ -15,21 +16,28 @@ class PaymentStatusCard extends ConsumerWidget {
     final paymentStatusAsync = ref.watch(effectivePaymentStatusProvider);
     final computedStatus = ref.watch(paymentStatusTypeProvider);
     final graceEndDate = ref.watch(closestGraceEndDateProvider);
-    
+
     // Check if the estate is using automated payments
     // NOTE: Requires importing user_provider.dart or estate_provider.dart if not already
     // Actually, estate_provider is usually available. We'll import it at the top.
-    final isAutomatedPayments = ref.watch(estateProvider).estate.valueOrNull?.isAutomatedPayments ?? true;
+    final isAutomatedPayments =
+        ref.watch(estateProvider).estate.valueOrNull?.isAutomatedPayments ??
+            true;
 
     return paymentStatusAsync.when(
-      data: (status) => _buildCard(context, status, computedStatus, graceEndDate, isAutomatedPayments),
+      data: (status) => _buildCard(
+          context, status, computedStatus, graceEndDate, isAutomatedPayments),
       loading: () => _buildLoadingCard(),
       error: (_, __) => const SizedBox.shrink(),
     );
   }
 
-  Widget _buildCard(BuildContext context, ResidentPaymentStatus? status,
-      PaymentStatusType? computedStatus, DateTime? graceEndDate, bool isAutomatedPayments) {
+  Widget _buildCard(
+      BuildContext context,
+      ResidentPaymentStatus? status,
+      PaymentStatusType? computedStatus,
+      DateTime? graceEndDate,
+      bool isAutomatedPayments) {
     // Use computedStatus as the authoritative value — it handles:
     //   • Manual estates with no payment doc (defaults to restricted)
     //   • Time-based grace/restriction for automated estates
@@ -43,7 +51,7 @@ class PaymentStatusCard extends ConsumerWidget {
 
     switch (effectiveStatus) {
       case PaymentStatusType.active:
-        statusColor = Colors.green;
+        statusColor = AppColors.primary;
         statusIcon = Icons.check_circle;
         statusText = 'Active';
         actionText = 'View details';

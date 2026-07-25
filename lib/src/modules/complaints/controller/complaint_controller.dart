@@ -257,6 +257,67 @@ class ComplaintController extends StateNotifier<ComplaintState> {
           uid: userId,
         ));
       } catch (_) {}
+
+      // Notify Managers and assigned Technician about Resident Sign-off
+      try {
+        final estateId = _repository.eid;
+        final complaintDoc = await FirebaseFirestore.instance
+            .collection('estates')
+            .doc(estateId)
+            .collection('complaints')
+            .doc(complaintId)
+            .get();
+
+        if (complaintDoc.exists && complaintDoc.data() != null) {
+          final data = complaintDoc.data()!;
+          final subject = data['subject_of_matter'] as String? ?? 'Complaint';
+          final techId = data['assigned_technician_id'] as String?;
+
+          // A. Notify Managers
+          final managersQuery = await FirebaseFirestore.instance
+              .collection('users')
+              .where('user_type', isEqualTo: 'manager')
+              .where('estate_id', isEqualTo: estateId)
+              .get();
+
+          for (final managerDoc in managersQuery.docs) {
+            final managerId = managerDoc.id;
+            final managerNotif = NotificationModel(
+              id: const Uuid().v4(),
+              general: false,
+              targetUid: [managerId],
+              usersViewed: [],
+              title: 'Resident Complaint Signed Off',
+              details: 'The resident has signed off and verified work on complaint "$subject" as completed.',
+              notificationType: NotificationType.complaint.name,
+              notificationTarget: NotificationTarget.manager.name,
+              createdDate: DateTime.now(),
+              estateId: estateId,
+            );
+            await sendNotification(model: managerNotif);
+            await _repository.sendPushNotification(managerId, managerNotif);
+          }
+
+          // B. Notify Technician
+          if (techId != null && techId.isNotEmpty) {
+            final techNotif = NotificationModel(
+              id: const Uuid().v4(),
+              general: false,
+              targetUid: [techId],
+              usersViewed: [],
+              title: 'Complaint Signed Off by Resident',
+              details: 'The resident has signed off and verified work on complaint "$subject" as completed.',
+              notificationType: NotificationType.complaint.name,
+              notificationTarget: NotificationTarget.resident.name,
+              createdDate: DateTime.now(),
+              estateId: estateId,
+            );
+            await sendNotification(model: techNotif);
+            await _repository.sendPushNotification(techId, techNotif);
+          }
+        }
+      } catch (_) {}
+
       state = ComplaintState(
         complaint: state.complaint,
         file: state.file,

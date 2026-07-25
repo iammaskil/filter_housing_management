@@ -16,10 +16,12 @@ import 'package:flutter_svg/svg.dart';
 import 'package:sizer/sizer.dart';
 import '../../../common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import '../../meetings/view/meeting_screen.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
+import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -32,6 +34,9 @@ class PollScreen extends ConsumerStatefulWidget {
 
 class _PollScreenState extends ConsumerState<PollScreen> {
   final Set<String> _expandedDates = {};
+  DateTime? _selectedDate;
+  int _limit = 20;
+  bool _isMoreLoading = false;
 
   void _toggleDateExpansion(String date) {
     setState(() {
@@ -189,87 +194,150 @@ class _PollScreenState extends ConsumerState<PollScreen> {
                     .toList()
                   ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
+                if (_selectedDate != null) {
+                  polls = polls.where((p) {
+                    final d = DateTime.tryParse(p.createdAt) ?? DateTime.now();
+                    return Utils.isSameDay(d, _selectedDate!);
+                  }).toList();
+                }
+
+                final hasMore = polls.length > _limit;
+                final paginatedPolls = polls.take(_limit).toList();
+                final grouped = paginatedPolls.sortList();
+
                 return Column(
                   children: [
-                    // ── Info banner ────────────────────────────
-                    ScreenNote(
-                      margin: EdgeInsets.symmetric(
-                          horizontal: 3.w, vertical: 1.5.h),
-                      text:
-                          'Participate in polls and view ongoing or ended polls.',
+                    AppDatePickerHeader(
+                      selectedDate: _selectedDate,
+                      allLabel: 'All Polls',
+                      onDateChanged: (newDate) {
+                        setState(() {
+                          _selectedDate = newDate;
+                          _limit = 20;
+                        });
+                      },
                     ),
                     Expanded(
-                      child: polls.isEmpty
-                          ? _buildEmptyState()
-                          : ListView.builder(
-                              physics: const BouncingScrollPhysics(),
-                              padding: EdgeInsets.only(top: 0.5.h, bottom: 3.h),
-                              itemCount: polls.sortList().length,
-                              itemBuilder: (context, index) {
-                                final dateKey =
-                                    polls.sortList()[index].keys.first;
-                                final pollList =
-                                    polls.sortList()[index][dateKey];
-                                final isExpanded =
-                                    _expandedDates.contains(dateKey);
-                                final hasMore = (pollList?.length ?? 0) > 4;
-                                final toShow = isExpanded
-                                    ? pollList
-                                    : hasMore
-                                        ? pollList!.sublist(0, 4)
-                                        : pollList;
+                      child: AppPaginatedListView<dynamic>(
+                        customItemCount: grouped.length,
+                        isLoading: false,
+                        isMoreLoading: _isMoreLoading,
+                        hasMore: hasMore,
+                        onRefresh: () async {
+                          ref.invalidate(pollControllerProvider);
+                        },
+                        onLoadMore: () async {
+                          if (hasMore && !_isMoreLoading) {
+                            setState(() => _isMoreLoading = true);
+                            await Future.delayed(
+                                const Duration(milliseconds: 400));
+                            if (mounted) {
+                              setState(() {
+                                _limit += 20;
+                                _isMoreLoading = false;
+                              });
+                            }
+                          }
+                        },
+                        emptyBuilder: (_) => _buildEmptyState(),
+                        customItemBuilder: (context, index) {
+                          final dateKey = grouped[index].keys.first;
+                          final pollList = grouped[index][dateKey];
+                          final isExpanded = _expandedDates.contains(dateKey);
+                          final hasMoreThanFour = (pollList?.length ?? 0) > 4;
+                          final toShow = isExpanded
+                              ? pollList
+                              : hasMoreThanFour
+                                  ? pollList!.sublist(0, 4)
+                                  : pollList;
 
-                                return Padding(
-                                  padding:
-                                      EdgeInsets.symmetric(horizontal: 5.w),
-                                  child: Column(
-                                    children: [
-                                      SectionLabel(title: dateKey),
-                                      Container(
-                                        margin: EdgeInsets.only(
-                                            bottom: 1.8.h, top: 0.5.h),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.surface,
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          border: Border.all(
-                                              color: AppColors.border),
-                                          //
-                                        ),
-                                        padding: EdgeInsets.symmetric(
-                                            horizontal: 3.5.w, vertical: 1.2.h),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            ..._buildPollItems(
-                                                toShow ?? <Poll>[],
-                                                pollNotifier),
-                                            if (!isExpanded && hasMore)
-                                              InkWell(
-                                                child: Padding(
-                                                  padding:
-                                                      EdgeInsets.only(top: 1.h),
-                                                  child: Center(
-                                                    child: Text(
-                                                        '+ ${pollList!.length - 4} more',
-                                                        style: TextStyle(
-                                                            fontSize: 11.rf,
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                            color: AppColors
-                                                                .teal)),
+                          return Column(
+                            children: [
+                              SectionLabel(title: dateKey),
+                              Container(
+                                margin: EdgeInsets.only(
+                                    bottom: 1.8.h, top: 0.5.h),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 3.5.w, vertical: 1.2.h),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (hasMoreThanFour)
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: GestureDetector(
+                                          onTap: () => _toggleDateExpansion(dateKey),
+                                          child: Container(
+                                            padding: EdgeInsets.symmetric(
+                                                horizontal: 2.5.w, vertical: 0.5.h),
+                                            margin: EdgeInsets.only(bottom: 0.3.h),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.teal.withValues(alpha: 0.08),
+                                              borderRadius: BorderRadius.circular(20),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  isExpanded ? 'See less' : 'See more',
+                                                  style: TextStyle(
+                                                    fontSize: 9.5.rf,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppColors.teal,
                                                   ),
                                                 ),
-                                              ),
-                                          ],
+                                                SizedBox(width: 0.8.w),
+                                                Icon(
+                                                  isExpanded
+                                                      ? Icons.keyboard_arrow_up_rounded
+                                                      : Icons.keyboard_arrow_down_rounded,
+                                                  color: AppColors.teal,
+                                                  size: 13,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
+                                    ..._buildPollItems(
+                                        toShow ?? <Poll>[], pollNotifier),
+                                    if (!isExpanded && hasMoreThanFour)
+                                      Padding(
+                                        padding: EdgeInsets.only(top: 0.8.h),
+                                        child: Center(
+                                          child: GestureDetector(
+                                            onTap: () => _toggleDateExpansion(dateKey),
+                                            child: Container(
+                                              padding: EdgeInsets.symmetric(
+                                                  horizontal: 3.w, vertical: 0.7.h),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFF4F7FB),
+                                                borderRadius: BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                '+${pollList!.length - 4} more',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppColors.textMuted,
+                                                  fontSize: 10.rf,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                   ],
                 );

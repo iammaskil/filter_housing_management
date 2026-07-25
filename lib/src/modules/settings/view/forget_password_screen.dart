@@ -1,7 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
 import 'package:filter_housing_management_app/src/modules/settings/state/seetings_state.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
@@ -11,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/loading_widget.dart';
+import '../../../common/widgets/app_button.dart';
 
 class ForgotPasswordScreen extends ConsumerWidget {
   final bool isLoginScreen;
@@ -62,14 +62,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ScreenNote(
-                  icon: Icons.lock_reset_rounded,
-                  iconColor: AppColors.teal,
-                  backgroundColor: AppColors.tealLight,
-                  text:
-                      'Enter your email address and we\'ll send you a link to reset your password.',
-                ),
-                SizedBox(height: 3.h),
+                                SizedBox(height: 3.h),
 
                 // ── Icon ──────────────────────────────────
                 Center(
@@ -116,33 +109,18 @@ class ForgotPasswordScreen extends ConsumerWidget {
                 ),
                 SizedBox(height: 3.h),
 
-                SizedBox(
-                  width: double.infinity,
-                  height: 6.5.h,
-                  child: ElevatedButton(
-                    onPressed: state.isLoading
-                        ? null
-                        : () {
-                            if (formKey.currentState!.validate()) {
-                              controller.sendPasswordResetEmail(
-                                emailController.text.trim(),
-                              );
-                            }
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.teal,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: Text(
-                      'Send Reset Link',
-                      style: TextStyle(
-                          fontSize: 13.rf,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2),
-                    ),
-                  ),
+                AppButton.solid(
+                  text: 'Send Reset Link',
+                  isLoading: state.isLoading,
+                  onPressed: state.isLoading
+                      ? null
+                      : () {
+                          if (formKey.currentState!.validate()) {
+                            controller.sendPasswordResetEmail(
+                              emailController.text.trim(),
+                            );
+                          }
+                        },
                 ),
               ],
             ),
@@ -214,25 +192,9 @@ class ForgotPasswordScreen extends ConsumerWidget {
           SizedBox(height: 4.h),
 
           if (isLoginScreen)
-            SizedBox(
-              width: double.infinity,
-              height: 6.5.h,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(ref.context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.teal,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                ),
-                child: Text(
-                  'Back to Login',
-                  style: TextStyle(
-                      fontSize: 13.rf,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.2),
-                ),
-              ),
+            AppButton.solid(
+              text: 'Back to Login',
+              onPressed: () => Navigator.pop(ref.context),
             ),
           SizedBox(height: 1.5.h),
 

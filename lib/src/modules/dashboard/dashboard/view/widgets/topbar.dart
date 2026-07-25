@@ -1,6 +1,7 @@
 // lib/src/modules/dashboard/dashboard/view/widgets/top_alert_banner.dart
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/meeting_model.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -98,8 +99,8 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
   Future<void> _dismissNotification(String notificationId) async {
     final prefs = await SharedPreferences.getInstance();
     _dismissedNotificationIds.add(notificationId);
-    await prefs.setStringList('dismissed_feature_notifications',
-        _dismissedNotificationIds.toList());
+    await prefs.setStringList(
+        'dismissed_feature_notifications', _dismissedNotificationIds.toList());
     setState(() {});
   }
 
@@ -190,6 +191,54 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
     }).toList();
   }
 
+  List<_AlertItem> _noticeItems(
+    List<NotificationModel> notifications,
+    String currentUserId,
+    String userEstateId,
+    String? userStreet,
+  ) {
+    final filtered = notifications.where((item) {
+      if (item.notificationType != NotificationType.notice.name) return false;
+      if (_isExpired(item)) return false;
+      if (_dismissedNotificationIds.contains(item.id)) return false;
+
+      final isAdminNotice = item.source == 'admin' || item.estateId.isEmpty;
+      if (isAdminNotice) {
+        if (item.general && item.isShownToResident == true) return true;
+        if (item.estateIds != null &&
+            item.estateIds!.contains(userEstateId) &&
+            item.isShownToResident == true) {
+          return true;
+        }
+        return false;
+      }
+
+      // Estate notices: must match user's estate
+      if (item.estateId == userEstateId) {
+        if (item.general && item.isShownToResident == true) return true;
+        if (item.targetStreets.isNotEmpty) {
+          return userStreet != null && item.targetStreets.contains(userStreet);
+        }
+        return item.targetUid.contains(currentUserId) &&
+            item.isShownToResident == true;
+      }
+      return false;
+    }).toList();
+
+    filtered.sort((a, b) => b.createdDate.compareTo(a.createdDate));
+
+    return filtered.map((notification) {
+      return _AlertItem(
+        id: 'notice_${notification.id}',
+        accentColor: _featureAccent,
+        icon: Icons.campaign_outlined,
+        title: notification.title,
+        subtitle: notification.details,
+        onDismiss: () => _dismissNotification(notification.id),
+      );
+    }).toList();
+  }
+
   List<_AlertItem> _featureItems(
     List<NotificationModel> notifications,
     String currentUserId,
@@ -223,8 +272,10 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
   Widget build(BuildContext context) {
     final estateState = ref.watch(estateProvider);
     final estateId = estateState.estate.valueOrNull?.estateId;
-    final currentUserId = ref.read(userProvider).user.value!.uid;
-    final userEstateId = ref.read(userProvider).user.value!.estateId;
+    final user = ref.read(userProvider).user.value;
+    final currentUserId = user?.uid ?? '';
+    final userEstateId = user?.estateId ?? '';
+    final userStreet = user?.blockOrStreetName;
 
     if (estateId == null) return const SizedBox.shrink();
 
@@ -246,6 +297,8 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
 
             final items = [
               ..._meetingItems(meetings, estateId),
+              ..._noticeItems(
+                  notifications, currentUserId, userEstateId, userStreet),
               ..._featureItems(notifications, currentUserId, userEstateId),
             ];
 
@@ -291,119 +344,129 @@ class _BannerShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeIndex = currentPage % items.length;
     final activeItem = items[activeIndex];
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 350),
-      color: Color.lerp(Colors.white, activeItem.accentColor, 0.07),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            height: 6.5.h,
-            child: PageView.builder(
-              controller: pageController,
-              itemCount: items.length * 100,
-              onPageChanged: (index) => onPageChanged(index % items.length),
-              itemBuilder: (context, index) {
-                final item = items[index % items.length];
-                return Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4.w),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: EdgeInsets.all(2.w),
-                        decoration: BoxDecoration(
-                          color: item.accentColor,
-                          shape: BoxShape.circle,
-                        ),
-                        child:
-                            Icon(item.icon, color: Colors.white, size: 14.sp),
-                      ),
-                      SizedBox(width: 2.8.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w700,
-                                color: _navy,
-                              ),
-                            ),
-                            Text(
-                              item.subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.sp,
-                                fontWeight: FontWeight.w500,
-                                color: _navy.withOpacity(0.55),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded,
-                          color: _navy.withOpacity(0.25), size: 18),
-                      SizedBox(width: 1.5.w),
-                      GestureDetector(
-                        onTap: item.onDismiss,
-                        child: Icon(Icons.close_rounded,
-                            color: _navy.withOpacity(0.35), size: 16),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+    return Padding(
+      padding:
+          EdgeInsets.only(left: .8.w, right: .8.w, bottom: .6.h, top: .3.h),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 350),
+        decoration: BoxDecoration(
+          color: Color.lerp(Colors.white, activeItem.accentColor, 0.07),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: AppColors.greyLight,
+            width: 1,
           ),
-          if (items.length > 1)
-            Padding(
-              padding: EdgeInsets.only(bottom: 0.8.h),
-              child: Row(
-                children: List.generate(items.length, (index) {
-                  return Expanded(
-                    child: Container(
-                      height: 2.5,
-                      margin: EdgeInsets.symmetric(horizontal: 1.w),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(2),
-                        color: _navy.withOpacity(0.10),
-                      ),
-                      child: AnimatedBuilder(
-                        animation: progressController,
-                        builder: (context, _) {
-                          double fraction;
-                          if (index < activeIndex) {
-                            fraction = 1;
-                          } else if (index == activeIndex) {
-                            fraction = progressController.value;
-                          } else {
-                            fraction = 0;
-                          }
-                          return FractionallySizedBox(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: fraction,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(2),
-                                color: _navy.withOpacity(0.55),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 6.5.h,
+              child: PageView.builder(
+                controller: pageController,
+                itemCount: items.length * 100,
+                onPageChanged: (index) => onPageChanged(index % items.length),
+                itemBuilder: (context, index) {
+                  final item = items[index % items.length];
+                  return Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4.w),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(2.w),
+                          decoration: BoxDecoration(
+                            color: item.accentColor,
+                            shape: BoxShape.circle,
+                          ),
+                          child:
+                              Icon(item.icon, color: Colors.white, size: 16.sp),
+                        ),
+                        SizedBox(width: 2.8.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: _navy,
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
+                              Text(
+                                item.subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: _navy.withOpacity(0.55),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded,
+                            color: _navy.withOpacity(0.25), size: 18),
+                        SizedBox(width: 1.5.w),
+                        GestureDetector(
+                          onTap: item.onDismiss,
+                          child: Icon(Icons.close_rounded,
+                              color: _navy.withOpacity(0.35), size: 16),
+                        ),
+                      ],
                     ),
                   );
-                }),
+                },
               ),
             ),
-        ],
+            if (items.length > 1)
+              Padding(
+                padding: EdgeInsets.only(bottom: 0.8.h),
+                child: Row(
+                  children: List.generate(items.length, (index) {
+                    return Expanded(
+                      child: Container(
+                        height: 2.5,
+                        margin: EdgeInsets.symmetric(horizontal: 1.w),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(2),
+                          color: _navy.withOpacity(0.10),
+                        ),
+                        child: AnimatedBuilder(
+                          animation: progressController,
+                          builder: (context, _) {
+                            double fraction;
+                            if (index < activeIndex) {
+                              fraction = 1;
+                            } else if (index == activeIndex) {
+                              fraction = progressController.value;
+                            } else {
+                              fraction = 0;
+                            }
+                            return FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: fraction,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(2),
+                                  color: _navy.withOpacity(0.55),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

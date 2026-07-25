@@ -8,6 +8,7 @@ import 'package:filter_housing_management_app/src/common/model/invite_code.dart'
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/edit_info_one_time.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/recreate_invite_screen.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
@@ -131,7 +132,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
       child: Opacity(
         opacity: isExpired ? 0.6 : 1.0,
         child: Container(
-          margin: EdgeInsets.only(bottom: 1.2.h),
+          // margin: EdgeInsets.only(bottom: 1.2.h),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
@@ -141,17 +142,33 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
             children: [
               // ── Main row ──────────────────────────────────────────────────
               Padding(
-                padding: EdgeInsets.fromLTRB(4.w, 1.4.h, 3.w, 1.4.h),
+                padding: EdgeInsets.fromLTRB(2.5.w, 0.5.h, 3.w, 0.5.h),
                 child: Row(
                   children: [
-                    // Left colour strip
+                    // Left icon bubble
                     Container(
-                      width: 3,
-                      height: 5.5.h,
+                      width: 10.5.w,
+                      height: 10.5.w,
                       decoration: BoxDecoration(
-                        color:
-                            cfg.accentColor.withOpacity(isExpired ? 0.3 : 1.0),
-                        borderRadius: BorderRadius.circular(4),
+                        color: cfg.accentColor
+                            .withValues(alpha: isExpired ? 0.08 : 0.12),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: cfg.accentColor
+                              .withValues(alpha: isExpired ? 0.2 : 0.35),
+                        ),
+                      ),
+                      child: Center(
+                        child: SvgPicture.asset(
+                          AppAssets.invitations,
+                          width: 4.5.w,
+                          height: 4.5.w,
+                          colorFilter: ColorFilter.mode(
+                            cfg.accentColor
+                                .withValues(alpha: isExpired ? 0.6 : 1.0),
+                            BlendMode.srcIn,
+                          ),
+                        ),
                       ),
                     ),
                     SizedBox(width: 3.w),
@@ -183,7 +200,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                               SizedBox(width: 2.w),
                               Container(
                                 padding: EdgeInsets.symmetric(
-                                    horizontal: 2.2.w, vertical: 0.3.h),
+                                    horizontal: 2.2.w, vertical: 0.1.h),
                                 decoration: BoxDecoration(
                                   color: cfg.accentColor
                                       .withOpacity(isExpired ? 0.07 : 0.12),
@@ -290,7 +307,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                   ),
                 ),
                 SizedBox(height: 3.h),
-                
+
                 // Header
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -325,11 +342,14 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                             onPressed: () {
                               Navigator.pop(ctx);
                               Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => RecreateInvite(invite: widget.invite),
+                                builder: (_) =>
+                                    RecreateInvite(invite: widget.invite),
                               ));
                             },
                             icon: SvgPicture.asset(AppAssets.reInvite,
-                                width: 3.5.w, height: 3.5.w, color: AppColors.teal),
+                                width: 3.5.w,
+                                height: 3.5.w,
+                                color: AppColors.teal),
                             label: Text('Recreate',
                                 style: TextStyle(
                                     fontSize: 11.rf,
@@ -345,18 +365,36 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                           )
                         else
                           TextButton.icon(
-                            onPressed: isLockedFromEdit ? null : () {
-                              Navigator.pop(ctx);
-                              Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => EditOneTimeInvite(invite: widget.invite),
-                              ));
-                            },
-                            icon: Icon(Icons.edit_rounded, size: 4.w, color: isLockedFromEdit ? Colors.grey : AppColors.teal),
-                            label: Text('Edit', style: TextStyle(fontSize: 11.rf, fontWeight: FontWeight.w700, color: isLockedFromEdit ? Colors.grey : AppColors.teal)),
+                            onPressed: isLockedFromEdit
+                                ? null
+                                : () {
+                                    Navigator.pop(ctx);
+                                    Navigator.of(context)
+                                        .push(MaterialPageRoute(
+                                      builder: (_) => EditOneTimeInvite(
+                                          invite: widget.invite),
+                                    ));
+                                  },
+                            icon: Icon(Icons.edit_rounded,
+                                size: 4.w,
+                                color: isLockedFromEdit
+                                    ? Colors.grey
+                                    : AppColors.teal),
+                            label: Text('Edit',
+                                style: TextStyle(
+                                    fontSize: 11.rf,
+                                    fontWeight: FontWeight.w700,
+                                    color: isLockedFromEdit
+                                        ? Colors.grey
+                                        : AppColors.teal)),
                             style: TextButton.styleFrom(
-                              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
-                              backgroundColor: isLockedFromEdit ? AppColors.bgBase : AppColors.tealLight,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 3.w, vertical: 1.h),
+                              backgroundColor: isLockedFromEdit
+                                  ? AppColors.bgBase
+                                  : AppColors.tealLight,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10)),
                             ),
                           ),
                       ],
@@ -366,22 +404,24 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                 if (isLockedFromEdit && !(isOneTime && isFullyDone)) ...[
                   SizedBox(height: 1.h),
                   Text(
-                    widget.invite.inTime != null 
-                        ? 'Editing disabled: Guest has already arrived.' 
+                    widget.invite.inTime != null
+                        ? 'Editing disabled: Guest has already arrived.'
                         : 'Editing disabled: Invite has expired.',
-                    style: TextStyle(fontSize: 9.rf, color: AppColors.textSecondary),
+                    style: TextStyle(
+                        fontSize: 9.rf, color: AppColors.textSecondary),
                   ),
                 ],
                 SizedBox(height: 2.h),
                 Container(height: 1, color: AppColors.border),
                 SizedBox(height: 2.h),
-                
+
                 if (showActions) ...[
                   StatefulBuilder(
                     builder: (BuildContext context, StateSetter setModalState) {
                       return Container(
                         margin: EdgeInsets.only(bottom: 2.5.h),
-                        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 4.w, vertical: 1.5.h),
                         decoration: BoxDecoration(
                           color: AppColors.bgBase,
                           borderRadius: BorderRadius.circular(16),
@@ -395,7 +435,8 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                 color: AppColors.tealLight,
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(Icons.sensor_door_rounded, size: 4.5.w, color: AppColors.teal),
+                              child: Icon(Icons.sensor_door_rounded,
+                                  size: 4.5.w, color: AppColors.teal),
                             ),
                             SizedBox(width: 3.w),
                             Expanded(
@@ -412,7 +453,9 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                   ),
                                   SizedBox(height: 0.3.h),
                                   Text(
-                                    localAllowExit ? 'Guest can exit by scanning on gate' : 'Gate exit disabled',
+                                    localAllowExit
+                                        ? 'Guest can exit by scanning on gate'
+                                        : 'Gate exit disabled',
                                     style: TextStyle(
                                       fontSize: 9.rf,
                                       color: AppColors.textSecondary,
@@ -428,8 +471,11 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                 activeColor: AppColors.teal,
                                 onChanged: (v) {
                                   setModalState(() => localAllowExit = v);
-                                  ref.read(invitationControllerProvider.notifier)
-                                     .updateAllowExitScan(widget.invite.inviteId, v);
+                                  ref
+                                      .read(
+                                          invitationControllerProvider.notifier)
+                                      .updateAllowExitScan(
+                                          widget.invite.inviteId, v);
                                 },
                               ),
                             ),
@@ -450,18 +496,27 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                   ),
                 ),
                 SizedBox(height: 1.5.h),
-                
+
                 if (isMultiple) ...[
                   ConstrainedBox(
                     constraints: BoxConstraints(maxHeight: 40.h),
                     child: SingleChildScrollView(
                       child: Column(
-                        children: (widget.invite.guests ?? []).map((g) => _buildGuestRow(ctx, g.name, g.inTime, g.outTime, g.isForceExited, g.id)).toList(),
+                        children: (widget.invite.guests ?? [])
+                            .map((g) => _buildGuestRow(ctx, g.name, g.inTime,
+                                g.outTime, g.isForceExited, g.id))
+                            .toList(),
                       ),
                     ),
                   ),
                 ] else ...[
-                  _buildGuestRow(ctx, widget.invite.guestName, widget.invite.inTime, widget.invite.outTime, widget.invite.isForceExited, null),
+                  _buildGuestRow(
+                      ctx,
+                      widget.invite.guestName,
+                      widget.invite.inTime,
+                      widget.invite.outTime,
+                      widget.invite.isForceExited,
+                      null),
                 ],
               ],
             ),
@@ -471,10 +526,16 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
     );
   }
 
-  Widget _buildGuestRow(BuildContext modalContext, String name, DateTime? inTime, DateTime? outTime, bool isForceExited, String? guestId) {
+  Widget _buildGuestRow(
+      BuildContext modalContext,
+      String name,
+      DateTime? inTime,
+      DateTime? outTime,
+      bool isForceExited,
+      String? guestId) {
     final bool isInside = inTime != null && outTime == null;
     final bool hasExited = outTime != null;
-    
+
     return Container(
       margin: EdgeInsets.only(bottom: 1.5.h),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
@@ -488,13 +549,21 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
           Container(
             padding: EdgeInsets.all(2.w),
             decoration: BoxDecoration(
-              color: isInside ? AppColors.statusSuccess.withOpacity(0.1) : hasExited ? Colors.orange.withOpacity(0.1) : Colors.grey.withOpacity(0.1),
+              color: isInside
+                  ? AppColors.statusSuccess.withOpacity(0.1)
+                  : hasExited
+                      ? Colors.orange.withOpacity(0.1)
+                      : Colors.grey.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.person_rounded, 
-              size: 4.5.w, 
-              color: isInside ? AppColors.statusSuccess : hasExited ? Colors.orange : Colors.grey,
+              Icons.person_rounded,
+              size: 4.5.w,
+              color: isInside
+                  ? AppColors.statusSuccess
+                  : hasExited
+                      ? Colors.orange
+                      : Colors.grey,
             ),
           ),
           SizedBox(width: 3.w),
@@ -503,38 +572,58 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  name, 
-                  style: TextStyle(fontSize: 11.5.rf, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                  maxLines: 1, 
+                  name,
+                  style: TextStyle(
+                      fontSize: 11.5.rf,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 SizedBox(height: 0.3.h),
                 Row(
                   children: [
                     Text(
-                      isInside ? 'Inside' : hasExited ? 'Exited' : 'Not arrived',
+                      isInside
+                          ? 'Inside'
+                          : hasExited
+                              ? 'Exited'
+                              : 'Not arrived',
                       style: TextStyle(
                         fontSize: 9.rf,
                         fontWeight: FontWeight.w600,
-                        color: isInside ? AppColors.statusSuccess : hasExited ? Colors.orange : AppColors.textSecondary,
+                        color: isInside
+                            ? AppColors.statusSuccess
+                            : hasExited
+                                ? Colors.orange
+                                : AppColors.textSecondary,
                       ),
                     ),
                     if (inTime != null) ...[
-                      Text(' · IN ${inTime.getTimeInAmAndPm()}', style: TextStyle(fontSize: 8.5.rf, color: AppColors.textSecondary)),
+                      Text(' · IN ${inTime.getTimeInAmAndPm()}',
+                          style: TextStyle(
+                              fontSize: 8.5.rf,
+                              color: AppColors.textSecondary)),
                     ],
                     if (outTime != null) ...[
-                      Text(' · OUT ${outTime.getTimeInAmAndPm()}', style: TextStyle(fontSize: 8.5.rf, color: AppColors.textSecondary)),
+                      Text(' · OUT ${outTime.getTimeInAmAndPm()}',
+                          style: TextStyle(
+                              fontSize: 8.5.rf,
+                              color: AppColors.textSecondary)),
                     ],
                     if (isForceExited) ...[
                       SizedBox(width: 1.w),
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 1.2.w, vertical: 0.1.h),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 1.2.w, vertical: 0.1.h),
                         decoration: BoxDecoration(
                           color: Colors.orange.shade50,
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(color: Colors.orange.shade200),
                         ),
-                        child: Text('⚠', style: TextStyle(fontSize: 7.rf, color: Colors.orange.shade700)),
+                        child: Text('⚠',
+                            style: TextStyle(
+                                fontSize: 7.rf, color: Colors.orange.shade700)),
                       ),
                     ],
                   ],
@@ -550,13 +639,18 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                 _confirmForceExit(context, guestId: guestId, guestName: name);
               },
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
+                padding:
+                    EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
                 decoration: BoxDecoration(
                   color: Colors.orange.shade50,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: Colors.orange.shade200),
                 ),
-                child: Text('Force Exit', style: TextStyle(fontSize: 9.rf, color: Colors.orange.shade700, fontWeight: FontWeight.w700)),
+                child: Text('Force Exit',
+                    style: TextStyle(
+                        fontSize: 9.rf,
+                        color: Colors.orange.shade700,
+                        fontWeight: FontWeight.w700)),
               ),
             ),
           ],
@@ -571,42 +665,15 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
       {String? guestId, String? guestName}) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-            'Force Exit${guestName != null ? ' \u2013 $guestName' : ''}',
-            style: TextStyle(
-                fontSize: 14.rf,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary)),
-        content: Text(
-          'This will mark the guest as exited immediately without a gate scan. '
-          'The exit will be flagged as "\u26a0 Resident" in all logs for security.',
-          style: TextStyle(
-              fontSize: 10.5.rf, color: AppColors.textSecondary, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel',
-                style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w600)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange.shade600,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-              elevation: 0,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Confirm',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.rf)),
-          ),
-        ],
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'Force Exit${guestName != null ? ' – $guestName' : ''}',
+        subtitle: 'Access Management',
+        description:
+            'This will mark the guest as exited immediately without a gate scan. '
+            'The exit will be flagged as "\u26a0 Resident" in all logs for security.',
+        confirmText: 'Confirm',
+        cancelText: 'Cancel',
+        isDelete: false,
       ),
     );
     if (confirmed == true && context.mounted) {

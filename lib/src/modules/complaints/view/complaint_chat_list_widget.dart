@@ -12,17 +12,18 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
 class ComplaintChatListWidget extends StatefulWidget {
-  final List<EstateUser> users;
+  final String date;
   final List<Complaint> complaints;
+  final List<EstateUser> users;
   final List<ComplaintConversation> complaintConversation;
 
   const ComplaintChatListWidget({
     super.key,
+    required this.date,
     required this.complaints,
     required this.complaintConversation,
     required this.users,
@@ -34,17 +35,7 @@ class ComplaintChatListWidget extends StatefulWidget {
 }
 
 class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
-  final Set<String> _expandedDates = {};
-
-  void _toggleDateExpansion(String date) {
-    setState(() {
-      if (_expandedDates.contains(date)) {
-        _expandedDates.remove(date);
-      } else {
-        _expandedDates.add(date);
-      }
-    });
-  }
+  bool _isExpanded = false;
 
   List<Widget> _buildComplaintItems(List<Complaint> complaints) {
     final List<Widget> children = [];
@@ -87,7 +78,8 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                       AppAssets.complaints,
                       width: 4.w,
                       height: 4.w,
-                      color: AppColors.teal,
+                      colorFilter:
+                          ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                     ),
                   ),
                 ),
@@ -106,7 +98,6 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                             color: AppColors.textPrimary,
                             height: 1.3),
                       ),
-
                       if (conversations.isNotEmpty) ...[
                         SizedBox(height: 0.3.h),
                         Text(
@@ -120,18 +111,15 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                               height: 1.4),
                         ),
                       ],
-
                       SizedBox(height: 0.6.h),
-
-                      // Status row
                       Row(
                         children: [
                           Text(
-                            'Status',
+                            'STATUS:',
                             style: TextStyle(
-                                fontSize: 10.rf,
+                                fontSize: 12.sp,
                                 color: AppColors.textMuted,
-                                fontWeight: FontWeight.w500),
+                                fontWeight: FontWeight.w800),
                           ),
                           SizedBox(width: 1.5.w),
                           Container(
@@ -171,82 +159,98 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.only(top: 0.5.h, bottom: 3.h),
-      itemCount: widget.complaints.sortList().length,
-      itemBuilder: (context, index) {
-        final date = widget.complaints.sortList()[index].keys.first;
-        final complaintsList = widget.complaints.sortList()[index][date];
-        final isExpanded = _expandedDates.contains(date);
-        final hasMore = (complaintsList?.length ?? 0) > 4;
-        final toShow = isExpanded
-            ? complaintsList
-            : hasMore
-                ? complaintsList!.sublist(0, 4)
-                : complaintsList;
+    final hasMore = widget.complaints.length > 4;
+    final toShow = _isExpanded
+        ? widget.complaints
+        : hasMore
+            ? widget.complaints.sublist(0, 4)
+            : widget.complaints;
 
-        return Padding(
-          padding: EdgeInsets.symmetric(horizontal: 5.w),
+    return Column(
+      children: [
+        SectionLabel(title: widget.date),
+        Container(
+          margin: EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          padding:
+              EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SectionLabel(title: date),
-              Container(
-                margin: EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                  //
-                ),
-                padding:
-                    EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ── Complaint items ──────────────────────────────
-                    ..._buildComplaintItems(toShow ?? <Complaint>[]),
-
-                    // ── Overflow count ───────────────────────────────
-                    if (!isExpanded && hasMore)
-                      InkWell(
-                        onTap: () => _toggleDateExpansion(date),
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 1.h),
-                          child: Center(
-                            child: Text(
-                              '+ ${complaintsList!.length - 4} more',
-                              style: TextStyle(
-                                  fontSize: 11.rf,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.teal),
+              if (hasMore)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: GestureDetector(
+                    onTap: () => setState(() => _isExpanded = !_isExpanded),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 2.5.w, vertical: 0.5.h),
+                      margin: EdgeInsets.only(bottom: 0.3.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.teal.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _isExpanded ? 'See less' : 'See more',
+                            style: TextStyle(
+                              fontSize: 9.5.rf,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.teal,
                             ),
+                          ),
+                          SizedBox(width: 0.8.w),
+                          Icon(
+                            _isExpanded
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            color: AppColors.teal,
+                            size: 13,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              // ── Complaint items ──────────────────────────────
+              ..._buildComplaintItems(toShow),
+    
+              // ── Overflow count ───────────────────────────────
+              if (!_isExpanded && hasMore)
+                Padding(
+                  padding: EdgeInsets.only(top: 0.8.h),
+                  child: Center(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _isExpanded = !_isExpanded),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 3.w, vertical: 0.7.h),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF4F7FB),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '+${widget.complaints.length - 4} more',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textMuted,
+                            fontSize: 10.rf,
                           ),
                         ),
                       ),
-                    if (isExpanded && hasMore)
-                      InkWell(
-                        onTap: () => _toggleDateExpansion(date),
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 1.h),
-                          child: Center(
-                            child: Text(
-                              'See Less',
-                              style: TextStyle(
-                                  fontSize: 11.rf,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.teal),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                    ),
+                  ),
                 ),
-              ),
             ],
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 }

@@ -69,10 +69,10 @@
 //           Container(
 //             padding: const EdgeInsets.all(8),
 //             decoration: BoxDecoration(
-//               color: Colors.green.shade50,
+//               color:AppColors.primary.shade50,
 //               shape: BoxShape.circle,
 //             ),
-//             child: Icon(Icons.payment, color: Colors.green.shade700),
+//             child: Icon(Icons.payment, color:AppColors.primary.shade700),
 //           ),
 //           const SizedBox(width: 12),
 //           Expanded(
@@ -167,7 +167,7 @@
 //         ElevatedButton(
 //           onPressed: _isProcessing ? null : _handleConfirm,
 //           style: ElevatedButton.styleFrom(
-//             backgroundColor: Colors.green,
+//             backgroundColor:AppColors.primary,
 //             shape: RoundedRectangleBorder(
 //               borderRadius: BorderRadius.circular(8),
 //             ),
@@ -202,7 +202,7 @@
 //         ScaffoldMessenger.of(context).showSnackBar(
 //           const SnackBar(
 //             content: Text('Payment confirmed!'),
-//             backgroundColor: Colors.green,
+//             backgroundColor:AppColors.primary,
 //           ),
 //         );
 //       } else {

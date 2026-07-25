@@ -3,7 +3,6 @@ import 'package:filter_housing_management_app/src/common/model/duration_model.da
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
-import 'package:filter_housing_management_app/src/common/widgets/screen_note.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/state/invitation_state.dart';
@@ -68,6 +67,10 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
       for (var e in durationList) { if (e.duration == duration) e.selected = true; }
     }
     _allowExitScan = inv.allowExitScan;
+    startDateTime = inv.startDateTime;
+    endDateTime = inv.endDateTime;
+    startTimeValue = inv.startDateTime;
+    endTimeValue = inv.endDateTime;
     startDate  = TextEditingController(text: DateFormat('dd-MM-yyyy').format(inv.startDateTime));
     endDate    = TextEditingController(text: DateFormat('dd-MM-yyyy').format(inv.endDateTime));
     noteToGate = TextEditingController(text: inv.noteToGate);
@@ -89,12 +92,6 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
           appBar: CustomAppBar(title: 'RECREATE INVITE', subtitle: 'Renew guest access'),
           body: Column(
             children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
-                child: const ScreenNote(
-                  text: 'Review and update the details to recreate this visitor invitation.',
-                ),
-              ),
               Expanded(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.symmetric(horizontal: 5.w),

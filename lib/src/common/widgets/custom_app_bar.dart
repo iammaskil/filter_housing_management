@@ -9,25 +9,34 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String subtitle;
   final VoidCallback? onBackPressed;
   final List<Widget>? action;
+  final PreferredSizeWidget? bottom;
+  final bool showBackButton;
 
-  const CustomAppBar(
-      {super.key,
-      required this.title,
-      required this.subtitle,
-      this.onBackPressed,
-      this.action});
+  const CustomAppBar({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.onBackPressed,
+    this.action,
+    this.bottom,
+    this.showBackButton = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
       backgroundColor: AppColors.bgBase,
       centerTitle: true,
-      leading: Padding(
-        padding: EdgeInsets.only(left: 3.w),
-        child: CircleBackButton(
-          onTap: onBackPressed ?? () => Navigator.pop(context),
-        ),
-      ),
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      leading: showBackButton
+          ? Padding(
+              padding: EdgeInsets.only(left: 3.w),
+              child: CircleBackButton(
+                onTap: onBackPressed ?? () => Navigator.pop(context),
+              ),
+            )
+          : null,
       automaticallyImplyLeading: false,
       title: Column(
         children: [
@@ -52,9 +61,12 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       actions: action,
+      bottom: bottom,
     );
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => Size.fromHeight(
+        kToolbarHeight + (bottom?.preferredSize.height ?? 0.0),
+      );
 }
