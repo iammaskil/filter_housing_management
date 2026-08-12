@@ -14,15 +14,17 @@ import 'package:filter_housing_management_app/src/modules/settings/view/settings
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/add_dependent_screen.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/card_detail_view.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/card_request_view.dart';
+import 'package:filter_housing_management_app/src/modules/splash/view/splash_screen.dart';
+import 'package:filter_housing_management_app/src/modules/terms/view/welcome_terms_screen.dart';
 import 'package:filter_housing_management_app/src/modules/unit/view/my_unit_screen.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../modules/auth/view/login_screen.dart';
 
+const _splash = '/splash';
 const _login = '/login';
+const _welcomeTerms = '/welcome-terms';
 const _dashboard = '/dashboard';
 const _estate = '/estate';
 const _editEstate = '/editEstate';
@@ -53,6 +55,8 @@ const _addDependent = '/add-dependent';
 const _payments = '/payments';
 
 abstract class AppRoutes {
+  static String get splash => _splash;
+  static String get welcomeTerms => _welcomeTerms;
   static String get dashboard => _dashboard;
   static String get uploadEstateImage => _uploadEstateImage;
   static String get editEstate => _editEstate;
@@ -89,31 +93,23 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final router = GoRouter(
   navigatorKey: rootNavigatorKey,
-  initialLocation: _onboarding,
+  initialLocation: _splash,
   routes: [
+    GoRoute(
+      path: _splash,
+      builder: (context, state) => const SplashScreen(),
+    ),
     GoRoute(
       path: _onboarding,
       builder: (conetxt, state) => const OnboardingScreen(),
-      redirect: (BuildContext context, GoRouterState state) async {
-        final SharedPreferences prefs = await SharedPreferences.getInstance();
-        bool? onboardindDone = prefs.getBool('onboarding_done');
-        if (onboardindDone == null || onboardindDone == false) {
-          return _onboarding;
-        } else {
-          return _login;
-        }
-      },
     ),
     GoRoute(
       path: _login,
       builder: (context, state) => const LoginScreen(),
-      redirect: (BuildContext context, GoRouterState state) {
-        if (FirebaseAuth.instance.currentUser != null) {
-          return _dashboard;
-        } else {
-          return _login;
-        }
-      },
+    ),
+    GoRoute(
+      path: _welcomeTerms,
+      builder: (context, state) => const WelcomeTermsScreen(),
     ),
     GoRoute(
       path: _dashboard,

@@ -6,14 +6,18 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
+
 class AccessCardsMain extends ConsumerWidget {
   const AccessCardsMain({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userState = ref.watch(userProvider);
+    final estateState = ref.watch(estateProvider);
+    final estateFeatures = estateState.estate.valueOrNull?.features;
     final accessCardsEnabled =
-        userState.user.value?.features?.accessCards ?? false;
+        estateFeatures?.accessCards ?? userState.user.value?.features?.accessCards ?? true;
 
     if (!accessCardsEnabled) {
       return Scaffold(

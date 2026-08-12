@@ -1,4 +1,3 @@
-import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -78,7 +77,7 @@ class PushNotificationRepository {
       "headings": {
         "en": title,
       },
-      "include_external_user_ids": targetUids,
+      "include_external_user_ids": targetUids.toSet().toList(),
       "android_channel_id": "6551689c-5752-47db-a6db-a4182a311c10",
       "data": {
         "route": route,

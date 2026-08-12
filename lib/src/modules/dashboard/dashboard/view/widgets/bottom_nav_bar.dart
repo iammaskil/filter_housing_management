@@ -27,25 +27,26 @@ class BottomNavBar extends ConsumerWidget {
     final panicNotifier = ref.read(panicControllerProvider.notifier);
     final panicState = ref.watch(panicControllerProvider);
     final userState = ref.watch(userProvider);
+    final liveUser =
+        ref.watch(unitUserStreamProvider).value ?? userState.user.value;
+    final estateState = ref.watch(estateProvider);
+    final estateFeatures = estateState.estate.valueOrNull?.features;
 
-    // Get feature flags from user
-    final meetingsEnabled = userState.user.value?.features?.meetings ?? false;
-    final invitationsEnabled =
-        userState.user.value?.features?.invitations ?? false;
-    final panicEnabled = userState.user.value?.features?.panic ?? false;
+    // Get feature flags from Estate (configured in Admin App) with user fallback
+    final meetingsEnabled = estateFeatures?.meetings ?? liveUser?.features?.meetings ?? true;
+    final invitationsEnabled = estateFeatures?.invitations ?? liveUser?.features?.invitations ?? true;
+    final panicEnabled = estateFeatures?.panic ?? liveUser?.features?.panic ?? true;
 
     // Member-specific restrictions
-    final isMember = ref.watch(isMemberTypeProvider);
-    final isInUnit = ref.watch(isMemberProvider);
-    final isRestrictedByPrincipal =
-        userState.user.value?.isRestrictedByPrincipal ?? false;
+    final isMember = liveUser?.isMember ?? false;
+    final isInUnit = liveUser?.isInUnit ?? false;
+    final isRestrictedByPrincipal = liveUser?.isRestrictedByPrincipal ?? false;
 
     // Members not in a unit: disable everything except Panic and Settings
     // Members in a unit but restricted by principal: also disable everything except Panic and Settings
     final memberBlocked = isMember && (!isInUnit || isRestrictedByPrincipal);
 
     // pilot mode
-    final estateState = ref.watch(estateProvider);
     final pilotSettings = estateState.estate.valueOrNull?.pilotSettings;
     final bool isPilotModeEnabled = pilotSettings?.isEnabled ?? false;
     final bool communityLocked =

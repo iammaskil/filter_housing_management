@@ -214,7 +214,6 @@ class _PhotoPicker extends StatelessWidget {
                 color: hasImage ? AppColors.primary : AppColors.border,
                 width: hasImage ? 2.5 : 1.5,
               ),
-              boxShadow: hasImage ? AppColors.cardShadow : AppColors.subtleShadow,
               image: hasImage
                   ? DecorationImage(
                       image: FileImage(imageFile!), fit: BoxFit.cover)
@@ -244,14 +243,6 @@ class _PhotoPicker extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               border:
                   Border.all(color: hasImage ? AppColors.primary : AppColors.border),
-              boxShadow: hasImage
-                  ? [
-                      BoxShadow(
-                          color: AppColors.primary.withOpacity(0.25),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4))
-                    ]
-                  : [],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

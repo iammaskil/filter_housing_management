@@ -50,16 +50,18 @@ class DashboardNotificationList extends ConsumerWidget {
       stream: notificationStream,
       builder: (context, snapshot) {
         if (!snapshot.hasData) return const SizedBox();
-        final currentUid = ref.read(userProvider).user.value!.uid;
-        final currentEstateId = ref.read(userProvider).user.value!.estateId;
-        final userStreet = ref.read(userProvider).user.value!.blockOrStreetName;
+        final user = ref.read(userProvider).user.value;
+        final currentUid = user?.uid ?? '';
+        final currentEstateId = user?.estateId ?? '';
+        final userStreet = user?.blockOrStreetName;
+        final userCreatedAt = user?.createdAt ?? user?.unitJoinDate;
 
         final notifications = _sorted(
           snapshot.data!.docs
               .map((e) =>
                   NotificationModel.fromMap(e.data() as Map<String, dynamic>))
               .where((item) =>
-                  _shouldShow(item, currentUid, currentEstateId, userStreet))
+                  _shouldShow(item, currentUid, currentEstateId, userStreet, userCreatedAt))
               .toList(),
         );
 
@@ -198,7 +200,15 @@ class DashboardNotificationList extends ConsumerWidget {
     String currentUid,
     String currentEstateId,
     String? userStreet,
+    DateTime? userCreatedAt,
   ) {
+    // ── Filter out notifications created BEFORE user's account creation / join date ──
+    if (userCreatedAt != null) {
+      final cutoffDate = userCreatedAt.subtract(const Duration(minutes: 5));
+      final notifDate = item.updatedAt ?? item.createdDate;
+      if (notifDate.isBefore(cutoffDate)) return false;
+    }
+
     if (item.notificationType == NotificationType.feature.name) return false;
 
     if (item.notificationType == NotificationType.notice.name) {

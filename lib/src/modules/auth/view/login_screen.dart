@@ -57,83 +57,84 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       children: [
                         Expanded(
                           child: Form(
-                                  key: _formkey,
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Welcome !',
-                                        style: AppTextStyles.headings,
+                            key: _formkey,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Welcome !',
+                                  style: AppTextStyles.headings,
+                                ),
+                                1.sH(),
+                                Text(
+                                  'Please login to continue on this app',
+                                  style: AppTextStyles.subHeadings,
+                                ),
+                                3.sH(),
+                                TextFormField(
+                                  controller: _phoneNumberController,
+                                  decoration: const InputDecoration(
+                                    label: Text('Phone number'),
+                                  ),
+                                  validator: (value) {
+                                    if (value!.length < 10) {
+                                      return 'Enter a valid number';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                2.5.sH(),
+                                TextFormField(
+                                  controller: _passwordController,
+                                  obscureText: passwordHidden,
+                                  decoration: InputDecoration(
+                                    suffixIcon: InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          passwordHidden = !passwordHidden;
+                                        });
+                                      },
+                                      child: Icon(
+                                        passwordHidden == true
+                                            ? Icons.visibility
+                                            : Icons.visibility_off,
+                                        size: 20,
                                       ),
-                                      1.sH(),
-                                      Text(
-                                        'Please login to continue on this app',
-                                        style: AppTextStyles.subHeadings,
+                                    ),
+                                    label: const Text('Password'),
+                                  ),
+                                  validator: (value) {
+                                    if (value!.isEmpty) {
+                                      return 'Password can not be empty';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(top: 1.h),
+                                    child: TextButton(
+                                      onPressed: () {
+                                        context.push('/forgetPassword');
+                                      },
+                                      child: Text(
+                                        'Forgot Password?',
+                                        style: AppTextStyles.textButton,
                                       ),
-                                      3.sH(),
-                                      TextFormField(
-                                        controller: _phoneNumberController,
-                                        decoration: const InputDecoration(
-                                          label: Text('Phone number'),
-                                        ),
-                                        validator: (value) {
-                                          if (value!.length < 10) {
-                                            return 'Enter a valid number';
-                                          }
-                                          return null;
-                                        },
-                                      ),
-                                      2.5.sH(),
-                                      TextFormField(
-                                        controller: _passwordController,
-                                        obscureText: passwordHidden,
-                                        decoration: InputDecoration(
-                                          suffixIcon: InkWell(
-                                            onTap: () {
-                                              setState(() {
-                                                passwordHidden = !passwordHidden;
-                                              });
-                                            },
-                                            child: Icon(
-                                              passwordHidden == true
-                                                  ? Icons.visibility
-                                                  : Icons.visibility_off,
-                                              size: 20,
-                                            ),
-                                          ),
-                                          label: const Text('Password'),
-                                        ),
-                                        validator: (value) {
-                                          if (value!.isEmpty) {
-                                            return 'Password can not be empty';
-                                          }
-                                          return null;
-                                        },
-                                      ),
-                                      Align(
-                                        alignment: Alignment.centerRight,
-                                        child: Padding(
-                                          padding: EdgeInsets.only(top: 1.h),
-                                          child: TextButton(
-                                            onPressed: () {
-                                              context.push('/forgetPassword');
-                                            },
-                                            child: Text(
-                                              'Forgot Password?',
-                                              style: AppTextStyles.textButton,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      3.sH(),
-                                    ],
+                                    ),
                                   ),
                                 ),
+                                3.sH(),
+                              ],
+                            ),
+                          ),
                         ),
                         AppButton.solid(
                           text: 'Login',
-                          isLoading: authState.loadingState == AuthLoadingState.loading,
+                          isLoading: authState.loadingState ==
+                              AuthLoadingState.loading,
                           onPressed: () {
                             closeKeyboard(context);
                             if (_formkey.currentState!.validate()) {

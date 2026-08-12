@@ -1,3 +1,6 @@
+import 'package:filter_housing_management_app/src/modules/splash/resolve_app_destination.dart';
+import 'package:filter_housing_management_app/src/modules/terms/repository/terms_repository.dart';
+import 'package:filter_housing_management_app/src/modules/terms/provider/terms_providers.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
@@ -85,6 +88,9 @@ class AuthController extends StateNotifier<AuthState> {
               residentResult.estate.estateId, residentResult.user.uid);
           await _userProvider.getUser();
 
+          // Resolve destination (Local first -> Firestore -> Sync to local)
+          final destination = await resolveAppDestination(ref);
+
           // Invalidate all data providers so they rebuild fresh for this user
           _invalidateDataProviders(ref);
 
@@ -104,7 +110,14 @@ class AuthController extends StateNotifier<AuthState> {
           }
 
           if (context.mounted) {
-            context.go(AppRoutes.dashboard);
+            switch (destination) {
+              case AppDestination.welcomeTerms:
+                context.go(AppRoutes.welcomeTerms);
+                break;
+              default:
+                context.go(AppRoutes.dashboard);
+                break;
+            }
           }
 
           state = AuthState(
@@ -167,6 +180,9 @@ class AuthController extends StateNotifier<AuthState> {
               await _authRepository.saveToken(
                   residentResult.estate.estateId, uid);
               await _userProvider.getUser();
+
+              final destination = await resolveAppDestination(ref);
+
               // Invalidate stale data providers for the restored account
               _invalidateDataProviders(ref);
               // Re-bind OneSignal on account restore
@@ -181,7 +197,16 @@ class AuthController extends StateNotifier<AuthState> {
                     .read(tokenControllerProvider)
                     .addTokenIfNotExists(uid: uid, fcmToken: token);
               }
-              if (context.mounted) context.go(AppRoutes.dashboard);
+              if (context.mounted) {
+                switch (destination) {
+                  case AppDestination.welcomeTerms:
+                    context.go(AppRoutes.welcomeTerms);
+                    break;
+                  default:
+                    context.go(AppRoutes.dashboard);
+                    break;
+                }
+              }
               state = AuthState(AsyncValue.data(residentResult.estate),
                   AuthLoadingState.idle);
             },
@@ -217,9 +242,15 @@ class AuthController extends StateNotifier<AuthState> {
     if (context != null && context.mounted) {
       LoadingWidget.show(context, message: 'Signing out');
     }
-    await ref
-        .read(tokenControllerProvider)
-        .removeToken(uid: ref.read(userProvider).user.value!.uid);
+
+    final currentUser = ref.read(userProvider).user.value;
+    if (currentUser != null) {
+      await TermsRepository.clearLocalAcceptance(currentUser.uid);
+      await ref
+          .read(tokenControllerProvider)
+          .removeToken(uid: currentUser.uid);
+    }
+
     await _authRepository.signOut();
     OneSignal.logout();
 

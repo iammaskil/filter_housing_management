@@ -1,4 +1,3 @@
-import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
@@ -81,7 +80,7 @@ class PanicRepository {
         "en": title,
       },
       "android_channel_id": "6551689c-5752-47db-a6db-a4182a311c10",
-      "include_external_user_ids": targetUids,
+      "include_external_user_ids": targetUids.toSet().toList(),
       "data": {
         "route": route,
       },

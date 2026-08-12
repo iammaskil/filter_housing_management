@@ -105,6 +105,18 @@ class EstateUser {
   /// When this resident's deactivation was requested.
   final DateTime? deactivatedAt;
 
+  /// Whether this user has accepted the FILTER Terms of Service & Privacy Policy.
+  final bool acceptedTerms;
+
+  /// When this user accepted the Terms of Service.
+  final DateTime? acceptedTermsAt;
+
+  /// The version of terms accepted by the user (e.g. "2026-08-11").
+  final String? termsVersion;
+
+  /// Whether the user has completed the welcome flow.
+  final bool welcomeCompleted;
+
   // ── FM fields ──
   final String? specialty;
   final String? currentTicketId;
@@ -139,6 +151,10 @@ class EstateUser {
     this.createdAt,
     this.isDeactivated = false,
     this.deactivatedAt,
+    this.acceptedTerms = false,
+    this.acceptedTermsAt,
+    this.termsVersion,
+    this.welcomeCompleted = false,
     this.specialty,
     this.currentTicketId,
     this.currentEstateId,
@@ -202,6 +218,10 @@ class EstateUser {
     DateTime? createdAt,
     bool? isDeactivated,
     DateTime? deactivatedAt,
+    bool? acceptedTerms,
+    DateTime? acceptedTermsAt,
+    String? termsVersion,
+    bool? welcomeCompleted,
     String? specialty,
     String? currentTicketId,
     String? currentEstateId,
@@ -235,6 +255,10 @@ class EstateUser {
       createdAt: createdAt ?? this.createdAt,
       isDeactivated: isDeactivated ?? this.isDeactivated,
       deactivatedAt: deactivatedAt ?? this.deactivatedAt,
+      acceptedTerms: acceptedTerms ?? this.acceptedTerms,
+      acceptedTermsAt: acceptedTermsAt ?? this.acceptedTermsAt,
+      termsVersion: termsVersion ?? this.termsVersion,
+      welcomeCompleted: welcomeCompleted ?? this.welcomeCompleted,
       specialty: specialty ?? this.specialty,
       currentTicketId: currentTicketId ?? this.currentTicketId,
       currentEstateId: currentEstateId ?? this.currentEstateId,
@@ -271,6 +295,10 @@ class EstateUser {
       'created_at': createdAt != null ? Timestamp.fromDate(createdAt!) : null,
       'is_deactivated': isDeactivated,
       'deactivated_at': deactivatedAt != null ? Timestamp.fromDate(deactivatedAt!) : null,
+      'accepted_terms': acceptedTerms,
+      'accepted_terms_at': acceptedTermsAt != null ? Timestamp.fromDate(acceptedTermsAt!) : null,
+      'terms_version': termsVersion,
+      'welcome_completed': welcomeCompleted,
       'specialty': specialty,
       'current_ticket_id': currentTicketId,
       'current_estate_id': currentEstateId,
@@ -333,6 +361,10 @@ class EstateUser {
       createdAt: _parseDateTime(map['created_at']),
       isDeactivated: map['is_deactivated'] as bool? ?? false,
       deactivatedAt: _parseDateTime(map['deactivated_at']),
+      acceptedTerms: map['accepted_terms'] as bool? ?? false,
+      acceptedTermsAt: _parseDateTime(map['accepted_terms_at']),
+      termsVersion: map['terms_version'] as String?,
+      welcomeCompleted: map['welcome_completed'] as bool? ?? false,
       specialty: map['specialty'] as String?,
       currentTicketId: map['current_ticket_id'] as String?,
       currentEstateId: map['current_estate_id'] as String?,

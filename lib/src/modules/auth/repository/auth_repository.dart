@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:filter_housing_management_app/src/modules/terms/repository/terms_repository.dart';
 import '../../../common/providers.dart';
 import '../../../common/firestore_paths.dart';
 import '../../../utils/utils.dart' as reader;
@@ -225,6 +226,10 @@ class AuthRepository {
       try {
         await _db.collection(FP.tokens(estateId)).doc(userId).delete();
       } catch (_) {}
+    }
+
+    if (userId != null) {
+      await TermsRepository.clearLocalAcceptance(userId);
     }
 
     await prefs.remove('estate_id');

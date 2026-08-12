@@ -1,16 +1,14 @@
+import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/state/access_cards_state.dart';
-import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
-
-import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
@@ -29,6 +27,9 @@ class CardRequestScreen extends ConsumerWidget {
     final bool isClosed = hasInventorySystem && !inventory.isActive;
     final bool isSoldOut = hasInventorySystem && inventory.availableCards <= 0;
     final bool canRequest = !hasInventorySystem || (!isClosed && !isSoldOut);
+    final priceLabel = inventory != null
+        ? '₦${NumberFormat('#,###').format(inventory.cardPrice)}'
+        : '₦5,000';
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
@@ -45,11 +46,14 @@ class CardRequestScreen extends ConsumerWidget {
               SizedBox(height: 3.h),
 
               // ── Main Card ─────────────────────────────────
-              _MainCard(),
+              _MainCard(priceLabel: priceLabel),
               SizedBox(height: 3.h),
 
               // ── What to Expect ────────────────────────────
-              _StepsSection(isAutomatedPayments: isAutomatedPayments),
+              _StepsSection(
+                isAutomatedPayments: isAutomatedPayments,
+                priceLabel: priceLabel,
+              ),
               SizedBox(height: 4.h),
 
               // ── Submit ────────────────────────────────────
@@ -75,6 +79,9 @@ class CardRequestScreen extends ConsumerWidget {
 // ── Main Card ──────────────────────────────────────────────────────────────────
 
 class _MainCard extends ConsumerWidget {
+  final String priceLabel;
+  const _MainCard({required this.priceLabel});
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Container(
@@ -179,7 +186,7 @@ class _MainCard extends ConsumerWidget {
                     ],
                   ),
                   Text(
-                    '₦5,000',
+                    priceLabel,
                     style: TextStyle(
                       fontSize: 16.rf,
                       fontWeight: FontWeight.w800,
@@ -201,8 +208,12 @@ class _MainCard extends ConsumerWidget {
 
 class _StepsSection extends StatelessWidget {
   final bool isAutomatedPayments;
+  final String priceLabel;
   
-  const _StepsSection({required this.isAutomatedPayments});
+  const _StepsSection({
+    required this.isAutomatedPayments,
+    required this.priceLabel,
+  });
 
   List<(IconData, String, String)> get _steps => [
     (
@@ -213,7 +224,7 @@ class _StepsSection extends StatelessWidget {
     (
       Icons.payments_outlined,
       isAutomatedPayments ? 'Pay the Fee' : 'Settle the Fee',
-      isAutomatedPayments ? '₦5,000 processing fee is generated for payment.' : '₦5,000 processing fee must be settled with the estate manager.'
+      isAutomatedPayments ? '$priceLabel processing fee is generated for payment.' : '$priceLabel processing fee must be settled with the estate manager.'
     ),
     (
       Icons.credit_card_rounded,

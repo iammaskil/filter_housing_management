@@ -16,6 +16,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dar
 import 'package:filter_housing_management_app/src/common/widgets/loading_tile_widget.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 
 import '../../../common/assets.dart';
 import '../../../common/colors.dart';
@@ -304,11 +305,21 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
     WidgetRef ref,
   ) {
     List<NotificationModel> notifications = [];
-    final currentUid = ref.read(userProvider).user.value!.uid;
-    final currentEstateId = ref.read(userProvider).user.value!.estateId;
-    final userStreet = ref.read(userProvider).user.value!.blockOrStreetName;
+    final currentUser = ref.read(unitUserStreamProvider).value ?? ref.read(userProvider).user.value;
+    final currentUid = currentUser?.uid ?? '';
+    final currentEstateId = currentUser?.estateId ?? '';
+    final userStreet = currentUser?.blockOrStreetName;
+    final userCreatedAt = currentUser?.createdAt ?? currentUser?.unitJoinDate;
 
     for (var item in data) {
+      // ── Skip notifications created before user account creation / join date ──
+      if (userCreatedAt != null) {
+        final cutoffDate = userCreatedAt.subtract(const Duration(minutes: 5));
+        final notifDate = item.updatedAt ?? item.createdDate;
+        if (notifDate.isBefore(cutoffDate)) {
+          continue;
+        }
+      }
       if (item.notificationType == NotificationType.notice.name) {
         final isAdminNotice = item.source == 'admin' || item.estateId.isEmpty;
         if (isAdminNotice) {
@@ -527,6 +538,14 @@ void navigateToNotificationTarget(
   WidgetRef ref,
   NotificationModel notification,
 ) {
+  final titleLower = notification.title.toLowerCase();
+
+  // "Removed from Unit" or unit assignment notifications must route to My Unit screen
+  if (titleLower.contains('removed from unit') || titleLower.contains('unit accepted') || titleLower.contains('unit invite')) {
+    context.push(AppRoutes.myUnit);
+    return;
+  }
+
   final type = notificationTypeFromString(notification.notificationType);
 
   switch (type) {

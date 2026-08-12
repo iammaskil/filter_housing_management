@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/repository/notification_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,11 +20,15 @@ class NotificationController {
 
 
   /// Merged stream (broadcasts + user personal notifications) returned as a List<NotificationModel>
-  Stream<List<NotificationModel>> get notificationListStreamForUser =>
-      _repository.getNotificationsForUserMerged(
-        ref.read(userProvider).user.value!.estateId,
-        ref.read(userProvider).user.value!.uid,
-      );
+  Stream<List<NotificationModel>> get notificationListStreamForUser {
+    final user = ref.read(unitUserStreamProvider).value ?? ref.read(userProvider).user.value;
+    final userCreatedAt = user?.createdAt ?? user?.unitJoinDate;
+    return _repository.getNotificationsForUserMerged(
+      user?.estateId ?? '',
+      user?.uid ?? '',
+      userCreatedAt: userCreatedAt,
+    );
+  }
   void addToUserViewedList({
     required String notificationId,
     String? estateId,

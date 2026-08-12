@@ -32,5 +32,6 @@ abstract class AppAssets {
   static String get patrol => 'assets/icons/patrol.svg';
   static String get accessCard => 'assets/icons/access_card.svg';
   static String get invitations => 'assets/icons/invitation.svg';
+  static String get appLogo => 'assets/images/app_logo.png';
 }
 

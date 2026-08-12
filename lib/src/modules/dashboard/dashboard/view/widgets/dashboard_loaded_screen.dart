@@ -100,14 +100,16 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
     // Watch the estate state to rebuild when it changes
     final estateState = ref.watch(estateProvider);
 
-    // You might also want to watch user changes
+    // Watch user changes (static cache fallback)
     final userState = ref.watch(userProvider);
+    // Live user stream from Firestore
+    final liveUser =
+        ref.watch(unitUserStreamProvider).value ?? userState.user.value;
 
     // Member-specific restrictions
-    final isMember = ref.watch(isMemberTypeProvider);
-    final isInUnit = ref.watch(isMemberProvider);
-    final isRestrictedByPrincipal =
-        userState.user.value?.isRestrictedByPrincipal ?? false;
+    final isMember = liveUser?.isMember ?? false;
+    final isInUnit = liveUser?.isInUnit ?? false;
+    final isRestrictedByPrincipal = liveUser?.isRestrictedByPrincipal ?? false;
     // Members not in a unit or restricted by principal: block feature cards
     final memberBlocked = isMember && (!isInUnit || isRestrictedByPrincipal);
 
@@ -122,6 +124,13 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
         .watch(activationControllerProvider)
         .takeAction(ref.read(authRepositoryProvider), context);
     final notification = ref.read(notificationControllerProvider);
+
+    // Feature flags from Estate (configured in Admin App) with user fallback
+    final estateFeatures = estateState.estate.valueOrNull?.features;
+    final invitationsEnabled = estateFeatures?.invitations ?? liveUser?.features?.invitations ?? true;
+    final meetingsEnabled = estateFeatures?.meetings ?? liveUser?.features?.meetings ?? true;
+    final complaintsEnabled = estateFeatures?.complaints ?? liveUser?.features?.complaints ?? true;
+    final pollsEnabled = estateFeatures?.polls ?? liveUser?.features?.polls ?? true;
 
     return Scaffold(
       backgroundColor: _kBodyBg,
@@ -182,9 +191,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                       title: 'Invitations',
                                       subTitle: 'View invitation history',
                                       isEnabled: !memberBlocked &&
-                                          (userState.user.value?.features
-                                                  ?.invitations ??
-                                              false),
+                                          invitationsEnabled,
                                     ),
                                   ),
                                   3.sW(),
@@ -200,9 +207,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                           'Keep up with activities in your community',
                                       isEnabled: !memberBlocked &&
                                           !communityLocked &&
-                                          (userState.user.value?.features
-                                                  ?.meetings ??
-                                              false),
+                                          meetingsEnabled,
                                     ),
                                   ),
                                 ],
@@ -221,9 +226,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                       subTitle: '⁠File complaint',
                                       isEnabled: !memberBlocked &&
                                           !communityLocked &&
-                                          (userState.user.value?.features
-                                                  ?.complaints ??
-                                              false),
+                                          complaintsEnabled,
                                     ),
                                   ),
                                   3.sW(),
@@ -239,9 +242,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                                           'Participate in decision making',
                                       isEnabled: !memberBlocked &&
                                           !communityLocked &&
-                                          (userState.user.value?.features
-                                                  ?.polls ??
-                                              false),
+                                          pollsEnabled,
                                     ),
                                   ),
                                 ],

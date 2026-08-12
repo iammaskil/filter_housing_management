@@ -1,4 +1,3 @@
-import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
@@ -8,6 +7,7 @@ import 'package:filter_housing_management_app/src/common/model/card_inventory.da
 import 'package:filter_housing_management_app/src/common/model/dependent.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
+import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/repository/push_notification_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -181,6 +181,29 @@ class AccessCardsRepository {
     });
   }
 
+  /// Asserts that a target resident does not exceed the 3-card limit.
+  /// Blacklisted and expired cards do not count toward this limit.
+  Future<void> _assertCardLimitNotExceeded(String estateId, String targetId) async {
+    final snap = await _db
+        .collection(FP.cardRequests(estateId))
+        .where('target_id', isEqualTo: targetId)
+        .get();
+
+    final nonBlacklisted = snap.docs.where((doc) {
+      final data = doc.data();
+      final isBlacklisted = data['is_blacklisted'] as bool? ?? false;
+      final status = data['status'] as String?;
+      return !isBlacklisted &&
+          status != CardRequestStatus.expired &&
+          status != CardRequestStatus.rejected;
+    }).length;
+
+    if (nonBlacklisted >= 3) {
+      throw Exception(
+          'Maximum limit of 3 cards reached for this resident. Blacklist or delete an existing card to open a slot.');
+    }
+  }
+
   // ── Principal Self-Request Flow ──
 
   /// Principal requests an access card for themselves.
@@ -190,6 +213,8 @@ class AccessCardsRepository {
     final userState = _reader(userProvider);
     final user = userState.user.value;
     if (userId == null || user == null) throw Exception('User not logged in');
+
+    await _assertCardLimitNotExceeded(user.estateId, userId);
 
     final billRef = _db.collection('bills').doc();
     final reqRef  = _cardRequestsCollection.doc();
@@ -209,7 +234,7 @@ class AccessCardsRepository {
         estateId: user.estateId,
         title: 'Access Card: ${user.name}',
         description: 'Fee for personal access card issuance.',
-        amount: expiresAt != null
+        amount: invSnap.exists
             ? CardInventory.fromMap(invSnap.data()!).cardPrice
             : cardFee,
         billType: BillType.optional,
@@ -253,6 +278,8 @@ class AccessCardsRepository {
     final user = userState.user.value;
     if (userId == null || user == null) throw Exception('User not logged in');
 
+    await _assertCardLimitNotExceeded(user.estateId, targetId);
+
     final billRef = _db.collection('bills').doc();
     final reqRef  = _cardRequestsCollection.doc();
     final invRef  = _inventoryRef(user.estateId);
@@ -271,7 +298,7 @@ class AccessCardsRepository {
         estateId: user.estateId,
         title: 'Access Card: $targetName',
         description: 'Fee for access card issuance.',
-        amount: expiresAt != null
+        amount: invSnap.exists
             ? CardInventory.fromMap(invSnap.data()!).cardPrice
             : cardFee,
         billType: BillType.optional,
@@ -317,6 +344,8 @@ class AccessCardsRepository {
     if (principalId == null) {
       throw Exception('You must be in a unit to request an access card');
     }
+
+    await _assertCardLimitNotExceeded(user.estateId, userId);
 
     final reqRef = _cardRequestsCollection.doc();
     final request = AccessCardRequest(
@@ -371,7 +400,7 @@ class AccessCardsRepository {
         estateId: user.estateId,
         title: 'Access Card: $targetName',
         description: 'Fee for approved access card issuance.',
-        amount: expiresAt != null
+        amount: invSnap.exists
             ? CardInventory.fromMap(invSnap.data()!).cardPrice
             : cardFee,
         billType: BillType.optional,
@@ -469,10 +498,10 @@ class AccessCardsRepository {
 
   // ── Dummy Payment ──
 
-  /// Pays the bill linked to a card request.
+  /// Pays the bill linked to a card request and logs the transaction to Payment History.
   /// Uses a transaction to guard against the expiry cron racing ahead —
   /// if the request was already expired, the payment is rejected.
-  Future<void> payForCard(String requestId) async {
+  Future<void> payForCard(String requestId, {String? reference, int? amount}) async {
     final userId = _currentUserId;
     final user = _currentUser;
     if (userId == null || user == null) throw Exception('User not logged in');
@@ -495,6 +524,10 @@ class AccessCardsRepository {
       final billId = data['bill_id'] as String?;
       if (billId == null) throw Exception('No bill linked to this request');
 
+      final targetName = data['target_name'] as String? ?? user.name;
+      final payAmount = amount ?? 5000;
+      final txRef = reference ?? 'CARD_${DateTime.now().millisecondsSinceEpoch}';
+
       // Mark bill as paid
       tx.update(_db.collection('bills').doc(billId), {
         'paid_by_resident_ids': FieldValue.arrayUnion([userId]),
@@ -506,6 +539,25 @@ class AccessCardsRepository {
         'payment_status': 'paid',
         'expires_at': null,
       });
+
+      // Log transaction to Payment History
+      final transactionRef = _db.collection(FP.paymentTransactions(_eId)).doc();
+      final transaction = PaymentTransaction(
+        id: transactionRef.id,
+        residentId: userId,
+        residentName: user.name,
+        estateId: _eId,
+        amount: payAmount,
+        type: PaymentTransactionType.oneTimeBill,
+        description: 'Access Card Processing Fee: $targetName',
+        periodDescription: 'Access Card',
+        paymentDate: DateTime.now(),
+        paymentMethod: 'Paystack',
+        reference: txRef,
+        status: PaymentTransactionStatus.success,
+        billId: billId,
+      );
+      tx.set(transactionRef, transaction.toMap());
     });
   }
 
@@ -557,6 +609,24 @@ class AccessCardsRepository {
 
       final wasPendingPayment =
           data['status'] == CardRequestStatus.pendingPayment;
+
+      // Write audit log for admin app
+      final logRef = _db.collection(FP.cardDeletionLogs(user.estateId)).doc();
+      tx.set(logRef, {
+        'id': logRef.id,
+        'card_request_id': requestId,
+        'estate_id': user.estateId,
+        'principal_resident_id': userId,
+        'deleted_by_uid': userId,
+        'deleted_by_name': user.name,
+        'deleted_at': FieldValue.serverTimestamp(),
+        'target_id': data['target_id'] ?? '',
+        'target_name': data['target_name'] ?? '',
+        'target_type': data['target_type'] ?? '',
+        'card_details': data,
+        'reason':
+            'Deleted by resident from Housing App (Card status: ${data['status']})',
+      });
 
       tx.delete(reqRef);
 
@@ -646,6 +716,7 @@ class AccessCardsRepository {
       final targetUids = allTokens
           .where((token) => token.uid == targetUserId)
           .map((token) => token.uid)
+          .toSet()
           .toList();
 
       if (targetUids.isNotEmpty) {

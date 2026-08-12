@@ -11,6 +11,7 @@ import 'package:filter_housing_management_app/src/modules/settings/controller/se
 import 'package:filter_housing_management_app/src/modules/settings/view/account_information.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/delete_account_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/edit_password_screen.dart';
+import 'package:filter_housing_management_app/src/modules/terms/view/terms_of_service_screen.dart';
 import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/material.dart';
@@ -115,6 +116,15 @@ class SettingsScreen extends ConsumerWidget {
                   SizedBox(height: 1.2.h),
                   _SettingsCard(
                     items: [
+                      _SettingsItem(
+                        icon: Icons.gavel_rounded,
+                        label: 'Terms of Service & Privacy Policy',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const TermsOfServiceScreen(isReadOnly: true),
+                          ),
+                        ),
+                      ),
                       _SettingsItem(
                         icon: Icons.star_outline_rounded,
                         label: 'Rate Us',

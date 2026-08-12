@@ -32,248 +32,251 @@ class AccessCardVisual extends StatelessWidget {
     // Overall active/inactive state
     final isInactive = isBlocked || (isIssued && !(request?.isActive ?? true));
 
-    return AspectRatio(
-      aspectRatio: 1.586, // standard credit card ratio
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isInactive
-                ? [
-                    const Color(0xFF475569),
-                    const Color(0xFF1E293B)
-                  ] // Greyed out for inactive
-                : [
-                    const Color(0xFF0F172A),
-                    const Color(0xFF1E293B),
-                    const Color(0xFF334155)
-                  ], // Deep navy/charcoal for active
-          ),
+    return Material(
+      type: MaterialType.transparency,
+      child: AspectRatio(
+        aspectRatio: 1.586, // standard credit card ratio
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isInactive
+                  ? [
+                      const Color(0xFF475569),
+                      const Color(0xFF1E293B)
+                    ] // Greyed out for inactive
+                  : [
+                      const Color(0xFF0F172A),
+                      const Color(0xFF1E293B),
+                      const Color(0xFF334155)
+                    ], // Deep navy/charcoal for active
+            ),
 
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Stack(
-            children: [
-              // Subtle background pattern/sheen
-              Positioned(
-                top: -5.h,
-                right: -5.h,
-                child: Container(
-                  width: 20.h,
-                  height: 20.h,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        Colors.white.withOpacity(isInactive ? 0.02 : 0.05),
-                        Colors.transparent,
-                      ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Stack(
+              children: [
+                // Subtle background pattern/sheen
+                Positioned(
+                  top: -5.h,
+                  right: -5.h,
+                  child: Container(
+                    width: 20.h,
+                    height: 20.h,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          Colors.white.withOpacity(isInactive ? 0.02 : 0.05),
+                          Colors.transparent,
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                bottom: -2.h,
-                left: -2.w,
-                child: CustomPaint(
-                  size: Size(30.w, 15.h),
-                  painter: _CircuitPainter(isInactive ? 0.05 : 0.15),
+                Positioned(
+                  bottom: -2.h,
+                  left: -2.w,
+                  child: CustomPaint(
+                    size: Size(30.w, 15.h),
+                    painter: _CircuitPainter(isInactive ? 0.05 : 0.15),
+                  ),
                 ),
-              ),
 
-              // Main content
-              Padding(
-                padding: EdgeInsets.all(5.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Top row: Avatar + Logo/Title
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // Avatar
-                        Container(
-                          width: 8.h,
-                          height: 8.h,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isInactive
-                                  ? Colors.grey.withOpacity(0.3)
-                                  : Colors.white.withOpacity(0.2),
-                              width: 2,
+                // Main content
+                Padding(
+                  padding: EdgeInsets.all(5.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Top row: Avatar + Logo/Title
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          // Avatar
+                          Container(
+                            width: 8.h,
+                            height: 8.h,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isInactive
+                                    ? Colors.grey.withOpacity(0.3)
+                                    : Colors.white.withOpacity(0.2),
+                                width: 2,
+                              ),
+                              color: Colors.white10,
+                              image: imageUrl != null && imageUrl!.isNotEmpty
+                                  ? DecorationImage(
+                                      image: NetworkImage(imageUrl!),
+                                      fit: BoxFit.cover,
+                                      colorFilter: isInactive
+                                          ? const ColorFilter.mode(
+                                              Colors.grey, BlendMode.saturation)
+                                          : null,
+                                    )
+                                  : null,
                             ),
-                            color: Colors.white10,
-                            image: imageUrl != null && imageUrl!.isNotEmpty
-                                ? DecorationImage(
-                                    image: NetworkImage(imageUrl!),
-                                    fit: BoxFit.cover,
-                                    colorFilter: isInactive
-                                        ? const ColorFilter.mode(
-                                            Colors.grey, BlendMode.saturation)
-                                        : null,
-                                  )
+                            child: (imageUrl == null || imageUrl!.isEmpty)
+                                ? Icon(Icons.person,
+                                    color: Colors.white54, size: 4.h)
                                 : null,
                           ),
-                          child: (imageUrl == null || imageUrl!.isEmpty)
-                              ? Icon(Icons.person,
-                                  color: Colors.white54, size: 4.h)
-                              : null,
-                        ),
-                        // Top Right: NFC Icon + Estate Access Label
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Icon(Icons.nfc_rounded,
-                                color: isInactive
-                                    ? Colors.white30
-                                    : Colors.white70,
-                                size: 3.h),
-                            SizedBox(height: 0.5.h),
-                            Text(
-                              'ESTATE ACCESS',
-                              style: TextStyle(
-                                color: isInactive
-                                    ? Colors.white30
-                                    : Colors.white54,
-                                fontSize: 8.rf,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.5,
+                          // Top Right: NFC Icon + Estate Access Label
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Icon(Icons.nfc_rounded,
+                                  color: isInactive
+                                      ? Colors.white30
+                                      : Colors.white70,
+                                  size: 3.h),
+                              SizedBox(height: 0.5.h),
+                              Text(
+                                'ESTATE ACCESS',
+                                style: TextStyle(
+                                  color: isInactive
+                                      ? Colors.white30
+                                      : Colors.white54,
+                                  fontSize: 8.rf,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.5,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-
-                    // Center/Bottom: Details
-                    Text(
-                      targetName.toUpperCase(),
-                      style: TextStyle(
-                        color: isInactive ? Colors.white60 : Colors.white,
-                        fontSize: 14.rf,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 2.0,
-                        shadows: isInactive
-                            ? []
-                            : [
-                                Shadow(
-                                    color: Colors.black.withOpacity(0.5),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 2)),
-                              ],
+                            ],
+                          ),
+                        ],
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    SizedBox(height: 0.5.h),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              targetType.toUpperCase(),
-                              style: TextStyle(
-                                color: isInactive
-                                    ? Colors.white30
-                                    : AppColors.primaryLight.withOpacity(0.8),
-                                fontSize: 9.rf,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 1.2,
+                      const Spacer(),
+
+                      // Center/Bottom: Details
+                      Text(
+                        targetName.toUpperCase(),
+                        style: TextStyle(
+                          color: isInactive ? Colors.white60 : Colors.white,
+                          fontSize: 14.rf,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 2.0,
+                          shadows: isInactive
+                              ? []
+                              : [
+                                  Shadow(
+                                      color: Colors.black.withOpacity(0.5),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2)),
+                                ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      SizedBox(height: 0.5.h),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                targetType.toUpperCase(),
+                                style: TextStyle(
+                                  color: isInactive
+                                      ? Colors.white30
+                                      : AppColors.primaryLight.withOpacity(0.8),
+                                  fontSize: 9.rf,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.2,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-
-                        // Card UID / Number
-                        Text(
-                          isIssued && request?.nfcUid != null
-                              ? _formatCardNumber(request!.nfcUid!)
-                              : '---- ---- ---- ----',
-                          style: TextStyle(
-                            color: isInactive ? Colors.white30 : Colors.white60,
-                            fontSize: 8.rf,
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'monospace',
-                            letterSpacing: 2.0,
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
 
-              // Status Overlays
-              if (isInactive)
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.4),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Center(
-                      child: Transform.rotate(
-                        angle: -0.5,
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 4.w, vertical: 1.h),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                                color: Colors.red.withOpacity(0.6), width: 3),
-                            borderRadius: BorderRadius.circular(8),
-                            color: Colors.red.withOpacity(0.1),
-                          ),
-                          child: Text(
-                            'BLOCKED',
+                          // Card UID / Number
+                          Text(
+                            isIssued && request?.nfcUid != null
+                                ? _formatCardNumber(request!.nfcUid!)
+                                : '---- ---- ---- ----',
                             style: TextStyle(
-                              color: Colors.red.withOpacity(0.8),
-                              fontSize: 18.rf,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 4.0,
+                              color: isInactive ? Colors.white30 : Colors.white60,
+                              fontSize: 8.rf,
+                              fontWeight: FontWeight.w500,
+                              fontFamily: 'monospace',
+                              letterSpacing: 2.0,
                             ),
                           ),
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-              else if (request == null)
-                _buildStatusBanner('NOT REQUESTED', Colors.grey.shade600)
-              else if (isPendingApproval)
-                _buildStatusBanner('PENDING APPROVAL', const Color(0xFFF59E0B))
-              else if (isPendingPayment)
-                _buildStatusBanner('AWAITING PAYMENT', const Color(0xFFF59E0B))
-              else if (isPaid)
-                _buildStatusBanner('PROCESSING', const Color(0xFF3B82F6))
-              else if (isIssued)
-                // Small Active Indicator for issued physical card
-                Positioned(
-                  top: 5.w,
-                  right: 5.w,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFF10B981),
-
-                        ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-            ],
+
+                // Status Overlays
+                if (isInactive)
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.4),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Center(
+                        child: Transform.rotate(
+                          angle: -0.5,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 4.w, vertical: 1.h),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                  color: Colors.red.withOpacity(0.6), width: 3),
+                              borderRadius: BorderRadius.circular(8),
+                              color: Colors.red.withOpacity(0.1),
+                            ),
+                            child: Text(
+                              'BLOCKED',
+                              style: TextStyle(
+                                color: Colors.red.withOpacity(0.8),
+                                fontSize: 18.rf,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 4.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else if (request == null)
+                  _buildStatusBanner('NOT REQUESTED', Colors.grey.shade600)
+                else if (isPendingApproval)
+                  _buildStatusBanner('PENDING APPROVAL', const Color(0xFFF59E0B))
+                else if (isPendingPayment)
+                  _buildStatusBanner('AWAITING PAYMENT', const Color(0xFFF59E0B))
+                else if (isPaid)
+                  _buildStatusBanner('PROCESSING', const Color(0xFF3B82F6))
+                else if (isIssued)
+                  // Small Active Indicator for issued physical card
+                  Positioned(
+                    top: 5.w,
+                    right: 5.w,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF10B981),
+
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

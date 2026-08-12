@@ -1,5 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -37,10 +38,14 @@ class DependentScheduleScreen extends StatefulWidget {
   /// Pre-fill for edit mode. Null when creating a new schedule.
   final DependentSchedule? initial;
 
+  /// Optional async callback executed when the user taps Apply/Update Schedule.
+  final Future<void> Function(DependentSchedule schedule)? onSave;
+
   const DependentScheduleScreen({
     super.key,
     required this.dependentName,
     this.initial,
+    this.onSave,
   });
 
   @override
@@ -228,13 +233,27 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
     }
   }
 
-  void _apply() {
-    if (!_isValid) return;
-    Navigator.of(context).pop(DependentSchedule(
+  bool _isSaving = false;
+
+  Future<void> _handleApply() async {
+    if (!_isValid || _isSaving) return;
+    final schedule = DependentSchedule(
       allowedDays: _selectedDays.toList()..sort(),
       startTime: _formatStorage(_startTime),
       endTime: _formatStorage(_endTime),
-    ));
+    );
+
+    if (widget.onSave != null) {
+      setState(() => _isSaving = true);
+      try {
+        await widget.onSave!(schedule);
+        if (mounted) Navigator.of(context).pop(schedule);
+      } finally {
+        if (mounted) setState(() => _isSaving = false);
+      }
+    } else {
+      Navigator.of(context).pop(schedule);
+    }
   }
 
   @override
@@ -515,46 +534,34 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GestureDetector(
-            onTap: _isValid ? _apply : null,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              height: 6.5.h,
-              decoration: BoxDecoration(
-                gradient: _isValid
-                    ? LinearGradient(
-                        colors: [AppColors.primary, AppColors.tealDark],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      )
-                    : null,
-                color: _isValid ? null : AppColors.border,
-                borderRadius: BorderRadius.circular(16),
-              
-              ),
-              child: Center(
-                child: Text(
-                  isEdit ? 'Update Schedule' : 'Apply Schedule',
-                  style: TextStyle(
-                    color: _isValid ? Colors.white : AppColors.textSecondary,
-                    fontSize: 13.rf,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-            ),
+          AppButton.solid(
+            text: isEdit ? 'Update Schedule' : 'Apply Schedule',
+            isLoading: _isSaving,
+            onPressed: _isValid && !_isSaving ? _handleApply : null,
           ),
           if (isEdit) ...[
             SizedBox(height: 1.5.h),
             GestureDetector(
-              onTap: () => Navigator.of(context).pop(
-                const DependentSchedule(
-                  allowedDays: [],
-                  startTime: '00:00',
-                  endTime: '00:00',
-                ),
-              ),
+              onTap: _isSaving
+                  ? null
+                  : () async {
+                      const removeSchedule = DependentSchedule(
+                        allowedDays: [],
+                        startTime: '00:00',
+                        endTime: '00:00',
+                      );
+                      if (widget.onSave != null) {
+                        setState(() => _isSaving = true);
+                        try {
+                          await widget.onSave!(removeSchedule);
+                          if (mounted) Navigator.of(context).pop(removeSchedule);
+                        } finally {
+                          if (mounted) setState(() => _isSaving = false);
+                        }
+                      } else {
+                        Navigator.of(context).pop(removeSchedule);
+                      }
+                    },
               child: Text(
                 'Remove schedule restrictions',
                 style: TextStyle(

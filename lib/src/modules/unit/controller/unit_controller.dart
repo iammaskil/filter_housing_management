@@ -8,6 +8,7 @@ import 'package:filter_housing_management_app/src/modules/unit/repository/unit_r
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../common/widgets/loading_widget.dart';
 import '../../../utils/utils.dart';
 import '../../../utils/app_snackbar.dart';
 
@@ -38,16 +39,21 @@ class UnitController extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
+    LoadingWidget.show(context, message: 'Accepting member...');
+
     try {
       await _repository.acceptAssignedMember(residentId);
+      await _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
+      if (context.mounted) LoadingWidget.hide(context);
       showSuccessSnack(context: context, message: 'Member accepted successfully');
       return true;
     } catch (e) {
       _isLoading = false;
       _error = e.toString();
       notifyListeners();
+      if (context.mounted) LoadingWidget.hide(context);
       showErrorSnack(context: context, errorMessage: 'Failed to accept member: $e');
       return false;
     }
@@ -124,17 +130,21 @@ class UnitController extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
+    LoadingWidget.show(context, message: 'Removing member...');
+
     try {
       await _repository.removeMember(residentId);
       _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
+      if (context.mounted) LoadingWidget.hide(context);
       showSuccessSnack(context: context, message: 'Member removed from unit');
       return true;
     } catch (e) {
       _isLoading = false;
       _error = e.toString();
       notifyListeners();
+      if (context.mounted) LoadingWidget.hide(context);
       showErrorSnack(context: context, errorMessage: 'Failed to remove member: $e');
       return false;
     }
@@ -146,17 +156,21 @@ class UnitController extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
+    LoadingWidget.show(context, message: 'Leaving unit...');
+
     try {
       await _repository.leaveUnit();
       _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
+      if (context.mounted) LoadingWidget.hide(context);
       showSuccessSnack(context: context, message: 'You have left the unit');
       return true;
     } catch (e) {
       _isLoading = false;
       _error = e.toString();
       notifyListeners();
+      if (context.mounted) LoadingWidget.hide(context);
       showErrorSnack(context: context, errorMessage: 'Failed to leave unit: $e');
       return false;
     }
@@ -177,6 +191,7 @@ class UnitController extends ChangeNotifier {
         residentId: residentId,
         restricted: restricted,
       );
+      await _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
       showSuccessSnack(

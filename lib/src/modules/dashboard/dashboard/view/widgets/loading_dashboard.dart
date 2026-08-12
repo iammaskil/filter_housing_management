@@ -8,6 +8,17 @@ import 'package:sizer/sizer.dart';
 const _kHeaderBg = Color(0xFFFFFFFF);
 const _kBodyBg = Color(0xFFF4F7FB);
 
+Widget loadingMinimal() {
+  return Scaffold(
+    backgroundColor: _kBodyBg,
+    body: Center(
+      child: CircularProgressIndicator(
+        color: AppColors.primary,
+      ),
+    ),
+  );
+}
+
 Widget loadingHomePage() {
   return Scaffold(
     backgroundColor: _kBodyBg,

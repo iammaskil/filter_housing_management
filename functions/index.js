@@ -526,6 +526,7 @@ export const warnExpiringReservations = pubsub
     }
 
     let warned = 0;
+    const warnedResidents = new Set();
     for (const doc of soonSnap.docs) {
       const data = doc.data();
       if (data.expiry_warned) continue;
@@ -533,6 +534,12 @@ export const warnExpiringReservations = pubsub
       const residentId = data.principal_resident_id;
       const estateId = data.estate_id;
       const targetName = data.target_name ?? 'your';
+
+      if (residentId && warnedResidents.has(residentId)) {
+        await doc.ref.update({ expiry_warned: true });
+        continue;
+      }
+      if (residentId) warnedResidents.add(residentId);
 
       try {
         await sendPushNotification(
@@ -594,9 +601,12 @@ export const expireCardReservations = pubsub
         }
       });
 
+      const notifiedResidents = new Set();
       for (const doc of docs) {
         const data = doc.data();
         const residentId = data.principal_resident_id;
+        if (!residentId || notifiedResidents.has(residentId)) continue;
+        notifiedResidents.add(residentId);
         try {
           await sendPushNotification(
             residentId,

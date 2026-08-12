@@ -36,7 +36,7 @@ class NotificationRepository {
   /// Admin notices that have `is_shown_to_resident == false` are **never fetched**,
   /// so residents have zero read cost and zero visibility into them.
   Stream<List<NotificationModel>> getNotificationsForUserMerged(
-      String estateId, String uid) {
+      String estateId, String uid, {DateTime? userCreatedAt}) {
     if (estateId.isEmpty) return const Stream.empty();
 
     // Stream 1: estate broadcast notices
@@ -94,8 +94,18 @@ class NotificationRepository {
       addDocs(lastAdminGeneral);
       addDocs(lastAdminEstate);
 
-      final list = map.values.toList()
-        ..sort((a, b) => b.createdDate.compareTo(a.createdDate));
+      var list = map.values.toList();
+
+      // Only show notifications published ON or AFTER the date the user joined / account was created
+      if (userCreatedAt != null) {
+        final cutoffDate = userCreatedAt.subtract(const Duration(minutes: 5));
+        list = list.where((n) {
+          final notifDate = n.updatedAt ?? n.createdDate;
+          return !notifDate.isBefore(cutoffDate);
+        }).toList();
+      }
+
+      list.sort((a, b) => b.createdDate.compareTo(a.createdDate));
 
       controller.add(list);
     }

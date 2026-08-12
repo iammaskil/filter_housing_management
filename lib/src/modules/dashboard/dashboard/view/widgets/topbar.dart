@@ -7,6 +7,7 @@ import 'package:filter_housing_management_app/src/common/model/notifications_mod
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/controller/meeting_controller.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -105,28 +106,25 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
   }
 
   void _advance() {
-    if (!_pageController.hasClients) return;
-    _pageController.animateToPage(
-      _currentPage + 1,
-      duration: const Duration(milliseconds: 450),
+    if (!mounted || _lastItemCount == 0) return;
+    _pageController.nextPage(
+      duration: const Duration(milliseconds: 400),
       curve: Curves.easeInOut,
     );
   }
 
   void _restartProgress(int itemCount) {
+    _lastItemCount = itemCount;
     _progressController.stop();
-    if (itemCount > 1) {
-      _progressController.forward(from: 0);
-    } else {
-      _progressController.value = 0;
-    }
+    _progressController.reset();
+    if (itemCount > 0) _progressController.forward();
   }
 
   void _syncItemCount(int itemCount) {
     if (itemCount != _lastItemCount) {
-      _lastItemCount = itemCount;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _restartProgress(itemCount);
+        if (!mounted) return;
+        _restartProgress(itemCount);
       });
     }
   }
@@ -154,9 +152,9 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
     }
   }
 
-  bool _isExpired(NotificationModel notification) {
-    if (notification.expiresAt == null) return false;
-    return DateTime.now().isAfter(notification.expiresAt!);
+  bool _isExpired(NotificationModel item) {
+    if (item.expiresAt == null) return false;
+    return DateTime.now().isAfter(item.expiresAt!);
   }
 
   List<_AlertItem> _meetingItems(List<Meeting> meetings, String estateId) {
@@ -196,11 +194,18 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
     String currentUserId,
     String userEstateId,
     String? userStreet,
+    DateTime? userCreatedAt,
   ) {
     final filtered = notifications.where((item) {
       if (item.notificationType != NotificationType.notice.name) return false;
       if (_isExpired(item)) return false;
       if (_dismissedNotificationIds.contains(item.id)) return false;
+
+      if (userCreatedAt != null) {
+        final cutoffDate = userCreatedAt.subtract(const Duration(minutes: 5));
+        final notifDate = item.updatedAt ?? item.createdDate;
+        if (notifDate.isBefore(cutoffDate)) return false;
+      }
 
       final isAdminNotice = item.source == 'admin' || item.estateId.isEmpty;
       if (isAdminNotice) {
@@ -243,12 +248,20 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
     List<NotificationModel> notifications,
     String currentUserId,
     String userEstateId,
+    DateTime? userCreatedAt,
   ) {
     final filtered = notifications.where((item) {
       if (item.notificationType != NotificationType.feature.name) return false;
       if (_isExpired(item)) return false;
       if (_dismissedNotificationIds.contains(item.id)) return false;
       if (item.estateId != userEstateId) return false;
+
+      if (userCreatedAt != null) {
+        final cutoffDate = userCreatedAt.subtract(const Duration(minutes: 5));
+        final notifDate = item.updatedAt ?? item.createdDate;
+        if (notifDate.isBefore(cutoffDate)) return false;
+      }
+
       if (item.general) return true;
       if (item.targetUid.contains(currentUserId)) return true;
       return false;
@@ -272,10 +285,11 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
   Widget build(BuildContext context) {
     final estateState = ref.watch(estateProvider);
     final estateId = estateState.estate.valueOrNull?.estateId;
-    final user = ref.read(userProvider).user.value;
+    final user = ref.watch(unitUserStreamProvider).value ?? ref.watch(userProvider).user.value;
     final currentUserId = user?.uid ?? '';
     final userEstateId = user?.estateId ?? '';
     final userStreet = user?.blockOrStreetName;
+    final userCreatedAt = user?.createdAt ?? user?.unitJoinDate;
 
     if (estateId == null) return const SizedBox.shrink();
 
@@ -298,8 +312,8 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
             final items = [
               ..._meetingItems(meetings, estateId),
               ..._noticeItems(
-                  notifications, currentUserId, userEstateId, userStreet),
-              ..._featureItems(notifications, currentUserId, userEstateId),
+                  notifications, currentUserId, userEstateId, userStreet, userCreatedAt),
+              ..._featureItems(notifications, currentUserId, userEstateId, userCreatedAt),
             ];
 
             _syncItemCount(items.length);

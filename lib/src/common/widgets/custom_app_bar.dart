@@ -9,6 +9,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String subtitle;
   final VoidCallback? onBackPressed;
   final List<Widget>? action;
+
   final PreferredSizeWidget? bottom;
   final bool showBackButton;
 

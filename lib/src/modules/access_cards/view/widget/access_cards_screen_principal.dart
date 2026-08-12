@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
@@ -376,6 +377,13 @@ class _PrincipalCardsCarouselState
 
     return cardsAsync.when(
       data: (cards) {
+        final nonBlacklistedCount = cards
+            .where((c) =>
+                !c.isBlacklisted &&
+                c.status != CardRequestStatus.expired &&
+                c.status != CardRequestStatus.rejected)
+            .length;
+        final isMaxedOut = nonBlacklistedCount >= 3;
         final itemCount = cards.length + 1;
 
         return Column(
@@ -386,7 +394,9 @@ class _PrincipalCardsCarouselState
                 controller: _pageController,
                 itemCount: itemCount,
                 itemBuilder: (context, index) {
-                  if (index == cards.length) return _buildAddCardSlide(context);
+                  if (index == cards.length) {
+                    return _buildAddCardSlide(context, isMaxedOut: isMaxedOut);
+                  }
 
                   final card = cards[index];
                   return Padding(
@@ -437,13 +447,13 @@ class _PrincipalCardsCarouselState
     );
   }
 
-  Widget _buildAddCardSlide(BuildContext context) {
+  Widget _buildAddCardSlide(BuildContext context, {bool isMaxedOut = false}) {
     final inventoryAsync = ref.watch(cardInventoryProvider);
     final inventory = inventoryAsync.value;
-    // Block requests when management hasn't set up inventory or it's sold out / closed
-    final bool canRequest = inventory != null && inventory.isActive && !inventory.isSoldOut;
+    // Block requests when management hasn't set up inventory, sold out, or 3-card limit reached
+    final bool canRequest = !isMaxedOut && inventory != null && inventory.isActive && !inventory.isSoldOut;
     final String priceLabel = inventory != null
-        ? '₦${inventory.cardPrice.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')}'
+        ? '₦${NumberFormat('#,###').format(inventory.cardPrice)}'
         : '₦5,000';
 
     return Padding(
@@ -456,7 +466,7 @@ class _PrincipalCardsCarouselState
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: canRequest
-                  ? AppColors.primary.withOpacity(0.2)
+                  ? AppColors.primary.withValues(alpha: 0.2)
                   : AppColors.border,
             ),
           ),
@@ -470,7 +480,7 @@ class _PrincipalCardsCarouselState
                 ),
               ),
               Center(
-                child: canRequest
+                child: isMaxedOut
                     ? Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -478,15 +488,15 @@ class _PrincipalCardsCarouselState
                             width: 14.w,
                             height: 14.w,
                             decoration: BoxDecoration(
-                              color: AppColors.primary,
+                              color: Colors.grey.shade200,
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(Icons.add_rounded,
-                                color: Colors.white, size: 7.w),
+                            child: Icon(Icons.lock_clock_rounded,
+                                color: Colors.grey.shade600, size: 7.w),
                           ),
                           SizedBox(height: 2.h),
                           Text(
-                            'Request Access Card',
+                            'Maxed Out (3/3 Cards)',
                             style: TextStyle(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.w700,
@@ -495,47 +505,82 @@ class _PrincipalCardsCarouselState
                             ),
                           ),
                           SizedBox(height: 0.5.h),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 3.w, vertical: 0.4.h),
-                            decoration: BoxDecoration(
-                              color: AppColors.gold.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                  color: AppColors.gold.withOpacity(0.3)),
-                            ),
-                            child: Text(
-                              '$priceLabel Processing Fee',
-                              style: TextStyle(
-                                color: AppColors.gold,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 9.5.rf,
-                              ),
+                          Text(
+                            'Blacklist a card to open a slot',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 9.5.rf,
                             ),
                           ),
                         ],
                       )
-                    : Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.credit_card_off_rounded,
-                              color: AppColors.textMuted.withOpacity(0.5),
-                              size: 6.w),
-                          SizedBox(height: 1.h),
-                          Text(
-                            inventory == null
-                                ? 'Not yet available'
-                                : (inventory.availableCards == 0
-                                    ? 'All claimed'
-                                    : 'Closed'),
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 10.rf,
-                            ),
-                          ),
-                        ],
-                      ),
+                    : (canRequest
+                        ? Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 14.w,
+                                height: 14.w,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(Icons.add_rounded,
+                                    color: Colors.white, size: 7.w),
+                              ),
+                              SizedBox(height: 2.h),
+                              Text(
+                                'Request Access Card',
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.rf,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              SizedBox(height: 0.5.h),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 3.w, vertical: 0.4.h),
+                                decoration: BoxDecoration(
+                                  color: AppColors.gold.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                      color: AppColors.gold.withValues(alpha: 0.3)),
+                                ),
+                                child: Text(
+                                  '$priceLabel Processing Fee',
+                                  style: TextStyle(
+                                    color: AppColors.gold,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 9.5.rf,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.credit_card_off_rounded,
+                                  color: AppColors.textMuted.withValues(alpha: 0.5),
+                                  size: 6.w),
+                              SizedBox(height: 1.h),
+                              Text(
+                                inventory == null
+                                    ? 'Not yet available'
+                                    : (inventory.availableCards == 0
+                                        ? 'All claimed'
+                                        : 'Closed'),
+                                style: TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 10.rf,
+                                ),
+                              ),
+                            ],
+                          )),
               ),
             ],
           ),
@@ -825,30 +870,26 @@ class _DependentListTile extends ConsumerWidget {
           )
         : null;
 
-    final schedule = await Navigator.of(context).push<DependentSchedule>(
+    await Navigator.of(context).push<DependentSchedule>(
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => DependentScheduleScreen(
           dependentName: dependent.name,
           initial: initial,
+          onSave: (sched) async {
+            final isRemoving =
+                sched.allowedDays.isEmpty && sched.startTime == '00:00';
+            final controller = ref.read(accessCardsControllerProvider);
+            await controller.updateDependentSchedule(
+              dependentId: dependent.id,
+              scheduleEnabled: !isRemoving,
+              allowedDays: isRemoving ? [] : sched.allowedDays,
+              startTime: isRemoving ? '' : sched.startTime,
+              endTime: isRemoving ? '' : sched.endTime,
+            );
+          },
         ),
       ),
-    );
-
-    if (schedule == null) return; // user cancelled
-
-    final repo = ref.read(accessCardsRepositoryProvider);
-
-    // sentinel: empty allowedDays + startTime '00:00' means "remove schedule"
-    final isRemoving =
-        schedule.allowedDays.isEmpty && schedule.startTime == '00:00';
-
-    await repo.updateDependentSchedule(
-      dependentId: dependent.id,
-      scheduleEnabled: !isRemoving,
-      allowedDays: isRemoving ? [] : schedule.allowedDays,
-      startTime: isRemoving ? '' : schedule.startTime,
-      endTime: isRemoving ? '' : schedule.endTime,
     );
   }
 

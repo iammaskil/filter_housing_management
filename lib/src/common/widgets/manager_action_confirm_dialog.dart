@@ -4,7 +4,7 @@ import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 
-class ManagerActionConfirmDialog extends StatelessWidget {
+class ManagerActionConfirmDialog extends StatefulWidget {
   final String title;
   final String subtitle;
   final String? description;
@@ -12,7 +12,7 @@ class ManagerActionConfirmDialog extends StatelessWidget {
   final String confirmText;
   final String cancelText;
   final bool isDelete;
-  final VoidCallback? onConfirm;
+  final dynamic Function()? onConfirm;
   final Color? headerBgColor;
   final Color? iconBoxColor;
   final Color? iconColor;
@@ -37,20 +37,34 @@ class ManagerActionConfirmDialog extends StatelessWidget {
   });
 
   @override
+  State<ManagerActionConfirmDialog> createState() =>
+      _ManagerActionConfirmDialogState();
+}
+
+class _ManagerActionConfirmDialogState
+    extends State<ManagerActionConfirmDialog> {
+  bool _isLoading = false;
+
+  @override
   Widget build(BuildContext context) {
     final defaultHeaderBgColor =
-        isDelete ? const Color(0xFFFFF5F5) : AppColors.primaryLight;
-    final defaultIconBoxColor = isDelete ? Colors.red.shade100 : Colors.teal.shade100;
-    final defaultIconColor = isDelete ? Colors.red.shade700 : AppColors.primary;
-    final defaultIconData =
-        isDelete ? Icons.delete_forever_rounded : Icons.warning_amber_rounded;
-    final defaultConfirmBtnColor = isDelete ? Colors.red.shade700 : AppColors.primary;
+        widget.isDelete ? const Color(0xFFFFF5F5) : AppColors.primaryLight;
+    final defaultIconBoxColor =
+        widget.isDelete ? Colors.red.shade100 : Colors.teal.shade100;
+    final defaultIconColor =
+        widget.isDelete ? Colors.red.shade700 : AppColors.primary;
+    final defaultIconData = widget.isDelete
+        ? Icons.delete_forever_rounded
+        : Icons.warning_amber_rounded;
+    final defaultConfirmBtnColor =
+        widget.isDelete ? Colors.red.shade700 : AppColors.primary;
 
-    final resolvedHeaderBgColor = headerBgColor ?? defaultHeaderBgColor;
-    final resolvedIconBoxColor = iconBoxColor ?? defaultIconBoxColor;
-    final resolvedIconColor = iconColor ?? defaultIconColor;
-    final resolvedIconData = iconData ?? defaultIconData;
-    final resolvedConfirmBtnColor = confirmBtnColor ?? defaultConfirmBtnColor;
+    final resolvedHeaderBgColor = widget.headerBgColor ?? defaultHeaderBgColor;
+    final resolvedIconBoxColor = widget.iconBoxColor ?? defaultIconBoxColor;
+    final resolvedIconColor = widget.iconColor ?? defaultIconColor;
+    final resolvedIconData = widget.iconData ?? defaultIconData;
+    final resolvedConfirmBtnColor =
+        widget.confirmBtnColor ?? defaultConfirmBtnColor;
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -61,7 +75,7 @@ class ManagerActionConfirmDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.12),
+              color: Colors.black.withValues(alpha: 0.12),
               blurRadius: 24,
               offset: const Offset(0, 8),
             ),
@@ -88,7 +102,8 @@ class ManagerActionConfirmDialog extends StatelessWidget {
                         color: resolvedIconBoxColor,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(resolvedIconData, color: resolvedIconColor, size: 18),
+                      child: Icon(resolvedIconData,
+                          color: resolvedIconColor, size: 18),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -96,7 +111,7 @@ class ManagerActionConfirmDialog extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            title,
+                            widget.title,
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 14.rf,
@@ -105,7 +120,7 @@ class ManagerActionConfirmDialog extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            subtitle,
+                            widget.subtitle,
                             style: TextStyle(
                               fontSize: 10.5.rf,
                               color: Colors.grey.shade600,
@@ -115,7 +130,7 @@ class ManagerActionConfirmDialog extends StatelessWidget {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => Navigator.pop(context, false),
+                      onTap: _isLoading ? null : () => Navigator.pop(context, false),
                       child: Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
@@ -136,11 +151,11 @@ class ManagerActionConfirmDialog extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (content != null)
-                      content!
-                    else if (description != null)
+                    if (widget.content != null)
+                      widget.content!
+                    else if (widget.description != null)
                       Text(
-                        description!,
+                        widget.description!,
                         style: TextStyle(
                           fontSize: 12.5.rf,
                           color: const Color(0xFF1A1A2E),
@@ -154,23 +169,24 @@ class ManagerActionConfirmDialog extends StatelessWidget {
                       children: [
                         Expanded(
                           child: AppButton.outline(
-                            text: cancelText,
+                            text: widget.cancelText,
                             textColor: Colors.grey.shade700,
                             borderColor: Colors.grey.shade300,
-                            onPressed: () => Navigator.pop(context, false),
+                            onPressed: _isLoading
+                                ? null
+                                : () => Navigator.pop(context, false),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           flex: 2,
                           child: AppButton.solid(
-                            text: confirmText,
+                            text: widget.confirmText,
                             backgroundColor: resolvedConfirmBtnColor,
                             onPressed: () {
-                              if (onConfirm != null) {
-                                onConfirm!();
-                              } else {
-                                Navigator.pop(context, true);
+                              Navigator.pop(context, true);
+                              if (widget.onConfirm != null) {
+                                widget.onConfirm!();
                               }
                             },
                           ),

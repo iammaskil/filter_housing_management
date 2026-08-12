@@ -34,8 +34,10 @@ class AppDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsController = ref.read(settingsControllerProvider.notifier);
     final authNotifier = ref.read(authControllerProvider.notifier);
-    final isMember = ref.watch(isMemberProvider);
     final userState = ref.watch(userProvider);
+    final liveUser =
+        ref.watch(unitUserStreamProvider).value ?? userState.user.value;
+    final isMember = liveUser?.isInUnit ?? false;
     final estateState = ref.watch(estateProvider);
     final pilotSettings = estateState.estate.valueOrNull?.pilotSettings;
     final bool isPilotModeEnabled = pilotSettings?.isEnabled ?? false;
@@ -49,9 +51,9 @@ class AppDrawer extends ConsumerWidget {
     final bool paymentHistoryLocked =
         isPilotModeEnabled && (pilotSettings?.paymentsLocked ?? false);
 
-    final accessCardsEnabled =
-        (userState.user.value?.features?.accessCards ?? false) &&
-            !accessCardsLocked;
+    final estateFeatures = estateState.estate.valueOrNull?.features;
+    final isAccessCardsFeatureOn = estateFeatures?.accessCards ?? liveUser?.features?.accessCards ?? true;
+    final accessCardsEnabled = isAccessCardsFeatureOn && !accessCardsLocked;
 
     return Padding(
       padding: EdgeInsets.only(left: 2.w, top: 1.5.h, bottom: 1.5.h),

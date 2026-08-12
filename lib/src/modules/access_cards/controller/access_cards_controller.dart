@@ -1,10 +1,14 @@
 import 'dart:io';
+
+import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/repository/access_cards_repository.dart';
+import 'package:filter_housing_management_app/src/modules/payments/repository/paystack_repository.dart';
+import 'package:filter_housing_management_app/src/modules/payments/view/payment_webview_screen.dart';
+import 'package:filter_housing_management_app/src/modules/push_notifications/services/notification_service.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../utils/utils.dart';
 
 final accessCardsControllerProvider =
     ChangeNotifierProvider<AccessCardsController>(
@@ -224,28 +228,119 @@ class AccessCardsController extends ChangeNotifier {
     }
   }
 
-  // ── Dummy Payment ──
+  // ── Dependent Schedule ──
 
-  /// Simulates paying the card fee bill.
-  Future<bool> payForCard(String requestId) async {
+  /// Updates access schedule for a dependent.
+  Future<bool> updateDependentSchedule({
+    required String dependentId,
+    required bool scheduleEnabled,
+    required List<int> allowedDays,
+    required String startTime,
+    required String endTime,
+  }) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      await _repository.payForCard(requestId);
+      await _repository.updateDependentSchedule(
+        dependentId: dependentId,
+        scheduleEnabled: scheduleEnabled,
+        allowedDays: allowedDays,
+        startTime: startTime,
+        endTime: endTime,
+      );
       _isLoading = false;
       notifyListeners();
-      showToastMessage(
-          'Payment successful! Your request has been sent to the estate.',
-          false);
+      showToastMessage('Schedule updated successfully.', false);
       return true;
     } catch (e) {
       _isLoading = false;
       _error = _cleanError(e);
       notifyListeners();
-      showToastMessage('Payment failed: $_error', true);
+      showToastMessage('Failed to update schedule: $_error', true);
       return false;
+    }
+  }
+
+  // ── Paystack Payment Flow ──
+
+  /// Pays the card fee bill via Paystack gateway.
+  Future<CardPaymentResult> payForCard({
+    required BuildContext context,
+    required AccessCardRequest request,
+    required int amount,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      if (request.billId == null) {
+        throw Exception('No bill linked to this card request');
+      }
+
+      final paystackRepo = _ref.read(paystackRepositoryProvider);
+      final initResult = await paystackRepo.initalizePayment(
+        amount: amount,
+        type: PaystackPaymentType.bill,
+        description: 'Access Card: ${request.targetName}',
+        billId: request.billId,
+      );
+
+      final result = await initResult.fold(
+        (init) async {
+          final webviewResult = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PaymentWebViewScreen(
+                authorizationUrl: init.authorizationUrl,
+                reference: init.reference,
+                amount: amount,
+              ),
+            ),
+          );
+
+          if (webviewResult == true) {
+            // Update Firestore card request state & log transaction
+            await _repository.payForCard(
+              request.id,
+              reference: init.reference,
+              amount: amount,
+            );
+            NotificationService.showLocalNotification(
+              title: 'Payment Successful',
+              body:
+                  'Your access card payment of ₦$amount has been received. Request sent to estate.',
+            );
+            return CardPaymentResult(
+              success: true,
+              reference: init.reference,
+              amount: amount,
+            );
+          } else {
+            _error = 'Payment was not completed.';
+            return const CardPaymentResult(success: false);
+          }
+        },
+        (failure) async {
+          _error = failure.message;
+          return const CardPaymentResult(success: false);
+        },
+      );
+
+      _isLoading = false;
+      notifyListeners();
+      if (!result.success && _error != null) {
+        showToastMessage('Payment failed: $_error', true);
+      }
+      return result;
+    } catch (e) {
+      _isLoading = false;
+      _error = _cleanError(e);
+      notifyListeners();
+      showToastMessage('Payment failed: $_error', true);
+      return const CardPaymentResult(success: false);
     }
   }
 
@@ -345,3 +440,16 @@ class AccessCardsController extends ChangeNotifier {
     }
   }
 }
+
+class CardPaymentResult {
+  final bool success;
+  final String? reference;
+  final int amount;
+
+  const CardPaymentResult({
+    required this.success,
+    this.reference,
+    this.amount = 0,
+  });
+}
+

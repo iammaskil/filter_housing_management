@@ -109,6 +109,10 @@ class FP {
   /// `/estates/{eId}/card_waitlist`
   static String cardWaitlist(String eId) => 'estates/$eId/card_waitlist';
 
+  /// `/estates/{eId}/card_deletion_logs`
+  static String cardDeletionLogs(String eId) =>
+      'estates/$eId/card_deletion_logs';
+
   /// `/estates/{eId}/resident_payments`
   static String residentPayments(String eId) =>
       'estates/$eId/resident_payments';

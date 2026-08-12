@@ -75,7 +75,8 @@ final sentInvitesProvider = StreamProvider<List<UnitInvite>>((ref) {
 /// If the current user is not a sub-tenant, this returns null.
 final principalPaymentStatusProvider =
     StreamProvider<ResidentPaymentStatus?>((ref) {
-  final user = ref.watch(userProvider).user.value;
+  final user =
+      ref.watch(unitUserStreamProvider).value ?? ref.watch(userProvider).user.value;
   if (user == null || user.principalResidentId == null) {
     return Stream.value(null);
   }
@@ -92,7 +93,8 @@ final principalPaymentStatusProvider =
 
 /// Provides the principal's EstateUser record (for sub-tenants).
 final principalUserProvider = StreamProvider<EstateUser?>((ref) {
-  final user = ref.watch(userProvider).user.value;
+  final user =
+      ref.watch(unitUserStreamProvider).value ?? ref.watch(userProvider).user.value;
   if (user == null || user.principalResidentId == null) {
     return Stream.value(null);
   }

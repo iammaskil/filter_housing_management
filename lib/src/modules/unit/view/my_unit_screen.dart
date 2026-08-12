@@ -203,7 +203,7 @@ class MyUnitScreen extends ConsumerWidget {
         _DangerButton(
           label: 'Leave Unit',
           icon: Icons.exit_to_app_rounded,
-          onPressed: null,
+          onPressed: () => _confirmLeaveUnit(context, ref),
         ),
       ],
     );
@@ -339,7 +339,7 @@ class MyUnitScreen extends ConsumerWidget {
 
   void _confirmRemoveMember(
       BuildContext context, WidgetRef ref, EstateUser member) async {
-    final confirmed = await showDialog<bool>(
+    await showDialog<bool>(
       context: context,
       builder: (ctx) => ManagerActionConfirmDialog(
         title: 'Remove Member',
@@ -349,11 +349,29 @@ class MyUnitScreen extends ConsumerWidget {
         confirmText: 'Remove',
         cancelText: 'Cancel',
         isDelete: true,
+        onConfirm: () async {
+          await ref.read(unitControllerProvider).removeMember(member.uid, context);
+        },
       ),
     );
-    if (confirmed == true && context.mounted) {
-      ref.read(unitControllerProvider).removeMember(member.uid, context);
-    }
+  }
+
+  void _confirmLeaveUnit(BuildContext context, WidgetRef ref) async {
+    await showDialog<bool>(
+      context: context,
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'Leave Unit',
+        subtitle: 'Confirmation',
+        description:
+            'Are you sure you want to leave this unit? You will lose access to unit features until assigned to a new unit.',
+        confirmText: 'Leave Unit',
+        cancelText: 'Cancel',
+        isDelete: true,
+        onConfirm: () async {
+          await ref.read(unitControllerProvider).leaveUnit(context);
+        },
+      ),
+    );
   }
 }
 
@@ -658,21 +676,29 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
 
 // ── Member Tile (Principal View) ───────────────────────────────────────────────
 
-class _MemberTile extends ConsumerWidget {
+class _MemberTile extends ConsumerStatefulWidget {
   final EstateUser member;
   final VoidCallback onRemove;
   final ValueChanged<bool> onToggle;
   const _MemberTile({
+    super.key,
     required this.member,
     required this.onRemove,
     required this.onToggle,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_MemberTile> createState() => _MemberTileState();
+}
+
+class _MemberTileState extends ConsumerState<_MemberTile> {
+  bool _isToggling = false;
+
+  @override
+  Widget build(BuildContext context) {
     final currentUserId = ref.watch(userProvider).user.value?.uid;
-    final isMe = member.uid == currentUserId;
-    final isRestricted = member.restrictedByPrincipal;
+    final isMe = widget.member.uid == currentUserId;
+    final isRestricted = widget.member.restrictedByPrincipal;
     final activeColor =
         isRestricted ? AppColors.statusBlocked : AppColors.statusActive;
 
@@ -691,23 +717,23 @@ class _MemberTile extends ConsumerWidget {
             child: Row(
               children: [
                 _Avatar(
-                    name: member.name, isRestricted: isRestricted, size: 11),
+                    name: widget.member.name, isRestricted: isRestricted, size: 11),
                 SizedBox(width: 3.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isMe ? '${member.name} (You)' : member.name,
+                        isMe ? '${widget.member.name} (You)' : widget.member.name,
                         style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 12.rf,
                             color: AppColors.textPrimary),
                       ),
-                      if (member.unitJoinDate != null) ...[
+                      if (widget.member.unitJoinDate != null) ...[
                         SizedBox(height: 0.4.h),
                         Text(
-                          'Joined ${DateFormat('MMM d, yyyy').format(member.unitJoinDate!)}',
+                          'Joined ${DateFormat('MMM d, yyyy').format(widget.member.unitJoinDate!)}',
                           style: TextStyle(
                               fontSize: 9.rf,
                               color: AppColors.textMuted,
@@ -719,7 +745,7 @@ class _MemberTile extends ConsumerWidget {
                 ),
                 if (!isMe)
                   GestureDetector(
-                    onTap: onRemove,
+                    onTap: widget.onRemove,
                     child: Container(
                       width: 9.w,
                       height: 9.w,
@@ -783,14 +809,41 @@ class _MemberTile extends ConsumerWidget {
                   ],
                 ),
                 if (!isMe)
-                  Transform.scale(
-                    scale: 0.85,
-                    child: CupertinoSwitch(
-                      value: isRestricted,
-                      activeTrackColor: AppColors.statusBlocked,
-                      inactiveTrackColor: AppColors.statusActive,
-                      onChanged: onToggle,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_isToggling) ...[
+                        SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: activeColor,
+                          ),
+                        ),
+                        SizedBox(width: 2.w),
+                      ],
+                      Transform.scale(
+                        scale: 0.85,
+                        child: CupertinoSwitch(
+                          value: isRestricted,
+                          activeTrackColor: AppColors.statusBlocked,
+                          inactiveTrackColor: AppColors.statusActive,
+                          onChanged: _isToggling
+                              ? null
+                              : (value) async {
+                                  setState(() => _isToggling = true);
+                                  try {
+                                    widget.onToggle(value);
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _isToggling = false);
+                                    }
+                                  }
+                                },
+                        ),
+                      ),
+                    ],
                   ),
               ],
             ),
@@ -848,10 +901,18 @@ class _ReadOnlyMemberTile extends ConsumerWidget {
 
 // ── Action Required Banner (Suggested Members) ────────────────────────────────
 
-class _ActionRequiredBanner extends StatelessWidget {
+class _ActionRequiredBanner extends StatefulWidget {
   final List<EstateUser> members;
   final ValueChanged<String> onAccept;
-  const _ActionRequiredBanner({required this.members, required this.onAccept});
+  const _ActionRequiredBanner(
+      {super.key, required this.members, required this.onAccept});
+
+  @override
+  State<_ActionRequiredBanner> createState() => _ActionRequiredBannerState();
+}
+
+class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
+  final Set<String> _loadingUids = {};
 
   @override
   Widget build(BuildContext context) {
@@ -911,7 +972,8 @@ class _ActionRequiredBanner extends StatelessWidget {
           Padding(
             padding: EdgeInsets.all(3.w),
             child: Column(
-              children: members.map((member) {
+              children: widget.members.map((member) {
+                final isLoading = _loadingUids.contains(member.uid);
                 return Container(
                   margin: EdgeInsets.only(bottom: 2.w),
                   padding:
@@ -933,7 +995,19 @@ class _ActionRequiredBanner extends StatelessWidget {
                                 color: AppColors.textPrimary)),
                       ),
                       GestureDetector(
-                        onTap: () => onAccept(member.uid),
+                        onTap: isLoading
+                            ? null
+                            : () async {
+                                setState(() => _loadingUids.add(member.uid));
+                                try {
+                                  widget.onAccept(member.uid);
+                                } finally {
+                                  if (mounted) {
+                                    setState(
+                                        () => _loadingUids.remove(member.uid));
+                                  }
+                                }
+                              },
                         child: Container(
                           padding: EdgeInsets.symmetric(
                               horizontal: 3.5.w, vertical: 0.8.h),
@@ -944,14 +1018,25 @@ class _ActionRequiredBanner extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.check_rounded,
-                                  color: Colors.white, size: 3.5.w),
-                              SizedBox(width: 1.w),
-                              Text('Accept',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10.rf,
-                                      fontWeight: FontWeight.w700)),
+                              if (isLoading)
+                                const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              else ...[
+                                Icon(Icons.check_rounded,
+                                    color: Colors.white, size: 3.5.w),
+                                SizedBox(width: 1.w),
+                                Text('Accept',
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10.rf,
+                                        fontWeight: FontWeight.w700)),
+                              ],
                             ],
                           ),
                         ),
@@ -970,10 +1055,18 @@ class _ActionRequiredBanner extends StatelessWidget {
 
 // ── Pending Invite Tile ────────────────────────────────────────────────────────
 
-class _PendingInviteTile extends StatelessWidget {
+class _PendingInviteTile extends StatefulWidget {
   final dynamic invite;
   final VoidCallback onCancel;
-  const _PendingInviteTile({required this.invite, required this.onCancel});
+  const _PendingInviteTile(
+      {super.key, required this.invite, required this.onCancel});
+
+  @override
+  State<_PendingInviteTile> createState() => _PendingInviteTileState();
+}
+
+class _PendingInviteTileState extends State<_PendingInviteTile> {
+  bool _isCancelling = false;
 
   @override
   Widget build(BuildContext context) {
@@ -1000,7 +1093,7 @@ class _PendingInviteTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(invite.invitedResidentName ?? 'Resident',
+                Text(widget.invite.invitedResidentName ?? 'Resident',
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 12.rf,
@@ -1012,7 +1105,16 @@ class _PendingInviteTile extends StatelessWidget {
             ),
           ),
           GestureDetector(
-            onTap: onCancel,
+            onTap: _isCancelling
+                ? null
+                : () async {
+                    setState(() => _isCancelling = true);
+                    try {
+                      widget.onCancel();
+                    } finally {
+                      if (mounted) setState(() => _isCancelling = false);
+                    }
+                  },
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
               decoration: BoxDecoration(
@@ -1021,11 +1123,20 @@ class _PendingInviteTile extends StatelessWidget {
                 border:
                     Border.all(color: AppColors.statusBlocked.withOpacity(0.2)),
               ),
-              child: Text('Cancel',
-                  style: TextStyle(
-                      color: AppColors.statusBlocked,
-                      fontSize: 10.rf,
-                      fontWeight: FontWeight.w700)),
+              child: _isCancelling
+                  ? SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(
+                        color: AppColors.statusBlocked,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : Text('Cancel',
+                      style: TextStyle(
+                          color: AppColors.statusBlocked,
+                          fontSize: 10.rf,
+                          fontWeight: FontWeight.w700)),
             ),
           ),
         ],

@@ -47,7 +47,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:20869443991:android:b402502aab2e3a0e3ad4d2",
         "android_client_info": {
-          "package_name": "com.example.filter_housing_management_app"
+          "package_name": "com.filterapps.housing"
         }
       },
       "oauth_client": [],

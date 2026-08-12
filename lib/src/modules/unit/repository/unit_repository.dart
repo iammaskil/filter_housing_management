@@ -1,4 +1,3 @@
-import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 // ══════════════════════════════════════════════════════════════════════════════
 // MY UNIT FEATURE — COMMENTED OUT
 // To re-enable, uncomment everything below this banner.
@@ -103,6 +102,7 @@ class UnitRepository {
       final targetUids = allTokens
           .where((token) => token.uid == targetResidentId)
           .map((token) => token.uid)
+          .toSet()
           .toList();
 
       if (targetUids.isNotEmpty) {
@@ -509,7 +509,7 @@ class UnitRepository {
       title: 'Removed from Unit',
       details:
           'You have been removed from $principalName\'s billing unit. Your access cards have been deactivated.',
-      notificationType: NotificationType.restrictionApplied,
+      notificationType: NotificationType.resident,
       targetUid: residentId,
       estateId: memberData['estate_id'],
       batch: null,

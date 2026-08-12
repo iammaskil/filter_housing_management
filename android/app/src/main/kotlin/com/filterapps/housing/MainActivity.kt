@@ -1,4 +1,4 @@
-package com.example.filter_housing_management_app
+package com.filterapps.housing
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
