@@ -35,6 +35,7 @@ dependencies:
   firebase_core: 4.3.0
   logging: ^1.2.0
   flutter_riverpod: ^2.5.1
+  flutter_native_splash: ^2.4.1
   go_router: ^14.4.1
   cloud_firestore: 6.1.1
   firebase_auth: 6.1.3
@@ -86,12 +87,21 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_native_splash: ^2.4.1
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
+
+flutter_native_splash:
+  color: "#2FB9B1"
+  image: assets/images/splash_logo_with_text.png
+  android_12:
+    image: assets/images/splash_logo_with_text.png
+    icon_background_color: "#2FB9B1"
+  web: false
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

@@ -33,5 +33,6 @@ abstract class AppAssets {
   static String get accessCard => 'assets/icons/access_card.svg';
   static String get invitations => 'assets/icons/invitation.svg';
   static String get appLogo => 'assets/images/app_logo.png';
+  static String get splashLogoWithText => 'assets/images/splash_logo_with_text.png';
 }
 

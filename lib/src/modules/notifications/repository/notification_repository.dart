@@ -1,5 +1,5 @@
 import 'dart:async';
-
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
@@ -97,8 +97,11 @@ class NotificationRepository {
       var list = map.values.toList();
 
       // Only show notifications published ON or AFTER the date the user joined / account was created
-      if (userCreatedAt != null) {
-        final cutoffDate = userCreatedAt.subtract(const Duration(minutes: 5));
+      final effectiveCreatedAt = userCreatedAt ??
+          FirebaseAuth.instance.currentUser?.metadata.creationTime;
+      if (effectiveCreatedAt != null) {
+        final cutoffDate =
+            effectiveCreatedAt.subtract(const Duration(minutes: 5));
         list = list.where((n) {
           final notifDate = n.updatedAt ?? n.createdDate;
           return !notifDate.isBefore(cutoffDate);

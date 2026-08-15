@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
@@ -165,9 +166,10 @@ class SettingsRepository {
       if (user == null) return Left(Failure(message: 'No user logged in'));
 
       final estateUser = _reader(userProvider).user.value!;
+      final estateId = _eIdRequired;
 
-      // Check for unpaid payments or rent before deactivation
-      final paymentDoc = await _db.collection(FP.residentPayments(_eIdRequired)).doc(user.uid).get();
+      // ── Client-side validation: Check unpaid dues & rent before calling function ──
+      final paymentDoc = await _db.collection(FP.residentPayments(estateId)).doc(user.uid).get();
       if (paymentDoc.exists && paymentDoc.data() != null) {
         final status = paymentDoc.data()!['payment_status'] as String?;
         if (status == 'unpaid' || status == 'restricted' || status == 'overdue') {
@@ -175,7 +177,7 @@ class SettingsRepository {
         }
       }
 
-      final rentDoc = await _db.collection(FP.residentRent(_eIdRequired)).doc(user.uid).get();
+      final rentDoc = await _db.collection(FP.residentRent(estateId)).doc(user.uid).get();
       if (rentDoc.exists && rentDoc.data() != null) {
         final status = rentDoc.data()!['payment_status'] as String?;
         if (status == 'unpaid' || status == 'restricted' || status == 'overdue') {
@@ -183,9 +185,8 @@ class SettingsRepository {
         }
       }
 
-      // Check for unpaid one-time or optional bills
       try {
-        final billsSnap = await _db.collection(FP.oneTimeBills(_eIdRequired)).get();
+        final billsSnap = await _db.collection(FP.oneTimeBills(estateId)).get();
         for (final doc in billsSnap.docs) {
           final bill = OneTimeBill.fromMap(doc.data());
           if (bill.isActive &&
@@ -201,47 +202,13 @@ class SettingsRepository {
         if (kDebugMode) print('Error checking bills: $e🔴');
       }
 
-      final batch = _db.batch();
-      final now = Timestamp.now();
+      final callable = FirebaseFunctions.instance.httpsCallable('requestResidentSelfDeactivation');
+      await callable.call({'estateId': estateId});
 
-      // 1. Mark this resident as deactivated
-      batch.update(_db.collection(FP.users(_eIdRequired)).doc(user.uid), {
-        'is_deactivated': true,
-        'deactivated_at': now,
-      });
-
-      // 2. Block their active cards
-      final myCards = await _db
-          .collection(FP.activeCards)
-          .where('user_id', isEqualTo: user.uid)
-          .get();
-      for (final card in myCards.docs) {
-        batch.update(card.reference, {'is_blocked': true});
-      }
-
-      // 3. If principal, deactivate and block all member accounts + cards
-      if (estateUser.isPrincipal && estateUser.unitMembers != null) {
-        for (final memberId in estateUser.unitMembers!) {
-          batch.update(_db.collection(FP.users(_eIdRequired)).doc(memberId), {
-            'is_deactivated': true,
-            'deactivated_at': now,
-          });
-          final memberCards = await _db
-              .collection(FP.activeCards)
-              .where('user_id', isEqualTo: memberId)
-              .get();
-          for (final card in memberCards.docs) {
-            batch.update(card.reference, {'is_blocked': true});
-          }
-        }
-      }
-
-      await batch.commit();
       await _auth.signOut();
       return const Right(null);
-    } on FirebaseException catch (e) {
-      if (kDebugMode) print('${e.message}🔴');
-      return Left(Failure(message: e.message ?? 'Failed to submit deletion request'));
+    } on FirebaseFunctionsException catch (e) {
+      return Left(Failure(message: e.message ?? 'Failed to request account deletion.'));
     } catch (e) {
       if (kDebugMode) print('$e🔴');
       return Left(Failure(message: 'Failed to submit deletion request'));
@@ -259,50 +226,12 @@ class SettingsRepository {
         return Left(Failure(message: 'Estate ID not provided for account restoration.'));
       }
 
-      final batch = _db.batch();
-      final userDoc =
-          await _db.collection(FP.users(targetEstateId)).doc(uid).get();
-      if (!userDoc.exists) return Left(Failure(message: 'Account does not exist'));
+      final callable = FirebaseFunctions.instance.httpsCallable('restoreDeactivatedAccount');
+      await callable.call({'estateId': targetEstateId});
 
-      final estateUser = EstateUser.fromMap(userDoc.data()!);
-
-      // 1. Restore this resident
-      batch.update(_db.collection(FP.users(targetEstateId)).doc(uid), {
-        'is_deactivated': false,
-        'deactivated_at': null,
-      });
-
-      // 2. Unblock their active cards
-      final myCards = await _db
-          .collection(FP.activeCards)
-          .where('user_id', isEqualTo: uid)
-          .get();
-      for (final card in myCards.docs) {
-        batch.update(card.reference, {'is_blocked': false});
-      }
-
-      // 3. If principal, restore all members + cards
-      if (estateUser.isPrincipal && estateUser.unitMembers != null) {
-        for (final memberId in estateUser.unitMembers!) {
-          batch.update(_db.collection(FP.users(targetEstateId)).doc(memberId), {
-            'is_deactivated': false,
-            'deactivated_at': null,
-          });
-          final memberCards = await _db
-              .collection(FP.activeCards)
-              .where('user_id', isEqualTo: memberId)
-              .get();
-          for (final card in memberCards.docs) {
-            batch.update(card.reference, {'is_blocked': false});
-          }
-        }
-      }
-
-      await batch.commit();
       return const Right(null);
-    } on FirebaseException catch (e) {
-      if (kDebugMode) print('${e.message}🔴');
-      return Left(Failure(message: e.message ?? 'Failed to restore account'));
+    } on FirebaseFunctionsException catch (e) {
+      return Left(Failure(message: e.message ?? 'Failed to restore account.'));
     } catch (e) {
       if (kDebugMode) print('$e🔴');
       return Left(Failure(message: 'Failed to restore account'));

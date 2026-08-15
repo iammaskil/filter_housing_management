@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -22,7 +23,8 @@ class NotificationController {
   /// Merged stream (broadcasts + user personal notifications) returned as a List<NotificationModel>
   Stream<List<NotificationModel>> get notificationListStreamForUser {
     final user = ref.read(unitUserStreamProvider).value ?? ref.read(userProvider).user.value;
-    final userCreatedAt = user?.createdAt ?? user?.unitJoinDate;
+    final authCreatedAt = FirebaseAuth.instance.currentUser?.metadata.creationTime;
+    final userCreatedAt = user?.createdAt ?? authCreatedAt;
     return _repository.getNotificationsForUserMerged(
       user?.estateId ?? '',
       user?.uid ?? '',

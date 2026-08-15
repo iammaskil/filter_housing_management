@@ -1,9 +1,10 @@
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
 import 'package:filter_housing_management_app/src/modules/payments/repository/payment_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/repository/paystack_repository.dart';
-import 'package:filter_housing_management_app/src/modules/payments/repository/rent_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/view/payment_webview_screen.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/payments_paused_dialog.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/services/notification_service.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,7 +44,6 @@ class PaymentController extends ChangeNotifier {
   DateTime? get lastPaymentCompletedAt => _lastPaymentCompletedAt;
 
   PaymentRepository   get _repository        => _ref.read(paymentRepositoryProvider);
-  RentRepository      get _rentRepository    => _ref.read(rentRepositoryProvider);
   PaystackRepository  get _paystackRepository => _ref.read(paystackRepositoryProvider);
 
   // ── Generic Paystack payment launcher ─────────────────────────────────────
@@ -57,6 +57,14 @@ class PaymentController extends ChangeNotifier {
     int? monthsPaid,
     bool? includesOneTimeBill,
   }) async {
+    final estate = _ref.read(estateProvider).estate.valueOrNull;
+    if (estate != null && !estate.isBankActive) {
+      await showPaymentsPausedDialog(context);
+      _error = 'Online payments are temporarily paused for this estate.';
+      notifyListeners();
+      return false;
+    }
+
     final initResult = await _paystackRepository.initalizePayment(
       amount: amount,
       type: type,

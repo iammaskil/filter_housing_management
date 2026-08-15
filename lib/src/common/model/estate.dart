@@ -19,6 +19,14 @@ class Estate {
   /// If false, the estate handles payments and billing offline/manually.
   bool isAutomatedPayments;
 
+  // ── Paystack settlement status (for gating payments) ─────────────────────
+  final bool paystackSubaccountActive;
+  final String? bankVerificationStatus;
+
+  /// Helper getter: true if Paystack settlement is active and verified for the estate.
+  bool get isBankActive =>
+      paystackSubaccountActive && bankVerificationStatus == 'active';
+
   final String? viewOnlyEmail;
   final String? viewOnlyPassword;
   final String? viewOnlyPhoneNumber;
@@ -34,6 +42,8 @@ class Estate {
     this.email,
     required this.features,
     this.pilotSettings,
+    this.paystackSubaccountActive = false,
+    this.bankVerificationStatus,
     this.viewOnlyEmail,
     this.viewOnlyPassword,
     this.viewOnlyPhoneNumber,
@@ -51,6 +61,8 @@ class Estate {
     String? email,
     Features? features,
     PilotSettings? pilotSettings,
+    bool? paystackSubaccountActive,
+    String? bankVerificationStatus,
     bool? isAutomatedPayments,
     String? viewOnlyEmail,
     String? viewOnlyPassword,
@@ -67,6 +79,10 @@ class Estate {
         email: email ?? this.email,
         features: features ?? this.features,
         pilotSettings: pilotSettings ?? this.pilotSettings,
+        paystackSubaccountActive:
+            paystackSubaccountActive ?? this.paystackSubaccountActive,
+        bankVerificationStatus:
+            bankVerificationStatus ?? this.bankVerificationStatus,
         isAutomatedPayments: isAutomatedPayments ?? this.isAutomatedPayments,
         viewOnlyEmail: viewOnlyEmail ?? this.viewOnlyEmail,
         viewOnlyPassword: viewOnlyPassword ?? this.viewOnlyPassword,
@@ -89,6 +105,10 @@ class Estate {
 
     if (email != null && email!.isNotEmpty) {
       map['email'] = email;
+    }
+    map['paystack_subaccount_active'] = paystackSubaccountActive;
+    if (bankVerificationStatus != null && bankVerificationStatus!.isNotEmpty) {
+      map['bank_verification_status'] = bankVerificationStatus;
     }
     map['view_only_email'] = viewOnlyEmail ?? '';
     map['view_only_password'] = viewOnlyPassword ?? '';
@@ -115,6 +135,9 @@ class Estate {
         pilotSettings: map.containsKey('pilot_settings') && map['pilot_settings'] != null
             ? PilotSettings.fromMap(map['pilot_settings'] as Map<String, dynamic>)
             : null,
+        paystackSubaccountActive:
+            (map['paystack_subaccount_active'] as bool?) ?? false,
+        bankVerificationStatus: map['bank_verification_status'] as String?,
         isAutomatedPayments: map['is_automated_payments'] as bool? ?? true,
         viewOnlyEmail: map['view_only_email'] as String?,
         viewOnlyPassword: map['view_only_password'] as String?,
@@ -128,7 +151,7 @@ class Estate {
 
   @override
   String toString() {
-    return 'Estate(name: $name, phone_number: $phoneNumber, imageUrl: $imageUrl, estateId: $estateId, location: $location, password: $password, email: $email, features: $features, pilotSettings: $pilotSettings, isAutomatedPayments: $isAutomatedPayments, viewOnlyEmail: $viewOnlyEmail, viewOnlyPassword: $viewOnlyPassword, viewOnlyPhoneNumber: $viewOnlyPhoneNumber)';
+    return 'Estate(name: $name, phone_number: $phoneNumber, imageUrl: $imageUrl, estateId: $estateId, location: $location, password: $password, email: $email, features: $features, pilotSettings: $pilotSettings, paystackSubaccountActive: $paystackSubaccountActive, bankVerificationStatus: $bankVerificationStatus, isAutomatedPayments: $isAutomatedPayments, viewOnlyEmail: $viewOnlyEmail, viewOnlyPassword: $viewOnlyPassword, viewOnlyPhoneNumber: $viewOnlyPhoneNumber)';
   }
 
   @override

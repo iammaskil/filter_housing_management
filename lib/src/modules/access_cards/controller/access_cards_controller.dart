@@ -4,8 +4,10 @@ import 'package:filter_housing_management_app/src/common/model/access_card_reque
 import 'package:filter_housing_management_app/src/modules/access_cards/repository/access_cards_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/repository/paystack_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/view/payment_webview_screen.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/payments_paused_dialog.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/services/notification_service.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -276,6 +278,14 @@ class AccessCardsController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final estate = _ref.read(estateProvider).estate.valueOrNull;
+      if (estate != null && !estate.isBankActive) {
+        _isLoading = false;
+        notifyListeners();
+        await showPaymentsPausedDialog(context);
+        return const CardPaymentResult(success: false);
+      }
+
       if (request.billId == null) {
         throw Exception('No bill linked to this card request');
       }

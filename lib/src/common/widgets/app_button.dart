@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
@@ -117,13 +118,9 @@ class AppButton extends StatelessWidget {
 
     Widget content;
     if (isLoading) {
-      content = SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.2,
-          valueColor: AlwaysStoppedAnimation<Color>(defaultText),
-        ),
+      content = SpinKitThreeBounce(
+        color: defaultText,
+        size: 20.0,
       );
     } else {
       final labelWidget = child ??

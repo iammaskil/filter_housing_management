@@ -1,5 +1,6 @@
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
@@ -74,6 +75,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 3.sH(),
                                 TextFormField(
                                   controller: _phoneNumberController,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
                                   decoration: const InputDecoration(
                                     label: Text('Phone number'),
                                   ),

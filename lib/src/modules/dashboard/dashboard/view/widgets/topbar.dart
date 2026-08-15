@@ -1,6 +1,7 @@
 // lib/src/modules/dashboard/dashboard/view/widgets/top_alert_banner.dart
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/meeting_model.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
@@ -289,7 +290,9 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
     final currentUserId = user?.uid ?? '';
     final userEstateId = user?.estateId ?? '';
     final userStreet = user?.blockOrStreetName;
-    final userCreatedAt = user?.createdAt ?? user?.unitJoinDate;
+    final authCreatedAt =
+        FirebaseAuth.instance.currentUser?.metadata.creationTime;
+    final userCreatedAt = user?.createdAt ?? authCreatedAt;
 
     if (estateId == null) return const SizedBox.shrink();
 

@@ -1,6 +1,7 @@
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/widgets/notification_list.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_details.dart';
@@ -309,10 +310,13 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
     final currentUid = currentUser?.uid ?? '';
     final currentEstateId = currentUser?.estateId ?? '';
     final userStreet = currentUser?.blockOrStreetName;
-    final userCreatedAt = currentUser?.createdAt ?? currentUser?.unitJoinDate;
+    final authCreatedAt =
+        FirebaseAuth.instance.currentUser?.metadata.creationTime;
+    final userCreatedAt =
+        currentUser?.createdAt ?? authCreatedAt;
 
     for (var item in data) {
-      // ── Skip notifications created before user account creation / join date ──
+      // ── Skip notifications created before user account creation date ──
       if (userCreatedAt != null) {
         final cutoffDate = userCreatedAt.subtract(const Duration(minutes: 5));
         final notifDate = item.updatedAt ?? item.createdDate;

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
@@ -54,7 +55,10 @@ class DashboardNotificationList extends ConsumerWidget {
         final currentUid = user?.uid ?? '';
         final currentEstateId = user?.estateId ?? '';
         final userStreet = user?.blockOrStreetName;
-        final userCreatedAt = user?.createdAt ?? user?.unitJoinDate;
+        final authCreatedAt =
+            FirebaseAuth.instance.currentUser?.metadata.creationTime;
+        final userCreatedAt =
+            user?.createdAt ?? authCreatedAt;
 
         final notifications = _sorted(
           snapshot.data!.docs
@@ -203,8 +207,11 @@ class DashboardNotificationList extends ConsumerWidget {
     DateTime? userCreatedAt,
   ) {
     // ── Filter out notifications created BEFORE user's account creation / join date ──
-    if (userCreatedAt != null) {
-      final cutoffDate = userCreatedAt.subtract(const Duration(minutes: 5));
+    final effectiveCreatedAt = userCreatedAt ??
+        FirebaseAuth.instance.currentUser?.metadata.creationTime;
+    if (effectiveCreatedAt != null) {
+      final cutoffDate =
+          effectiveCreatedAt.subtract(const Duration(minutes: 5));
       final notifDate = item.updatedAt ?? item.createdDate;
       if (notifDate.isBefore(cutoffDate)) return false;
     }

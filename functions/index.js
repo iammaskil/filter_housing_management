@@ -27,6 +27,15 @@ export {
 export { onGlobalPersonnelChange } from './src/facility_maintenance/personnel_sync.js';
 export { onComplaintUpdated } from './src/facility_maintenance/complaint_triggers.js';
 
+// Re-export Estate Administration & Manager User Cloud Functions
+export { deleteEstateByAdmin } from './src/estate/delete_estate.js';
+export { deleteUsersByManager } from './src/user/delete_user.js';
+export {
+  requestResidentSelfDeactivation,
+  restoreDeactivatedAccount,
+  purgeExpiredDeactivatedAccounts,
+} from './src/user/self_deletion.js';
+
 initializeApp();
 
 const db = () => getFirestore();
@@ -88,9 +97,9 @@ export const onUserChange = firestore
     const before = change.before.data();
     const after = change.after.data();
 
-    // 1. Skip sync back to global if this is a globally managed FM role
+    // 1. Skip sync back to global if this is a globally managed role
     const userType = after?.user_type || before?.user_type;
-    if (userType === 'technician' || userType === 'financial_secretary') {
+    if (userType === 'technician' || userType === 'financial_secretary' || userType === 'manager' || userType === 'admin') {
       return;
     }
 
@@ -100,15 +109,24 @@ export const onUserChange = firestore
       await db().collection('users').doc(userId).delete();
     } else {
       // User created or updated
-      await db().collection('users').doc(userId).set({
+      // Only mirror non-null fields so partial updates do not wipe existing global user profile fields
+      const mirrorData = {
         uid: userId,
-        email: after.email || null,
-        phone_number: after.phone_number || null,
-        name: after.name || null,
-        img_url: after.img_url || null,
         estate_id: estateId,
-        user_type: after.user_type || 'user'
-      }, { merge: true });
+      };
+      if (after.email !== undefined && after.email !== null) mirrorData.email = after.email;
+      if (after.phone_number !== undefined && after.phone_number !== null) mirrorData.phone_number = after.phone_number;
+      if (after.name !== undefined && after.name !== null) mirrorData.name = after.name;
+      if (after.img_url !== undefined && after.img_url !== null) mirrorData.img_url = after.img_url;
+      if (after.user_type !== undefined && after.user_type !== null) {
+        mirrorData.user_type = after.user_type;
+      } else if (before?.user_type) {
+        mirrorData.user_type = before.user_type;
+      } else {
+        mirrorData.user_type = 'user';
+      }
+
+      await db().collection('users').doc(userId).set(mirrorData, { merge: true });
     }
 
     // 3. Sync Cards if unit members changed
@@ -133,15 +151,17 @@ export const onSecurityChange = firestore
       await db().collection('users').doc(userId).delete();
     } else {
       // Guard created or updated
-      await db().collection('users').doc(userId).set({
+      const mirrorData = {
         uid: userId,
-        email: after.email || null,
-        phone_number: after.phone_number || null,
-        name: after.name || null,
-        img_url: after.img_url || null,
         estate_id: estateId,
         user_type: after.user_type || 'security'
-      }, { merge: true });
+      };
+      if (after.email !== undefined && after.email !== null) mirrorData.email = after.email;
+      if (after.phone_number !== undefined && after.phone_number !== null) mirrorData.phone_number = after.phone_number;
+      if (after.name !== undefined && after.name !== null) mirrorData.name = after.name;
+      if (after.img_url !== undefined && after.img_url !== null) mirrorData.img_url = after.img_url;
+
+      await db().collection('users').doc(userId).set(mirrorData, { merge: true });
     }
   });
 

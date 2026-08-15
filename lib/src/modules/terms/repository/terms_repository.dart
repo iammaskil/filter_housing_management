@@ -68,7 +68,8 @@ class TermsRepository {
         'welcome_completed': true,
       };
 
-      // 1. Update estate-scoped user doc (if estateId is available)
+
+      // 1. Update resident's estate-scoped doc in /estates/{estateId}/users/{userId}
       if (estateId.isNotEmpty) {
         try {
           await _db
@@ -76,7 +77,7 @@ class TermsRepository {
               .doc(userId)
               .set(updates, SetOptions(merge: true));
         } catch (e) {
-          print('Estate user doc terms update note: $e');
+          print('Estate resident terms update note: $e');
         }
       }
 
