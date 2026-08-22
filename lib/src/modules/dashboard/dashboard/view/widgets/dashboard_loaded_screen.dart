@@ -4,13 +4,12 @@ import 'package:filter_housing_management_app/src/modules/activation_guard/activ
 import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/dashboard_notification_list.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/image_carousel.dart';
-import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/notice_board.dart';
 import 'package:filter_housing_management_app/src/modules/dashboard/dashboard/view/widgets/topbar.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_status_card.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/rent_info_card.dart';
-import 'package:filter_housing_management_app/src/modules/push_notifications/services/one_signal_messaing_service.dart';
+import 'package:filter_housing_management_app/src/common/services/notifications/onesignal_service.dart';
 import 'package:filter_housing_management_app/src/modules/auth/services/app_permission_handler.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
@@ -22,7 +21,6 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import '../../../../../common/assets.dart';
-import '../../../../../common/theme/text_style.dart';
 import '../../../../../routes/app_routes.dart';
 import 'bottom_nav_bar.dart';
 import 'dashboard_card.dart';
@@ -44,7 +42,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
   @override
   void initState() {
     super.initState();
-    OneSignalService().init(context, ref);
+    OneSignalService.instance.syncResidentSession(ref: ref);
     AppPermissionHandler.requestResidentPermissions();
 
     // Fetch estate data when widget initializes

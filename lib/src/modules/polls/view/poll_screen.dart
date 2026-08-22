@@ -33,143 +33,193 @@ class PollScreen extends ConsumerStatefulWidget {
 }
 
 class _PollScreenState extends ConsumerState<PollScreen> {
-  final Set<String> _expandedDates = {};
   DateTime? _selectedDate;
   int _limit = 20;
   bool _isMoreLoading = false;
 
-  void _toggleDateExpansion(String date) {
-    setState(() {
-      if (_expandedDates.contains(date)) {
-        _expandedDates.remove(date);
-      } else {
-        _expandedDates.add(date);
-      }
-    });
-  }
-
-  List<Widget> _buildPollItems(List<Poll> polls, dynamic pollNotifier) {
-    final List<Widget> children = [];
-
-    for (int i = 0; i < polls.length; i++) {
-      final poll = polls[i];
-      final endDate = DateTime.parse(poll.endDate);
-      final now = DateTime.now();
-      final isEnded = endDate.isBefore(now);
-
-      final userHasViewed = poll.usersViewed.contains(
-        ref.read(userProvider).user.value!.uid,
-      );
-
-      children.add(
-        InkWell(
-          onTap: () {
-            final userHasVoted = poll.usersVotedId.any(
-              (id) => id == ref.read(userProvider).user.value!.uid,
-            );
-            if (!userHasViewed) {
-              pollNotifier.addUserToViewedUsersList(
-                pollId: poll.id,
-                userId: ref.read(userProvider).user.value!.uid,
-              );
-            }
-            if (userHasVoted || isEnded) {
-              Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => PollResultScreen(poll.id)));
-            } else {
-              Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => PollSelectionPage(poll: poll)));
-            }
-          },
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 1.h),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // ── Unread dot ────────────────────────────────
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  margin: EdgeInsets.only(right: 2.w),
-                  height: 7,
-                  width: 7,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: userHasViewed ? Colors.transparent : AppColors.teal,
-                  ),
-                ),
-
-                // ── Icon bubble ───────────────────────────────
-                Container(
-                  width: 10.5.w,
-                  height: 10.5.w,
-                  decoration: BoxDecoration(
-                    color: isEnded ? AppColors.bgBase : AppColors.tealLight,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                        color: isEnded
-                            ? AppColors.border
-                            : AppColors.teal.withOpacity(0.35)),
-                  ),
-                  child: Center(
-                    child: SvgPicture.asset(
-                      AppAssets.poll,
-                      width: 5.w,
-                      height: 5.w,
-                      color: isEnded ? AppColors.textMuted : AppColors.teal,
-                    ),
-                  ),
-                ),
-                SizedBox(width: 3.w),
-
-                // ── Content ───────────────────────────────────
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        poll.question,
-                        style: TextStyle(
-                          fontSize: 12.5.rf,
-                          fontWeight:
-                              userHasViewed ? FontWeight.w500 : FontWeight.w700,
-                          color: isEnded
-                              ? AppColors.textSecondary
-                              : AppColors.textPrimary,
-                          height: 1.3,
-                        ),
-                      ),
-                      SizedBox(height: 0.4.h),
-                      // Status pill
-                      Text(
-                        isEnded ? 'Ended' : 'Ongoing',
-                        style: TextStyle(
-                          fontSize: 9.rf,
-                          fontWeight: FontWeight.w700,
-                          color:
-                              isEnded ? AppColors.statusError : AppColors.amber,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // ── Chevron ───────────────────────────────────
-                Icon(Icons.chevron_right_rounded,
-                    size: 7.w, color: AppColors.textMuted),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      if (i != polls.length - 1) {
-        children
-            .add(FadingDivider(horizontalPadding: 0, verticalPadding: 0.3.h));
+  List<_PollListItem> _buildFlatItems(List<Poll> polls) {
+    final grouped = polls.sortList();
+    final List<_PollListItem> items = [];
+    for (int g = 0; g < grouped.length; g++) {
+      final date = grouped[g].keys.first;
+      final list = grouped[g][date] ?? [];
+      items.add(_PollDateHeaderItem(date: date, isFirst: g == 0));
+      for (int i = 0; i < list.length; i++) {
+        items.add(_PollEntryItem(
+          poll: list[i],
+          isFirstInGroup: i == 0,
+          isLastInGroup: i == list.length - 1,
+        ));
       }
     }
+    return items;
+  }
 
-    return children;
+  Widget _buildPollEntry(
+    BuildContext context,
+    Poll poll,
+    dynamic pollNotifier, {
+    required bool isFirstInGroup,
+    required bool isLastInGroup,
+  }) {
+    final endDate = DateTime.parse(poll.endDate);
+    final now = DateTime.now();
+    final isEnded = endDate.isBefore(now);
+    final currentUserId = ref.read(userProvider).user.value?.uid ?? '';
+    final userHasViewed = poll.usersViewed.contains(currentUserId);
+
+    BorderRadius borderRadius = BorderRadius.zero;
+    BoxBorder border;
+    EdgeInsets margin = EdgeInsets.zero;
+
+    if (isFirstInGroup && isLastInGroup) {
+      borderRadius = BorderRadius.circular(16);
+      border = Border.all(color: AppColors.border);
+      margin = EdgeInsets.only(bottom: 1.8.h);
+    } else if (isFirstInGroup) {
+      borderRadius = const BorderRadius.vertical(top: Radius.circular(16));
+      border = Border(
+        top: BorderSide(color: AppColors.border),
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+    } else if (isLastInGroup) {
+      borderRadius = const BorderRadius.vertical(bottom: Radius.circular(16));
+      border = Border(
+        bottom: BorderSide(color: AppColors.border),
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+      margin = EdgeInsets.only(bottom: 1.8.h);
+    } else {
+      border = Border(
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+    }
+
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: borderRadius,
+        border: border,
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              onTap: () {
+                final userHasVoted = poll.usersVotedId.any(
+                  (id) => id == currentUserId,
+                );
+                if (!userHasViewed) {
+                  pollNotifier.addUserToViewedUsersList(
+                    pollId: poll.id,
+                    userId: currentUserId,
+                  );
+                }
+                if (userHasVoted || isEnded) {
+                  Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => PollResultScreen(poll.id)));
+                } else {
+                  Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => PollSelectionPage(poll: poll)));
+                }
+              },
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 3.5.w,
+                  vertical: 1.2.h,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // ── Unread dot ────────────────────────────────
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      margin: EdgeInsets.only(right: 2.w),
+                      height: 7,
+                      width: 7,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color:
+                            userHasViewed ? Colors.transparent : AppColors.teal,
+                      ),
+                    ),
+
+                    // ── Icon bubble ───────────────────────────────
+                    Container(
+                      width: 10.5.w,
+                      height: 10.5.w,
+                      decoration: BoxDecoration(
+                        color: isEnded ? AppColors.bgBase : AppColors.tealLight,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: isEnded
+                                ? AppColors.border
+                                : AppColors.teal.withOpacity(0.35)),
+                      ),
+                      child: Center(
+                        child: SvgPicture.asset(
+                          AppAssets.poll,
+                          width: 5.w,
+                          height: 5.w,
+                          color: isEnded ? AppColors.textMuted : AppColors.teal,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 3.w),
+
+                    // ── Content ───────────────────────────────────
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            poll.question,
+                            style: TextStyle(
+                              fontSize: 12.5.rf,
+                              fontWeight: userHasViewed
+                                  ? FontWeight.w500
+                                  : FontWeight.w700,
+                              color: isEnded
+                                  ? AppColors.textSecondary
+                                  : AppColors.textPrimary,
+                              height: 1.3,
+                            ),
+                          ),
+                          SizedBox(height: 0.4.h),
+                          // Status pill
+                          Text(
+                            isEnded ? 'Ended' : 'Ongoing',
+                            style: TextStyle(
+                              fontSize: 9.rf,
+                              fontWeight: FontWeight.w700,
+                              color: isEnded
+                                  ? AppColors.statusError
+                                  : AppColors.amber,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // ── Chevron ───────────────────────────────────
+                    Icon(Icons.chevron_right_rounded,
+                        size: 7.w, color: AppColors.textMuted),
+                  ],
+                ),
+              ),
+            ),
+            if (!isLastInGroup)
+              FadingDivider(horizontalPadding: 0, verticalPadding: 0),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -203,7 +253,7 @@ class _PollScreenState extends ConsumerState<PollScreen> {
 
                 final hasMore = polls.length > _limit;
                 final paginatedPolls = polls.take(_limit).toList();
-                final grouped = paginatedPolls.sortList();
+                final flatItems = _buildFlatItems(paginatedPolls);
 
                 return Column(
                   children: [
@@ -218,8 +268,8 @@ class _PollScreenState extends ConsumerState<PollScreen> {
                       },
                     ),
                     Expanded(
-                      child: AppPaginatedListView<dynamic>(
-                        customItemCount: grouped.length,
+                      child: AppPaginatedListView<_PollListItem>(
+                        customItemCount: flatItems.length,
                         isLoading: false,
                         isMoreLoading: _isMoreLoading,
                         hasMore: hasMore,
@@ -230,7 +280,7 @@ class _PollScreenState extends ConsumerState<PollScreen> {
                           if (hasMore && !_isMoreLoading) {
                             setState(() => _isMoreLoading = true);
                             await Future.delayed(
-                                const Duration(milliseconds: 400));
+                                const Duration(milliseconds: 200));
                             if (mounted) {
                               setState(() {
                                 _limit += 20;
@@ -241,101 +291,25 @@ class _PollScreenState extends ConsumerState<PollScreen> {
                         },
                         emptyBuilder: (_) => _buildEmptyState(),
                         customItemBuilder: (context, index) {
-                          final dateKey = grouped[index].keys.first;
-                          final pollList = grouped[index][dateKey];
-                          final isExpanded = _expandedDates.contains(dateKey);
-                          final hasMoreThanFour = (pollList?.length ?? 0) > 4;
-                          final toShow = isExpanded
-                              ? pollList
-                              : hasMoreThanFour
-                                  ? pollList!.sublist(0, 4)
-                                  : pollList;
-
-                          return Column(
-                            children: [
-                              SectionLabel(title: dateKey),
-                              Container(
-                                margin: EdgeInsets.only(
-                                    bottom: 1.8.h, top: 0.5.h),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 3.5.w, vertical: 1.2.h),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (hasMoreThanFour)
-                                      Align(
-                                        alignment: Alignment.centerRight,
-                                        child: GestureDetector(
-                                          onTap: () => _toggleDateExpansion(dateKey),
-                                          child: Container(
-                                            padding: EdgeInsets.symmetric(
-                                                horizontal: 2.5.w, vertical: 0.5.h),
-                                            margin: EdgeInsets.only(bottom: 0.3.h),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.teal.withValues(alpha: 0.08),
-                                              borderRadius: BorderRadius.circular(20),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  isExpanded ? 'See less' : 'See more',
-                                                  style: TextStyle(
-                                                    fontSize: 9.5.rf,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: AppColors.teal,
-                                                  ),
-                                                ),
-                                                SizedBox(width: 0.8.w),
-                                                Icon(
-                                                  isExpanded
-                                                      ? Icons.keyboard_arrow_up_rounded
-                                                      : Icons.keyboard_arrow_down_rounded,
-                                                  color: AppColors.teal,
-                                                  size: 13,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ..._buildPollItems(
-                                        toShow ?? <Poll>[], pollNotifier),
-                                    if (!isExpanded && hasMoreThanFour)
-                                      Padding(
-                                        padding: EdgeInsets.only(top: 0.8.h),
-                                        child: Center(
-                                          child: GestureDetector(
-                                            onTap: () => _toggleDateExpansion(dateKey),
-                                            child: Container(
-                                              padding: EdgeInsets.symmetric(
-                                                  horizontal: 3.w, vertical: 0.7.h),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFF4F7FB),
-                                                borderRadius: BorderRadius.circular(20),
-                                              ),
-                                              child: Text(
-                                                '+${pollList!.length - 4} more',
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.textMuted,
-                                                  fontSize: 10.rf,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
+                          final item = flatItems[index];
+                          if (item is _PollDateHeaderItem) {
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                top: item.isFirst ? 0.5.h : 2.2.h,
+                                bottom: 1.h,
                               ),
-                            ],
-                          );
+                              child: SectionLabel(title: item.date),
+                            );
+                          } else if (item is _PollEntryItem) {
+                            return _buildPollEntry(
+                              context,
+                              item.poll,
+                              pollNotifier,
+                              isFirstInGroup: item.isFirstInGroup,
+                              isLastInGroup: item.isLastInGroup,
+                            );
+                          }
+                          return const SizedBox.shrink();
                         },
                       ),
                     ),
@@ -383,4 +357,23 @@ class _PollScreenState extends ConsumerState<PollScreen> {
       ),
     );
   }
+}
+
+sealed class _PollListItem {}
+
+class _PollDateHeaderItem extends _PollListItem {
+  final String date;
+  final bool isFirst;
+  _PollDateHeaderItem({required this.date, required this.isFirst});
+}
+
+class _PollEntryItem extends _PollListItem {
+  final Poll poll;
+  final bool isFirstInGroup;
+  final bool isLastInGroup;
+  _PollEntryItem({
+    required this.poll,
+    required this.isFirstInGroup,
+    required this.isLastInGroup,
+  });
 }

@@ -1,22 +1,21 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/services/device_session_service.dart';
 import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/token/controller/token_controller.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
-import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 
 /// Streams whether the estate is still active.
-/// Returns `null` (via AsyncLoading) until the user is loaded and the
-/// Firestore snapshot arrives, so callers must handle the loading state.
 final activationStateProvider = StreamProvider<bool>(
   (ref) {
-    // Guard: if the user isn't loaded yet, return an empty stream so we don't
-    // crash with a null-bang and inadvertently trigger a sign-out.
     final estateId = ref.watch(userProvider).user.valueOrNull?.estateId;
     if (estateId == null || estateId.isEmpty) {
       return const Stream.empty();
@@ -34,41 +33,131 @@ final activationStateProvider = StreamProvider<bool>(
   },
 );
 
+/// Streams the user document to track the current active_device_id in realtime.
+final userActiveDeviceStreamProvider = StreamProvider.autoDispose<String?>(
+  (ref) {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? ref.watch(userProvider).user.valueOrNull?.uid;
+    if (uid == null || uid.isEmpty) {
+      return const Stream.empty();
+    }
+
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .where((snapshot) => !snapshot.metadata.isFromCache)
+        .map((snapshot) {
+      if (!snapshot.exists) return null;
+      return snapshot.data()?['active_device_id'] as String?;
+    });
+  },
+);
+
 final activationControllerProvider = Provider((ref) {
   return ActivationController(ref);
 });
 
 class ActivationController {
   final ProviderRef<Object?> _ref;
+  bool _isSigningOut = false;
+  bool isTransferring = false;
 
   ActivationController(this._ref);
 
-  /// Call this from a build() method. It checks the current activation state
-  /// and signs out + redirects to login only when the estate is explicitly
-  /// deactivated (value == false). Ignores the loading/null state so we never
-  /// accidentally sign the user out during provider initialisation.
-  void takeAction(AuthRepository authRepository, BuildContext context) {
-    // Read (not watch) so we don't create an illegal watch inside a Provider.
-    final activationState = _ref.read(activationStateProvider);
+  /// Checks estate activation and single-device session integrity.
+  /// Triggered from dashboard build and lifecycle resume.
+  void takeAction(AuthRepository authRepository, BuildContext context) async {
+    if (_isSigningOut || isTransferring) return;
 
-    // Only act when the stream has actually emitted false (estate deactivated).
-    // Ignore AsyncLoading and AsyncError — those are transient states.
+    // 1. Estate activation guard
+    final activationState = _ref.read(activationStateProvider);
     if (activationState.valueOrNull == false) {
+      _isSigningOut = true;
       print("🚀 WE DON LOG OUT — estate deactivated 🚀");
-      signOut(authRepository).then((value) {
-        if (context.mounted) context.go(AppRoutes.login);
-      });
-    } else {
-      print("✅  EVERY WHERE GOOD  ✅ ");
+      await signOut(authRepository);
+      if (context.mounted) context.go(AppRoutes.login);
+      return;
+    }
+
+    // 2. Single-Device binding guard (Real-time check)
+    final serverActiveDeviceId = _ref.read(userActiveDeviceStreamProvider).valueOrNull;
+    if (serverActiveDeviceId != null && serverActiveDeviceId.isNotEmpty) {
+      final deviceService = _ref.read(deviceSessionServiceProvider);
+      final localDeviceId = await deviceService.getDeviceId();
+
+      if (serverActiveDeviceId != localDeviceId && !_isSigningOut && !isTransferring) {
+        _isSigningOut = true;
+        print("🔒 SESSION INVALIDATED: Active device changed to $serverActiveDeviceId (Local: $localDeviceId)");
+        
+        await signOut(authRepository);
+
+        if (context.mounted) {
+          showErrorSnack(
+            context: context,
+            errorMessage: 'Session expired. Your account was logged in on another device.',
+          );
+          context.go(AppRoutes.login);
+        }
+      }
+    }
+  }
+
+  /// Startup and App Resume session validator
+  Future<void> validateSessionOnResume(AuthRepository authRepository, BuildContext context) async {
+    if (_isSigningOut || isTransferring) return;
+
+    final user = _ref.read(userProvider).user.valueOrNull;
+    if (user == null || user.uid.isEmpty) return;
+
+    try {
+      DocumentSnapshot<Map<String, dynamic>> userDoc;
+      try {
+        userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get(const GetOptions(source: Source.server));
+      } catch (_) {
+        userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get(const GetOptions(source: Source.cache));
+      }
+      if (!userDoc.exists) return;
+
+      final serverActiveDeviceId = userDoc.data()?['active_device_id'] as String?;
+      if (serverActiveDeviceId != null && serverActiveDeviceId.isNotEmpty) {
+        final deviceService = _ref.read(deviceSessionServiceProvider);
+        final localDeviceId = await deviceService.getDeviceId();
+
+        if (serverActiveDeviceId != localDeviceId && !_isSigningOut && !isTransferring) {
+          _isSigningOut = true;
+          await signOut(authRepository);
+
+          if (context.mounted) {
+            showErrorSnack(
+              context: context,
+              errorMessage: 'Session expired. You logged in on another device.',
+            );
+            context.go(AppRoutes.login);
+          }
+        }
+      }
+    } catch (e) {
+      print('[SESSION VALIDATION ERROR] $e');
     }
   }
 
   Future<void> signOut(AuthRepository authRepository) async {
-    EstateUser? user = _ref.read(userProvider).user.value;
-    if (user != null) {
-      await _ref.read(tokenControllerProvider).removeToken(uid: user.uid);
+    try {
+      EstateUser? user = _ref.read(userProvider).user.value;
+      if (user != null) {
+        await _ref.read(tokenControllerProvider).removeToken(uid: user.uid);
+      }
+      await authRepository.signOut(clearServerActiveDevice: false);
+      OneSignal.logout();
+      _ref.read(userProvider.notifier).clearUser();
+    } catch (e) {
+      debugPrint('[SIGNOUT ERROR] $e');
     }
-    await authRepository.signOut();
-    OneSignal.logout();
   }
 }

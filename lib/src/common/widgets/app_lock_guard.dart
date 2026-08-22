@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/modules/activation_guard/activation_guard_provider.dart';
+import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
@@ -49,8 +51,16 @@ class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver>
       }
     }
 
-    if (state == AppLifecycleState.resumed && isLocked) {
-      _authenticate();
+    if (state == AppLifecycleState.resumed) {
+      if (mounted) {
+        ref.read(activationControllerProvider).validateSessionOnResume(
+              ref.read(authRepositoryProvider),
+              context,
+            );
+      }
+      if (isLocked) {
+        _authenticate();
+      }
     }
   }
 
@@ -73,7 +83,20 @@ class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver>
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    // ── Realtime Global Single-Device Watcher ──────────────────────────────
+    // Immediately catches server-side active_device_id changes across all screens
+    ref.listen<AsyncValue<String?>>(userActiveDeviceStreamProvider, (previous, next) {
+      if (next.hasValue && next.value != null && mounted) {
+        ref.read(activationControllerProvider).takeAction(
+              ref.read(authRepositoryProvider),
+              context,
+            );
+      }
+    });
+
+    return widget.child;
+  }
 }
 
 // ── Lock guard ────────────────────────────────────────────────────────────────

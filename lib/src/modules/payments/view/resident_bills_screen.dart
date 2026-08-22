@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
@@ -310,6 +311,7 @@ class ResidentBillsScreen extends ConsumerWidget {
     final user = ref.read(userProvider).user.value;
     final userId = user?.uid;
     final isExpired = bill.isExpired;
+    final isPaid = userId != null && bill.isPaidByResident(userId);
     // [MY UNIT FEATURE COMMENTED OUT] — multiplier always 1
     const int multiplier = 1;
     final displayAmount = bill.amount * multiplier;
@@ -398,7 +400,9 @@ class ResidentBillsScreen extends ConsumerWidget {
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.teal),
                           ),
-                          if (bill.expiryDate != null)
+                          if (bill.expiryDate != null && !isPaid)
+                            _BillExpiryBadge(expiryDate: bill.expiryDate!)
+                          else if (bill.expiryDate != null)
                             Text(
                                 'Exp: ${DateFormat('MMM d').format(bill.expiryDate!)}',
                                 style: TextStyle(
@@ -813,3 +817,100 @@ class _MiniStatusChip extends StatelessWidget {
     );
   }
 }
+
+class _BillExpiryBadge extends StatefulWidget {
+  final DateTime expiryDate;
+  const _BillExpiryBadge({required this.expiryDate});
+
+  @override
+  State<_BillExpiryBadge> createState() => _BillExpiryBadgeState();
+}
+
+class _BillExpiryBadgeState extends State<_BillExpiryBadge> {
+  late Timer _timer;
+  Duration _remaining = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  void _tick() {
+    final diff = widget.expiryDate.difference(DateTime.now());
+    if (mounted) {
+      setState(() => _remaining = diff.isNegative ? Duration.zero : diff);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_remaining == Duration.zero && widget.expiryDate.isBefore(DateTime.now())) {
+      return Container(
+        padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
+        decoration: BoxDecoration(
+          color: AppColors.statusErrorLight,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: AppColors.statusError.withOpacity(0.2)),
+        ),
+        child: Text(
+          'Expired',
+          style: TextStyle(
+            color: AppColors.statusError,
+            fontSize: 8.5.rf,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    }
+
+    final hours = _remaining.inHours;
+    final minutes = _remaining.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = _remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final timeStr = hours > 0
+        ? '${hours}h ${minutes}m ${seconds}s'
+        : '${minutes}m ${seconds}s';
+
+    final isUrgent = _remaining.inMinutes < 30;
+    final badgeColor = isUrgent ? AppColors.statusError : AppColors.amber;
+    final badgeBg = isUrgent ? AppColors.statusErrorLight : AppColors.amberLight;
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
+      decoration: BoxDecoration(
+        color: badgeBg,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: badgeColor.withOpacity(0.25),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.timer_outlined,
+            size: 3.2.w,
+            color: badgeColor,
+          ),
+          SizedBox(width: 1.w),
+          Text(
+            timeStr,
+            style: TextStyle(
+              color: badgeColor,
+              fontSize: 8.5.rf,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

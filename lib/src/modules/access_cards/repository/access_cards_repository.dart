@@ -183,7 +183,8 @@ class AccessCardsRepository {
 
   /// Asserts that a target resident does not exceed the 3-card limit.
   /// Blacklisted and expired cards do not count toward this limit.
-  Future<void> _assertCardLimitNotExceeded(String estateId, String targetId) async {
+  Future<void> _assertCardLimitNotExceeded(
+      String estateId, String targetId) async {
     final snap = await _db
         .collection(FP.cardRequests(estateId))
         .where('target_id', isEqualTo: targetId)
@@ -216,9 +217,9 @@ class AccessCardsRepository {
 
     await _assertCardLimitNotExceeded(user.estateId, userId);
 
-    final billRef = _db.collection('bills').doc();
-    final reqRef  = _cardRequestsCollection.doc();
-    final invRef  = _inventoryRef(user.estateId);
+    final billRef = _db.collection(FP.oneTimeBills(user.estateId)).doc();
+    final reqRef = _cardRequestsCollection.doc();
+    final invRef = _inventoryRef(user.estateId);
     final cardFee = 5000;
 
     DateTime? expiresAt;
@@ -243,6 +244,7 @@ class AccessCardsRepository {
         targetType: BillTargetType.specific,
         targetResidentIds: [userId],
         createdAt: DateTime.now(),
+        expiryDate: expiresAt,
       );
       tx.set(billRef, bill.toMap());
 
@@ -280,9 +282,9 @@ class AccessCardsRepository {
 
     await _assertCardLimitNotExceeded(user.estateId, targetId);
 
-    final billRef = _db.collection('bills').doc();
-    final reqRef  = _cardRequestsCollection.doc();
-    final invRef  = _inventoryRef(user.estateId);
+    final billRef = _db.collection(FP.oneTimeBills(user.estateId)).doc();
+    final reqRef = _cardRequestsCollection.doc();
+    final invRef = _inventoryRef(user.estateId);
     final cardFee = 5000;
 
     DateTime? expiresAt;
@@ -307,6 +309,7 @@ class AccessCardsRepository {
         targetType: BillTargetType.specific,
         targetResidentIds: [userId],
         createdAt: DateTime.now(),
+        expiryDate: expiresAt,
       );
       tx.set(billRef, bill.toMap());
 
@@ -373,9 +376,9 @@ class AccessCardsRepository {
     final user = userState.user.value;
     if (userId == null || user == null) throw Exception('User not logged in');
 
-    final reqRef  = _cardRequestsCollection.doc(requestId);
-    final billRef = _db.collection('bills').doc();
-    final invRef  = _inventoryRef(user.estateId);
+    final reqRef = _cardRequestsCollection.doc(requestId);
+    final billRef = _db.collection(FP.oneTimeBills(user.estateId)).doc();
+    final invRef = _inventoryRef(user.estateId);
     final cardFee = 5000;
 
     DateTime? expiresAt;
@@ -409,6 +412,7 @@ class AccessCardsRepository {
         targetType: BillTargetType.specific,
         targetResidentIds: [userId],
         createdAt: DateTime.now(),
+        expiryDate: expiresAt,
       );
       tx.set(billRef, bill.toMap());
 
@@ -416,9 +420,7 @@ class AccessCardsRepository {
       final updates = <String, dynamic>{
         'status': CardRequestStatus.pendingPayment,
         'bill_id': billRef.id,
-        'expires_at': expiresAt != null
-            ? Timestamp.fromDate(expiresAt!)
-            : null,
+        'expires_at': expiresAt != null ? Timestamp.fromDate(expiresAt!) : null,
       };
       tx.update(reqRef, updates);
     });
@@ -484,7 +486,7 @@ class AccessCardsRepository {
       // Delete the unpaid bill
       final billId = data['bill_id'] as String?;
       if (billId != null) {
-        tx.delete(_db.collection('bills').doc(billId));
+        tx.delete(_db.collection(FP.oneTimeBills(user.estateId)).doc(billId));
       }
 
       // Return the slot — always increment. The announce flow already
@@ -501,7 +503,8 @@ class AccessCardsRepository {
   /// Pays the bill linked to a card request and logs the transaction to Payment History.
   /// Uses a transaction to guard against the expiry cron racing ahead —
   /// if the request was already expired, the payment is rejected.
-  Future<void> payForCard(String requestId, {String? reference, int? amount}) async {
+  Future<void> payForCard(String requestId,
+      {String? reference, int? amount}) async {
     final userId = _currentUserId;
     final user = _currentUser;
     if (userId == null || user == null) throw Exception('User not logged in');
@@ -515,7 +518,8 @@ class AccessCardsRepository {
 
       final status = data['status'] as String?;
       if (status == CardRequestStatus.expired) {
-        throw Exception('This reservation has expired. Please request a new card.');
+        throw Exception(
+            'This reservation has expired. Please request a new card.');
       }
       if (status != CardRequestStatus.pendingPayment) {
         throw Exception('This request is not awaiting payment.');
@@ -526,10 +530,11 @@ class AccessCardsRepository {
 
       final targetName = data['target_name'] as String? ?? user.name;
       final payAmount = amount ?? 5000;
-      final txRef = reference ?? 'CARD_${DateTime.now().millisecondsSinceEpoch}';
+      final txRef =
+          reference ?? 'CARD_${DateTime.now().millisecondsSinceEpoch}';
 
       // Mark bill as paid
-      tx.update(_db.collection('bills').doc(billId), {
+      tx.update(_db.collection(FP.oneTimeBills(_eId)).doc(billId), {
         'paid_by_resident_ids': FieldValue.arrayUnion([userId]),
       });
 
@@ -639,7 +644,7 @@ class AccessCardsRepository {
         // Also clean up the unpaid bill
         final billId = data['bill_id'] as String?;
         if (billId != null) {
-          tx.delete(_db.collection('bills').doc(billId));
+          tx.delete(_db.collection(FP.oneTimeBills(user.estateId)).doc(billId));
         }
       }
     });
@@ -686,7 +691,7 @@ class AccessCardsRepository {
       batch.delete(ref);
     }
     for (final billId in billIdsToDelete) {
-      batch.delete(_db.collection('bills').doc(billId));
+      batch.delete(_db.collection(FP.oneTimeBills(user.estateId)).doc(billId));
     }
     batch.delete(_dependentsCollection.doc(dependentId));
 
@@ -764,12 +769,13 @@ class AccessCardsRepository {
 
     if (block) {
       // Blocking the card - add member_restriction reason
-      blockReasons['member_restriction'] = BlockReasonPriority.memberRestriction;
+      blockReasons['member_restriction'] =
+          BlockReasonPriority.memberRestriction;
       await _cardRequestsCollection.doc(requestId).update({
         'is_active': false,
         'block_reasons': blockReasons,
       });
-      
+
       // Send push notification to member when principal blocks their card
       if (role == 'principal' && targetId != null && _currentUser != null) {
         sendPushNotification(
@@ -786,7 +792,8 @@ class AccessCardsRepository {
       if (role == 'member') {
         // Members can only unblock if they applied the block themselves
         if (blockReasons.containsKey('no_longer_in_unit')) {
-          throw Exception('Cannot unblock - not in unit. Contact your principal.');
+          throw Exception(
+              'Cannot unblock - not in unit. Contact your principal.');
         }
         if (blockReasons.containsKey('principal_blacklist')) {
           throw Exception('Cannot unblock - card is blacklisted by principal.');
@@ -797,14 +804,16 @@ class AccessCardsRepository {
       }
 
       blockReasons.remove('member_restriction');
-      
-      bool newIsActive = (data['status'] == CardRequestStatus.issued) && blockReasons.isEmpty && !isBlacklisted;
-      
+
+      bool newIsActive = (data['status'] == CardRequestStatus.issued) &&
+          blockReasons.isEmpty &&
+          !isBlacklisted;
+
       await _cardRequestsCollection.doc(requestId).update({
         'is_active': newIsActive,
         'block_reasons': blockReasons,
       });
-      
+
       // Send push notification to member when principal unblocks their card
       if (role == 'principal' && targetId != null && _currentUser != null) {
         sendPushNotification(
@@ -841,7 +850,8 @@ class AccessCardsRepository {
     }
 
     // Add principal_blacklist reason (highest priority after system blocks)
-    blockReasons['principal_blacklist'] = BlockReasonPriority.principalBlacklist;
+    blockReasons['principal_blacklist'] =
+        BlockReasonPriority.principalBlacklist;
 
     await _cardRequestsCollection.doc(requestId).update({
       'is_active': false,
@@ -869,11 +879,8 @@ class AccessCardsRepository {
     final user = _currentUser;
     if (user == null) return Stream.value(null);
     final docId = '${user.estateId}_${user.uid}';
-    return _db
-        .collection(FP.cardWaitlist(_eId))
-        .doc(docId)
-        .snapshots()
-        .map((snap) => snap.exists ? CardWaitlistEntry.fromMap(snap.data()!) : null);
+    return _db.collection(FP.cardWaitlist(_eId)).doc(docId).snapshots().map(
+        (snap) => snap.exists ? CardWaitlistEntry.fromMap(snap.data()!) : null);
   }
 
   /// Registers (or updates) the current resident's interest in cards when sold out.

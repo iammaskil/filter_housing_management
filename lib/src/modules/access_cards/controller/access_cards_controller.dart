@@ -5,12 +5,11 @@ import 'package:filter_housing_management_app/src/modules/access_cards/repositor
 import 'package:filter_housing_management_app/src/modules/payments/repository/paystack_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/view/payment_webview_screen.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payments_paused_dialog.dart';
-import 'package:filter_housing_management_app/src/modules/push_notifications/services/notification_service.dart';
+import 'package:filter_housing_management_app/src/common/services/notifications/local_notification_service.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 
 final accessCardsControllerProvider =
     ChangeNotifierProvider<AccessCardsController>(
@@ -37,7 +36,6 @@ class AccessCardsController extends ChangeNotifier {
     }
     return msg;
   }
-
 
   Future<bool> addDependent({
     required String name,
@@ -318,7 +316,7 @@ class AccessCardsController extends ChangeNotifier {
               reference: init.reference,
               amount: amount,
             );
-            NotificationService.showLocalNotification(
+            LocalNotificationService.instance.showLocalNotification(
               title: 'Payment Successful',
               body:
                   'Your access card payment of ₦$amount has been received. Request sent to estate.',
@@ -462,4 +460,3 @@ class CardPaymentResult {
     this.amount = 0,
   });
 }
-

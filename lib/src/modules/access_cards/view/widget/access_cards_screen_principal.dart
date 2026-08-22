@@ -65,19 +65,19 @@ class AccessCardsScreen extends ConsumerWidget {
                       // ── Card Inventory Banner ──────────────────
                       inventoryAsync.when(
                         data: (inv) {
-                          if (inv == null) return const SizedBox.shrink();
-                          // Show banner only when inventory system is set up but
-                          // cards are sold out (is_active=false) OR pool is empty.
-                          if (inv.isActive && !inv.isSoldOut) {
-                            // Cards still available — show live count chip
-                            return Padding(
-                              padding: EdgeInsets.only(top: 2.h),
-                              child: _InventoryAvailableChip(inventory: inv),
-                            );
-                          }
-                          return Padding(
-                            padding: EdgeInsets.only(top: 2.h),
-                            child: _CardsSoldOutBanner(inventory: inv),
+                          final count = inv?.availableCards ?? 0;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.only(top: 2.h),
+                                child: _InventoryAvailableChip(availableCards: count),
+                              ),
+                              if (inv != null && (!inv.isActive || inv.isSoldOut)) ...[
+                                SizedBox(height: 1.5.h),
+                                _CardsSoldOutBanner(inventory: inv),
+                              ],
+                            ],
                           );
                         },
                         loading: () => const SizedBox.shrink(),
@@ -568,15 +568,20 @@ class _PrincipalCardsCarouselState
                                   size: 6.w),
                               SizedBox(height: 1.h),
                               Text(
-                                inventory == null
-                                    ? 'Not yet available'
-                                    : (inventory.availableCards == 0
-                                        ? 'All claimed'
-                                        : 'Closed'),
+                                '0 Cards Available',
                                 style: TextStyle(
                                   color: AppColors.textMuted,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 10.rf,
+                                ),
+                              ),
+                              SizedBox(height: 0.4.h),
+                              Text(
+                                'Awaiting card release',
+                                style: TextStyle(
+                                  color: AppColors.textMuted.withValues(alpha: 0.7),
+                                  fontWeight: FontWeight.w400,
+                                  fontSize: 8.5.rf,
                                 ),
                               ),
                             ],
@@ -1257,23 +1262,28 @@ class _Avatar extends StatelessWidget {
 
 // ── Card Inventory Banners ─────────────────────────────────────────────────────
 
-/// Shown when estate has cards available — displays a live count chip.
+/// Shown when estate has cards — displays a live count chip (or 0 cards available).
 class _InventoryAvailableChip extends StatelessWidget {
-  final CardInventory inventory;
-  const _InventoryAvailableChip({required this.inventory});
+  final int availableCards;
+  const _InventoryAvailableChip({required this.availableCards});
 
   @override
   Widget build(BuildContext context) {
+    final isAvailable = availableCards > 0;
     return Row(
       children: [
-        Icon(Icons.circle, color: const Color(0xFF10B981), size: 8),
+        Icon(
+          Icons.circle,
+          color: isAvailable ? const Color(0xFF10B981) : Colors.grey.shade400,
+          size: 8,
+        ),
         SizedBox(width: 2.w),
         Text(
-          '${inventory.availableCards} cards available',
+          '$availableCards cards available',
           style: TextStyle(
             fontSize: 11.rf,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF065F46),
+            color: isAvailable ? const Color(0xFF065F46) : Colors.grey.shade600,
           ),
         ),
       ],
@@ -1319,7 +1329,7 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                   Text(
                     widget.inventory.availableCards > 0
                         ? '${widget.inventory.availableCards} available - Closed'
-                        : 'All cards claimed',
+                        : 'No cards currently available',
                     style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 10.5.sp,

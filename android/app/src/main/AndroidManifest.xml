@@ -41,7 +41,14 @@
             android:value="4b4528f3-4738-4dc5-ba04-d2804944fb15"/>
         <meta-data
             android:name="com.onesignal.notification_small_icon"
-            android:resource="@drawable/notification_icon"/>
+            android:resource="@drawable/ic_stat_onesignal_default"/>
+        <!-- Firebase Cloud Messaging default notification icon and accent color -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_onesignal_default" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_color" />
         <!-- Metadata for Panic Channel -->
         <meta-data
             android:name="com.onesignal_notification_channel_id"

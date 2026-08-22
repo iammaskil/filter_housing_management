@@ -5,7 +5,6 @@ import 'package:filter_housing_management_app/src/common/utils/responsive_font.d
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
-import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/controller/meeting_controller.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/view/meeting_details.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
@@ -33,108 +32,154 @@ class MeetingScreen extends ConsumerStatefulWidget {
 }
 
 class _MeetingScreenState extends ConsumerState<MeetingScreen> {
-  final Set<String> _expandedDates = {};
   DateTime? _selectedDate;
   int _limit = 20;
   bool _isMoreLoading = false;
-  // read user role from provider
-  
 
-  void _toggleDateExpansion(String date) {
-    setState(() {
-      if (_expandedDates.contains(date)) {
-        _expandedDates.remove(date);
-      } else {
-        _expandedDates.add(date);
-      }
-    });
-  }
-
-  List<Widget> _buildMeetingItems(List<Meeting> meetings) {
-    final List<Widget> children = [];
-
-    for (int i = 0; i < meetings.length; i++) {
-      final meeting = meetings[i];
-
-      children.add(
-        InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => MeetingDetails(model: meeting)),
-          ),
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 1.h),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // ── Icon bubble ────────────────────────────────
-                Container(
-                  width: 10.5.w,
-                  height: 10.5.w,
-                  decoration: BoxDecoration(
-                    color: AppColors.tealLight,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.teal.withOpacity(0.35)),
-                  ),
-                  child: Center(
-                    child: SvgPicture.asset(
-                      AppAssets.meetingBnb,
-                      width: 4.w,
-                      height: 4.w,
-                      colorFilter: ColorFilter.mode(
-                          AppColors.primary, BlendMode.srcIn),
-                    ),
-                  ),
-                ),
-                SizedBox(width: 3.w),
-
-                // ── Content ────────────────────────────────────
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        meeting.topic,
-                        style: TextStyle(
-                            fontSize: 12.rf,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                            height: 1.3),
-                      ),
-                      SizedBox(height: 0.3.h),
-                      Text(
-                        meeting.createdAt.getTimeInAmAndPm(),
-                        style: TextStyle(
-                            fontSize: 10.rf,
-                            color: AppColors.textMuted,
-                            fontWeight: FontWeight.w500),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // ── Chevron ────────────────────────────────────
-                Icon(Icons.chevron_right_rounded,
-                    color: AppColors.textMuted, size: 5.w),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      if (i != meetings.length - 1) {
-        children
-            .add(FadingDivider(horizontalPadding: 0, verticalPadding: 0.3.h));
+  List<_MeetingListItem> _buildFlatItems(List<Meeting> meetings) {
+    final grouped = meetings.sortList();
+    final List<_MeetingListItem> items = [];
+    for (int g = 0; g < grouped.length; g++) {
+      final date = grouped[g].keys.first;
+      final list = grouped[g][date] ?? [];
+      items.add(_MeetingDateHeaderItem(date: date, isFirst: g == 0));
+      for (int i = 0; i < list.length; i++) {
+        items.add(_MeetingEntryItem(
+          meeting: list[i],
+          isFirstInGroup: i == 0,
+          isLastInGroup: i == list.length - 1,
+        ));
       }
     }
+    return items;
+  }
 
-    return children;
+  Widget _buildMeetingEntry(
+    BuildContext context,
+    Meeting meeting, {
+    required bool isFirstInGroup,
+    required bool isLastInGroup,
+  }) {
+    BorderRadius borderRadius = BorderRadius.zero;
+    BoxBorder border;
+    EdgeInsets margin = EdgeInsets.zero;
+
+    if (isFirstInGroup && isLastInGroup) {
+      borderRadius = BorderRadius.circular(16);
+      border = Border.all(color: AppColors.border);
+      margin = EdgeInsets.only(bottom: 1.8.h);
+    } else if (isFirstInGroup) {
+      borderRadius = const BorderRadius.vertical(top: Radius.circular(16));
+      border = Border(
+        top: BorderSide(color: AppColors.border),
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+    } else if (isLastInGroup) {
+      borderRadius = const BorderRadius.vertical(bottom: Radius.circular(16));
+      border = Border(
+        bottom: BorderSide(color: AppColors.border),
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+      margin = EdgeInsets.only(bottom: 1.8.h);
+    } else {
+      border = Border(
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+    }
+
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: borderRadius,
+        border: border,
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => MeetingDetails(model: meeting)),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 3.5.w,
+                  vertical: 1.2.h,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // ── Icon bubble ────────────────────────────────
+                    Container(
+                      width: 10.5.w,
+                      height: 10.5.w,
+                      decoration: BoxDecoration(
+                        color: AppColors.tealLight,
+                        shape: BoxShape.circle,
+                        border:
+                            Border.all(color: AppColors.teal.withOpacity(0.35)),
+                      ),
+                      child: Center(
+                        child: SvgPicture.asset(
+                          AppAssets.meetingBnb,
+                          width: 4.w,
+                          height: 4.w,
+                          colorFilter: ColorFilter.mode(
+                              AppColors.primary, BlendMode.srcIn),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 3.w),
+
+                    // ── Content ────────────────────────────────────
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            meeting.topic,
+                            style: TextStyle(
+                                fontSize: 12.rf,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                                height: 1.3),
+                          ),
+                          SizedBox(height: 0.3.h),
+                          Text(
+                            meeting.createdAt.getTimeInAmAndPm(),
+                            style: TextStyle(
+                                fontSize: 10.rf,
+                                color: AppColors.textMuted,
+                                fontWeight: FontWeight.w500),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // ── Chevron ────────────────────────────────────
+                    Icon(Icons.chevron_right_rounded,
+                        color: AppColors.textMuted, size: 5.w),
+                  ],
+                ),
+              ),
+            ),
+            if (!isLastInGroup)
+              FadingDivider(horizontalPadding: 0, verticalPadding: 0),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final meetingNotifier = ref.read(meetingControllerProvider.notifier);
-    // final user = ref.read(userProvider);
     final isMember = ref.read(isMemberProvider);
 
     return Scaffold(
@@ -165,7 +210,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
 
               final hasMore = meetings.length > _limit;
               final paginatedMeetings = meetings.take(_limit).toList();
-              final grouped = paginatedMeetings.sortList();
+              final flatItems = _buildFlatItems(paginatedMeetings);
 
               return Column(
                 children: [
@@ -180,8 +225,8 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                     },
                   ),
                   Expanded(
-                    child: AppPaginatedListView<dynamic>(
-                      customItemCount: grouped.length,
+                    child: AppPaginatedListView<_MeetingListItem>(
+                      customItemCount: flatItems.length,
                       isLoading: false,
                       isMoreLoading: _isMoreLoading,
                       hasMore: hasMore,
@@ -192,7 +237,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                         if (hasMore && !_isMoreLoading) {
                           setState(() => _isMoreLoading = true);
                           await Future.delayed(
-                              const Duration(milliseconds: 400));
+                              const Duration(milliseconds: 200));
                           if (mounted) {
                             setState(() {
                               _limit += 20;
@@ -203,102 +248,24 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                       },
                       emptyBuilder: (_) => _buildEmptyState(),
                       customItemBuilder: (context, index) {
-                        final date = grouped[index].keys.first;
-                        final meetingList = grouped[index][date];
-                        final isExpanded = _expandedDates.contains(date);
-                        final hasMoreThanFour = (meetingList?.length ?? 0) > 4;
-                        final toShow = isExpanded
-                            ? meetingList
-                            : hasMoreThanFour
-                                ? meetingList!.sublist(0, 4)
-                                : meetingList;
-
-                        return Column(
-                          children: [
-                            SectionLabel(title: date),
-                            Container(
-                              margin: EdgeInsets.only(
-                                  bottom: 1.8.h, top: 0.5.h),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 3.5.w, vertical: 1.2.h),
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  if (hasMoreThanFour)
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: GestureDetector(
-                                        onTap: () => _toggleDateExpansion(date),
-                                        child: Container(
-                                          padding: EdgeInsets.symmetric(
-                                              horizontal: 2.5.w, vertical: 0.5.h),
-                                          margin: EdgeInsets.only(bottom: 0.3.h),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.teal.withValues(alpha: 0.08),
-                                            borderRadius: BorderRadius.circular(20),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                isExpanded ? 'See less' : 'See more',
-                                                style: TextStyle(
-                                                  fontSize: 9.5.rf,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.teal,
-                                                ),
-                                              ),
-                                              SizedBox(width: 0.8.w),
-                                              Icon(
-                                                isExpanded
-                                                    ? Icons.keyboard_arrow_up_rounded
-                                                    : Icons.keyboard_arrow_down_rounded,
-                                                color: AppColors.teal,
-                                                size: 13,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ..._buildMeetingItems(
-                                      toShow ?? <Meeting>[]),
-                                  if (!isExpanded && hasMoreThanFour)
-                                    Padding(
-                                      padding: EdgeInsets.only(top: 0.8.h),
-                                      child: Center(
-                                        child: GestureDetector(
-                                          onTap: () => _toggleDateExpansion(date),
-                                          child: Container(
-                                            padding: EdgeInsets.symmetric(
-                                                horizontal: 3.w, vertical: 0.7.h),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFF4F7FB),
-                                              borderRadius: BorderRadius.circular(20),
-                                            ),
-                                            child: Text(
-                                              '+${meetingList!.length - 4} more',
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.w700,
-                                                color: AppColors.textMuted,
-                                                fontSize: 10.rf,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                        final item = flatItems[index];
+                        if (item is _MeetingDateHeaderItem) {
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              top: item.isFirst ? 0.5.h : 2.2.h,
+                              bottom: 1.h,
                             ),
-                          ],
-                        );
+                            child: SectionLabel(title: item.date),
+                          );
+                        } else if (item is _MeetingEntryItem) {
+                          return _buildMeetingEntry(
+                            context,
+                            item.meeting,
+                            isFirstInGroup: item.isFirstInGroup,
+                            isLastInGroup: item.isLastInGroup,
+                          );
+                        }
+                        return const SizedBox.shrink();
                       },
                     ),
                   ),
@@ -353,6 +320,25 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
       ),
     );
   }
+}
+
+sealed class _MeetingListItem {}
+
+class _MeetingDateHeaderItem extends _MeetingListItem {
+  final String date;
+  final bool isFirst;
+  _MeetingDateHeaderItem({required this.date, required this.isFirst});
+}
+
+class _MeetingEntryItem extends _MeetingListItem {
+  final Meeting meeting;
+  final bool isFirstInGroup;
+  final bool isLastInGroup;
+  _MeetingEntryItem({
+    required this.meeting,
+    required this.isFirstInGroup,
+    required this.isLastInGroup,
+  });
 }
 
 // ── Loading shimmer ────────────────────────────────────────────────────────────

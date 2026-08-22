@@ -59,9 +59,8 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     final notificationModel = NotificationModel(
         usersViewed: [],
         estateId: complaint.estateId,
-        general: false,
         targetUid: [complaint.estateId],
-        notificationTarget: NotificationTarget.manager.name,
+
         id: const Uuid().v4(),
         title: 'New Complaint',
         details: complaint.subjectOfMatter,
@@ -147,9 +146,8 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     final notificationModel = NotificationModel(
         usersViewed: [],
         estateId: complaint.estateId,
-        general: false,
         targetUid: [complaint.estateId],
-        notificationTarget: NotificationTarget.manager.name,
+
         id: const Uuid().v4(),
         title: 'Compliant Notification',
         details: conversationConversation.message,
@@ -284,13 +282,11 @@ class ComplaintController extends StateNotifier<ComplaintState> {
             final managerId = managerDoc.id;
             final managerNotif = NotificationModel(
               id: const Uuid().v4(),
-              general: false,
               targetUid: [managerId],
               usersViewed: [],
               title: 'Resident Complaint Signed Off',
               details: 'The resident has signed off and verified work on complaint "$subject" as completed.',
               notificationType: NotificationType.complaint.name,
-              notificationTarget: NotificationTarget.manager.name,
               createdDate: DateTime.now(),
               estateId: estateId,
             );
@@ -302,13 +298,11 @@ class ComplaintController extends StateNotifier<ComplaintState> {
           if (techId != null && techId.isNotEmpty) {
             final techNotif = NotificationModel(
               id: const Uuid().v4(),
-              general: false,
               targetUid: [techId],
               usersViewed: [],
               title: 'Complaint Signed Off by Resident',
               details: 'The resident has signed off and verified work on complaint "$subject" as completed.',
               notificationType: NotificationType.complaint.name,
-              notificationTarget: NotificationTarget.resident.name,
               createdDate: DateTime.now(),
               estateId: estateId,
             );

@@ -153,9 +153,7 @@ class SettingsScreen extends ConsumerWidget {
                       _SettingsItem(
                         icon: Icons.logout_rounded,
                         label: 'Log Out',
-                        onTap: () => authNotifier.signOut(ref).then(
-                              (_) => context.go(AppRoutes.login),
-                            ),
+                        onTap: () => authNotifier.signOut(ref),
                       ),
                       _SettingsItem(
                         icon: Icons.delete_forever_rounded,

@@ -1,14 +1,13 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { firestore } from 'firebase-functions/v1';
-import { P } from '../paths.js';
 
 const db = () => getFirestore();
 
 /**
- * Syncs globally created Technicians and Financial Secretaries down to
- * the 'users' subcollection of the estates they are assigned to.
- * Ensures multi-estate personnel can be read locally within the estate app
- * and linked correctly for complaints.
+ * Ensures globally created Technicians and Financial Secretaries (Super Admin-created)
+ * are NEVER stored in estate 'users' subcollections.
+ * If any global staff document was previously mirrored into `estates/{estateId}/users/{userId}`,
+ * this function cleans it up.
  */
 export const onGlobalPersonnelChange = firestore
   .document('users/{userId}')
@@ -23,32 +22,23 @@ export const onGlobalPersonnelChange = firestore
     // If it was never and is not an FM user, do nothing.
     if (!wasFMUser && !isFMUser) return;
 
+    // Local staff (created by Estate Managers) are allowed to have estate subcollection presence.
+    // Only clean up Global Staff (is_local_staff != true).
+    const isLocalBefore = before?.is_local_staff === true;
+    const isLocalAfter = after?.is_local_staff === true;
+    if (isLocalAfter || (isLocalBefore && !change.after.exists)) return;
+
     const assignedBefore = wasFMUser ? (before?.assigned_estate_ids || []) : [];
     const assignedAfter = isFMUser ? (after?.assigned_estate_ids || []) : [];
+    const allEstatesToCheck = Array.from(new Set([...assignedBefore, ...assignedAfter]));
 
-    const addedEstates = assignedAfter.filter(eId => !assignedBefore.includes(eId));
-    const removedEstates = assignedBefore.filter(eId => !assignedAfter.includes(eId));
-    const maintainedEstates = assignedAfter.filter(eId => assignedBefore.includes(eId));
+    if (allEstatesToCheck.length === 0) return;
 
     const batch = db().batch();
-
-    // 1. Remove from unassigned estates
-    removedEstates.forEach(estateId => {
+    allEstatesToCheck.forEach(estateId => {
       const userRef = db().collection(`estates/${estateId}/users`).doc(userId);
       batch.delete(userRef);
     });
-
-    if (change.after.exists && isFMUser) {
-      // 2. Add or update in assigned estates
-      const estatesToSync = [...addedEstates, ...maintainedEstates];
-      estatesToSync.forEach(estateId => {
-        const userRef = db().collection(`estates/${estateId}/users`).doc(userId);
-        batch.set(userRef, {
-          ...after,
-          estate_id: estateId, // Add estate_id context for this subcollection
-        }, { merge: true });
-      });
-    }
 
     await batch.commit();
   });

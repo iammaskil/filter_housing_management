@@ -137,8 +137,8 @@ class LoadingWidget extends StatelessWidget {
             child: Center(
               child: Container(
                 constraints: const BoxConstraints(
-                  minWidth: 100,
-                  maxWidth: 165,
+                  minWidth: 50,
+                  maxWidth: 100,
                 ),
                 margin: const EdgeInsets.symmetric(horizontal: 24),
                 padding: const EdgeInsets.symmetric(
@@ -227,7 +227,7 @@ class LoadingWidget extends StatelessWidget {
                                 ? const Color(0xFFB71C1C)
                                 : AppColors.textPrimary,
                         fontWeight: FontWeight.w600,
-                        fontSize: 10.sp,
+                        fontSize: 12.5.sp,
                         letterSpacing: -0.1,
                         decoration: TextDecoration.none,
                       ),

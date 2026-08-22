@@ -1,6 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:filter_housing_management_app/src/common/services/device_session_service.dart';
 import 'package:filter_housing_management_app/src/modules/splash/resolve_app_destination.dart';
 import 'package:filter_housing_management_app/src/modules/terms/repository/terms_repository.dart';
-import 'package:filter_housing_management_app/src/modules/terms/provider/terms_providers.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
@@ -22,7 +24,19 @@ import 'package:filter_housing_management_app/src/modules/settings/repository/se
     as filter_settings;
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
+import 'package:filter_housing_management_app/src/common/services/device_session_monitor.dart';
+import 'package:filter_housing_management_app/src/common/services/notifications/onesignal_service.dart';
 import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
+import 'package:uuid/uuid.dart';
+
+String _maskEmail(String email) {
+  if (email.isEmpty || !email.contains('@')) return email;
+  final parts = email.split('@');
+  final name = parts[0];
+  final domain = parts[1];
+  if (name.length <= 2) return '${name[0]}***@$domain';
+  return '${name.substring(0, 2)}***${name.substring(name.length - 1)}@$domain';
+}
 
 final authControllerProvider =
     StateNotifierProvider<AuthController, AuthState>((ref) {
@@ -60,7 +74,7 @@ class AuthController extends StateNotifier<AuthState> {
     );
 
     try {
-      result.fold(
+      await result.fold(
         (residentResult) async {
           // ── Deactivation intercept ────────────────────────────────────
           final sentinelMsg = residentResult.failure?.message;
@@ -84,6 +98,108 @@ class AuthController extends StateNotifier<AuthState> {
           }
           // ─────────────────────────────────────────────────────────────
 
+          // ── Single-Device Challenge Check ────────────────────────────
+          try {
+            final deviceService = ref.read(deviceSessionServiceProvider);
+            final deviceId = await deviceService.getDeviceId();
+            final deviceName = await deviceService.getDeviceName();
+
+            final userDoc = await FirebaseFirestore.instance
+                .collection('users')
+                .doc(residentResult.user.uid)
+                .get();
+
+            final activeDeviceId =
+                userDoc.data()?['active_device_id'] as String?;
+            final activeDeviceName =
+                userDoc.data()?['active_device_name'] as String? ??
+                    'Primary Phone';
+
+            if (activeDeviceId != null &&
+                activeDeviceId.isNotEmpty &&
+                activeDeviceId != deviceId) {
+              // Invalidate any previous pending challenges for this user
+              try {
+                final staleChallenges = await FirebaseFirestore.instance
+                    .collection('login_challenges')
+                    .where('uid', isEqualTo: residentResult.user.uid)
+                    .where('status', isEqualTo: 'pending')
+                    .get();
+                for (var doc in staleChallenges.docs) {
+                  await doc.reference.update({'status': 'cancelled'});
+                }
+              } catch (_) {}
+
+              // Create login challenge in Firestore
+              final challengeId = const Uuid().v4();
+              await FirebaseFirestore.instance
+                  .collection('login_challenges')
+                  .doc(challengeId)
+                  .set({
+                'challenge_id': challengeId,
+                'uid': residentResult.user.uid,
+                'estate_id': residentResult.estate.estateId,
+                'new_device_id': deviceId,
+                'requester_device_id': deviceId,
+                'new_device_name': deviceName,
+                'requester_device_name': deviceName,
+                'active_device_id': activeDeviceId,
+                'active_device_name': activeDeviceName,
+                'status': 'pending',
+                'created_at': FieldValue.serverTimestamp(),
+                'expires_at': Timestamp.fromDate(
+                    DateTime.now().add(const Duration(minutes: 5))),
+              });
+
+              // Send OneSignal push notification to Device A
+              await OneSignalService.instance.sendChallengeNotification(
+                targetUid: residentResult.user.uid,
+                challengeId: challengeId,
+                requesterDeviceName: deviceName,
+              );
+
+              final rawEmail = userDoc.data()?['email'] as String? ??
+                  residentResult.user.email ??
+                  '';
+              final maskedEmail = _maskEmail(rawEmail);
+
+              // Clear premature Firebase Auth session from this unverified device
+              await FirebaseAuth.instance.signOut();
+
+              state = AuthState(
+                const AsyncValue.loading(),
+                AuthLoadingState.idle,
+              );
+
+              if (context.mounted) {
+                context.push(
+                  AppRoutes.deviceChallengeWait,
+                  extra: {
+                    'challengeId': challengeId,
+                    'uid': residentResult.user.uid,
+                    'estateId': residentResult.estate.estateId,
+                    'activeDeviceName': activeDeviceName,
+                    'maskedEmail': maskedEmail,
+                  },
+                );
+              }
+              return;
+            } else {
+              // Same device or first login: register this device
+              await FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(residentResult.user.uid)
+                  .update({
+                'active_device_id': deviceId,
+                'active_device_name': deviceName,
+                'last_active_at': FieldValue.serverTimestamp(),
+              });
+            }
+          } catch (e) {
+            print('[DEVICE CHECK ERROR] $e');
+          }
+          // ─────────────────────────────────────────────────────────────
+
           await _authRepository.saveToken(
               residentResult.estate.estateId, residentResult.user.uid);
           await _userProvider.getUser();
@@ -94,9 +210,14 @@ class AuthController extends StateNotifier<AuthState> {
           // Invalidate all data providers so they rebuild fresh for this user
           _invalidateDataProviders(ref);
 
-          // Bind OneSignal to this device immediately on login so push
-          // notifications always go to the latest phone, not a stale old device.
+          // Bind OneSignal to this device immediately on login
           OneSignal.login(residentResult.user.uid);
+
+          // Start continuous real-time session monitor on this active device
+          ref.read(deviceSessionMonitorProvider).startMonitoring(
+                uid: residentResult.user.uid,
+                onSessionRevoked: () => signOut(ref),
+              );
 
           // Load estate into provider before registering the FCM token so
           // the token repository can read estateProvider without crashing.
@@ -125,7 +246,7 @@ class AuthController extends StateNotifier<AuthState> {
             AuthLoadingState.idle,
           );
         },
-        (failure) {
+        (failure) async {
           showErrorSnack(context: context, errorMessage: failure.message);
           state = AuthState(
             AsyncValue.error(failure.message, StackTrace.current),
@@ -160,8 +281,8 @@ class AuthController extends StateNotifier<AuthState> {
         confirmBtnColor: AppColors.teal,
         onConfirm: () async {
           Navigator.pop(ctx);
-          state = AuthState(
-              const AsyncValue.loading(), AuthLoadingState.loading);
+          state =
+              AuthState(const AsyncValue.loading(), AuthLoadingState.loading);
 
           final repo = ref.read(filter_settings.settingRepositoryProvider);
 
@@ -171,10 +292,9 @@ class AuthController extends StateNotifier<AuthState> {
           );
           restoreResult.fold(
             (failure) {
-              showErrorSnack(
-                  context: context, errorMessage: failure.message);
-              state = AuthState(
-                  const AsyncValue.loading(), AuthLoadingState.idle);
+              showErrorSnack(context: context, errorMessage: failure.message);
+              state =
+                  AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
             },
             (_) async {
               await _authRepository.saveToken(
@@ -187,6 +307,11 @@ class AuthController extends StateNotifier<AuthState> {
               _invalidateDataProviders(ref);
               // Re-bind OneSignal on account restore
               OneSignal.login(uid);
+              // Start real-time session monitor on restored device
+              ref.read(deviceSessionMonitorProvider).startMonitoring(
+                    uid: uid,
+                    onSessionRevoked: () => signOut(ref),
+                  );
               // Load estate before registering the FCM token.
               await ref
                   .read(estateProvider.notifier)
@@ -237,7 +362,6 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> signOut(dynamic ref) async {
-    // state = AuthState(const AsyncValue.loading(), AuthLoadingState.loading);
     final context = rootNavigatorKey.currentContext;
     if (context != null && context.mounted) {
       LoadingWidget.show(context, message: 'Signing out');
@@ -246,11 +370,10 @@ class AuthController extends StateNotifier<AuthState> {
     final currentUser = ref.read(userProvider).user.value;
     if (currentUser != null) {
       await TermsRepository.clearLocalAcceptance(currentUser.uid);
-      await ref
-          .read(tokenControllerProvider)
-          .removeToken(uid: currentUser.uid);
+      await ref.read(tokenControllerProvider).removeToken(uid: currentUser.uid);
     }
 
+    ref.read(deviceSessionMonitorProvider).stopMonitoring();
     await _authRepository.signOut();
     OneSignal.logout();
 
@@ -261,9 +384,16 @@ class AuthController extends StateNotifier<AuthState> {
     _invalidateDataProviders(ref);
 
     ref.read(userProvider.notifier).clearUser();
-    // state = AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
+
     if (context != null && context.mounted) {
       LoadingWidget.hide(context);
+      context.go(AppRoutes.login);
+    } else {
+      final navContext = rootNavigatorKey.currentContext;
+      if (navContext != null && navContext.mounted) {
+        LoadingWidget.hide(navContext);
+        navContext.go(AppRoutes.login);
+      }
     }
   }
 

@@ -25,8 +25,8 @@ class CardRequestScreen extends ConsumerWidget {
 
     final bool hasInventorySystem = inventory != null;
     final bool isClosed = hasInventorySystem && !inventory.isActive;
-    final bool isSoldOut = hasInventorySystem && inventory.availableCards <= 0;
-    final bool canRequest = !hasInventorySystem || (!isClosed && !isSoldOut);
+    final bool isSoldOut = !hasInventorySystem || inventory.availableCards <= 0;
+    final bool canRequest = hasInventorySystem && (!isClosed && !isSoldOut);
     final priceLabel = inventory != null
         ? '₦${NumberFormat('#,###').format(inventory.cardPrice)}'
         : '₦5,000';
@@ -43,7 +43,35 @@ class CardRequestScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Info Banner ───────────────────────────────
-              SizedBox(height: 3.h),
+              if (!canRequest) ...[
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(4.w),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.amber.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline_rounded, color: Colors.amber.shade800, size: 20),
+                      SizedBox(width: 3.w),
+                      Expanded(
+                        child: Text(
+                          'Access cards are currently unavailable for your estate. Please check back later or contact estate management for assistance.',
+                          style: TextStyle(
+                            fontSize: 10.rf,
+                            color: Colors.amber.shade900,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 2.h),
+              ],
+              SizedBox(height: 1.h),
 
               // ── Main Card ─────────────────────────────────
               _MainCard(priceLabel: priceLabel),
@@ -59,7 +87,7 @@ class CardRequestScreen extends ConsumerWidget {
               // ── Submit ────────────────────────────────────
               _SubmitButton(
                 isLoading: controller.isLoading,
-                buttonText: isClosed ? 'Requests Closed' : isSoldOut ? 'Out of Stock' : 'Confirm Request',
+                buttonText: canRequest ? 'Confirm Request' : 'Cards Unavailable',
                 onPressed: (!canRequest || controller.isLoading)
                     ? null
                     : () async {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
@@ -100,8 +101,11 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ── Info Banner ──────────────────────────
-                                    SizedBox(height: 3.h),
+                  // ── Expiry Countdown Banner ─────────────
+                  if (currentBill.expiryDate != null && !isPaid) ...[
+                    _BillDetailExpiryCountdown(expiresAt: currentBill.expiryDate!),
+                    SizedBox(height: 2.h),
+                  ],
 
                   // ── Hero Card ────────────────────────────
                   _HeroCard(
@@ -498,3 +502,116 @@ class _BottomAction extends StatelessWidget {
     );
   }
 }
+
+class _BillDetailExpiryCountdown extends StatefulWidget {
+  final DateTime expiresAt;
+
+  const _BillDetailExpiryCountdown({required this.expiresAt});
+
+  @override
+  State<_BillDetailExpiryCountdown> createState() =>
+      _BillDetailExpiryCountdownState();
+}
+
+class _BillDetailExpiryCountdownState
+    extends State<_BillDetailExpiryCountdown> {
+  late Timer _timer;
+  Duration _remaining = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  void _tick() {
+    final diff = widget.expiresAt.difference(DateTime.now());
+    if (mounted) {
+      setState(() => _remaining = diff.isNegative ? Duration.zero : diff);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isUrgent = _remaining.inMinutes < 30;
+    final isExpired = _remaining == Duration.zero &&
+        widget.expiresAt.isBefore(DateTime.now());
+
+    final hours = _remaining.inHours;
+    final minutes =
+        _remaining.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds =
+        _remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final label = isExpired
+        ? 'Payment Window Expired'
+        : hours > 0
+            ? '${hours}h ${minutes}m ${seconds}s'
+            : '${minutes}m ${seconds}s';
+
+    final color = isExpired
+        ? AppColors.statusError
+        : isUrgent
+            ? AppColors.amber
+            : AppColors.primary;
+    final bgColor = isExpired
+        ? AppColors.statusErrorLight
+        : isUrgent
+            ? AppColors.amberLight
+            : AppColors.primaryLight;
+    final borderColor = color.withOpacity(0.3);
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isExpired ? Icons.error_outline_rounded : Icons.timer_outlined,
+            color: color,
+            size: 5.w,
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isExpired
+                      ? 'Payment window closed'
+                      : 'Payment Window Closing In',
+                  style: TextStyle(
+                    fontSize: 9.rf,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+                SizedBox(height: 0.2.h),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13.rf,
+                    fontWeight: FontWeight.w800,
+                    color: color,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

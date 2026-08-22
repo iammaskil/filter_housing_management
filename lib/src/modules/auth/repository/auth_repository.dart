@@ -7,7 +7,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'package:filter_housing_management_app/src/common/services/device_session_service.dart';
 import 'package:filter_housing_management_app/src/modules/terms/repository/terms_repository.dart';
+import 'package:flutter/foundation.dart';
 import '../../../common/providers.dart';
 import '../../../common/firestore_paths.dart';
 import '../../../utils/utils.dart' as reader;
@@ -251,8 +254,39 @@ class AuthRepository {
   /// }
   /// }
 
-  Future<void> signOut() async {
-    
+  Future<void> signOut({bool clearServerActiveDevice = true}) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('user_id') ?? _auth.currentUser?.uid;
+      if (userId != null && clearServerActiveDevice) {
+        try {
+          final deviceService = DeviceSessionService();
+          final localDeviceId = await deviceService.getDeviceId();
+          final userDoc = await _db.collection('users').doc(userId).get();
+          final serverActiveDeviceId =
+              userDoc.data()?['active_device_id'] as String?;
+
+          // ONLY clear in Firestore if this device is the one currently recorded as active!
+          if (serverActiveDeviceId != null &&
+              serverActiveDeviceId == localDeviceId) {
+            await _db.collection('users').doc(userId).update({
+              'active_device_id': null,
+              'active_device_name': null,
+            });
+            debugPrint('✅ Cleared active device in Firestore for user $userId');
+          } else {
+            debugPrint(
+                'ℹ️ Skipped clearing active device: local ($localDeviceId) != server ($serverActiveDeviceId)');
+          }
+        } catch (e) {
+          debugPrint('Error clearing active device in Firestore users: $e');
+        }
+      }
+      OneSignal.logout();
+    } catch (e) {
+      debugPrint('Error during auth repository sign out: $e');
+    }
+
     await removeToken();
     return _auth.signOut();
   }

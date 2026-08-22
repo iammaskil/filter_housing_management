@@ -1,3 +1,6 @@
+import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'dart:async';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
@@ -239,7 +242,10 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
             : null,
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: FeatureAccessGuard(
+          feature: FeatureName.accessCards,
+          isMember: ref.read(isMemberProvider),
+          child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.5.h),
           child: Center(
             child: ConstrainedBox(
@@ -406,8 +412,9 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildActionArea(
     BuildContext context,
@@ -495,11 +502,11 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               SizedBox(width: 3.w),
               Expanded(
                 child: Text(
-                  inv == null
-                      ? 'Cards not yet available'
-                      : (inv.availableCards == 0
-                          ? 'All cards claimed — register interest on the cards screen to get notified.'
-                          : 'Closed — you will be notified when opened.'),
+                  inv == null || inv.availableCards == 0
+                      ? 'No access cards currently available for your estate. Please contact estate management for assistance.'
+                      : (!inv.isActive
+                          ? 'Card requests are currently closed by estate management.'
+                          : 'No cards currently available.'),
                   style: TextStyle(
                     fontSize: 11.sp,
                     color: Colors.grey.shade500,
@@ -1854,64 +1861,96 @@ class __CardRequestModalContentState extends State<_CardRequestModalContent> {
             ),
             SizedBox(height: 1.5.h),
 
-            // Processing Fee Container
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.primary.withValues(alpha: 0.1),
-                        ),
-                        child: Icon(Icons.receipt_long_rounded, color: AppColors.primary, size: 18),
-                      ),
-                      SizedBox(width: 3.w),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Processing Fee',
-                            style: TextStyle(
-                              fontSize: 11.rf,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            isMemberSelf
-                                ? 'Subject to principal approval'
-                                : 'Generated upon confirmation',
-                            style: TextStyle(
-                              fontSize: 8.5.rf,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  Text(
-                    widget.cardPriceLabel,
-                    style: TextStyle(
-                      fontSize: 15.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+            // Member Info Notice OR Processing Fee Container
+            if (isMemberSelf)
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      color: Colors.grey.shade700,
+                      size: 20,
                     ),
-                  ),
-                ],
+                    SizedBox(width: 3.w),
+                    Expanded(
+                      child: Text(
+                        'Your request will be sent to the principal for approval before your card will be sent.',
+                        style: TextStyle(
+                          fontSize: 9.5.rf,
+                          color: Colors.grey.shade700,
+                          height: 1.4,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              // Processing Fee Container
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.primary.withValues(alpha: 0.1),
+                          ),
+                          child: Icon(Icons.receipt_long_rounded, color: AppColors.primary, size: 18),
+                        ),
+                        SizedBox(width: 3.w),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Processing Fee',
+                              style: TextStyle(
+                                fontSize: 11.rf,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              'Generated upon confirmation',
+                              style: TextStyle(
+                                fontSize: 8.5.rf,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    Text(
+                      widget.cardPriceLabel,
+                      style: TextStyle(
+                        fontSize: 15.rf,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
             SizedBox(height: 3.h),
 
             // Submit Button

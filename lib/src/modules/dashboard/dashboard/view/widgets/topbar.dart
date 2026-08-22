@@ -6,6 +6,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/meeting_model.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/notifications/utils/resident_notification_filter.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/controller/meeting_controller.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
@@ -208,27 +209,15 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
         if (notifDate.isBefore(cutoffDate)) return false;
       }
 
-      final isAdminNotice = item.source == 'admin' || item.estateId.isEmpty;
-      if (isAdminNotice) {
-        if (item.general && item.isShownToResident == true) return true;
-        if (item.estateIds != null &&
-            item.estateIds!.contains(userEstateId) &&
-            item.isShownToResident == true) {
-          return true;
-        }
-        return false;
-      }
-
-      // Estate notices: must match user's estate
-      if (item.estateId == userEstateId) {
-        if (item.general && item.isShownToResident == true) return true;
-        if (item.targetStreets.isNotEmpty) {
-          return userStreet != null && item.targetStreets.contains(userStreet);
-        }
-        return item.targetUid.contains(currentUserId) &&
-            item.isShownToResident == true;
-      }
-      return false;
+      final shouldShow = ResidentNotificationFilter.shouldShowToResident(
+        notification: item,
+        currentUserId: currentUserId,
+        residentEstateId: userEstateId,
+        residentStreet: userStreet,
+        residentAccountCreatedAt: userCreatedAt,
+      );
+      if (!shouldShow) return false;
+      return true;
     }).toList();
 
     filtered.sort((a, b) => b.createdDate.compareTo(a.createdDate));
@@ -263,8 +252,9 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
         if (notifDate.isBefore(cutoffDate)) return false;
       }
 
-      if (item.general) return true;
-      if (item.targetUid.contains(currentUserId)) return true;
+      if (item.targetUid.isEmpty || item.targetUid.contains(currentUserId)) {
+        return true;
+      }
       return false;
     }).toList();
 

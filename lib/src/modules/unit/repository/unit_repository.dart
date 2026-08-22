@@ -66,7 +66,6 @@ class UnitRepository {
   }) {
     final notification = NotificationModel(
       id: 'unit_$notificationId',
-      general: false,
       estateId: estateId,
       createdDate: DateTime.now(),
       usersViewed: [],
@@ -74,9 +73,7 @@ class UnitRepository {
       title: title,
       details: details,
       targetUid: [targetUid],
-      isShownToResident: true,
       source: 'estate',
-      notificationTarget: NotificationTarget.resident.name,
     );
     if (batch != null) {
       batch.set(

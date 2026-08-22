@@ -34,6 +34,9 @@ class FP {
   /// Fields: general, estate_ids, is_shown_to_resident, source: 'admin'
   static const String adminNotices = 'admin_notices';
 
+  /// Global email change requests: `email_change_requests`
+  static const String emailChangeRequests = 'email_change_requests';
+
   // ── Estate-scoped collection paths ─────────────────────────────────────────
 
   /// `/estates/{eId}/users` — full resident profiles

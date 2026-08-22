@@ -16,6 +16,7 @@ import 'package:filter_housing_management_app/src/common/model/notifications_mod
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_tile_widget.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/notifications/utils/resident_notification_filter.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 
@@ -86,19 +87,17 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
               final hasMore = list.length > _limit;
               final paginated = list.take(_limit).toList();
 
-              return AppPaginatedListView<NotificationModel>(
-                items: paginated,
-                customItemCount: 1,
-                isLoading: false,
-                isMoreLoading: _isMoreLoading,
+              return NotificationList(
+                notifications: paginated,
                 hasMore: hasMore,
+                isMoreLoading: _isMoreLoading,
                 onRefresh: () async {
                   ref.invalidate(notificationControllerProvider);
                 },
                 onLoadMore: () async {
                   if (hasMore && !_isMoreLoading) {
                     setState(() => _isMoreLoading = true);
-                    await Future.delayed(const Duration(milliseconds: 400));
+                    await Future.delayed(const Duration(milliseconds: 200));
                     if (mounted) {
                       setState(() {
                         _limit += 20;
@@ -108,13 +107,6 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                   }
                 },
                 emptyBuilder: (_) => _buildEmptyState(),
-                customItemBuilder: (context, index) {
-                  return NotificationList(
-                    notifications: paginated,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                  );
-                },
               );
             }
 
@@ -306,14 +298,14 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
     WidgetRef ref,
   ) {
     List<NotificationModel> notifications = [];
-    final currentUser = ref.read(unitUserStreamProvider).value ?? ref.read(userProvider).user.value;
+    final currentUser = ref.read(unitUserStreamProvider).value ??
+        ref.read(userProvider).user.value;
     final currentUid = currentUser?.uid ?? '';
     final currentEstateId = currentUser?.estateId ?? '';
     final userStreet = currentUser?.blockOrStreetName;
     final authCreatedAt =
         FirebaseAuth.instance.currentUser?.metadata.creationTime;
-    final userCreatedAt =
-        currentUser?.createdAt ?? authCreatedAt;
+    final userCreatedAt = currentUser?.createdAt ?? authCreatedAt;
 
     for (var item in data) {
       // ── Skip notifications created before user account creation date ──
@@ -324,42 +316,14 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
           continue;
         }
       }
-      if (item.notificationType == NotificationType.notice.name) {
-        final isAdminNotice = item.source == 'admin' || item.estateId.isEmpty;
-        if (isAdminNotice) {
-          if (item.general) {
-            notifications.add(item);
-          } else if (item.estateIds != null &&
-              item.estateIds!.contains(currentEstateId)) {
-            notifications.add(item);
-          }
-        } else {
-          if (item.estateId == currentEstateId) {
-            if (item.general) {
-              notifications.add(item);
-            } else if (item.targetStreets.isNotEmpty) {
-              if (userStreet != null &&
-                  item.targetStreets.contains(userStreet)) {
-                notifications.add(item);
-              }
-            } else if (item.targetUid.contains(currentUid)) {
-              notifications.add(item);
-            }
-          }
-        }
-      } else if (item.notificationType == NotificationType.feature.name) {
-        if (item.estateId == currentEstateId) notifications.add(item);
-      } else {
-        final isForUser = item.targetUid.contains(currentUid);
-        final isGeneral = item.general == true;
-        final isForEstate = item.estateId == currentEstateId;
-        final isForAll = item.notificationTarget == NotificationTarget.all.name;
-        final isForResidents =
-            item.notificationTarget == NotificationTarget.resident.name &&
-                isForEstate;
-        if ((isForUser || isGeneral) && (isForAll || isForResidents)) {
-          notifications.add(item);
-        }
+      if (ResidentNotificationFilter.shouldShowToResident(
+        notification: item,
+        currentUserId: currentUid,
+        residentEstateId: currentEstateId,
+        residentStreet: userStreet,
+        residentAccountCreatedAt: userCreatedAt,
+      )) {
+        notifications.add(item);
       }
     }
 
@@ -374,38 +338,6 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
 }
 
 // ── Helpers (unchanged logic) ──────────────────────────────────────────────────
-
-NotificationType notificationTypeFromString(String type) {
-  if (type == 'notice') return NotificationType.notice;
-  if (type == 'invitation' || type == 'invite')
-    return NotificationType.invitation;
-  if (type == 'meeting') return NotificationType.meeting;
-  if (type == 'poll') return NotificationType.poll;
-  if (type == 'complaint' || type == 'complaintWorkOrder')
-    return NotificationType.complaint;
-  if (type == 'incident') return NotificationType.incident;
-  if (type == 'admin') return NotificationType.admin;
-  if (type == 'feature') return NotificationType.feature;
-  if (type == 'facilityMaintenance' || type == 'workOrder') {
-    return NotificationType.facilityMaintenance;
-  }
-  if (type == 'accessCard') return NotificationType.accessCard;
-  if (type == 'patrol') return NotificationType.patrol;
-  if (type == 'payment' ||
-      type == 'bill' ||
-      type == 'rent' ||
-      type == 'paymentDue' ||
-      type == 'graceStarted' ||
-      type == 'restrictionApplied' ||
-      type == 'duesChanged' ||
-      type == 'newMandatoryBill') {
-    return NotificationType.payment;
-  }
-  if (type == 'resident' || type == 'unitMember')
-    return NotificationType.resident;
-  if (type == 'access') return NotificationType.access;
-  return NotificationType.notice;
-}
 
 Widget leadingNotification(
     NotificationType notificationType, bool isAdmin, String direction) {
@@ -461,7 +393,6 @@ Widget leadingNotification(
         ),
       );
     case NotificationType.complaint:
-    case NotificationType.complaintWorkOrder:
       return _LeadingBubble(
         bgColor: bgTint,
         borderColor: primaryColor.withValues(alpha: 0.3),
@@ -469,23 +400,6 @@ Widget leadingNotification(
           AppAssets.complaints,
           colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
         ),
-      );
-    case NotificationType.accessCard:
-      return _LeadingBubble(
-        bgColor: bgTint,
-        borderColor: primaryColor.withValues(alpha: 0.3),
-        child: Icon(Icons.credit_card_rounded, color: primaryColor, size: 20),
-      );
-    case NotificationType.payment:
-    case NotificationType.paymentDue:
-    case NotificationType.graceStarted:
-    case NotificationType.restrictionApplied:
-    case NotificationType.duesChanged:
-    case NotificationType.newMandatoryBill:
-      return _LeadingBubble(
-        bgColor: bgTint,
-        borderColor: primaryColor.withValues(alpha: 0.3),
-        child: Icon(Icons.payments_outlined, color: primaryColor, size: 20),
       );
     case NotificationType.resident:
       return _LeadingBubble(
@@ -496,24 +410,13 @@ Widget leadingNotification(
       );
     case NotificationType.access:
       return _LeadingBubble(
-        bgColor: direction == 'Entry'
-            ? AppColors.primaryLight
-            : Colors.red.shade50,
+        bgColor:
+            direction == 'Entry' ? AppColors.primaryLight : Colors.red.shade50,
         borderColor: direction == 'Entry' ? AppColors.primary : Colors.red,
         child: SvgPicture.asset(AppAssets.feet,
             colorFilter: direction == 'Entry'
                 ? const ColorFilter.mode(Colors.green, BlendMode.srcIn)
                 : const ColorFilter.mode(Colors.red, BlendMode.srcIn)),
-      );
-    case NotificationType.accessCard:
-      return _LeadingBubble(
-        bgColor: bgTint,
-        borderColor: primaryColor.withValues(alpha: 0.3),
-        child: SvgPicture.asset(
-          AppAssets.accessCard,
-          fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
-        ),
       );
     case NotificationType.patrol:
       return _LeadingBubble(
@@ -545,7 +448,9 @@ void navigateToNotificationTarget(
   final titleLower = notification.title.toLowerCase();
 
   // "Removed from Unit" or unit assignment notifications must route to My Unit screen
-  if (titleLower.contains('removed from unit') || titleLower.contains('unit accepted') || titleLower.contains('unit invite')) {
+  if (titleLower.contains('removed from unit') ||
+      titleLower.contains('unit accepted') ||
+      titleLower.contains('unit invite')) {
     context.push(AppRoutes.myUnit);
     return;
   }
@@ -554,7 +459,6 @@ void navigateToNotificationTarget(
 
   switch (type) {
     case NotificationType.complaint:
-    case NotificationType.complaintWorkOrder:
       context.push(AppRoutes.complaints);
       break;
     case NotificationType.poll:
@@ -566,19 +470,8 @@ void navigateToNotificationTarget(
     case NotificationType.invitation:
       context.push(AppRoutes.invitations);
       break;
-    case NotificationType.accessCard:
-      context.push(AppRoutes.accessCards);
-      break;
     case NotificationType.resident:
       context.push(AppRoutes.myUnit);
-      break;
-    case NotificationType.payment:
-    case NotificationType.paymentDue:
-    case NotificationType.graceStarted:
-    case NotificationType.restrictionApplied:
-    case NotificationType.duesChanged:
-    case NotificationType.newMandatoryBill:
-      context.push(AppRoutes.payments);
       break;
     case NotificationType.notice:
     case NotificationType.feature:

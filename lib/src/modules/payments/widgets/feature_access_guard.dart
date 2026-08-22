@@ -267,11 +267,11 @@ class FeatureAccessGuard extends ConsumerWidget {
                       ? 'Your payment is overdue. '
                         '${daysRemaining != null ? '$daysRemaining days' : 'Limited time'} '
                         'remaining before feature restrictions apply.'
-                      : 'Please ask the principal member to complete their outstanding payments to regain access.')
+                      : 'Your unit has an overdue payment. Please remind your principal member to complete payment before feature restriction.')
                   : 'Your access is pending restriction. Please contact the estate manager.',
               style: TextStyle(
                 fontSize: 13.rf,
-                color: Color(0xFF92400E),
+                color: const Color(0xFF92400E),
                 fontWeight: FontWeight.w500,
                 height: 1.45,
               ),
@@ -301,7 +301,9 @@ class FeatureAccessGuard extends ConsumerWidget {
           Expanded(
             child: Text(
               isAutomatedPayments
-                  ? (!isMember ? 'Feature restricted due to overdue payments.' : 'Please ask the principal member to complete their outstanding payments to regain access.')
+                  ? (!isMember
+                      ? 'Feature restricted due to overdue payments.'
+                      : 'Feature restricted. Please ask your principal member to complete outstanding payments to regain access.')
                   : 'Feature restricted. Please contact the estate manager.',
               style: TextStyle(
                 fontSize: 11.rf,

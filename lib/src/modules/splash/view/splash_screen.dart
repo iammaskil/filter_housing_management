@@ -1,4 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/services/notifications/onesignal_service.dart';
 import 'package:filter_housing_management_app/src/modules/splash/resolve_app_destination.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -53,6 +54,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
     // Dismiss preserved native splash screen after destination routing!
     FlutterNativeSplash.remove();
+
+    // Replay any buffered cold-start notification navigation now that the base route is mounted
+    OneSignalService.instance.onAppReady(context);
   }
 
   @override

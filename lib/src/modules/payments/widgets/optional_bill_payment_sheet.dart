@@ -1,4 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_receipt_sheet.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_sheet.dart';
@@ -322,6 +325,25 @@ class _OptionalBillPaymentSheetState
       if (!mounted) return;
 
       if (success == true) {
+        if (widget.bill.isAccessCard) {
+          try {
+            final eId = ref.read(userProvider).user.value?.estateId;
+            if (eId != null) {
+              final reqSnap = await FirebaseFirestore.instance
+                  .collection(FP.cardRequests(eId))
+                  .where('bill_id', isEqualTo: widget.bill.billId)
+                  .get();
+              for (final doc in reqSnap.docs) {
+                await doc.reference.update({
+                  'status': 'paid',
+                  'payment_status': 'paid',
+                  'expires_at': null,
+                });
+              }
+            }
+          } catch (_) {}
+        }
+
         final payRef     = controller.lastPaymentReference ?? 'REF_NOT_FOUND';
         final paidAt     = controller.lastPaymentCompletedAt ?? DateTime.now();
         final desc       = widget.bill.description != null && widget.bill.description!.isNotEmpty

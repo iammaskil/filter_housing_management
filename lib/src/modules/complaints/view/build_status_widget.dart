@@ -14,9 +14,12 @@ Text buildStatusWidget(String status) {
         color: Colors.yellow.shade700,
       ),
     );
-  } else if (status == "Close") {
+  } else if (status == "Close" ||
+      status == "Closed" ||
+      status == "Completed" ||
+      status == "Cancelled") {
     return Text(
-      'Close',
+      'Closed',
       style: AppTextStyles.estateInfoCardText.copyWith(
         fontSize: 12.5.sp,
         fontWeight: FontWeight.w800,

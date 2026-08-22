@@ -98,6 +98,13 @@ const P = {
   slaConfigs:           (eId) => `estates/${eId}/sla_config`,
   auditLogs:            (eId) => `estates/${eId}/audit_logs`,
   emailLogs:            (eId) => `estates/${eId}/email_logs`,
+
+  // ── Global notices and requests ───────────────────────────────────────────────
+  adminNotices:         'admin_notices',
+  emailChangeRequests:  'email_change_requests',
+  emailChangeRequest:   (uid) => `email_change_requests/${uid}`,
+  loginChallenges:      'login_challenges',
+  loginChallenge:       (cId) => `login_challenges/${cId}`,
 };
 
 export { P };

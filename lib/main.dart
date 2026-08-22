@@ -1,6 +1,5 @@
 import 'package:filter_housing_management_app/src/app.dart';
 import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
-import 'package:filter_housing_management_app/src/common/utils/push_notification.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_lock_guard.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -8,9 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter/services.dart';
 
-import 'src/constants/firebase_options.dart';
-import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'package:filter_housing_management_app/src/common/services/notifications/notification_hub.dart';
 
+import 'src/constants/firebase_options.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
 void main() async {
@@ -24,10 +23,8 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  await AccessNotificationService.instance.initialize();
-
-  OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
-  OneSignal.initialize("4b4528f3-4738-4dc5-ba04-d2804944fb15");
+  // Central Notification Hub initialization
+  await NotificationHub.initialize();
 
   runApp(
     const ProviderScope(

@@ -12,6 +12,7 @@ import 'package:filter_housing_management_app/src/modules/complaints/view/build_
 import 'package:filter_housing_management_app/src/modules/complaints/view/user_bubble.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/manager_bubble.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -46,6 +47,87 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   final messageController = TextEditingController();
   final formKey = GlobalKey<FormState>();
   bool _isSigningOff = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAndAutoCloseComplaint();
+    });
+  }
+
+  void _checkAndAutoCloseComplaint() async {
+    final status = widget.complaint.status;
+    if (status == StatusType.close ||
+        status == StatusType.completed ||
+        status == 'Closed' ||
+        status == StatusType.cancelled) {
+      return;
+    }
+
+    if (widget.complaint.assignedTechnicianId != null &&
+        widget.complaint.assignedTechnicianId!.isNotEmpty) {
+      return;
+    }
+
+    try {
+      final estateId = widget.complaint.estateId;
+      
+      final slaDoc = await FirebaseFirestore.instance
+          .collection('estates')
+          .doc(estateId)
+          .collection('sla_config')
+          .doc('Low')
+          .get();
+      
+      int slaMinutes = 24 * 60; // 24 hours default
+      if (slaDoc.exists && slaDoc.data() != null) {
+        final data = slaDoc.data()!;
+        if (data.containsKey('resolution_time_minutes')) {
+          slaMinutes = data['resolution_time_minutes'] as int;
+          if (slaMinutes < 1440) slaMinutes = 1440;
+        }
+      }
+
+      final timeSinceUpdate = DateTime.now().difference(widget.complaint.updatedAt);
+      if (timeSinceUpdate.inMinutes >= slaMinutes) {
+        final complaintId = widget.complaint.complaintId;
+
+        if (mounted) {
+          setState(() {
+            widget.complaint.status = 'Closed';
+          });
+        }
+
+        await FirebaseFirestore.instance
+            .collection('estates')
+            .doc(estateId)
+            .collection('complaints')
+            .doc(complaintId)
+            .update({'status': 'Closed'});
+
+        final msgId = const Uuid().v4();
+        await FirebaseFirestore.instance
+            .collection('estates')
+            .doc(estateId)
+            .collection('complaints')
+            .doc(complaintId)
+            .collection('conversations')
+            .doc(msgId)
+            .set({
+          'id': msgId,
+          'complaint_id': complaintId,
+          'created_at': Timestamp.now(),
+          'message': 'system:closed_inactivity',
+          'image_url': '',
+          'is_manger': true,
+          'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
+        });
+      }
+    } catch (e) {
+      debugPrint('Error auto-closing complaint: $e');
+    }
+  }
 
   @override
   void dispose() {

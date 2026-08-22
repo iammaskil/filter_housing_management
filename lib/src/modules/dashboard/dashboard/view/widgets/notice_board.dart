@@ -5,6 +5,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/notifications/utils/resident_notification_filter.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
@@ -82,29 +83,11 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
             if (item.notificationType != NotificationType.notice.name) {
               return false;
             }
-
-            final isAdminNotice =
-                item.source == 'admin' || item.estateId.isEmpty;
-            if (isAdminNotice) {
-              if (item.general && item.isShownToResident == true) return true;
-              if (item.estateIds != null &&
-                  item.estateIds!.contains(userEstateId) &&
-                  item.isShownToResident == true) {
-                return true;
-              }
-              return false;
-            }
-            // Estate notices: must match user's estate
-            if (item.estateId == userEstateId) {
-              if (item.general && item.isShownToResident == true) return true;
-              if (item.targetStreets.isNotEmpty) {
-                return userStreet != null &&
-                    item.targetStreets.contains(userStreet);
-              }
-              return item.targetUid.contains(currentUserId) &&
-                  item.isShownToResident == true;
-            }
-            return false;
+            return ResidentNotificationFilter.shouldShowToResident(
+              notification: item,
+              currentUserId: currentUserId,
+              userEstateId: userEstateId,
+            );
           }).toList();
 
           // Sort by updatedAt (if exists) or createdDate, newest first

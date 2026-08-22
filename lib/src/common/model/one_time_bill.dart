@@ -115,6 +115,9 @@ class OneTimeBill {
   /// Whether this bill is optional (convenience getter)
   bool get isOptional => billType == BillType.optional;
 
+  /// Whether this bill is for an access card request
+  bool get isAccessCard => title.toLowerCase().startsWith('access card');
+
   /// Whether this bill has expired (only optional bills can expire)
   bool get isExpired {
     if (expiryDate == null) return false;

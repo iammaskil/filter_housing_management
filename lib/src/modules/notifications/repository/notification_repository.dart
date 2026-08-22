@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../utils/utils.dart' as reader;
 
+import '../utils/resident_notification_filter.dart';
+
 final notificationRepositoryProvider =
     Provider<NotificationRepository>((ref) => NotificationRepository(ref.read));
 
@@ -36,44 +38,26 @@ class NotificationRepository {
   /// Admin notices that have `is_shown_to_resident == false` are **never fetched**,
   /// so residents have zero read cost and zero visibility into them.
   Stream<List<NotificationModel>> getNotificationsForUserMerged(
-      String estateId, String uid, {DateTime? userCreatedAt}) {
+      String estateId, String uid, {DateTime? userCreatedAt, String? userStreet}) {
     if (estateId.isEmpty) return const Stream.empty();
 
     // Stream 1: estate broadcast notices
-    final broadcastStream = db
-        .collection(FP.notifications(estateId))
-        .where('estate_id', isEqualTo: estateId)
-        .where('general', isEqualTo: true)
-        .snapshots();
-
-    // Stream 2: personal estate notices
+    // Stream 1: personal estate notices (targeted by UID)
     final personalStream = db
         .collection(FP.notifications(estateId))
-        .where('estate_id', isEqualTo: estateId)
         .where('target_uid', arrayContains: uid)
         .snapshots();
 
-    // Stream 3a: general admin notices visible to residents
-    final adminGeneralStream = db
+    // Stream 2: admin notices where residents are included
+    final adminStream = db
         .collection(FP.adminNotices)
-        .where('is_shown_to_resident', isEqualTo: true)
-        .where('general', isEqualTo: true)
-        .snapshots();
-
-    // Stream 3b: estate-specific admin notices visible to residents
-    final adminEstateStream = db
-        .collection(FP.adminNotices)
-        .where('is_shown_to_resident', isEqualTo: true)
-        .where('general', isEqualTo: false)
-        .where('estate_ids', arrayContains: estateId)
+        .where('include_residents', isEqualTo: true)
         .snapshots();
 
     final controller = StreamController<List<NotificationModel>>();
 
-    QuerySnapshot? lastBroadcast;
     QuerySnapshot? lastPersonal;
-    QuerySnapshot? lastAdminGeneral;
-    QuerySnapshot? lastAdminEstate;
+    QuerySnapshot? lastAdmin;
 
     void emitCombined() {
       final Map<String, NotificationModel> map = {};
@@ -89,82 +73,45 @@ class NotificationRepository {
         }
       }
 
-      addDocs(lastBroadcast);
       addDocs(lastPersonal);
-      addDocs(lastAdminGeneral);
-      addDocs(lastAdminEstate);
+      addDocs(lastAdmin);
 
-      var list = map.values.toList();
+      var rawList = map.values.toList();
 
-      // Only show notifications published ON or AFTER the date the user joined / account was created
       final effectiveCreatedAt = userCreatedAt ??
           FirebaseAuth.instance.currentUser?.metadata.creationTime;
-      if (effectiveCreatedAt != null) {
-        final cutoffDate =
-            effectiveCreatedAt.subtract(const Duration(minutes: 5));
-        list = list.where((n) {
-          final notifDate = n.updatedAt ?? n.createdDate;
-          return !notifDate.isBefore(cutoffDate);
-        }).toList();
-      }
+
+      final list = ResidentNotificationFilter.filterList(
+        notifications: rawList,
+        currentUserId: uid,
+        residentEstateId: estateId,
+        residentAccountCreatedAt: effectiveCreatedAt,
+        residentStreet: userStreet,
+      );
 
       list.sort((a, b) => b.createdDate.compareTo(a.createdDate));
 
       controller.add(list);
     }
 
-    final s1 = broadcastStream.listen((snap) {
-      lastBroadcast = snap;
-      emitCombined();
-    });
-    final s2 = personalStream.listen((snap) {
+    final s1 = personalStream.listen((snap) {
       lastPersonal = snap;
       emitCombined();
     });
-    final s3 = adminGeneralStream.listen((snap) {
-      lastAdminGeneral = snap;
-      emitCombined();
-    });
-    final s4 = adminEstateStream.listen((snap) {
-      lastAdminEstate = snap;
+    final s2 = adminStream.listen((snap) {
+      lastAdmin = snap;
       emitCombined();
     });
 
     controller.onCancel = () {
       s1.cancel();
       s2.cancel();
-      s3.cancel();
-      s4.cancel();
     };
 
     return controller.stream;
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Street-based filtering helper (client-side after merged fetch)
-  // ─────────────────────────────────────────────────────────────────────────
 
-  /// Filters [notifications] to those visible to a resident on [userStreet].
-  /// Call this after [getNotificationsForUserMerged] to apply street targeting.
-  static List<NotificationModel> filterByStreet(
-    List<NotificationModel> notifications,
-    String uid,
-    String userStreet,
-  ) {
-    return notifications.where((n) {
-      // Admin notices need no street filtering — they're estate/global level
-      if (n.source == 'admin') return true;
-      // General estate notices
-      if (n.general) return true;
-      // Personal notices
-      if (n.targetUid.contains(uid)) return true;
-      // Street-targeted notices
-      if (n.targetStreets.isNotEmpty) {
-        return n.targetStreets.contains(userStreet);
-      }
-      return false;
-    }).toList();
-  }
 
   // ─────────────────────────────────────────────────────────────────────────
   // Write helpers

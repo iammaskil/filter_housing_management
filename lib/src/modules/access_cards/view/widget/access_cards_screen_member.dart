@@ -22,15 +22,11 @@ class AccessCardsMemberScreen extends ConsumerWidget {
       );
     }
 
-    return FeatureAccessGuard(
-      feature: FeatureName.accessCards,
-      isMember: isMember,
-      child: CardDetailScreen(
-        targetId: user.uid,
-        targetName: user.name,
-        targetType: 'member',
-        imageUrl: user.imageUrl,
-      ),
+    return CardDetailScreen(
+      targetId: user.uid,
+      targetName: user.name,
+      targetType: 'member',
+      imageUrl: user.imageUrl,
     );
   }
 }

@@ -3,7 +3,7 @@ import 'package:filter_housing_management_app/src/modules/payments/repository/pa
 import 'package:filter_housing_management_app/src/modules/payments/repository/paystack_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/view/payment_webview_screen.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payments_paused_dialog.dart';
-import 'package:filter_housing_management_app/src/modules/push_notifications/services/notification_service.dart';
+import 'package:filter_housing_management_app/src/common/services/notifications/local_notification_service.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -95,7 +95,7 @@ class PaymentController extends ChangeNotifier {
             _lastPaymentReference   = init.reference;
             notifyListeners();
 
-            NotificationService.showLocalNotification(
+            LocalNotificationService.instance.showLocalNotification(
               title: 'Payment Successful',
               body:
                   'Your payment of ₦$amount has been received. Your account will be updated shortly.',

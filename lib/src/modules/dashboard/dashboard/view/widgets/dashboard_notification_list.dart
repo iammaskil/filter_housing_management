@@ -5,6 +5,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/notifications/utils/resident_notification_filter.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_details.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_screen.dart';
@@ -217,20 +218,14 @@ class DashboardNotificationList extends ConsumerWidget {
     }
 
     if (item.notificationType == NotificationType.feature.name) return false;
+    if (item.notificationType == NotificationType.notice.name) return false;
 
-    if (item.notificationType == NotificationType.notice.name) {
-      return false;
-    }
-
-    final isForUser =
-        item.targetUid.contains(currentUid) && item.isShownToResident == true;
-    final isGeneral = item.general == true;
-    final isForEstate = item.estateId == currentEstateId;
-    final isForAll = item.notificationTarget == NotificationTarget.all.name;
-    final isForResidents =
-        item.notificationTarget == NotificationTarget.resident.name &&
-            isForEstate;
-    return (isForUser || isGeneral) && (isForAll || isForResidents);
+    return ResidentNotificationFilter.shouldShowToResident(
+      notification: item,
+      currentUserId: currentUid,
+      residentEstateId: currentEstateId,
+      residentAccountCreatedAt: userCreatedAt,
+    );
   }
 
   List<NotificationModel> _sorted(List<NotificationModel> list) {
@@ -421,13 +416,6 @@ class _NotificationTile extends StatelessWidget {
       case NotificationType.meeting:
         return SvgPicture.asset(
           AppAssets.meetingBnb,
-          width: iconSize,
-          height: iconSize,
-          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-        );
-      case NotificationType.accessCard:
-        return SvgPicture.asset(
-          AppAssets.accessCard,
           width: iconSize,
           height: iconSize,
           colorFilter: ColorFilter.mode(color, BlendMode.srcIn),

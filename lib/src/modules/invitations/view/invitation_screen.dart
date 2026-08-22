@@ -37,8 +37,6 @@ class InvitationScreen extends ConsumerStatefulWidget {
 class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  int _visibleGroups = 5;
-  final Set<String> _expandedDates = {};
   DateTime? _selectedDate;
   int _limit = 20;
   bool _isMoreLoading = false;
@@ -49,40 +47,100 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
     super.dispose();
   }
 
-  void _toggleDateExpansion(String date) {
-    setState(() {
-      if (_expandedDates.contains(date)) {
-        _expandedDates.remove(date);
-      } else {
-        _expandedDates.add(date);
-      }
-    });
-  }
-
-  List<Widget> _buildInviteTiles(
+  List<_InviteListItem> _buildFlatItems(
     List<Invite> invites,
     List<InviteCode> invitationCodes,
-    InvitationController inviteNotifier,
   ) {
-    final List<Widget> children = [];
-
-    for (int i = 0; i < invites.length; i++) {
-      final invite = invites[i];
-      final inviteCode = invitationCodes.firstWhere(
-        (element) => element.inviteId == invite.inviteId,
-      );
-
-      children.add(
-        InvitationTile(inviteCode: inviteCode, invite: invite),
-      );
-
-      if (i != invites.length - 1) {
-        children
-            .add(FadingDivider(horizontalPadding: 0, verticalPadding: 0.3.h));
+    final grouped = invites.sortList();
+    final List<_InviteListItem> items = [];
+    for (int g = 0; g < grouped.length; g++) {
+      final date = grouped[g].keys.first;
+      final list = grouped[g][date] ?? [];
+      items.add(_InviteDateHeaderItem(date: date, isFirst: g == 0));
+      for (int i = 0; i < list.length; i++) {
+        final invite = list[i];
+        final inviteCode = invitationCodes.firstWhere(
+          (element) => element.inviteId == invite.inviteId,
+          orElse: () => InviteCode(
+            count: 0,
+            inviteId: invite.inviteId,
+            id: '',
+            stillValid: false,
+            estateId: '',
+            residentId: '',
+            code: '',
+          ),
+        );
+        items.add(_InviteEntryItem(
+          invite: invite,
+          inviteCode: inviteCode,
+          isFirstInGroup: i == 0,
+          isLastInGroup: i == list.length - 1,
+        ));
       }
     }
+    return items;
+  }
 
-    return children;
+  Widget _buildInviteEntry(
+    BuildContext context,
+    _InviteEntryItem item,
+  ) {
+    BorderRadius borderRadius = BorderRadius.zero;
+    BoxBorder border;
+    EdgeInsets margin = EdgeInsets.zero;
+
+    if (item.isFirstInGroup && item.isLastInGroup) {
+      borderRadius = BorderRadius.circular(16);
+      border = Border.all(color: AppColors.border);
+      margin = EdgeInsets.only(bottom: 1.8.h);
+    } else if (item.isFirstInGroup) {
+      borderRadius = const BorderRadius.vertical(top: Radius.circular(16));
+      border = Border(
+        top: BorderSide(color: AppColors.border),
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+    } else if (item.isLastInGroup) {
+      borderRadius = const BorderRadius.vertical(bottom: Radius.circular(16));
+      border = Border(
+        bottom: BorderSide(color: AppColors.border),
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+      margin = EdgeInsets.only(bottom: 1.8.h);
+    } else {
+      border = Border(
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+    }
+
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: borderRadius,
+        border: border,
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
+              child: InvitationTile(
+                inviteCode: item.inviteCode,
+                invite: item.invite,
+              ),
+            ),
+            if (!item.isLastInGroup)
+              FadingDivider(horizontalPadding: 0, verticalPadding: 0),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -152,7 +210,8 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
 
                       final hasMore = filtered.length > _limit;
                       final paginated = filtered.take(_limit).toList();
-                      final grouped = paginated.sortList();
+                      final flatItems =
+                          _buildFlatItems(paginated, invitationCodes);
 
                       return Column(
                         children: [
@@ -175,7 +234,6 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                                 _searchQuery =
                                     v.trim().toLowerCase();
                                 _limit = 20;
-                                _expandedDates.clear();
                               }),
                               decoration: InputDecoration(
                                 hintText: 'Search by guest name…',
@@ -192,7 +250,6 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                                           _searchController.clear();
                                           _searchQuery = '';
                                           _limit = 20;
-                                          _expandedDates.clear();
                                         }),
                                         child: Icon(
                                             Icons.close_rounded,
@@ -228,8 +285,8 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                             ),
                           ),
                           Expanded(
-                            child: AppPaginatedListView<dynamic>(
-                              customItemCount: grouped.length,
+                            child: AppPaginatedListView<_InviteListItem>(
+                              customItemCount: flatItems.length,
                               isLoading: false,
                               isMoreLoading: _isMoreLoading,
                               hasMore: hasMore,
@@ -237,115 +294,33 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                                 ref.invalidate(invitationControllerProvider);
                               },
                               onLoadMore: () async {
-                                 if (hasMore && !_isMoreLoading) {
-                                   setState(() => _isMoreLoading = true);
-                                   await Future.delayed(
-                                       const Duration(milliseconds: 400));
-                                   if (mounted) {
-                                     setState(() {
-                                       _limit += 20;
-                                       _isMoreLoading = false;
-                                     });
-                                   }
-                                 }
-                               },
+                                if (hasMore && !_isMoreLoading) {
+                                  setState(() => _isMoreLoading = true);
+                                  await Future.delayed(
+                                      const Duration(milliseconds: 200));
+                                  if (mounted) {
+                                    setState(() {
+                                      _limit += 20;
+                                      _isMoreLoading = false;
+                                    });
+                                  }
+                                }
+                              },
                               emptyBuilder: (_) => _buildEmptyState(context),
                               customItemBuilder: (context, index) {
-                                final dateKey = grouped[index].keys.first;
-                                final inviteList = grouped[index][dateKey]!;
-                                final isExpanded = _expandedDates.contains(dateKey);
-                                final hasMoreThanFour = inviteList.length > 4;
-                                final toShow = isExpanded
-                                    ? inviteList
-                                    : hasMoreThanFour
-                                        ? inviteList.sublist(0, 4)
-                                        : inviteList;
-
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    SectionLabel(title: dateKey),
-                                    Container(
-                                      margin: EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.surface,
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: AppColors.border),
-                                      ),
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 3.5.w, vertical: 1.2.h),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          if (hasMoreThanFour)
-                                            Align(
-                                              alignment: Alignment.centerRight,
-                                              child: GestureDetector(
-                                                onTap: () => _toggleDateExpansion(dateKey),
-                                                child: Container(
-                                                  padding: EdgeInsets.symmetric(
-                                                      horizontal: 2.5.w, vertical: 0.5.h),
-                                                  margin: EdgeInsets.only(bottom: 0.3.h),
-                                                  decoration: BoxDecoration(
-                                                    color: AppColors.teal.withValues(alpha: 0.08),
-                                                    borderRadius: BorderRadius.circular(20),
-                                                  ),
-                                                  child: Row(
-                                                    mainAxisSize: MainAxisSize.min,
-                                                    children: [
-                                                      Text(
-                                                        isExpanded ? 'See less' : 'See more',
-                                                        style: TextStyle(
-                                                          fontSize: 9.5.rf,
-                                                          fontWeight: FontWeight.w700,
-                                                          color: AppColors.teal,
-                                                        ),
-                                                      ),
-                                                      SizedBox(width: 0.8.w),
-                                                      Icon(
-                                                        isExpanded
-                                                            ? Icons.keyboard_arrow_up_rounded
-                                                            : Icons.keyboard_arrow_down_rounded,
-                                                        color: AppColors.teal,
-                                                        size: 13,
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ..._buildInviteTiles(
-                                              toShow, invitationCodes, inviteNotifier),
-                                          if (!isExpanded && hasMoreThanFour)
-                                            Padding(
-                                              padding: EdgeInsets.only(top: 0.8.h),
-                                              child: Center(
-                                                child: GestureDetector(
-                                                  onTap: () => _toggleDateExpansion(dateKey),
-                                                  child: Container(
-                                                    padding: EdgeInsets.symmetric(
-                                                        horizontal: 3.w, vertical: 0.7.h),
-                                                    decoration: BoxDecoration(
-                                                      color: const Color(0xFFF4F7FB),
-                                                      borderRadius: BorderRadius.circular(20),
-                                                    ),
-                                                    child: Text(
-                                                      '+${inviteList.length - 4} more',
-                                                      style: TextStyle(
-                                                        fontWeight: FontWeight.w700,
-                                                        color: AppColors.textMuted,
-                                                        fontSize: 10.rf,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                      ),
+                                final item = flatItems[index];
+                                if (item is _InviteDateHeaderItem) {
+                                  return Padding(
+                                    padding: EdgeInsets.only(
+                                      top: item.isFirst ? 0.5.h : 2.2.h,
+                                      bottom: 1.h,
                                     ),
-                                  ],
-                                );
+                                    child: SectionLabel(title: item.date),
+                                  );
+                                } else if (item is _InviteEntryItem) {
+                                  return _buildInviteEntry(context, item);
+                                }
+                                return const SizedBox.shrink();
                               },
                             ),
                           ),
@@ -413,4 +388,25 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       ),
     );
   }
+}
+
+sealed class _InviteListItem {}
+
+class _InviteDateHeaderItem extends _InviteListItem {
+  final String date;
+  final bool isFirst;
+  _InviteDateHeaderItem({required this.date, required this.isFirst});
+}
+
+class _InviteEntryItem extends _InviteListItem {
+  final Invite invite;
+  final InviteCode inviteCode;
+  final bool isFirstInGroup;
+  final bool isLastInGroup;
+  _InviteEntryItem({
+    required this.invite,
+    required this.inviteCode,
+    required this.isFirstInGroup,
+    required this.isLastInGroup,
+  });
 }

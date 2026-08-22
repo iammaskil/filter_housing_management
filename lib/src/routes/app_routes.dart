@@ -17,6 +17,8 @@ import 'package:filter_housing_management_app/src/modules/access_cards/view/widg
 import 'package:filter_housing_management_app/src/modules/splash/view/splash_screen.dart';
 import 'package:filter_housing_management_app/src/modules/terms/view/welcome_terms_screen.dart';
 import 'package:filter_housing_management_app/src/modules/unit/view/my_unit_screen.dart';
+import 'package:filter_housing_management_app/src/modules/auth/view/device_challenge_wait_screen.dart';
+import 'package:filter_housing_management_app/src/modules/auth/view/device_approval_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -53,11 +55,15 @@ const _myUnit = '/myUnit';
 const _accessCards = '/access-cards';
 const _addDependent = '/add-dependent';
 const _payments = '/payments';
+const _deviceChallengeWait = '/deviceChallengeWait';
+const _deviceApproval = '/deviceApproval';
 
 abstract class AppRoutes {
   static String get splash => _splash;
   static String get welcomeTerms => _welcomeTerms;
   static String get dashboard => _dashboard;
+  static String get deviceChallengeWait => _deviceChallengeWait;
+  static String get deviceApproval => _deviceApproval;
   static String get uploadEstateImage => _uploadEstateImage;
   static String get editEstate => _editEstate;
   static String get addEstate => _addEstate;
@@ -190,6 +196,30 @@ final router = GoRouter(
     GoRoute(
       path: _payments,
       builder: (context, state) => const ResidentBillsScreen(),
+    ),
+    GoRoute(
+      path: _deviceChallengeWait,
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return DeviceChallengeWaitScreen(
+          challengeId: extra['challengeId'] as String? ?? '',
+          uid: extra['uid'] as String? ?? '',
+          estateId: extra['estateId'] as String? ?? '',
+          activeDeviceName: extra['activeDeviceName'] as String? ?? '',
+          maskedEmail: extra['maskedEmail'] as String? ?? '',
+        );
+      },
+    ),
+    GoRoute(
+      path: _deviceApproval,
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return DeviceApprovalScreen(
+          challengeId: extra['challengeId'] as String? ?? '',
+          requesterDeviceName: extra['requesterDeviceName'] as String? ?? '',
+          uid: extra['uid'] as String? ?? '',
+        );
+      },
     ),
   ],
 );

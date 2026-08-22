@@ -70,12 +70,16 @@ export const onComplaintUpdated = firestore
         promises.push(notifRef.set({
           id: notifRef.id,
           title,
-          message,
-          user_id: userId,
-          created_at: FieldValue.serverTimestamp(),
-          type: 'maintenance',
-          read: false,
+          details: message,
+          target_uid: [userId],
+          estate_id: estateId,
+          created_date: FieldValue.serverTimestamp(),
+          notification_type: 'complaint',
+          notification_target: 'resident',
+          users_viewed: [],
           complaint_id: complaintId,
+          source: 'estate',
+          general: false,
         }));
       }
     }
@@ -124,16 +128,21 @@ export const onComplaintUpdated = firestore
       );
 
       // Notify technician
+      const techMessage = `You have been assigned to ticket: "${after.subject_of_matter || 'Maintenance Task'}".`;
       const techNotifRef = db().collection(P.notifications(estateId)).doc();
       promises.push(techNotifRef.set({
         id: techNotifRef.id,
         title: 'New Job Assigned',
-        message: `You have been assigned to ticket: "${after.subject_of_matter || 'Maintenance Task'}".`,
-        user_id: techId,
-        created_at: FieldValue.serverTimestamp(),
-        type: 'maintenance',
-        read: false,
+        details: techMessage,
+        target_uid: [techId],
+        estate_id: estateId,
+        created_date: FieldValue.serverTimestamp(),
+        notification_type: 'facilityMaintenance',
+        notification_target: 'technician',
+        users_viewed: [],
         complaint_id: complaintId,
+        source: 'estate',
+        general: false,
       }));
     }
 

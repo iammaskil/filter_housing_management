@@ -1,3 +1,4 @@
+import './src/env_init.js';
 import { firestore } from 'firebase-functions/v1';
 import { pubsub } from 'firebase-functions/v1';
 import { initializeApp } from 'firebase-admin/app';
@@ -35,6 +36,34 @@ export {
   restoreDeactivatedAccount,
   purgeExpiredDeactivatedAccounts,
 } from './src/user/self_deletion.js';
+
+// Re-export Resident Email Change Workflow Cloud Functions
+export {
+  approveEmailChangeRequest,
+  rejectEmailChangeRequest,
+} from './src/user/email_change_functions.js';
+
+// Re-export Payment Reminder Cron & Test Cloud Functions
+export {
+  hourlyPaymentReminderCron,
+  dailyPaymentReminderCron,
+  testPaymentReminders,
+} from './src/payments/payment_reminders.js';
+
+// Re-export Multi-Device Login Challenge Functions
+export {
+  initiateDeviceLoginChallenge,
+  respondDeviceLoginChallenge,
+  claimApprovedDeviceSession,
+  sendLoginChallengeOtp,
+  verifyLoginChallengeOtp,
+  cancelDeviceLoginChallenge,
+} from './src/auth/device_challenge_functions.js';
+
+// Re-export Broadcast & Direct Email Functions and Job Processing Trigger
+export { broadcastEmail } from './src/email/broadcast_email.js';
+export { directEmail } from './src/email/direct_email.js';
+export { onEmailJobCreated } from './src/email/process_email_job.js';
 
 initializeApp();
 

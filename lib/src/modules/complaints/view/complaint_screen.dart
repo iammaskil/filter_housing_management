@@ -6,7 +6,6 @@ import 'package:filter_housing_management_app/src/common/model/complaint_convers
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
-import 'package:filter_housing_management_app/src/modules/complaints/view/complaint_chat_list_widget.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/view/meeting_screen.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
@@ -22,6 +21,11 @@ import 'package:filter_housing_management_app/src/common/widgets/app_date_picker
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
 
+import 'package:filter_housing_management_app/src/modules/complaints/view/complaint_chat_screen.dart';
+import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
+import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
+
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
 class ComplaintScreen extends ConsumerStatefulWidget {
@@ -35,6 +39,189 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
   DateTime? _selectedDate;
   int _limit = 20;
   bool _isMoreLoading = false;
+
+  List<_ComplaintListItem> _buildFlatItems(List<Complaint> complaints) {
+    final grouped = complaints.sortList();
+    final List<_ComplaintListItem> items = [];
+    for (int g = 0; g < grouped.length; g++) {
+      final date = grouped[g].keys.first;
+      final list = grouped[g][date] ?? [];
+      items.add(_ComplaintDateHeaderItem(date: date, isFirst: g == 0));
+      for (int i = 0; i < list.length; i++) {
+        items.add(_ComplaintEntryItem(
+          complaint: list[i],
+          isFirstInGroup: i == 0,
+          isLastInGroup: i == list.length - 1,
+        ));
+      }
+    }
+    return items;
+  }
+
+  Widget _buildComplaintEntry(
+    BuildContext context,
+    Complaint complaint,
+    List<EstateUser> users,
+    List<ComplaintConversation> conversations, {
+    required bool isFirstInGroup,
+    required bool isLastInGroup,
+  }) {
+    final compConversations = conversations
+        .where((e) => e.complaintId == complaint.complaintId)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    BorderRadius borderRadius = BorderRadius.zero;
+    BoxBorder border;
+    EdgeInsets margin = EdgeInsets.zero;
+
+    if (isFirstInGroup && isLastInGroup) {
+      borderRadius = BorderRadius.circular(16);
+      border = Border.all(color: AppColors.border);
+      margin = EdgeInsets.only(bottom: 1.8.h);
+    } else if (isFirstInGroup) {
+      borderRadius = const BorderRadius.vertical(top: Radius.circular(16));
+      border = Border(
+        top: BorderSide(color: AppColors.border),
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+    } else if (isLastInGroup) {
+      borderRadius = const BorderRadius.vertical(bottom: Radius.circular(16));
+      border = Border(
+        bottom: BorderSide(color: AppColors.border),
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+      margin = EdgeInsets.only(bottom: 1.8.h);
+    } else {
+      border = Border(
+        left: BorderSide(color: AppColors.border),
+        right: BorderSide(color: AppColors.border),
+      );
+    }
+
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: borderRadius,
+        border: border,
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ComplaintChatScreen(
+                    users: users,
+                    complaint: complaint,
+                    complaintConversation: compConversations,
+                  ),
+                ),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 3.5.w,
+                  vertical: 1.2.h,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Icon bubble ──────────────────────────────────
+                    Container(
+                      width: 10.5.w,
+                      height: 10.5.w,
+                      decoration: BoxDecoration(
+                        color: AppColors.tealLight,
+                        shape: BoxShape.circle,
+                        border:
+                            Border.all(color: AppColors.teal.withOpacity(0.35)),
+                      ),
+                      child: Center(
+                        child: SvgPicture.asset(
+                          AppAssets.complaints,
+                          width: 4.w,
+                          height: 4.w,
+                          colorFilter: ColorFilter.mode(
+                              AppColors.primary, BlendMode.srcIn),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 3.w),
+
+                    // ── Content ──────────────────────────────────────
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            complaint.subjectOfMatter,
+                            style: TextStyle(
+                                fontSize: 12.5.rf,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                                height: 1.3),
+                          ),
+                          if (compConversations.isNotEmpty) ...[
+                            SizedBox(height: 0.3.h),
+                            Text(
+                              compConversations.first.message,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 11.rf,
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w400,
+                                  height: 1.4),
+                            ),
+                          ],
+                          SizedBox(height: 0.6.h),
+                          Row(
+                            children: [
+                              Text(
+                                'STATUS:',
+                                style: TextStyle(
+                                    fontSize: 12.sp,
+                                    color: AppColors.textMuted,
+                                    fontWeight: FontWeight.w800),
+                              ),
+                              SizedBox(width: 1.5.w),
+                              Container(
+                                  width: 4,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppColors.textMuted)),
+                              SizedBox(width: 1.5.w),
+                              buildStatusWidget(complaint.status),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // ── Chevron ──────────────────────────────────────
+                    Padding(
+                      padding: EdgeInsets.only(top: 0.8.h),
+                      child: Icon(Icons.chevron_right_rounded,
+                          size: 5.w, color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (!isLastInGroup)
+              FadingDivider(horizontalPadding: 0, verticalPadding: 0),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final userNotifier = ref.read(userProvider.notifier);
@@ -118,8 +305,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                     final hasMore = filteredComplaints.length > _limit;
                     final List<Complaint> paginatedComplaints =
                         filteredComplaints.take(_limit).toList();
-                    final paginatedGrouped =
-                        paginatedComplaints.sortList();
+                    final flatItems = _buildFlatItems(paginatedComplaints);
 
                     return Column(
                       children: [
@@ -134,8 +320,8 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                           },
                         ),
                         Expanded(
-                          child: AppPaginatedListView<dynamic>(
-                            customItemCount: paginatedGrouped.length,
+                          child: AppPaginatedListView<_ComplaintListItem>(
+                            customItemCount: flatItems.length,
                             isLoading: false,
                             isMoreLoading: _isMoreLoading,
                             hasMore: hasMore,
@@ -147,7 +333,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                               if (hasMore && !_isMoreLoading) {
                                 setState(() => _isMoreLoading = true);
                                 await Future.delayed(
-                                    const Duration(milliseconds: 400));
+                                    const Duration(milliseconds: 200));
                                 if (mounted) {
                                   setState(() {
                                     _limit += 20;
@@ -159,18 +345,26 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                             emptyBuilder: (_) =>
                                 _buildEmptyState(context),
                             customItemBuilder: (context, index) {
-                              final date = paginatedGrouped[index]
-                                  .keys
-                                  .first;
-                              final complaintList =
-                                  paginatedGrouped[index][date] ?? [];
-
-                              return ComplaintChatListWidget(
-                                date: date,
-                                complaints: complaintList,
-                                users: users,
-                                complaintConversation: conversations,
-                              );
+                              final item = flatItems[index];
+                              if (item is _ComplaintDateHeaderItem) {
+                                return Padding(
+                                  padding: EdgeInsets.only(
+                                    top: item.isFirst ? 0.5.h : 2.2.h,
+                                    bottom: 1.h,
+                                  ),
+                                  child: SectionLabel(title: item.date),
+                                );
+                              } else if (item is _ComplaintEntryItem) {
+                                return _buildComplaintEntry(
+                                  context,
+                                  item.complaint,
+                                  users,
+                                  conversations,
+                                  isFirstInGroup: item.isFirstInGroup,
+                                  isLastInGroup: item.isLastInGroup,
+                                );
+                              }
+                              return const SizedBox.shrink();
                             },
                           ),
                         ),
@@ -281,4 +475,23 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
       }
     }
   }
+}
+
+sealed class _ComplaintListItem {}
+
+class _ComplaintDateHeaderItem extends _ComplaintListItem {
+  final String date;
+  final bool isFirst;
+  _ComplaintDateHeaderItem({required this.date, required this.isFirst});
+}
+
+class _ComplaintEntryItem extends _ComplaintListItem {
+  final Complaint complaint;
+  final bool isFirstInGroup;
+  final bool isLastInGroup;
+  _ComplaintEntryItem({
+    required this.complaint,
+    required this.isFirstInGroup,
+    required this.isLastInGroup,
+  });
 }
