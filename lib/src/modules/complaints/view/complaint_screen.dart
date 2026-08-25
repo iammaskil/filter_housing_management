@@ -170,7 +170,9 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                           if (compConversations.isNotEmpty) ...[
                             SizedBox(height: 0.3.h),
                             Text(
-                              compConversations.first.message,
+                              compConversations.first.message.trim().isEmpty 
+                                  ? (compConversations.first.imageUrl.isNotEmpty ? '📷 Photo' : '') 
+                                  : compConversations.first.message,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

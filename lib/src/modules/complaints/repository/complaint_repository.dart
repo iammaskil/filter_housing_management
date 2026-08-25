@@ -1,6 +1,7 @@
-import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'dart:io';
-import 'dart:math';
+import 'dart:developer';
+import 'dart:math' as math;
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
@@ -53,10 +54,12 @@ class ComplaintRepository {
       )
       .snapshots();
 
-  Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(String id) => _db
+  Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(String id, {int limit = 30}) => _db
       .collection(FP.complaints(eid))
       .doc(id)
       .collection('conversations')
+      .orderBy('created_at', descending: true)
+      .limit(limit)
       .withConverter<ComplaintConversation>(
         fromFirestore: (snapshot, _) =>
             ComplaintConversation.fromMap(snapshot.data()!),
@@ -194,7 +197,35 @@ class ComplaintRepository {
     }
   }
 
+  Future<void> addComplaintConversation(
+      ComplaintConversation conversation) async {
+    try {
+      await _db
+          .collection(FP.complaints(eid))
+          .doc(conversation.complaintId)
+          .collection('conversations')
+          .doc(conversation.id)
+          .set(conversation.toMap());
+    } catch (e, stackTrace) {
+      log(e.toString());
+      log(stackTrace.toString());
+    }
+  }
 
+  Future<void> deleteComplaintConversation(String complaintId, String messageId) async {
+    try {
+      await _db
+          .collection(FP.complaints(eid))
+          .doc(complaintId)
+          .collection('conversations')
+          .doc(messageId)
+          .delete();
+    } catch (e, stackTrace) {
+      log(e.toString());
+      log(stackTrace.toString());
+      rethrow;
+    }
+  }
 
   Future<Either<void, Failure>> updateComplaintConversation(
       ComplaintConversation complaintCoversation) async {
@@ -223,7 +254,7 @@ class ComplaintRepository {
       final snaphot = await _storage
           .ref()
           .child(
-              'complaints/${'${conversation.complaintId}/${Random().nextInt(99999)}'}')
+              'complaints/${'${conversation.complaintId}/${math.Random().nextInt(99999)}'}')
           .putFile(file);
 
       final downloadUrl = await snaphot.ref.getDownloadURL();

@@ -1,4 +1,5 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
@@ -20,6 +21,7 @@ class ManagerBubble extends StatelessWidget {
   final bool isFirstInGroup;
   final bool isLastInGroup;
   final VoidCallback? onLongPress;
+  final void Function(String messageId)? onReplyTap;
   const ManagerBubble({
     super.key,
     required this.manager,
@@ -28,6 +30,7 @@ class ManagerBubble extends StatelessWidget {
     required this.isFirstInGroup,
     required this.isLastInGroup,
     this.onLongPress,
+    this.onReplyTap,
   });
 
   void _showFullPhotoDialog(
@@ -126,23 +129,29 @@ class ManagerBubble extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (conversation.repliedToMsgId != null) ...[
-                              Container(
-                                margin: const EdgeInsets.only(bottom: 6),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.04),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border(
-                                    left: BorderSide(
-                                      color: AppColors.primary,
-                                      width: 3,
+                            if (conversation.repliedToMsgId != null)
+                              GestureDetector(
+                                onTap: () {
+                                  if (conversation.repliedToMsgId != null) {
+                                    onReplyTap?.call(conversation.repliedToMsgId!);
+                                  }
+                                },
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 6),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.04),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border(
+                                      left: BorderSide(
+                                        color: AppColors.primary,
+                                        width: 3,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
                                     Flexible(
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,7 +166,7 @@ class ManagerBubble extends StatelessWidget {
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            conversation.repliedToText ?? '',
+                                            _replyPreviewText(conversation.repliedToText, conversation.repliedToImageUrl),
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
@@ -184,7 +193,7 @@ class ManagerBubble extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                            ],
+                            ),
                             if (showImage) ...[
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(14),
@@ -245,11 +254,11 @@ class ManagerBubble extends StatelessWidget {
                                     vertical: 0.3.h,
                                   ),
                                   child:
-                                      _MessageText(text: conversation.message),
-                                ),
+                                       _MessageText(text: conversation.message, color: AppColors.textColor),
+                                 ),
                               if (hasMessage) SizedBox(height: 0.3.h),
                             ] else if (hasMessage)
-                              _MessageText(text: conversation.message),
+                              _MessageText(text: conversation.message, color: AppColors.textColor),
                           ],
                         ),
                       ),
@@ -290,19 +299,70 @@ class ManagerBubble extends StatelessWidget {
   }
 }
 
-class _MessageText extends StatelessWidget {
+String _replyPreviewText(String? text, String? imageUrl) {
+  if (text != null && text.isNotEmpty && text != 'Photo') return text;
+  if (imageUrl != null && imageUrl.isNotEmpty) return '📷 Photo';
+  if (text == 'Photo') return '📷 Photo';
+  return '';
+}
+
+class _MessageText extends StatefulWidget {
   final String text;
-  const _MessageText({required this.text});
+  final Color color;
+  const _MessageText({required this.text, required this.color});
+
+  @override
+  State<_MessageText> createState() => _MessageTextState();
+}
+
+class _MessageTextState extends State<_MessageText> {
+  bool _expanded = false;
+  static const int _collapseThreshold = 8;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: AppTextStyles.estateInfoCardText.copyWith(
-        color: AppColors.textColor,
-        fontSize: 13.5.sp,
-        height: 1.4,
-      ),
+    final style = AppTextStyles.estateInfoCardText.copyWith(
+      color: widget.color,
+      fontSize: 13.5.sp,
+      height: 1.4,
+    );
+
+    final textPainter = TextPainter(
+      text: TextSpan(text: widget.text, style: style),
+      maxLines: _collapseThreshold,
+      textDirection: ui.TextDirection.ltr,
+    )..layout(maxWidth: double.infinity);
+
+    final isLong = textPainter.didExceedMaxLines;
+
+    if (!isLong) {
+      return Text(widget.text, style: style);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.text,
+          style: style,
+          maxLines: _expanded ? null : 6,
+          overflow: _expanded ? TextOverflow.visible : TextOverflow.fade,
+        ),
+        const SizedBox(height: 4),
+        GestureDetector(
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Text(
+            _expanded ? 'Show less' : 'Read more',
+            style: TextStyle(
+              fontSize: 10.5.sp,
+              color: widget.color.withOpacity(0.7),
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
+              decorationColor: widget.color.withOpacity(0.5),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

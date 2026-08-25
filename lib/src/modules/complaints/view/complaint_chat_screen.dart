@@ -28,6 +28,9 @@ import 'package:filter_housing_management_app/src/modules/estate/provider/user_p
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:uuid/uuid.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
+import 'dart:async';
+import 'package:filter_housing_management_app/src/common/services/typing_indicator_service.dart';
+import 'package:filter_housing_management_app/src/common/widgets/typing_bubble.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/optional_bill_payment_sheet.dart';
 
 class ComplaintChatScreen extends ConsumerStatefulWidget {
@@ -53,14 +56,111 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   ComplaintConversation? _replyingTo;
   ComplaintConversation? _editingMsg;
   String? _selectedMsgId;
+  final Map<String, GlobalKey> _messageKeys = {};
+  final ScrollController _scrollController = ScrollController();
+  int _messageLimit = 30;
+  bool _showScrollToBottom = false;
   final focusNode = FocusNode();
+
+  // Typing indicator
+  final TypingIndicatorService _typingService = TypingIndicatorService();
+  bool _otherIsTyping = false;
+  StreamSubscription<bool>? _typingSub;
+  Timer? _typingDebounce;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(() {
+      if (_scrollController.position.pixels >=
+          _scrollController.position.maxScrollExtent - 200) {
+        setState(() {
+          _messageLimit += 30;
+        });
+      }
+      if (_scrollController.offset > 300 && !_showScrollToBottom) {
+        setState(() => _showScrollToBottom = true);
+      } else if (_scrollController.offset <= 300 && _showScrollToBottom) {
+        setState(() => _showScrollToBottom = false);
+      }
+    });
+
+    // Start watching typing indicator from the other party
+    final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final complaintId = widget.complaint.complaintId;
+    _typingSub = _typingService
+        .watchOtherTyping(complaintId: complaintId, myUid: myUid)
+        .listen((isTyping) {
+      if (mounted && _otherIsTyping != isTyping) {
+        setState(() => _otherIsTyping = isTyping);
+      }
+    });
+
+    // Broadcast our own typing state on controller changes
+    messageController.addListener(() {
+      _typingDebounce?.cancel();
+      final text = messageController.text;
+      if (text.isNotEmpty) {
+        _typingService.setTyping(
+          complaintId: complaintId,
+          uid: myUid,
+          isTyping: true,
+        );
+        _typingDebounce = Timer(const Duration(seconds: 3), () {
+          _typingService.setTyping(
+            complaintId: complaintId,
+            uid: myUid,
+            isTyping: false,
+          );
+        });
+      } else {
+        _typingService.setTyping(
+          complaintId: complaintId,
+          uid: myUid,
+          isTyping: false,
+        );
+      }
+    });
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkAndAutoCloseComplaint();
     });
+  }
+
+  @override
+  void dispose() {
+    _typingSub?.cancel();
+    _typingDebounce?.cancel();
+    // Clear our typing state on exit
+    final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    _typingService.setTyping(
+      complaintId: widget.complaint.complaintId,
+      uid: myUid,
+      isTyping: false,
+    );
+    _typingService.dispose();
+    _scrollController.dispose();
+    messageController.dispose();
+    focusNode.dispose();
+    super.dispose();
+  }
+
+  void _scrollToMessage(String msgId) {
+    final key = _messageKeys[msgId];
+    if (key != null && key.currentContext != null) {
+      Scrollable.ensureVisible(
+        key.currentContext!,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+        alignment: 0.5,
+      );
+      setState(() {
+        _selectedMsgId = msgId;
+      });
+      Future.delayed(const Duration(seconds: 1), () {
+        if (mounted) setState(() => _selectedMsgId = null);
+      });
+    }
   }
 
   void _checkAndAutoCloseComplaint() async {
@@ -72,34 +172,45 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       return;
     }
 
-    if (widget.complaint.assignedTechnicianId != null &&
-        widget.complaint.assignedTechnicianId!.isNotEmpty) {
-      return;
-    }
-
     try {
       final estateId = widget.complaint.estateId;
       
       final slaDoc = await FirebaseFirestore.instance
           .collection('estates')
           .doc(estateId)
-          .collection('sla_config')
-          .doc('Low')
+          .collection('settings')
+          .doc('sla')
           .get();
+          
+      if (!slaDoc.exists) return;
       
-      int slaMinutes = 24 * 60; // 24 hours default
-      if (slaDoc.exists && slaDoc.data() != null) {
-        final data = slaDoc.data()!;
-        if (data.containsKey('resolution_time_minutes')) {
-          slaMinutes = data['resolution_time_minutes'] as int;
-          if (slaMinutes < 1440) slaMinutes = 1440;
-        }
-      }
-
-      final timeSinceUpdate = DateTime.now().difference(widget.complaint.updatedAt);
-      if (timeSinceUpdate.inMinutes >= slaMinutes) {
-        final complaintId = widget.complaint.complaintId;
-
+      final data = slaDoc.data();
+      if (data == null) return;
+      
+      final autoCloseEnabled = data['autoCloseEnabled'] ?? false;
+      final autoCloseHours = data['autoCloseHours'] ?? 72;
+      
+      if (!autoCloseEnabled) return;
+      
+      final complaintId = widget.complaint.complaintId;
+      
+      final lastMsgQuery = await FirebaseFirestore.instance
+          .collection('estates')
+          .doc(estateId)
+          .collection('complaints')
+          .doc(complaintId)
+          .collection('conversations')
+          .orderBy('created_at', descending: true)
+          .limit(1)
+          .get();
+          
+      if (lastMsgQuery.docs.isEmpty) return;
+      
+      final lastMsg = lastMsgQuery.docs.first;
+      final createdAt = (lastMsg['created_at'] as Timestamp).toDate();
+      final diff = DateTime.now().difference(createdAt).inHours;
+      
+      if (diff >= autoCloseHours) {
         if (mounted) {
           setState(() {
             widget.complaint.status = 'Closed';
@@ -134,13 +245,6 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     } catch (e) {
       debugPrint('Error auto-closing complaint: $e');
     }
-  }
-
-  @override
-  void dispose() {
-    messageController.dispose();
-    focusNode.dispose();
-    super.dispose();
   }
 
   void _markMessagesAsRead(List<ComplaintConversation> conversations,
@@ -469,6 +573,23 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           children: [
             Scaffold(
               backgroundColor: AppColors.bgBase,
+              floatingActionButton: _showScrollToBottom
+                  ? Padding(
+                      padding: EdgeInsets.only(bottom: 8.h),
+                      child: FloatingActionButton(
+                        mini: true,
+                        backgroundColor: AppColors.primary,
+                        child: const Icon(Icons.keyboard_arrow_down, color: Colors.white),
+                        onPressed: () {
+                          _scrollController.animateTo(
+                            0,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOut,
+                          );
+                        },
+                      ),
+                    )
+                  : null,
               appBar: AppBar(
                 elevation: 0,
                 scrolledUnderElevation: 0,
@@ -756,17 +877,26 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
                       // Messages Area
                       Expanded(
-                        child:
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: (notification) {
+                            if (notification is ScrollStartNotification) {
+                              FocusScope.of(context).unfocus();
+                            }
+                            return false;
+                          },
+                          child:
                             StreamBuilder<QuerySnapshot<ComplaintConversation>>(
                           stream:
                               complaintNotifier.getComplaintConversationById(
-                                  complaint.complaintId),
+                                  complaint.complaintId, limit: _messageLimit),
                           builder: (context, snapshot) {
                             if (snapshot.hasData) {
                               List<ComplaintConversation> conversations =
-                                  snapshot.data!.docs
-                                      .map((e) => e.data())
-                                      .toList();
+                                  snapshot.data!.docs.map((e) {
+                                final data = e.data();
+                                data.isPending = e.metadata.hasPendingWrites;
+                                return data;
+                              }).toList();
 
                               conversations.sort(
                                 (a, b) => b.createdAt.compareTo(a.createdAt),
@@ -790,7 +920,15 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                             }
                           },
                         ),
+                        ),
                       ),
+
+                      // Typing Indicator
+                      if (_otherIsTyping)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8.0, bottom: 4.0),
+                          child: TypingBubble(isManager: true),
+                        ),
 
                       // Input Area
                       if (isClosed)
@@ -944,7 +1082,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                               Text(
                                                 _replyingTo!.message.isNotEmpty
                                                     ? _replyingTo!.message
-                                                    : 'Photo',
+                                                    : '📷 Photo',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
@@ -1123,6 +1261,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                             final messageText =
                                                 messageController.text;
                                             messageController.clear();
+                                            _scrollController.animateTo(
+                                              0.0,
+                                              duration: const Duration(milliseconds: 300),
+                                              curve: Curves.easeOut,
+                                            );
                                             if (_editingMsg != null) {
                                               final updated = _editingMsg!.copyWith(
                                                 message: messageText,
@@ -1205,6 +1348,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     setState(() => _selectedMsgId = msg.id);
     final isOwnMessage = !msg.isManger;
     final isWithinTimeLimit = DateTime.now().difference(msg.createdAt).inMinutes < 5;
+    final hasText = msg.message.trim().isNotEmpty;
+    final isEditable = isOwnMessage && isWithinTimeLimit && hasText;
 
     showModalBottomSheet(
       context: context,
@@ -1228,7 +1373,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                   focusNode.requestFocus();
                 },
               ),
-              if (isOwnMessage && isWithinTimeLimit)
+              if (isEditable)
                 ListTile(
                   leading:  Icon(Icons.edit_rounded, color: AppColors.primary),
                   title: const Text('Edit'),
@@ -1240,6 +1385,20 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                       messageController.text = msg.message;
                     });
                     focusNode.requestFocus();
+                  },
+                ),
+              if (isOwnMessage)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline, color: Colors.red),
+                  title: const Text('Unsend', style: TextStyle(color: Colors.red)),
+                  onTap: () {
+                    Navigator.pop(context);
+                    ref
+                        .read(complainrControllerProvider.notifier)
+                        .deleteComplaintConversation(
+                          widget.complaint.complaintId,
+                          msg.id,
+                        );
                   },
                 ),
             ],
@@ -1304,13 +1463,49 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       );
     }
 
+    final currentUser = userState.user.value;
+    final isManagerUser = currentUser?.userType == UserType.manager ||
+        currentUser?.userType == UserType.financialSecretary ||
+        currentUser?.userType == UserType.technician;
+    final hasManagerReplied = reverseData.any((msg) => msg.isManger && !msg.message.startsWith('system:'));
+    final showWelcome = !isManagerUser && !hasManagerReplied;
+
     return ListView.separated(
+      controller: _scrollController,
       padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 2.h),
       shrinkWrap: true,
       reverse: true,
       separatorBuilder: (context, index) => 1.5.sH(),
-      itemCount: reverseData.length,
+      itemCount: reverseData.length + (showWelcome ? 1 : 0),
       itemBuilder: (context, index) {
+        if (showWelcome && index == reverseData.length) {
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 4.w),
+            child: Container(
+              padding: EdgeInsets.symmetric(vertical: 1.5.h, horizontal: 4.w),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                children: [
+                  Icon(Icons.handshake_rounded, color: AppColors.primary, size: 28),
+                  SizedBox(height: 1.h),
+                  Text(
+                    'Welcome to the chat! Support will respond to your complaint shortly.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
         final msg = reverseData[index];
         final bool isFirstOfDay;
         if (index == reverseData.length - 1) {
@@ -1387,6 +1582,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             isFirstInGroup: isFirstInGroup,
             isLastInGroup: isLastInGroup,
             onLongPress: () => _showMessageOptions(context, msg),
+            onReplyTap: _scrollToMessage,
           );
         } else {
           final sender = widget.users.firstWhere(
@@ -1400,6 +1596,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             isFirstInGroup: isFirstInGroup,
             isLastInGroup: isLastInGroup,
             onLongPress: () => _showMessageOptions(context, msg),
+            onReplyTap: _scrollToMessage,
           );
         }
 
@@ -1407,13 +1604,36 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             _replyingTo?.id == msg.id ||
             _editingMsg?.id == msg.id;
 
-        Widget wrappedMessage = AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          color: isSelected
-              ? AppColors.primary.withOpacity(0.1)
-              : Colors.transparent,
-          child: messageWidget,
-        );
+        if (!_messageKeys.containsKey(msg.id)) {
+          _messageKeys[msg.id] = GlobalKey();
+        }
+        final itemKey = _messageKeys[msg.id]!;
+
+        Widget wrappedMessage = KeyedSubtree(
+          key: itemKey,
+          child: Dismissible(
+          key: ValueKey(msg.id),
+          direction: DismissDirection.startToEnd,
+          confirmDismiss: (direction) async {
+            setState(() {
+              _replyingTo = msg;
+              _editingMsg = null;
+            });
+            return false;
+          },
+          background: Container(
+            alignment: Alignment.centerLeft,
+            padding: EdgeInsets.only(left: 4.w),
+            child: Icon(Icons.reply_rounded, color: AppColors.primary),
+          ),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            color: isSelected
+                ? AppColors.primary.withOpacity(0.1)
+                : Colors.transparent,
+            child: messageWidget,
+          ),
+        ));
 
         if (isFirstOfDay) {
           return Column(

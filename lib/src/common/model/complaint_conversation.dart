@@ -18,6 +18,8 @@ class ComplaintConversation {
   String? repliedToImageUrl;
   bool isEdited;
   DateTime? editedAt;
+  bool isPending;
+  bool isFailed;
 
   ComplaintConversation({
     required this.id,
@@ -34,6 +36,8 @@ class ComplaintConversation {
     this.repliedToImageUrl,
     this.isEdited = false,
     this.editedAt,
+    this.isPending = false,
+    this.isFailed = false,
   });
 
   ComplaintConversation copyWith({

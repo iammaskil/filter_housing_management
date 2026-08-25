@@ -34,8 +34,8 @@ class ComplaintController extends StateNotifier<ComplaintState> {
         );
 
   Stream<QuerySnapshot> get getComplaints => _repository.getComplaints;
-  Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(String id) =>
-      _repository.getComplaintConversationById(id);
+  Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(String id, {int limit = 30}) =>
+      _repository.getComplaintConversationById(id, limit: limit);
   Stream<QuerySnapshot> get getComplaintConversation =>
       _repository.getComplaintConversation;
 
@@ -93,6 +93,10 @@ class ComplaintController extends StateNotifier<ComplaintState> {
       file: state.file,
       loadingState: ComplaintLoadingState.idle,
     );
+  }
+
+  Future<void> deleteComplaintConversation(String complaintId, String messageId) async {
+    await _repository.deleteComplaintConversation(complaintId, messageId);
   }
 
   Future<void> updateComplaintConversation(
