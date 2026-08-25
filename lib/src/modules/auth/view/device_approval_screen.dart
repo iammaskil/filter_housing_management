@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/services/device_session_monitor.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/modules/activation_guard/activation_guard_provider.dart';
 import 'package:filter_housing_management_app/src/modules/auth/controller/auth_controller.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
@@ -29,9 +30,10 @@ class DeviceApprovalScreen extends ConsumerStatefulWidget {
 }
 
 class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
-  bool _isLoading = false;
-  String? _loadingMessage;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _challengeSub;
+  bool _isDeniedSuccess = false;
+  bool _isApproving = false;
+  Map<String, dynamic>? _challengeData;
 
   @override
   void initState() {
@@ -46,9 +48,13 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
         .snapshots()
         .where((snapshot) => !snapshot.metadata.isFromCache)
         .listen((snapshot) async {
-      if (!snapshot.exists || !mounted || _isLoading) return;
+      if (!snapshot.exists || !mounted) return;
       final data = snapshot.data();
       if (data == null) return;
+
+      setState(() {
+        _challengeData = data;
+      });
 
       final status = data['status'] as String?;
       if (status == 'claimed') {
@@ -62,13 +68,12 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
             context: context,
             message: 'Login was verified on your new device. Signing out this device...',
           );
-          await ref.read(authControllerProvider.notifier).signOut(ref);
+          await ref.read(authControllerProvider.notifier).signOut();
         }
       } else if (status == 'cancelled' ||
           status == 'expired' ||
-          status == 'approved' ||
-          status == 'rejected') {
-        if (mounted) {
+          (status == 'approved' && !_isApproving)) {
+        if (mounted && !_isDeniedSuccess) {
           showErrorSnack(
             context: context,
             errorMessage: 'Authorization expired.',
@@ -87,11 +92,10 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
   }
 
   Future<void> _handleResponse(String action) async {
-    setState(() {
-      _isLoading = true;
-      _loadingMessage =
-          action == 'approve' ? 'Authorizing...' : 'Cancelling...';
-    });
+    if (action == 'approve') {
+      _isApproving = true;
+    }
+    LoadingWidget.show(context, message: action == 'approve' ? 'Authorizing...' : 'Denying access...');
 
     if (action == 'approve') {
       ref.read(activationControllerProvider).isTransferring = true;
@@ -107,6 +111,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
       final challengeSnap = await challengeRef.get();
       if (!challengeSnap.exists) {
         if (mounted) {
+          LoadingWidget.hide(context);
           showErrorSnack(
             context: context,
             errorMessage:
@@ -130,6 +135,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
           await challengeRef.update({'status': 'expired'});
         }
         if (mounted) {
+          LoadingWidget.hide(context);
           showErrorSnack(
             context: context,
             errorMessage: 'This login authorization request has expired.',
@@ -164,11 +170,12 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
         await batch.commit();
 
         if (mounted) {
+          LoadingWidget.hide(context);
           showSuccessSnack(
             context: context,
             message: 'Login approved. Signing out this device...',
           );
-          await ref.read(authControllerProvider.notifier).signOut(ref);
+          await ref.read(authControllerProvider.notifier).signOut();
         }
       } else {
         await challengeRef.update({
@@ -177,11 +184,10 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
         });
 
         if (mounted) {
-          showSuccessSnack(
-            context: context,
-            message: 'Sign-in attempt denied.',
-          );
-          context.pop();
+          LoadingWidget.hide(context);
+          setState(() {
+            _isDeniedSuccess = true;
+          });
         }
       }
     } catch (e) {
@@ -196,22 +202,22 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
         });
 
         if (mounted) {
+          LoadingWidget.hide(context);
           if (action == 'approve') {
             showSuccessSnack(
               context: context,
               message: 'Login approved. Signing out this device...',
             );
-            await ref.read(authControllerProvider.notifier).signOut(ref);
+            await ref.read(authControllerProvider.notifier).signOut();
           } else {
-            showSuccessSnack(
-              context: context,
-              message: 'Sign-in attempt denied.',
-            );
-            context.pop();
+            setState(() {
+              _isDeniedSuccess = true;
+            });
           }
         }
       } catch (err) {
         if (mounted) {
+          LoadingWidget.hide(context);
           showErrorSnack(
             context: context,
             errorMessage: 'Failed to process request: $err',
@@ -220,12 +226,11 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _loadingMessage = null;
-        });
         if (action != 'approve') {
           ref.read(activationControllerProvider).isTransferring = false;
+        } else {
+          // If approve fails, reset flag so listener works again
+          _isApproving = false; 
         }
       } else {
         ref.read(activationControllerProvider).isTransferring = false;
@@ -236,298 +241,339 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bgBase,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Icon(Icons.close_rounded,
-                size: 18, color: AppColors.textPrimary),
-          ),
-          onPressed: _isLoading ? null : () => context.pop(),
-        ),
+        automaticallyImplyLeading: false, // We'll handle custom close logic
+        actions: [
+           if (!_isDeniedSuccess)
+             IconButton(
+               icon: Container(
+                 width: 36,
+                 height: 36,
+                 decoration: BoxDecoration(
+                   color: Colors.white,
+                   shape: BoxShape.circle,
+                   border: Border.all(color: const Color(0xFFE8EDF4)),
+                 ),
+                 child: Icon(Icons.close,
+                     size: 16, color: AppColors.textPrimary),
+               ),
+               onPressed: () => context.pop(),
+             ),
+           const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(height: 12),
-
-              // Shield Badge Header
-              Center(
-                child: Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: AppColors.amberLight,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFFFE0B2),
-                      width: 2,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.shield_outlined,
-                    color: AppColors.amber,
-                    size: 40,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Main Google-Style Prompt Titles
-              Text(
-                'Is it you trying to sign in?',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'A new device is requesting access to your resident account.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 28),
-
-              // Requesting Device Information Card (0 shadow, 0 elevation, crisp border)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.border, width: 1.2),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: AppColors.tealLight,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.border, width: 1),
-                          ),
-                          child: Icon(
-                            Icons.phone_android_rounded,
-                            color: AppColors.primary,
-                            size: 26,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'REQUESTING DEVICE',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textSecondary,
-                                  letterSpacing: 0.6,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                widget.requesterDeviceName.isNotEmpty
-                                    ? widget.requesterDeviceName
-                                    : 'New Device',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.accentLight,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: const Color(0xFFBFDBFE),
-                            ),
-                          ),
-                          child: Text(
-                            'Pending',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.accent,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Divider(color: AppColors.border, height: 1),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Icon(Icons.schedule_rounded,
-                            size: 16, color: AppColors.textSecondary),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Time of request:',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          'Just now',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Explanatory Note Box (0 shadow, crisp border)
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.amberLight,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Icon(
-                        Icons.info_outline_rounded,
-                        size: 18,
-                        color: AppColors.amber,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Approving will immediately log you out of this current phone and transfer your active session to the requesting device.',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF92400E),
-                          height: 1.45,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 36),
-
-              // Action Buttons
-              if (_isLoading)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        _loadingMessage ?? 'Processing...',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else ...[
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    onPressed: () => _handleResponse('approve'),
-                    text: "Yes, approve & sign out",
-                    height: 50,
-                    fontSize: 15,
-                    textColor: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: OutlinedButton(
-                    onPressed: () => _handleResponse('reject'),
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColors.error, width: 1.5),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      backgroundColor: Colors.transparent,
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      "No, don't allow",
-                      style: TextStyle(
-                        color: AppColors.error,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 24),
-            ],
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          child: _isDeniedSuccess ? _buildDeniedSuccess() : _buildApprovalPrompt(),
         ),
       ),
     );
+  }
+
+  Widget _buildApprovalPrompt() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const SizedBox(height: 32),
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            color: AppColors.primary.withOpacity(0.1),
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.security_rounded, size: 28, color: AppColors.primary),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Is this you trying to sign in?',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "Someone is trying to sign in to your account from another device. If this is you, approve the request.",
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: 32),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE8EDF4)),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE8EDF4)),
+                    ),
+                    child: Icon(
+                      _getDeviceIcon(_challengeData?['requester_device_name'] ?? widget.requesterDeviceName),
+                      size: 24,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Device", style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        const SizedBox(height: 4),
+                        Text(
+                          _challengeData?['requester_device_name'] ?? widget.requesterDeviceName,
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Divider(color: Color(0xFFE8EDF4)),
+              ),
+              Row(
+                children: [
+                  const Icon(Icons.info_outline_rounded, size: 16, color: Colors.blueGrey),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Location Info", style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        const SizedBox(height: 4),
+                        Text(
+                          _challengeData?['requester_location'] ?? 'Fetching location...',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                        ),
+                        if (_challengeData?['requester_ip'] != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            "IP: ${_challengeData?['requester_ip']}",
+                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontFamily: 'monospace'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFEF3C7),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFFDE68A)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: Color(0xFFD97706), size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  "Approving this request will sign you out of this current device.",
+                  style: const TextStyle(color: Color(0xFF92400E), fontSize: 13, height: 1.4, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 48),
+        AppButton.solid(
+          onPressed: () => _handleResponse('approve'),
+          text: "Yes, it's me — Approve",
+          icon: const Icon(Icons.check, size: 18, color: Colors.white),
+        ),
+        const SizedBox(height: 16),
+        AppButton.outline(
+          onPressed: () => _handleResponse('reject'),
+          text: "No, deny access",
+          textColor: AppColors.error,
+          borderColor: const Color(0xFFE8EDF4),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDeniedSuccess() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const SizedBox(height: 64),
+        Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            color: AppColors.error,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.error.withOpacity(0.3),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: const Icon(Icons.close, size: 40, color: Colors.white),
+        ),
+        const SizedBox(height: 32),
+        Text(
+          'Sign-in denied',
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "You denied access from your other device. Your account remains secure.",
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: 48),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE8EDF4)),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE8EDF4)),
+                    ),
+                    child: Icon(
+                      _getDeviceIcon(_challengeData?['requester_device_name'] ?? widget.requesterDeviceName),
+                      size: 24,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Device", style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        const SizedBox(height: 4),
+                        Text(
+                          _challengeData?['requester_device_name'] ?? widget.requesterDeviceName,
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.cancel, color: AppColors.error, size: 24),
+                ],
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Divider(color: Color(0xFFE8EDF4)),
+              ),
+              Row(
+                children: [
+                  const Icon(Icons.info_outline_rounded, size: 16, color: Colors.blueGrey),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Location Info", style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        const SizedBox(height: 4),
+                        Text(
+                          _challengeData?['requester_location'] ?? 'Fetching location...',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                        ),
+                        if (_challengeData?['requester_ip'] != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            "IP: ${_challengeData?['requester_ip']}",
+                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontFamily: 'monospace'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFEF3C7),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFFDE68A)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: Color(0xFFD97706), size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  "If you didn't request this sign-in, we recommend changing your password to ensure your account stays safe.",
+                  style: const TextStyle(color: Color(0xFF92400E), fontSize: 13, height: 1.4),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 48),
+        AppButton.solid(
+          onPressed: () => context.pop(),
+          text: 'Done',
+        ),
+      ],
+    );
+  }
+
+  IconData _getDeviceIcon(String deviceName) {
+    final lower = deviceName.toLowerCase();
+    if (lower.contains('ipad') || lower.contains('tablet')) {
+      return Icons.tablet_mac_rounded;
+    } else if (lower.contains('mac') ||
+        lower.contains('windows') ||
+        lower.contains('linux') ||
+        lower.contains('chrome') ||
+        lower.contains('desktop')) {
+      return Icons.laptop_mac_rounded;
+    }
+    return Icons.smartphone_rounded;
   }
 }

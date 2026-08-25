@@ -157,28 +157,12 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                             notification.title,
                             style: TextStyle(
                               fontSize: 12.5.rf,
-                              fontWeight: userHasViewed
-                                  ? FontWeight.w600
-                                  : FontWeight.w800,
-                              color: userHasViewed
-                                  ? AppColors.textSecondary
-                                  : AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
                               height: 1.3,
                             ),
                           ),
                         ),
-                        if (!userHasViewed) ...[
-                          SizedBox(width: 2.w),
-                          Container(
-                            margin: EdgeInsets.only(top: 0.5.h),
-                            height: 7,
-                            width: 7,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.teal,
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                     SizedBox(height: 0.4.h),

@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
@@ -56,6 +57,7 @@ class FeatureAccessGuard extends ConsumerWidget {
     final isRestricted = ref.watch(isPaymentRestrictedProvider);
     final isInGrace = ref.watch(isInGracePeriodProvider);
     final paymentStatus = ref.watch(myPaymentStatusProvider);
+    final closestGraceEndDate = ref.watch(closestGraceEndDateProvider);
     final estateState = ref.watch(estateProvider);
     final isAutomatedPayments = estateState.estate.valueOrNull?.isAutomatedPayments ?? true;
 
@@ -85,7 +87,7 @@ class FeatureAccessGuard extends ConsumerWidget {
       children: [
         // Warning banner for grace period
         if (showWarningBanner && isInGrace)
-          _buildGracePeriodBanner(context, paymentStatus.value, isAutomatedPayments),
+          _buildGracePeriodBanner(context, paymentStatus.value, closestGraceEndDate, isAutomatedPayments),
 
         // Warning banner for restricted status
         if (showWarningBanner && isRestricted) _buildRestrictedBanner(context, isAutomatedPayments),
@@ -237,9 +239,9 @@ class FeatureAccessGuard extends ConsumerWidget {
   // ── Grace period banner ───────────────────────────────────────────────────
 
   Widget _buildGracePeriodBanner(
-      BuildContext context, ResidentPaymentStatus? status, bool isAutomatedPayments) {
-    final daysRemaining = status?.graceEndDate != null
-        ? status!.graceEndDate!.difference(DateTime.now()).inDays
+      BuildContext context, ResidentPaymentStatus? status, DateTime? closestGraceEndDate, bool isAutomatedPayments) {
+    final daysRemaining = closestGraceEndDate != null
+        ? closestGraceEndDate.difference(DateTime.now()).inDays
         : null;
 
     return Container(
@@ -261,20 +263,35 @@ class FeatureAccessGuard extends ConsumerWidget {
           ),
           SizedBox(width: 2.5.w),
           Expanded(
-            child: Text(
-              isAutomatedPayments
-                  ? (!isMember
-                      ? 'Your payment is overdue. '
-                        '${daysRemaining != null ? '$daysRemaining days' : 'Limited time'} '
-                        'remaining before feature restrictions apply.'
-                      : 'Your unit has an overdue payment. Please remind your principal member to complete payment before feature restriction.')
-                  : 'Your access is pending restriction. Please contact the estate manager.',
-              style: TextStyle(
-                fontSize: 13.rf,
-                color: const Color(0xFF92400E),
-                fontWeight: FontWeight.w500,
-                height: 1.45,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isAutomatedPayments
+                      ? (!isMember
+                          ? 'Your payment is overdue. '
+                            '${daysRemaining != null && daysRemaining > 0 ? '$daysRemaining days remaining' : 'Restriction impending'} '
+                            'before feature restrictions apply.'
+                          : 'Your unit has an overdue payment. Please remind your principal member to complete payment before feature restriction.')
+                      : 'Your access is pending restriction. Please contact the estate manager.',
+                  style: TextStyle(
+                    fontSize: 13.rf,
+                    color: const Color(0xFF92400E),
+                    fontWeight: FontWeight.w500,
+                    height: 1.45,
+                  ),
+                ),
+                if (daysRemaining == 0 && closestGraceEndDate != null && isAutomatedPayments) ...[
+                  SizedBox(height: 1.h),
+                  LiveCountdownBadge(
+                    targetDate: closestGraceEndDate,
+                    badgeColor: AppColors.amber,
+                    backgroundColor: AppColors.amber.withOpacity(0.1),
+                    prefix: 'Restriction in ',
+                    isCompact: true,
+                  ),
+                ],
+              ],
             ),
           ),
         ],

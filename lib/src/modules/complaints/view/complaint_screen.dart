@@ -13,6 +13,7 @@ import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
@@ -204,11 +205,35 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                       ),
                     ),
 
-                    // ── Chevron ──────────────────────────────────────
+                    // ── Chevron & Unread Badge ──────────────────────
                     Padding(
                       padding: EdgeInsets.only(top: 0.8.h),
-                      child: Icon(Icons.chevron_right_rounded,
-                          size: 5.w, color: AppColors.textMuted),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (complaint.unreadCount > 0 &&
+                              complaint.lastSenderId !=
+                                  FirebaseAuth.instance.currentUser?.uid)
+                            Container(
+                              margin: EdgeInsets.only(right: 2.w),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.red,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${complaint.unreadCount}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          Icon(Icons.chevron_right_rounded,
+                              size: 5.w, color: AppColors.textMuted),
+                        ],
+                      ),
                     ),
                   ],
                 ),

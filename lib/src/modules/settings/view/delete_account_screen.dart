@@ -49,7 +49,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
 
     if (success) {
       final authNotifier = ref.read(authControllerProvider.notifier);
-      await authNotifier.signOut(ref);
+      await authNotifier.signOut();
       if (mounted) {
         context.go(AppRoutes.login);
       }

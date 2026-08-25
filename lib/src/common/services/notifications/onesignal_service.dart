@@ -153,7 +153,14 @@ class OneSignalService {
 
       final context = rootNavigatorKey.currentContext;
       if (context != null && context.mounted && isAppReady) {
-        _handleNotificationData(context, data);
+        if (data != null) {
+          final notifType = data['notification_type'] ?? data['type'];
+          // Only automatically route if it's a device login challenge.
+          // For all other notifications, the user must tap the heads-up banner to be routed.
+          if (notifType == 'device_login_challenge') {
+            _handleNotificationData(context, data);
+          }
+        }
       }
 
       // Always display in system tray / banner

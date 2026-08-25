@@ -333,6 +333,7 @@ class UnitRepository {
     // 3. Add sub-tenant to principal's unitMembers array
     batch.update(_usersCollection.doc(principalId), {
       'unit_members': FieldValue.arrayUnion([userId]),
+      'unit_size': FieldValue.increment(1),
     });
 
     // 4. Create Notification for Principal
@@ -462,6 +463,7 @@ class UnitRepository {
     // Remove from principal's unitMembers
     batch.update(_usersCollection.doc(userId), {
       'unit_members': FieldValue.arrayRemove([residentId]),
+      'unit_size': FieldValue.increment(-1),
     });
 
     // Clear sub-tenant's unit fields
@@ -566,6 +568,7 @@ class UnitRepository {
     // Remove from principal's unitMembers
     batch.update(_usersCollection.doc(principalId), {
       'unit_members': FieldValue.arrayRemove([userId]),
+      'unit_size': FieldValue.increment(-1),
     });
 
     // Clear own unit fields
@@ -575,6 +578,29 @@ class UnitRepository {
       'unit_invite_status': 'none',
       'restricted_by_principal': false,
     });
+
+    // Block user's active cards with 'no_longer_in_unit' reason
+    final userCardsQuery = await _db
+        .collection(FP.cardRequests(_eId))
+        .where('principal_resident_id', isEqualTo: principalId)
+        .where('target_id', isEqualTo: userId)
+        .where('status', isEqualTo: CardRequestStatus.issued)
+        .where('is_active', isEqualTo: true)
+        .get();
+
+    for (final cardDoc in userCardsQuery.docs) {
+      final cardData = cardDoc.data();
+      final cardRequest = AccessCardRequest.fromMap(cardData);
+      final updatedBlockReasons =
+          Map<String, int>.from(cardRequest.blockReasons);
+      updatedBlockReasons['no_longer_in_unit'] =
+          BlockReasonPriority.noLongerInUnit;
+
+      batch.update(cardDoc.reference, {
+        'block_reasons': updatedBlockReasons,
+        'is_active': false,
+      });
+    }
 
     // Create Notification
     createNotification(

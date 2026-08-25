@@ -90,63 +90,62 @@ class MyUnitScreen extends ConsumerWidget {
         // ── Members Section ──────────────────────────────────
         SectionLabel(title: 'Unit Members'),
         SizedBox(height: 1.5.h),
-        membersAsync.when(
-          data: (members) {
-            if (members.isEmpty) return _buildEmptyMembersCard();
-            return ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: members.length,
-              separatorBuilder: (_, __) => SizedBox(height: 1.5.h),
-              itemBuilder: (_, i) => _MemberTile(
-                member: members[i],
-                onRemove: () => _confirmRemoveMember(context, ref, members[i]),
-                onToggle: (v) =>
-                    ref.read(unitControllerProvider).toggleMemberRestriction(
-                          residentId: members[i].uid,
-                          restricted: v,
-                          context: context,
-                        ),
-              ),
-            );
-          },
-          loading: () => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const ShimmerHeroCard(),
-              SizedBox(height: 4.h),
-              const ShimmerSectionLabel(),
-              SizedBox(height: 1.5.h),
-              const ShimmerTileList(count: 2),
-            ],
-          ),
-          error: (e, _) =>
-              Text('Error loading members: $e', style: AppTextStyles.error),
-        ),
-
-        // ── Pending Invites ──────────────────────────────────
-        sentInvitesAsync.when(
-          data: (invites) {
-            if (invites.isEmpty) return const SizedBox.shrink();
+        Builder(builder: (context) {
+          final members = membersAsync.valueOrNull;
+          if (membersAsync.hasError) {
+            return Text('Error loading members: ${membersAsync.error}', style: AppTextStyles.error);
+          }
+          if (members == null) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const ShimmerHeroCard(),
                 SizedBox(height: 4.h),
-                SectionLabel(
-                    title: 'Pending Invites', badgeCount: invites.length),
+                const ShimmerSectionLabel(),
                 SizedBox(height: 1.5.h),
-                ...invites.map((invite) => _PendingInviteTile(
-                      invite: invite,
-                      onCancel: () => ref
-                          .read(unitControllerProvider)
-                          .cancelInvite(invite.id, context),
-                    )),
+                const ShimmerTileList(count: 2),
               ],
             );
-          },
-          loading: () => const SizedBox.shrink(),
-          error: (_, __) => const SizedBox.shrink(),
-        ),
+          }
+          if (members.isEmpty) return _buildEmptyMembersCard();
+          return ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: members.length,
+            separatorBuilder: (_, __) => SizedBox(height: 1.5.h),
+            itemBuilder: (_, i) => _MemberTile(
+              member: members[i],
+              onRemove: () => _confirmRemoveMember(context, ref, members[i]),
+              onToggle: (v) async =>
+                  await ref.read(unitControllerProvider).toggleMemberRestriction(
+                        residentId: members[i].uid,
+                        restricted: v,
+                        context: context,
+                      ),
+            ),
+          );
+        }),
+
+        // ── Pending Invites ──────────────────────────────────
+        Builder(builder: (context) {
+          final invites = sentInvitesAsync.valueOrNull;
+          if (invites == null || invites.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: 4.h),
+              SectionLabel(
+                  title: 'Pending Invites', badgeCount: invites.length),
+              SizedBox(height: 1.5.h),
+              ...invites.map((invite) => _PendingInviteTile(
+                    invite: invite,
+                    onCancel: () => ref
+                        .read(unitControllerProvider)
+                        .cancelInvite(invite.id, context),
+                  )),
+            ],
+          );
+        }),
       ],
     );
   }
@@ -173,29 +172,30 @@ class MyUnitScreen extends ConsumerWidget {
         // ── Members ──────────────────────────────────────────
         SectionLabel(title: 'Unit Members'),
         SizedBox(height: 1.5.h),
-        unitMembersAsync.when(
-          data: (members) {
-            if (members.isEmpty) return _buildEmptyMembersCard();
-            return ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: members.length,
-              separatorBuilder: (_, __) => SizedBox(height: 1.h),
-              itemBuilder: (_, i) => _ReadOnlyMemberTile(member: members[i]),
+        Builder(builder: (context) {
+          final members = unitMembersAsync.valueOrNull;
+          if (unitMembersAsync.hasError) return _buildErrorCard('Error loading members');
+          if (members == null) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ShimmerHeroCard(),
+                SizedBox(height: 4.h),
+                const ShimmerSectionLabel(),
+                SizedBox(height: 1.5.h),
+                const ShimmerTileList(count: 2),
+              ],
             );
-          },
-          loading: () => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const ShimmerHeroCard(),
-              SizedBox(height: 4.h),
-              const ShimmerSectionLabel(),
-              SizedBox(height: 1.5.h),
-              const ShimmerTileList(count: 2),
-            ],
-          ),
-          error: (_, __) => _buildErrorCard('Error loading members'),
-        ),
+          }
+          if (members.isEmpty) return _buildEmptyMembersCard();
+          return ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: members.length,
+            separatorBuilder: (_, __) => SizedBox(height: 1.h),
+            itemBuilder: (_, i) => _ReadOnlyMemberTile(member: members[i]),
+          );
+        }),
 
         SizedBox(height: 3.h),
 
@@ -266,24 +266,21 @@ class MyUnitScreen extends ConsumerWidget {
   Widget _buildSuggestedMembers(BuildContext context, WidgetRef ref) {
     final suggestedMembersAsync = ref.watch(suggestedMembersProvider);
 
-    return suggestedMembersAsync.when(
-      data: (members) {
-        if (members.isEmpty) return const SizedBox.shrink();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _ActionRequiredBanner(
-              members: members,
-              onAccept: (uid) =>
-                  ref.read(unitControllerProvider).acceptAssignedMember(uid, context),
-            ),
-            SizedBox(height: 4.h),
-          ],
-        );
-      },
-      loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
-    );
+    return Builder(builder: (context) {
+      final members = suggestedMembersAsync.valueOrNull;
+      if (members == null || members.isEmpty) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _ActionRequiredBanner(
+            members: members,
+            onAccept: (uid) =>
+                ref.read(unitControllerProvider).acceptAssignedMember(uid, context),
+          ),
+          SizedBox(height: 4.h),
+        ],
+      );
+    });
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -679,7 +676,7 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
 class _MemberTile extends ConsumerStatefulWidget {
   final EstateUser member;
   final VoidCallback onRemove;
-  final ValueChanged<bool> onToggle;
+  final Future<void> Function(bool) onToggle;
   const _MemberTile({
     super.key,
     required this.member,
@@ -834,7 +831,7 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                               : (value) async {
                                   setState(() => _isToggling = true);
                                   try {
-                                    widget.onToggle(value);
+                                    await widget.onToggle(value);
                                   } finally {
                                     if (mounted) {
                                       setState(() => _isToggling = false);

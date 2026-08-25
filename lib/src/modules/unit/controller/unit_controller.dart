@@ -43,7 +43,6 @@ class UnitController extends ChangeNotifier {
 
     try {
       await _repository.acceptAssignedMember(residentId);
-      await _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
       await loader.showSuccess(message: 'Member accepted');
@@ -60,49 +59,6 @@ class UnitController extends ChangeNotifier {
     }
   }
 
-  /// Accepts a pending unit invite.
-  Future<bool> acceptInvite(String inviteId, BuildContext context) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
-
-    try {
-      await _repository.acceptInvite(inviteId);
-      _ref.read(userProvider.notifier).getUser();
-      _isLoading = false;
-      notifyListeners();
-      showSuccessSnack(context: context, message: 'You have joined the unit');
-      return true;
-    } catch (e) {
-      _isLoading = false;
-      _error = e.toString();
-      notifyListeners();
-      showErrorSnack(context: context, errorMessage: 'Failed to accept invite: $e');
-      return false;
-    }
-  }
-
-  /// Declines a pending unit invite.
-  Future<bool> declineInvite(String inviteId, BuildContext context) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
-
-    try {
-      await _repository.declineInvite(inviteId);
-      _ref.read(userProvider.notifier).getUser();
-      _isLoading = false;
-      notifyListeners();
-      showSuccessSnack(context: context, message: 'Invite declined');
-      return true;
-    } catch (e) {
-      _isLoading = false;
-      _error = e.toString();
-      notifyListeners();
-      showErrorSnack(context: context, errorMessage: 'Failed to decline invite: $e');
-      return false;
-    }
-  }
 
   /// Cancels a pending invite (principal cancels their own sent invite).
   Future<bool> cancelInvite(String inviteId, BuildContext context) async {
@@ -135,7 +91,6 @@ class UnitController extends ChangeNotifier {
 
     try {
       await _repository.removeMember(residentId);
-      _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
       await loader.showSuccess(message: 'Member removed');
@@ -162,7 +117,6 @@ class UnitController extends ChangeNotifier {
 
     try {
       await _repository.leaveUnit();
-      _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
       await loader.showSuccess(message: 'Left unit successfully');
@@ -194,7 +148,6 @@ class UnitController extends ChangeNotifier {
         residentId: residentId,
         restricted: restricted,
       );
-      await _ref.read(userProvider.notifier).getUser();
       _isLoading = false;
       notifyListeners();
       showSuccessSnack(
@@ -211,8 +164,5 @@ class UnitController extends ChangeNotifier {
     }
   }
 
-  void clearError() {
-    _error = null;
-    notifyListeners();
-  }
+
 }

@@ -196,23 +196,23 @@ extension ComplaintListGroupList on List<Complaint> {
   List<Map<String, List<Complaint>>> sortList() {
     final complaints = this;
     complaints.sort((a, b) {
-      final createdAtA = a.createdAt;
-      final createdAtB = b.createdAt;
-      return createdAtB.compareTo(createdAtA);
+      final dateA = a.updatedAt;
+      final dateB = b.updatedAt;
+      return dateB.compareTo(dateA);
     });
     Map<String, List<Complaint>> groupedMap = {};
     for (var item in complaints) {
-      final createdAt = DateFormat("MMMM d, yyyy").format(item.createdAt);
-      if (!groupedMap.containsKey(createdAt)) {
-        groupedMap[createdAt] = [];
+      final dateStr = DateFormat("MMMM d, yyyy").format(item.updatedAt);
+      if (!groupedMap.containsKey(dateStr)) {
+        groupedMap[dateStr] = [];
       }
-      groupedMap[createdAt]!.add(item);
+      groupedMap[dateStr]!.add(item);
     }
     groupedMap.forEach((key, value) {
       value.sort((a, b) {
-        final createdAtA = b.createdAt;
-        final createdAtB = a.createdAt;
-        return createdAtA.compareTo(createdAtB);
+        final dateA = b.updatedAt;
+        final dateB = a.updatedAt;
+        return dateA.compareTo(dateB);
       });
     });
     // Sort the sub-invite lists by start time

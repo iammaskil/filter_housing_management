@@ -341,7 +341,7 @@ class AppDrawer extends ConsumerWidget {
                   child: GestureDetector(
                     onTap: () {
                       authNotifier
-                          .signOut(ref)
+                          .signOut()
                           .then((_) => context.go(AppRoutes.login));
                     },
                     child: Container(

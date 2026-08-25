@@ -1,6 +1,7 @@
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/housing_plan.dart';
@@ -104,10 +105,34 @@ class DuesDetailsScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── Info Banner ─────────────────────────────
-                                if (status != null && status.prorataCreditRemaining > 0) ...[
+                if (status != null && status.prorataCreditRemaining > 0) ...[
                   SizedBox(height: 2.h),
-                                  ],
-                SizedBox(height: 3.h),
+                ],
+                if (actualStatus == PaymentStatusType.grace && status != null) ...[
+                  Builder(
+                    builder: (context) {
+                      final graceEndDate = status.nextDueDate.add(Duration(days: gracePeriodDays));
+                      final daysLeft = graceEndDate.difference(DateTime.now()).inDays;
+                      if (daysLeft == 0) {
+                        return Padding(
+                          padding: EdgeInsets.only(top: 1.h, bottom: 2.h),
+                          child: Align(
+                            alignment: Alignment.center,
+                            child: LiveCountdownBadge(
+                              targetDate: graceEndDate,
+                              badgeColor: AppColors.statusGrace,
+                              backgroundColor: AppColors.statusGrace.withValues(alpha: 0.1),
+                              prefix: 'Grace Period Ends in ',
+                            ),
+                          ),
+                        );
+                      }
+                      return SizedBox(height: 3.h);
+                    }
+                  ),
+                ] else ...[
+                  SizedBox(height: 3.h),
+                ],
 
                 // ── Hero Amount Card ─────────────────────────
                 _HeroAmountCard(

@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/services/device_session_service.dart';
@@ -11,7 +13,6 @@ import 'package:filter_housing_management_app/src/modules/estate/provider/user_p
 import 'package:filter_housing_management_app/src/modules/token/controller/token_controller.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,14 +43,15 @@ final authControllerProvider =
     StateNotifierProvider<AuthController, AuthState>((ref) {
   final authRepository = ref.read(authRepositoryProvider);
   final user = ref.read(userProvider.notifier);
-  return AuthController(authRepository, user);
+  return AuthController(ref, authRepository, user);
 });
 
 class AuthController extends StateNotifier<AuthState> {
+  final Ref _ref;
   final UserProvider _userProvider;
   final AuthRepository _authRepository;
 
-  AuthController(this._authRepository, this._userProvider)
+  AuthController(this._ref, this._authRepository, this._userProvider)
       : super(AuthState(const AsyncValue.loading(), AuthLoadingState.idle)) {
     // initializeCurrentUser();
   }
@@ -132,6 +134,7 @@ class AuthController extends StateNotifier<AuthState> {
 
               // Create login challenge in Firestore
               final challengeId = const Uuid().v4();
+              final ipInfo = await _getIpAndLocation();
               await FirebaseFirestore.instance
                   .collection('login_challenges')
                   .doc(challengeId)
@@ -145,6 +148,8 @@ class AuthController extends StateNotifier<AuthState> {
                 'requester_device_name': deviceName,
                 'active_device_id': activeDeviceId,
                 'active_device_name': activeDeviceName,
+                'requester_ip': ipInfo['ip'],
+                'requester_location': ipInfo['location'],
                 'status': 'pending',
                 'created_at': FieldValue.serverTimestamp(),
                 'expires_at': Timestamp.fromDate(
@@ -208,15 +213,15 @@ class AuthController extends StateNotifier<AuthState> {
           final destination = await resolveAppDestination(ref);
 
           // Invalidate all data providers so they rebuild fresh for this user
-          _invalidateDataProviders(ref);
+          _invalidateDataProviders();
 
           // Bind OneSignal to this device immediately on login
           OneSignal.login(residentResult.user.uid);
 
           // Start continuous real-time session monitor on this active device
-          ref.read(deviceSessionMonitorProvider).startMonitoring(
+          _ref.read(deviceSessionMonitorProvider).startMonitoring(
                 uid: residentResult.user.uid,
-                onSessionRevoked: () => signOut(ref),
+                onSessionRevoked: () => signOut(),
               );
 
           // Load estate into provider before registering the FCM token so
@@ -304,13 +309,13 @@ class AuthController extends StateNotifier<AuthState> {
               final destination = await resolveAppDestination(ref);
 
               // Invalidate stale data providers for the restored account
-              _invalidateDataProviders(ref);
+              _invalidateDataProviders();
               // Re-bind OneSignal on account restore
               OneSignal.login(uid);
-              // Start real-time session monitor on restored device
-              ref.read(deviceSessionMonitorProvider).startMonitoring(
+              // Re-start continuous session monitor
+              _ref.read(deviceSessionMonitorProvider).startMonitoring(
                     uid: uid,
-                    onSessionRevoked: () => signOut(ref),
+                    onSessionRevoked: () => signOut(),
                   );
               // Load estate before registering the FCM token.
               await ref
@@ -361,29 +366,29 @@ class AuthController extends StateNotifier<AuthState> {
     );
   }
 
-  Future<void> signOut(dynamic ref) async {
+  Future<void> signOut() async {
     final context = rootNavigatorKey.currentContext;
     if (context != null && context.mounted) {
       LoadingWidget.show(context, message: 'Signing out');
     }
 
-    final currentUser = ref.read(userProvider).user.value;
+    final currentUser = _ref.read(userProvider).user.value;
     if (currentUser != null) {
       await TermsRepository.clearLocalAcceptance(currentUser.uid);
-      await ref.read(tokenControllerProvider).removeToken(uid: currentUser.uid);
+      await _ref.read(tokenControllerProvider).removeToken(uid: currentUser.uid);
     }
 
-    ref.read(deviceSessionMonitorProvider).stopMonitoring();
+    _ref.read(deviceSessionMonitorProvider).stopMonitoring();
     await _authRepository.signOut();
     OneSignal.logout();
 
-    await ref.read(biometricServiceProvider).disableBiometrics();
+    await _ref.read(biometricServiceProvider).disableBiometrics();
 
     // Invalidate all data providers BEFORE clearing the user so any lingering
     // streams are torn down and will rebuild fresh on the next login.
-    _invalidateDataProviders(ref);
+    _invalidateDataProviders();
 
-    ref.read(userProvider.notifier).clearUser();
+    _ref.read(userProvider.notifier).clearUser();
 
     if (context != null && context.mounted) {
       LoadingWidget.hide(context);
@@ -400,21 +405,44 @@ class AuthController extends StateNotifier<AuthState> {
   /// Invalidates all user-scoped data providers so they rebuild fresh
   /// after a login or logout. This prevents stale data from a previous
   /// account appearing for the newly logged-in user.
-  void _invalidateDataProviders(dynamic ref) {
+  void _invalidateDataProviders() {
     // Unit providers
-    ref.invalidate(unitUserStreamProvider);
-    ref.invalidate(unitMembersProvider);
-    ref.invalidate(suggestedMembersProvider);
-    ref.invalidate(pendingInvitesProvider);
-    ref.invalidate(sentInvitesProvider);
-    ref.invalidate(principalPaymentStatusProvider);
-    ref.invalidate(principalUserProvider);
+    _ref.invalidate(unitUserStreamProvider);
+    _ref.invalidate(unitMembersProvider);
+    _ref.invalidate(suggestedMembersProvider);
+    _ref.invalidate(pendingInvitesProvider);
+    _ref.invalidate(sentInvitesProvider);
+    _ref.invalidate(principalPaymentStatusProvider);
+    _ref.invalidate(principalUserProvider);
     // Payment providers
-    ref.invalidate(myPaymentStatusProvider);
-    ref.invalidate(effectivePaymentStatusProvider);
-    ref.invalidate(myRentConfigProvider);
-    ref.invalidate(principalRentConfigProvider);
-    ref.invalidate(estatePaymentConfigProvider);
-    ref.invalidate(myBillsProvider);
+    _ref.invalidate(myPaymentStatusProvider);
+    _ref.invalidate(effectivePaymentStatusProvider);
+    _ref.invalidate(myRentConfigProvider);
+    _ref.invalidate(principalRentConfigProvider);
+    _ref.invalidate(estatePaymentConfigProvider);
+    _ref.invalidate(myBillsProvider);
+  }
+
+  Future<Map<String, String>> _getIpAndLocation() async {
+    try {
+      final client = HttpClient();
+      client.connectionTimeout = const Duration(seconds: 2);
+      final request = await client.getUrl(Uri.parse('https://ipapi.co/json/'));
+      final response = await request.close();
+      if (response.statusCode == 200) {
+        final body = await response.transform(utf8.decoder).join();
+        final data = json.decode(body) as Map<String, dynamic>;
+        final ip = data['ip'] as String? ?? 'Unknown IP';
+        final city = data['city'] as String? ?? '';
+        final region = data['region'] as String? ?? '';
+        final country = data['country_name'] as String? ?? '';
+        final location = [city, region, country].where((s) => s.isNotEmpty).join(', ');
+        return {
+          'ip': ip,
+          'location': location.isEmpty ? 'Unknown Location' : location,
+        };
+      }
+    } catch (_) {}
+    return {'ip': 'Unknown IP', 'location': 'Unknown Location'};
   }
 }

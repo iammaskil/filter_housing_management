@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 
+import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
+
 /// Displays a payment status card on the dashboard.
 class PaymentStatusCard extends ConsumerWidget {
   const PaymentStatusCard({super.key});
@@ -62,6 +64,18 @@ class PaymentStatusCard extends ConsumerWidget {
         final daysLeft = graceEndDate != null
             ? graceEndDate.difference(DateTime.now()).inDays
             : 0;
+            
+        if (daysLeft == 0 && graceEndDate != null) {
+          // Special case for 0 days left: Show live countdown instead of standard text chip
+          return LiveCountdownBadge(
+            targetDate: graceEndDate,
+            badgeColor: statusColor,
+            backgroundColor: statusColor.withValues(alpha: 0.1),
+            isCompact: true,
+            suffix: ' Grace',
+          );
+        }
+        
         statusText = '${daysLeft}D Grace';
         actionText = 'Pay now';
         break;

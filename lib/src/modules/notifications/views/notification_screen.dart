@@ -46,6 +46,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
   DateTime? _selectedDate;
   int _limit = 20;
   bool _isMoreLoading = false;
+  final Set<NotificationModel> _loadedNotifications = {};
 
   @override
   void initState() {
@@ -55,6 +56,19 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
     }
     _tabController.addListener(() => setState(() {}));
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _markNotificationsAsRead();
+    super.dispose();
+  }
+
+  void _markNotificationsAsRead() {
+    if (_loadedNotifications.isEmpty) return;
+    final notificationProvider = ref.read(notificationControllerProvider);
+    notificationProvider.markAllAsRead(_loadedNotifications.toList());
   }
 
   @override
@@ -86,6 +100,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
             Widget buildPaginatedList(List<NotificationModel> list) {
               final hasMore = list.length > _limit;
               final paginated = list.take(_limit).toList();
+              _loadedNotifications.addAll(paginated);
 
               return NotificationList(
                 notifications: paginated,
@@ -167,33 +182,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                 ),
 
                 // ── Action Row ──────────────────────────────
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 5.w)
-                      .copyWith(bottom: 1.h),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      InkWell(
-                        onTap: () {
-                          notificationProvider.markAllAsRead(notifications);
-                        },
-                        borderRadius: BorderRadius.circular(4),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 4, horizontal: 8),
-                          child: Text(
-                            'Mark all as read',
-                            style: TextStyle(
-                              fontSize: 11.rf,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                SizedBox(height: 1.h),
 
                 // ── Tab views ─────────────────────────────────
                 Expanded(

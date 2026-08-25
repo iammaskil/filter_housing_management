@@ -4,7 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/circle_button.dart';
+import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
@@ -21,6 +23,7 @@ import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:uuid/uuid.dart';
@@ -139,36 +142,116 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       {required bool isManager}) {
     final estateId = widget.complaint.estateId;
     final complaintId = widget.complaint.complaintId;
+    
+    bool hasUnread = false;
     for (final convo in conversations) {
       if (isManager) {
-        // Manager reads resident's messages (where isManger is false)
         if (!convo.isManger && !convo.isRead) {
-          FirebaseFirestore.instance
-              .collection('estates')
-              .doc(estateId)
-              .collection('complaints')
-              .doc(complaintId)
-              .collection('conversations')
-              .doc(convo.id)
-              .update({'is_read': true}).catchError((e) {
-            debugPrint('Failed to mark message as read: $e');
-          });
+          hasUnread = true;
+          break;
         }
       } else {
-        // Resident reads manager's messages (where isManger is true)
         if (convo.isManger && !convo.isRead) {
-          FirebaseFirestore.instance
-              .collection('estates')
-              .doc(estateId)
-              .collection('complaints')
-              .doc(complaintId)
-              .collection('conversations')
-              .doc(convo.id)
-              .update({'is_read': true}).catchError((e) {
-            debugPrint('Failed to mark message as read: $e');
-          });
+          hasUnread = true;
+          break;
         }
       }
+    }
+
+    if (!hasUnread) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Reset parent unread count
+      FirebaseFirestore.instance
+          .collection('estates')
+          .doc(estateId)
+          .collection('complaints')
+          .doc(complaintId)
+          .update({'unread_count': 0}).catchError((e) {
+        debugPrint('Failed to reset parent unread count: $e');
+      });
+
+      // Update individual messages
+      for (final convo in conversations) {
+        if (isManager) {
+          if (!convo.isManger && !convo.isRead) {
+            FirebaseFirestore.instance
+                .collection('estates')
+                .doc(estateId)
+                .collection('complaints')
+                .doc(complaintId)
+                .collection('conversations')
+                .doc(convo.id)
+                .update({'is_read': true}).catchError((e) {
+              debugPrint('Failed to mark message as read: $e');
+            });
+          }
+        } else {
+          if (convo.isManger && !convo.isRead) {
+            FirebaseFirestore.instance
+                .collection('estates')
+                .doc(estateId)
+                .collection('complaints')
+                .doc(complaintId)
+                .collection('conversations')
+                .doc(convo.id)
+                .update({'is_read': true}).catchError((e) {
+              debugPrint('Failed to mark message as read: $e');
+            });
+          }
+        }
+      }
+    });
+  }
+
+  Future<void> _manuallyCloseTicket(String estateId, String complaintId) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => ManagerActionConfirmDialog(
+        title: 'Close Ticket',
+        subtitle: 'Are you sure you want to close this ticket?',
+        description: 'You will not be able to send new messages once the ticket is closed.',
+        confirmText: 'Close Ticket',
+        cancelText: 'Cancel',
+        isDelete: true,
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      if (mounted) {
+        setState(() {
+          widget.complaint.status = 'Closed';
+        });
+      }
+
+      await FirebaseFirestore.instance
+          .collection('estates')
+          .doc(estateId)
+          .collection('complaints')
+          .doc(complaintId)
+          .update({'status': 'Closed'});
+
+      final msgId = const Uuid().v4();
+      await FirebaseFirestore.instance
+          .collection('estates')
+          .doc(estateId)
+          .collection('complaints')
+          .doc(complaintId)
+          .collection('conversations')
+          .doc(msgId)
+          .set({
+        'id': msgId,
+        'complaint_id': complaintId,
+        'created_at': Timestamp.now(),
+        'message': 'system:closed_by_resident',
+        'image_url': '',
+        'is_manger': false,
+        'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
+      });
+    } catch (e) {
+      debugPrint('Error manually closing ticket: $e');
     }
   }
 
@@ -355,6 +438,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     final userState = ref.read(userProvider);
     final complaintNotifier = ref.read(complainrControllerProvider.notifier);
     final complaintState = ref.watch(complainrControllerProvider);
+    final estateState = ref.watch(estateProvider);
 
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance
@@ -437,7 +521,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            estate.name,
+                            estateState.estate.valueOrNull?.name ?? estate.name,
                             style: TextStyle(
                               fontSize: 13.5.rf,
                               fontWeight: FontWeight.w800,
@@ -476,21 +560,49 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                   ],
                 ),
                 actions: [
-                  Container(
-                    margin: EdgeInsets.only(right: 3.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.08),
-                      shape: BoxShape.circle,
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_vert_rounded),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: IconButton(
-                      icon: Icon(Icons.info_outline_rounded,
-                          color: AppColors.primary, size: 20),
-                      onPressed: () => _showDetailsBottomSheet(
-                        context,
-                        complaint,
-                        complaintNotifier,
+                    position: PopupMenuPosition.under,
+                    onSelected: (value) {
+                      if (value == 'info') {
+                        _showDetailsBottomSheet(
+                          context,
+                          complaint,
+                          complaintNotifier,
+                        );
+                      } else if (value == 'close') {
+                        _manuallyCloseTicket(
+                          estate.estateId,
+                          complaint.complaintId,
+                        );
+                      }
+                    },
+                    itemBuilder: (BuildContext context) => [
+                      const PopupMenuItem<String>(
+                        value: 'info',
+                        child: Row(
+                          children: [
+                            Icon(Icons.info_outline_rounded, size: 20),
+                            SizedBox(width: 8),
+                            Text('Ticket Details', style: TextStyle(fontWeight: FontWeight.w600)),
+                          ],
+                        ),
                       ),
-                    ),
+                      if (!isClosed)
+                        const PopupMenuItem<String>(
+                          value: 'close',
+                          child: Row(
+                            children: [
+                              Icon(Icons.lock_outline_rounded, color: Colors.red, size: 20),
+                              SizedBox(width: 8),
+                              Text('Close Ticket', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -822,7 +934,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                               fontWeight: FontWeight.w500,
                                             ),
                                             controller: messageController,
-                                            maxLines: null,
+                                            minLines: 1,
+                                            maxLines: 4,
                                             textInputAction:
                                                 TextInputAction.newline,
                                             decoration: InputDecoration(
@@ -945,6 +1058,52 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     Complaint complaint,
     EstateUser estate,
   ) {
+    bool _isSameDay(DateTime date1, DateTime date2) {
+      return date1.year == date2.year &&
+          date1.month == date2.month &&
+          date1.day == date2.day;
+    }
+
+    String _formatDateHeader(DateTime date) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final targetDate = DateTime(date.year, date.month, date.day);
+      final difference = today.difference(targetDate).inDays;
+
+      if (difference == 0) {
+        return "Today";
+      } else if (difference == 1) {
+        return "Yesterday";
+      } else {
+        const months = [
+          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        ];
+        return "${date.day} ${months[date.month - 1]} ${date.year}";
+      }
+    }
+
+    Widget _buildDateHeader(DateTime date) {
+      return Center(
+        child: Container(
+          margin: EdgeInsets.only(top: 2.h, bottom: 1.h),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade200,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            _formatDateHeader(date),
+            style: TextStyle(
+              fontSize: 9.5.rf,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey.shade600,
+            ),
+          ),
+        ),
+      );
+    }
+
     return ListView.separated(
       padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 2.h),
       shrinkWrap: true,
@@ -953,6 +1112,16 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       itemCount: reverseData.length,
       itemBuilder: (context, index) {
         final msg = reverseData[index];
+        final bool isFirstOfDay;
+        if (index == reverseData.length - 1) {
+          isFirstOfDay = true;
+        } else {
+          final olderMsg = reverseData[index + 1];
+          isFirstOfDay = !_isSameDay(msg.createdAt, olderMsg.createdAt);
+        }
+
+        Widget messageWidget;
+
         if (msg.message.startsWith('system:')) {
           var displayMsg = msg.message.replaceFirst('system:', '').trim();
           if (displayMsg ==
@@ -961,8 +1130,12 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 'You successfully signed off this complaint as completed.';
           } else if (displayMsg == 'opened_by_management') {
             displayMsg = 'Management opened your complaint';
+          } else if (displayMsg == 'closed_by_manager') {
+            displayMsg = 'Management manually closed this ticket';
+          } else if (displayMsg == 'closed_by_resident') {
+            displayMsg = 'You manually closed this ticket';
           }
-          return Center(
+          messageWidget = Center(
             child: Container(
               margin: EdgeInsets.symmetric(vertical: 1.h),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -982,14 +1155,12 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               ),
             ),
           );
-        }
-
-        if (!msg.isManger) {
+        } else if (!msg.isManger) {
           final residentUser = widget.users.firstWhere(
             (element) => element.uid == complaint.userId,
             orElse: () => userState.user.value!,
           );
-          return UserBubble(
+          messageWidget = UserBubble(
             user: residentUser,
             complaint: complaint,
             conversation: msg,
@@ -999,12 +1170,23 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             (u) => u.uid == msg.uid,
             orElse: () => estate,
           );
-          return ManagerBubble(
+          messageWidget = ManagerBubble(
             manager: sender,
             complaint: complaint,
             conversation: msg,
           );
         }
+
+        if (isFirstOfDay) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildDateHeader(msg.createdAt),
+              messageWidget,
+            ],
+          );
+        }
+        return messageWidget;
       },
     );
   }

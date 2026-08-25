@@ -260,9 +260,7 @@ class _NotificationTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        color: userHasViewed
-            ? Colors.transparent
-            : const Color(0xFF0D9B8A).withOpacity(0.03),
+        color: Colors.transparent,
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,9 +292,7 @@ class _NotificationTile extends StatelessWidget {
                           notification.title,
                           style: TextStyle(
                             fontSize: 14.sp,
-                            fontWeight: userHasViewed
-                                ? FontWeight.w600
-                                : FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: const Color(0xFF1A2B3C),
                             height: 1.3,
                           ),
@@ -314,17 +310,6 @@ class _NotificationTile extends StatelessWidget {
                               color: const Color(0xFF8A9BB0),
                             ),
                           ),
-                          if (!userHasViewed) ...[
-                            SizedBox(height: 0.4.h),
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: AppColors.teal,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ],

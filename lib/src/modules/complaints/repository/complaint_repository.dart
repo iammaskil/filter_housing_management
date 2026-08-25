@@ -165,20 +165,36 @@ class ComplaintRepository {
   Future<Either<void, Failure>> createComplaintConversation(
       ComplaintConversation conversationConversation) async {
     try {
-      final result = await _db
+      final batch = _db.batch();
+
+      final convoRef = _db
           .collection(FP.complaints(eid))
           .doc(conversationConversation.complaintId)
           .collection('conversations')
-          .doc(conversationConversation.id)
-          .set(conversationConversation.toMap());
+          .doc(conversationConversation.id);
 
-      return Left(result);
+      final parentRef = _db
+          .collection(FP.complaints(eid))
+          .doc(conversationConversation.complaintId);
+
+      batch.set(convoRef, conversationConversation.toMap());
+      batch.update(parentRef, {
+        'updated_at': Timestamp.now(),
+        'unread_count': FieldValue.increment(1),
+        'last_sender_id': conversationConversation.uid,
+      });
+
+      await batch.commit();
+
+      return const Left(null);
     } on FirebaseException catch (e) {
       return Right(
         Failure(message: e.message!),
       );
     }
   }
+
+
 
   Future<Either<void, Failure>> updateComplaintConversation(
       ComplaintConversation complaintCoversation) async {

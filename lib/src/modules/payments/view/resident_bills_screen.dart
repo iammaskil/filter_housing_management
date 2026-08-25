@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
@@ -50,7 +51,7 @@ class ResidentBillsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                                SizedBox(height: 3.h),
+                SizedBox(height: 3.h),
 
                 // [MY UNIT FEATURE COMMENTED OUT]
                 // if (isSubTenant) ...[_buildUnitBanner(ref), SizedBox(height: 2.h)],
@@ -60,7 +61,7 @@ class ResidentBillsScreen extends ConsumerWidget {
                 // Hidden for sub-tenants/members — they inherit their principal's status.
                 if (!isSubTenant)
                   _buildDuesSectionWrapper(
-                    context, ref, planAsync, configAsync, status, duesStatus),
+                      context, ref, planAsync, configAsync, status, duesStatus),
 
                 // ── Rent ──────────────────────────────────────
                 _buildRentSectionWrapper(context, ref),
@@ -107,10 +108,10 @@ class ResidentBillsScreen extends ConsumerWidget {
       return _buildDuesSection(context, ref, config, plan, status, duesStatus);
     }
 
-    // Legacy fallback
-    if (config != null && config.isConfigured && config.duesAmount > 0) {
-      return _buildDuesSection(context, ref, config, null, status, duesStatus);
-    }
+    // // Legacy fallback
+    // if (config != null && config.isConfigured && config.duesAmount > 0) {
+    //   return _buildDuesSection(context, ref, config, null, status, duesStatus);
+    // }
 
     // Still loading
     if (planAsync.isLoading || configAsync.isLoading) {
@@ -145,10 +146,12 @@ class ResidentBillsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildRentSection(BuildContext context, WidgetRef ref, ResidentRentConfig config) {
+  Widget _buildRentSection(
+      BuildContext context, WidgetRef ref, ResidentRentConfig config) {
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
     final dateFormat = DateFormat('MMM d, yyyy');
-    
+    final user = ref.watch(userProvider).user.value;
+
     // Use dynamic time-based status instead of static config.status
     final dynamicStatus = ref.watch(rentOnlyStatusProvider) ?? config.status;
     final props = _getStatusProps(dynamicStatus);
@@ -167,14 +170,14 @@ class ResidentBillsScreen extends ConsumerWidget {
             children: [
               _BillCardHeader(
                 icon: Icons.home_work_outlined,
-                title: 'Rent',
-                subtitle:
-                    '${getBillingFrequencyByMonth(config.billingFrequency)} rent',
+                title:
+                    '${getBillingFrequencyByMonth(config.billingFrequency)} Rent',
+                subtitle: user?.address ?? 'No address found',
                 statusColor: props.$1,
                 statusLabel: props.$2,
                 statusIcon: props.$3,
               ),
-              SizedBox(height: 2.h),
+              SizedBox(height: 5.h),
               _AmountDueRow(
                 amount: config.rentAmount,
                 dueDate: config.nextRentDueDate,
@@ -195,9 +198,8 @@ class ResidentBillsScreen extends ConsumerWidget {
     PaymentStatusType? duesStatus,
   ) {
     // Plan is source of truth for amounts; config is legacy fallback
-    final duesAmount = plan?.hasDues == true
-        ? plan!.duesAmount
-        : (config?.duesAmount ?? 0);
+    final duesAmount =
+        plan?.hasDues == true ? plan!.duesAmount : (config?.duesAmount ?? 0);
     final duesFrequency = plan?.hasDues == true
         ? plan!.duesFrequency
         : (config?.billingFrequency ?? BillingFrequency.monthly);
@@ -205,8 +207,9 @@ class ResidentBillsScreen extends ConsumerWidget {
     final actualStatus = duesStatus ?? status?.status;
     // [MY UNIT FEATURE COMMENTED OUT] — unitMultiplier always 1
     const int unitMultiplier = 1;
-    final includeOneTimeBill =
-        config?.oneTimeBillEnabled == true && status != null && !status.oneTimeBillPaid;
+    final includeOneTimeBill = config?.oneTimeBillEnabled == true &&
+        status != null &&
+        !status.oneTimeBillPaid;
     final displayAmount = includeOneTimeBill
         ? (duesAmount * unitMultiplier) + (config?.oneTimeBillAmount ?? 0)
         : (duesAmount * unitMultiplier);
@@ -227,36 +230,34 @@ class ResidentBillsScreen extends ConsumerWidget {
               _BillCardHeader(
                 icon: Icons.apartment_rounded,
                 title: 'Periodic Dues',
-                subtitle: duesFrequency.displayName,
+                subtitle: '${duesFrequency.displayName} Maintenance',
                 statusColor: props.$1,
                 statusLabel: props.$2,
                 statusIcon: props.$3,
               ),
-              SizedBox(height: 2.h),
-              Divider(height: 1, thickness: 1, color: AppColors.border),
-              SizedBox(height: 2.h),
+              SizedBox(height: 5.h),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _AmountDisplay(amount: displayAmount),
                   if (status != null)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('Due Date',
+                        Text('DUE DATE',
                             style: TextStyle(
                                 fontSize: 9.rf,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.textMuted,
                                 letterSpacing: 0.5)),
                         SizedBox(height: 0.3.h),
                         Text(
                           DateFormat('MMM d, yyyy').format(status.nextDueDate),
                           style: TextStyle(
-                              fontSize: 11.rf,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary),
+                              fontSize: 12.rf,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.textSecondary),
                         ),
                       ],
                     ),
@@ -370,58 +371,73 @@ class ResidentBillsScreen extends ConsumerWidget {
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(bill.title,
-                                style: TextStyle(
-                                    fontSize: 12.rf,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis),
-                          ),
-                          SizedBox(width: 2.w),
-                          _MiniStatusChip(
-                              color: billStatusColor, label: billStatusLabel),
-                        ],
-                      ),
-                      SizedBox(height: 0.5.h),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            NumberFormat.currency(symbol: '₦', decimalDigits: 0)
-                                .format(displayAmount),
-                            style: TextStyle(
-                                fontSize: 12.rf,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.teal),
-                          ),
-                          if (bill.expiryDate != null && !isPaid)
-                            _BillExpiryBadge(expiryDate: bill.expiryDate!)
-                          else if (bill.expiryDate != null)
-                            Text(
-                                'Exp: ${DateFormat('MMM d').format(bill.expiryDate!)}',
-                                style: TextStyle(
-                                    fontSize: 9.rf,
-                                    color: AppColors.textSecondary)),
-                        ],
+                      Text(bill.title,
+                          style: TextStyle(
+                              fontSize: 13.rf,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                      SizedBox(height: 0.3.h),
+                      Text(
+                        NumberFormat.currency(symbol: '₦', decimalDigits: 0)
+                            .format(displayAmount),
+                        style: TextStyle(
+                            fontSize: 11.rf,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary),
                       ),
                     ],
                   ),
                 ),
                 SizedBox(width: 2.w),
-                Container(
-                  width: 7.w,
-                  height: 7.w,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle, color: AppColors.bgBase),
-                  child: Icon(Icons.chevron_right_rounded,
-                      color: AppColors.textMuted, size: 4.w),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(billStatusLabel.toUpperCase(),
+                        style: TextStyle(
+                            fontSize: 8.5.rf,
+                            fontWeight: FontWeight.w700,
+                            color: billStatusColor,
+                            letterSpacing: 0.5)),
+                    SizedBox(height: 0.3.h),
+                    if (bill.isAccessCard && bill.expiryDate != null && !isPaid)
+                      _BillExpiryBadge(expiryDate: bill.expiryDate!)
+                    else if (bill.isAccessCard && bill.expiryDate != null)
+                      Text(
+                          'Exp: ${DateFormat('MMM d').format(bill.expiryDate!)}',
+                          style: TextStyle(
+                              fontSize: 9.rf, color: AppColors.textSecondary))
+                    else if (!isPaid &&
+                        userId != null &&
+                        computeBillStatus(bill, userId) ==
+                            PaymentStatusType.grace)
+                      Builder(builder: (context) {
+                        final baseDate = bill.dueDate ?? bill.createdAt;
+                        final graceEndDate = baseDate
+                            .add(Duration(days: bill.gracePeriodDays ?? 0));
+                        final daysLeft =
+                            graceEndDate.difference(DateTime.now()).inDays;
+                        if (daysLeft == 0) {
+                          return LiveCountdownBadge(
+                            targetDate: graceEndDate,
+                            badgeColor: AppColors.statusGrace,
+                            backgroundColor:
+                                AppColors.statusGrace.withOpacity(0.1),
+                            isCompact: true,
+                            suffix: '',
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      }),
+                  ],
                 ),
+                SizedBox(width: 2.w),
+                Icon(Icons.chevron_right_rounded,
+                    color: AppColors.textMuted, size: 5.w),
               ],
             ),
           ),
@@ -452,7 +468,9 @@ class ResidentBillsScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Screen note placeholder
-            AppShimmer(child: ShimmerBox(width: double.infinity, height: 7.h, radius: 14)),
+            AppShimmer(
+                child: ShimmerBox(
+                    width: double.infinity, height: 7.h, radius: 14)),
             SizedBox(height: 3.h),
             // Dues section
             const ShimmerSectionLabel(),
@@ -610,24 +628,10 @@ class _BillCard extends StatelessWidget {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border),
-          //
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(width: 4, color: statusColor),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.all(4.w),
-                    child: child,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        child: Padding(
+          padding: EdgeInsets.all(4.w),
+          child: child,
         ),
       ),
     );
@@ -671,13 +675,15 @@ class _BillCardHeader extends StatelessWidget {
             children: [
               Text(title,
                   style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.rf,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15.rf,
                       color: AppColors.textPrimary)),
               SizedBox(height: 0.3.h),
               Text(subtitle,
                   style: TextStyle(
-                      fontSize: 10.rf, color: AppColors.textSecondary)),
+                      fontSize: 12.rf,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500)),
             ],
           ),
         ),
@@ -718,33 +724,33 @@ class _AmountDueRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.bgBase,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
-              Icon(Icons.attach_money_rounded,
-                  size: 4.w, color: AppColors.textSecondary),
-              SizedBox(width: 1.w),
+              Icon(Icons.account_balance_wallet,
+                  size: 4.5.w, color: AppColors.textSecondary),
+              SizedBox(width: 2.w),
               Text(
-                  NumberFormat.currency(symbol: '₦', decimalDigits: 0)
-                      .format(amount),
+                  NumberFormat.currency(
+                    symbol: '₦',
+                  ).format(amount),
                   style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13.rf,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18.rf,
                       color: AppColors.textPrimary)),
             ],
           ),
           Row(
             children: [
-              Icon(Icons.event_rounded,
-                  size: 3.5.w, color: AppColors.textMuted),
-              SizedBox(width: 1.w),
-              Text('Due ${DateFormat('MMM d, yyyy').format(dueDate)}',
+              Icon(Icons.calendar_month_outlined,
+                  size: 4.w, color: AppColors.textSecondary),
+              SizedBox(width: 1.5.w),
+              Text('Due ${DateFormat('MMM d').format(dueDate)}',
                   style: TextStyle(
-                      fontSize: 9.5.rf,
+                      fontSize: 12.rf,
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500)),
             ],
@@ -766,31 +772,21 @@ class _AmountDisplay extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Total Amount',
+        Text('DUE AMOUNT',
             style: TextStyle(
                 fontSize: 9.rf,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w800,
                 color: AppColors.textMuted,
                 letterSpacing: 0.5)),
         SizedBox(height: 0.3.h),
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                  text: '₦',
-                  style: TextStyle(
-                      fontSize: 13.rf,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.teal)),
-              TextSpan(
-                  text: ' $formatted',
-                  style: TextStyle(
-                      fontSize: 18.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                      letterSpacing: -0.5)),
-            ],
-          ),
+        Text(
+          NumberFormat.currency(
+            symbol: '₦',
+          ).format(amount),
+          style: TextStyle(
+              fontSize: 18.rf,
+              fontWeight: FontWeight.w900,
+              color: AppColors.textPrimary),
         ),
       ],
     );
@@ -852,7 +848,8 @@ class _BillExpiryBadgeState extends State<_BillExpiryBadge> {
 
   @override
   Widget build(BuildContext context) {
-    if (_remaining == Duration.zero && widget.expiryDate.isBefore(DateTime.now())) {
+    if (_remaining == Duration.zero &&
+        widget.expiryDate.isBefore(DateTime.now())) {
       return Container(
         padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
         decoration: BoxDecoration(
@@ -872,15 +869,18 @@ class _BillExpiryBadgeState extends State<_BillExpiryBadge> {
     }
 
     final hours = _remaining.inHours;
-    final minutes = _remaining.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = _remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final minutes =
+        _remaining.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds =
+        _remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
     final timeStr = hours > 0
         ? '${hours}h ${minutes}m ${seconds}s'
         : '${minutes}m ${seconds}s';
 
     final isUrgent = _remaining.inMinutes < 30;
     final badgeColor = isUrgent ? AppColors.statusError : AppColors.amber;
-    final badgeBg = isUrgent ? AppColors.statusErrorLight : AppColors.amberLight;
+    final badgeBg =
+        isUrgent ? AppColors.statusErrorLight : AppColors.amberLight;
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
@@ -913,4 +913,3 @@ class _BillExpiryBadgeState extends State<_BillExpiryBadge> {
     );
   }
 }
-

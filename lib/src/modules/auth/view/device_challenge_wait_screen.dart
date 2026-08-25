@@ -24,13 +24,7 @@ import 'package:go_router/go_router.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:pinput/pinput.dart';
 
-// Design tokens shared with the rest of the app's design system.
-// (background #F4F7FB, white cards bordered in #E8EDF4, no box shadows —
-// depth is conveyed through border + surface color contrast only.)
-const _kBorder = Color(0xFFE8EDF4);
-const _kSubtleText = Color(0xFF64748B);
-const _kMutedText = Color(0xFF94A3B8);
-const _kSurface = Color(0xFFF4F7FB);
+enum FlowStep { wait, emailIntro, otpInput, successApproved, successEmail, denied, expired }
 
 class DeviceChallengeWaitScreen extends ConsumerStatefulWidget {
   final String challengeId;
@@ -57,18 +51,19 @@ class _DeviceChallengeWaitScreenState
     extends ConsumerState<DeviceChallengeWaitScreen> {
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
       _challengeSubscription;
-  bool _isProcessingApproval = false;
-  bool _isEmailOtpMode = false;
-  bool _isSendingOtp = false;
-  bool _isVerifyingOtp = false;
+  
+  FlowStep _currentStep = FlowStep.wait;
+  
+  bool _isProcessing = false;
   String _maskedEmail = '';
   int _resendCooldown = 0;
   Timer? _cooldownTimer;
   Timer? _expiryTimer;
   int _remainingSeconds = 300; // 5 minutes
   final TextEditingController _otpController = TextEditingController();
-
-  bool get _isExpired => _remainingSeconds <= 0;
+  
+  String _otpError = '';
+  int _otpAttempts = 0;
 
   String get _formattedTime {
     final minutes = (_remainingSeconds ~/ 60).toString().padLeft(2, '0');
@@ -91,9 +86,10 @@ class _DeviceChallengeWaitScreenState
         timer.cancel();
         _challengeSubscription?.cancel();
         _cooldownTimer?.cancel();
-        if (mounted) {
+        if (mounted && _currentStep == FlowStep.wait) {
           setState(() {
             _remainingSeconds = 0;
+            _currentStep = FlowStep.expired;
           });
         }
       } else {
@@ -122,21 +118,22 @@ class _DeviceChallengeWaitScreenState
         .snapshots()
         .where((snapshot) => !snapshot.metadata.isFromCache)
         .listen((snapshot) async {
-      if (!snapshot.exists || _isProcessingApproval || !mounted) return;
+      if (!snapshot.exists || _isProcessing || !mounted) return;
 
       final data = snapshot.data();
       if (data == null) return;
 
       final status = data['status'];
       if (status == 'approved' || status == 'claimed') {
-        _isProcessingApproval = true;
+        _isProcessing = true;
         _expiryTimer?.cancel();
         _challengeSubscription?.cancel();
+        
+        LoadingWidget.show(context, message: 'Finalizing login...');
         try {
           final deviceService = ref.read(deviceSessionServiceProvider);
           final deviceId = await deviceService.getDeviceId();
 
-          // Claim custom token from backend for approved/claimed session
           final callable = FirebaseFunctions.instance
               .httpsCallable('claimApprovedDeviceSession');
           final result = await callable.call({
@@ -150,6 +147,11 @@ class _DeviceChallengeWaitScreenState
           if (customToken != null && customToken.isNotEmpty) {
             await FirebaseAuth.instance.signInWithCustomToken(customToken);
             await _completeLoginSuccess();
+            if (mounted) {
+              setState(() {
+                _currentStep = FlowStep.successApproved;
+              });
+            }
           } else {
             throw Exception('Empty custom token returned.');
           }
@@ -157,94 +159,70 @@ class _DeviceChallengeWaitScreenState
           print('[DEVICE CHALLENGE] Error claiming approved session: $e');
           if (mounted) {
             setState(() {
-              _isProcessingApproval = false;
+              _isProcessing = false;
             });
             showErrorSnack(
               context: context,
               errorMessage: 'Session claim failed. Please try again.',
             );
           }
+        } finally {
+          if (mounted) LoadingWidget.hide(context);
         }
       } else if (status == 'rejected') {
         _challengeSubscription?.cancel();
         _expiryTimer?.cancel();
         if (mounted) {
-          showErrorSnack(
-            context: context,
-            errorMessage: 'Login request was denied on your active device.',
-          );
-          await ref.read(authRepositoryProvider).signOut();
-          if (mounted) context.go(AppRoutes.login);
+          setState(() {
+             _currentStep = FlowStep.denied;
+          });
         }
       }
     });
   }
 
   Future<void> _completeLoginSuccess() async {
-    try {
-      LoadingWidget.show(context, message: 'Finalizing login...');
-
-      final authRepo = ref.read(authRepositoryProvider);
-      await authRepo.saveToken(widget.estateId, widget.uid);
-      await ref.read(userProvider.notifier).getUser();
-
-      // Resolve destination
-      final destination = await resolveAppDestination(ref);
-
-      // Invalidate providers so they rebuild fresh
-      _invalidateDataProviders(ref);
-      ref.invalidate(userActiveDeviceStreamProvider);
-
-      // Now safe to log into OneSignal on new device
-      OneSignal.login(widget.uid);
-
-      // Start continuous real-time session monitor on this active device
-      ref.read(deviceSessionMonitorProvider).startMonitoring(
-            uid: widget.uid,
-            onSessionRevoked: () =>
-                ref.read(authControllerProvider.notifier).signOut(ref),
-          );
-
-      // Register FCM token
-      if (!Platform.isIOS) {
-        final token = await FirebaseMessaging.instance.getToken();
-        if (token != null) {
-          ref.read(tokenControllerProvider).addTokenIfNotExists(
-                uid: widget.uid,
-                fcmToken: token,
-              );
-        }
-      }
-
-      await ref.read(estateProvider.notifier).getEstateById(widget.estateId);
-
-      if (mounted) {
-        LoadingWidget.hide(context);
-        showSuccessSnack(
-            context: context, message: 'Logged in successfully');
-        if (destination == AppDestination.welcomeTerms) {
-          context.go(AppRoutes.welcomeTerms);
-        } else {
-          context.go(AppRoutes.dashboard);
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        LoadingWidget.hide(context);
-        showErrorSnack(
-            context: context, errorMessage: 'Failed to complete login: $e');
+    final authRepo = ref.read(authRepositoryProvider);
+    await authRepo.saveToken(widget.estateId, widget.uid);
+    await ref.read(userProvider.notifier).getUser();
+    _invalidateDataProviders(ref);
+    ref.invalidate(userActiveDeviceStreamProvider);
+    OneSignal.login(widget.uid);
+    ref.read(deviceSessionMonitorProvider).startMonitoring(
+          uid: widget.uid,
+          onSessionRevoked: () =>
+              ref.read(authControllerProvider.notifier).signOut(),
+        );
+    if (!Platform.isIOS) {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) {
+        ref.read(tokenControllerProvider).addTokenIfNotExists(
+              uid: widget.uid,
+              fcmToken: token,
+            );
       }
     }
+    await ref.read(estateProvider.notifier).getEstateById(widget.estateId);
   }
 
   void _invalidateDataProviders(WidgetRef ref) {
-    // Invalidate user data to ensure clean state
     ref.invalidate(userProvider);
     ref.invalidate(estateProvider);
   }
 
+  void _navigateToDashboard() async {
+    final destination = await resolveAppDestination(ref);
+    if (mounted) {
+      if (destination == AppDestination.welcomeTerms) {
+        context.go(AppRoutes.welcomeTerms);
+      } else {
+        context.go(AppRoutes.dashboard);
+      }
+    }
+  }
+
   Future<void> _requestEmailOtp() async {
-    setState(() => _isSendingOtp = true);
+    LoadingWidget.show(context, message: 'Sending code...');
     try {
       final callable =
           FirebaseFunctions.instance.httpsCallable('sendLoginChallengeOtp');
@@ -261,18 +239,13 @@ class _DeviceChallengeWaitScreenState
       }
 
       setState(() {
-        _isEmailOtpMode = true;
+        _currentStep = FlowStep.otpInput;
         _resendCooldown = 60;
+        _otpError = '';
+        _otpController.clear();
       });
 
       _startCooldownTimer();
-
-      if (mounted) {
-        showSuccessSnack(
-          context: context,
-          message: '6-digit verification code sent to $_maskedEmail',
-        );
-      }
     } catch (e) {
       if (mounted) {
         showErrorSnack(
@@ -280,7 +253,7 @@ class _DeviceChallengeWaitScreenState
             errorMessage: 'Failed to send verification code: $e');
       }
     } finally {
-      if (mounted) setState(() => _isSendingOtp = false);
+      if (mounted) LoadingWidget.hide(context);
     }
   }
 
@@ -299,8 +272,8 @@ class _DeviceChallengeWaitScreenState
   Future<void> _verifyOtp(String otp) async {
     if (otp.length != 6) return;
 
-    setState(() => _isVerifyingOtp = true);
     FocusScope.of(context).unfocus();
+    LoadingWidget.show(context, message: 'Verifying...');
 
     try {
       final deviceService = ref.read(deviceSessionServiceProvider);
@@ -322,10 +295,15 @@ class _DeviceChallengeWaitScreenState
 
       if (customToken != null && customToken.isNotEmpty) {
         await FirebaseAuth.instance.signInWithCustomToken(customToken);
-        _isProcessingApproval = true;
+        _isProcessing = true;
         _expiryTimer?.cancel();
         _challengeSubscription?.cancel();
         await _completeLoginSuccess();
+        if (mounted) {
+          setState(() {
+            _currentStep = FlowStep.successEmail;
+          });
+        }
       } else {
         throw Exception('Empty custom token returned.');
       }
@@ -344,10 +322,15 @@ class _DeviceChallengeWaitScreenState
         final recToken = (recoveryResult.data as Map<dynamic, dynamic>?)?['customToken'] as String?;
         if (recToken != null && recToken.isNotEmpty) {
           await FirebaseAuth.instance.signInWithCustomToken(recToken);
-          _isProcessingApproval = true;
+          _isProcessing = true;
           _expiryTimer?.cancel();
           _challengeSubscription?.cancel();
           await _completeLoginSuccess();
+          if (mounted) {
+            setState(() {
+              _currentStep = FlowStep.successEmail;
+            });
+          }
           recovered = true;
         }
       } catch (_) {
@@ -355,18 +338,24 @@ class _DeviceChallengeWaitScreenState
       }
 
       if (!recovered && mounted) {
-        setState(() => _isVerifyingOtp = false);
-        _isProcessingApproval = false;
-        showErrorSnack(
-            context: context, errorMessage: 'Verification failed: $e');
+        setState(() {
+          _otpAttempts++;
+          final remaining = 3 - _otpAttempts;
+          if (remaining > 0) {
+            _otpError = 'Incorrect code. $remaining attempts remaining.';
+          } else {
+             _otpError = 'Verification locked. Please try again later.';
+          }
+        });
         _otpController.clear();
       }
     } finally {
-      if (mounted) setState(() => _isVerifyingOtp = false);
+      if (mounted) LoadingWidget.hide(context);
     }
   }
 
   Future<void> _cancelAndSignOut() async {
+    LoadingWidget.show(context, message: 'Canceling request...');
     _challengeSubscription?.cancel();
     try {
       final callable = FirebaseFunctions.instance
@@ -376,460 +365,650 @@ class _DeviceChallengeWaitScreenState
     await ref
         .read(authRepositoryProvider)
         .signOut(clearServerActiveDevice: false);
-    if (mounted) context.go(AppRoutes.login);
+    if (mounted) {
+      LoadingWidget.hide(context);
+      context.go(AppRoutes.login);
+    }
+  }
+
+  Widget _buildTopNav() {
+    return AppBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      leading: IconButton(
+        icon: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFFE8EDF4)),
+          ),
+          child: Icon(Icons.arrow_back_ios_new_rounded,
+              size: 16, color: AppColors.textPrimary),
+        ),
+        onPressed: _cancelAndSignOut,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    Widget content;
+    switch (_currentStep) {
+      case FlowStep.wait:
+        content = _buildWaitScreen();
+        break;
+      case FlowStep.emailIntro:
+        content = _buildEmailIntroScreen();
+        break;
+      case FlowStep.otpInput:
+        content = _buildOtpInputScreen();
+        break;
+      case FlowStep.successApproved:
+        content = _buildSuccessScreen(isEmail: false);
+        break;
+      case FlowStep.successEmail:
+        content = _buildSuccessScreen(isEmail: true);
+        break;
+      case FlowStep.denied:
+        content = _buildDeniedScreen();
+        break;
+      case FlowStep.expired:
+        content = _buildExpiredScreen();
+        break;
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: (_currentStep == FlowStep.wait || _currentStep == FlowStep.emailIntro || _currentStep == FlowStep.otpInput || _currentStep == FlowStep.denied || _currentStep == FlowStep.expired)
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(kToolbarHeight),
+              child: _buildTopNav())
+          : null,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          child: content,
+        ),
+      ),
+    );
+  }
+
+  // --- UI COMPONENTS ---
+
+  Widget _buildIconHeader(IconData icon, Color color, {Color? bgColor}) {
+    return Container(
+      width: 72,
+      height: 72,
+      decoration: BoxDecoration(
+        color: bgColor ?? color.withOpacity(0.1),
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.15),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 28, color: color),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWaitScreen() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const SizedBox(height: 32),
+        _buildIconHeader(Icons.phone_android_rounded, AppColors.primary),
+        const SizedBox(height: 24),
+        Text(
+          'Waiting for approval',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "We've sent a sign-in request to your other device. Approve it there to continue.",
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: 32),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: const Color(0xFFE8EDF4)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.phone_iphone, size: 18, color: AppColors.textSecondary),
+              const SizedBox(width: 8),
+              Text(
+                '${widget.activeDeviceName} • Ends in $_formattedTime',
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 48),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textSecondary),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'Checking for approval...',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+            ),
+          ],
+        ),
+        const SizedBox(height: 64),
+        AppButton.outline(
+          onPressed: () {
+            // "Resend request" logic - typically recreate challenge, or just wait
+          },
+          text: 'Resend request',
+          icon: Icon(Icons.refresh, size: 18, color: AppColors.textPrimary),
+          textColor: AppColors.textPrimary,
+          borderColor: const Color(0xFFE8EDF4),
+        ),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: () {
+            setState(() {
+              _currentStep = FlowStep.emailIntro;
+            });
+          },
+          child: Text(
+            'Try another way',
+            style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 16),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmailIntroScreen() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const SizedBox(height: 32),
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: const Icon(Icons.email_outlined, color: Colors.white, size: 32),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Verify with email',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "We'll send a 6-digit verification code to your email address to confirm it's you.",
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: 32),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE8EDF4)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFE8EDF4)),
+                ),
+                child: const Icon(Icons.alternate_email, size: 20, color: Colors.black87),
+              ),
+              const SizedBox(width: 16),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Sending code to', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(_maskedEmail, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withOpacity(0.08),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info, color: AppColors.primary, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  "The code will expire 10 minutes after it's sent. Make sure to check your spam folder if you don't see it.",
+                  style: TextStyle(color: AppColors.primary.withOpacity(0.8), fontSize: 13, height: 1.4),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 48),
+        AppButton.solid(
+          onPressed: _requestEmailOtp,
+          text: 'Send code',
+          icon: const Icon(Icons.send_rounded, size: 18, color: Colors.white),
+        ),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: () {
+            setState(() {
+              _currentStep = FlowStep.wait;
+            });
+          },
+          child: const Text(
+            'Use a different verification method',
+            style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600, fontSize: 15),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOtpInputScreen() {
     final defaultPinTheme = PinTheme(
-      width: 48,
-      height: 52,
+      width: 56,
+      height: 64,
       textStyle: TextStyle(
-        fontSize: 22,
-        color: AppColors.textPrimary,
+        fontSize: 24,
+        color: _otpError.isNotEmpty ? AppColors.error : AppColors.textPrimary,
         fontWeight: FontWeight.bold,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: _otpError.isNotEmpty ? AppColors.errorLight : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _kBorder),
+        border: Border.all(color: _otpError.isNotEmpty ? AppColors.error : const Color(0xFFE8EDF4)),
       ),
     );
 
     final focusedPinTheme = defaultPinTheme.copyWith(
       decoration: defaultPinTheme.decoration!.copyWith(
-        border: Border.all(color: AppColors.teal, width: 2),
-        color: Colors.white,
+        border: Border.all(color: _otpError.isNotEmpty ? AppColors.error : AppColors.primary, width: 2),
       ),
     );
 
-    return Scaffold(
-      backgroundColor: _kSurface,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: _kBorder),
-            ),
-            child: Icon(Icons.arrow_back_ios_new_rounded,
-                size: 16, color: AppColors.textPrimary),
-          ),
-          onPressed: _cancelAndSignOut,
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-          child: _isExpired
-              ? _buildExpiredView()
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 8),
-                    _buildHeaderIcon(
-                      icon: Icons.security_rounded,
-                      color: AppColors.teal,
-                    ),
-                    const SizedBox(height: 24),
-
-                    Text(
-                      _isEmailOtpMode
-                          ? 'Email Verification'
-                          : 'Approve on Primary Device',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-
-                    if (!_isEmailOtpMode) ...[
-                      Text(
-                        'Your account is currently bound to another device (${widget.activeDeviceName.isNotEmpty ? widget.activeDeviceName : "Primary Phone"}).',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 14, color: _kSubtleText, height: 1.4),
-                      ),
-                      const SizedBox(height: 28),
-
-                      // Timeline card — border-only depth, no shadow
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: _kBorder),
-                        ),
-                        child: Column(
-                          children: [
-                            _buildTimelineStep(
-                              step: '1',
-                              title: 'Open Filter on your active phone',
-                              subtitle: widget.activeDeviceName,
-                              isLast: false,
-                            ),
-                            _buildTimelineStep(
-                              step: '2',
-                              title: 'Tap "Approve & Sign Out"',
-                              subtitle:
-                                  'Authorizes this device and transfers session',
-                              isLast: true,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      _buildStatusChip(
-                        label: 'Waiting for approval...',
-                        color: AppColors.teal,
-                      ),
-                      const SizedBox(height: 12),
-                      _buildExpiryChip(label: 'Expires in $_formattedTime'),
-                      const SizedBox(height: 32),
-
-                      // Fallback option — tinted, border only
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.teal.withOpacity(0.05),
-                          borderRadius: BorderRadius.circular(14),
-                          border:
-                              Border.all(color: AppColors.teal.withOpacity(0.15)),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              'Lost, broken, or unavailable phone?',
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.textPrimary.withOpacity(0.8),
-                                  fontWeight: FontWeight.w500),
-                            ),
-                            const SizedBox(height: 10),
-                            TextButton.icon(
-                              onPressed:
-                                  _isSendingOtp ? null : _requestEmailOtp,
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 8),
-                                backgroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  side: BorderSide(
-                                      color: AppColors.teal.withOpacity(0.25)),
-                                ),
-                              ),
-                              icon: _isSendingOtp
-                                  ? SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: AppColors.teal),
-                                    )
-                                  : Icon(Icons.email_outlined,
-                                      size: 18, color: AppColors.teal),
-                              label: Text(
-                                _isSendingOtp
-                                    ? 'Sending code...'
-                                    : 'Verify via Email OTP instead',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.teal,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ] else ...[
-                      Text(
-                        'Enter the 6-digit verification code sent to:\n$_maskedEmail',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 14, color: _kSubtleText, height: 1.4),
-                      ),
-                      const SizedBox(height: 12),
-                      _buildExpiryChip(label: 'Code valid for $_formattedTime'),
-                      const SizedBox(height: 28),
-
-                      // Pinput Field
-                      Pinput(
-                        length: 6,
-                        controller: _otpController,
-                        defaultPinTheme: defaultPinTheme,
-                        focusedPinTheme: focusedPinTheme,
-                        keyboardType: TextInputType.number,
-                        onCompleted: (pin) => _verifyOtp(pin),
-                      ),
-                      const SizedBox(height: 24),
-
-                      if (_isVerifyingOtp)
-                        Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: CircularProgressIndicator(
-                                color: AppColors.teal),
-                          ),
-                        )
-                      else
-                        AppButton(
-                          onPressed: () => _verifyOtp(_otpController.text),
-                          text: 'Verify Code',
-                          height: 48,
-                        ),
-
-                      const SizedBox(height: 16),
-
-                      // Resend & Back Row
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          TextButton(
-                            onPressed: () =>
-                                setState(() => _isEmailOtpMode = false),
-                            child: const Text(
-                              'Back to phone prompt',
-                              style: TextStyle(color: _kSubtleText, fontSize: 13),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: _resendCooldown > 0 || _isSendingOtp
-                                ? null
-                                : _requestEmailOtp,
-                            child: Text(
-                              _resendCooldown > 0
-                                  ? 'Resend in ${_resendCooldown}s'
-                                  : 'Resend Code',
-                              style: TextStyle(
-                                color: _resendCooldown > 0
-                                    ? _kMutedText
-                                    : AppColors.teal,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-
-                    const SizedBox(height: 36),
-
-                    // Cancel — outlined, border only, no fill
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: _cancelAndSignOut,
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: _kBorder),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: const Text(
-                          'Cancel Login',
-                          style: TextStyle(
-                              color: _kSubtleText,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                ),
-        ),
-      ),
-    );
-  }
-
-  /// Circular badge used for the screen's leading icon. No shadow —
-  /// depth comes from the tinted fill + border only.
-  Widget _buildHeaderIcon({required IconData icon, required Color color}) {
-    return Container(
-      width: 76,
-      height: 76,
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
-        shape: BoxShape.circle,
-        border: Border.all(color: color.withOpacity(0.25), width: 1.5),
-      ),
-      child: Icon(icon, color: color, size: 36),
-    );
-  }
-
-  /// A single step in the numbered timeline, connected to the next
-  /// step by a thin vertical rule instead of a boxed divider.
-  Widget _buildTimelineStep({
-    required String step,
-    required String title,
-    required String subtitle,
-    required bool isLast,
-  }) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Column(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: AppColors.teal.withOpacity(0.12),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.teal.withOpacity(0.3)),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  step,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.teal,
-                  ),
-                ),
-              ),
-              if (!isLast)
-                Expanded(
-                  child: Container(
-                    width: 1.5,
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    color: _kBorder,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(fontSize: 12, color: _kSubtleText),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Full-width tinted status pill (e.g. "Waiting for approval...").
-  Widget _buildStatusChip({required String label, required Color color}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.2)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 14,
-            height: 14,
-            child: CircularProgressIndicator(strokeWidth: 2, color: color),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            label,
-            style: TextStyle(
-                fontSize: 13, color: color, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Small centered countdown pill.
-  Widget _buildExpiryChip({required String label}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _kBorder),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.schedule_rounded, size: 14, color: _kSubtleText),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: _kSubtleText,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildExpiredView() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        const SizedBox(height: 24),
-        _buildHeaderIcon(
-          icon: Icons.timer_off_outlined,
-          color: const Color(0xFFDC2626),
+        const SizedBox(height: 32),
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: _otpError.isNotEmpty ? AppColors.error : AppColors.primary,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Icon(_otpError.isNotEmpty ? Icons.security : Icons.password, color: Colors.white, size: 32),
         ),
         const SizedBox(height: 24),
         Text(
-          'Session Expired',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
-          textAlign: TextAlign.center,
+          'Enter verification code',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
         ),
         const SizedBox(height: 12),
-        const Text(
-          'Your 5-minute login authorization window has passed.\nFor your security, this request is no longer valid.',
+        Text(
+          "We sent a 6-digit code to $_maskedEmail.\nEnter it below to continue.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: _kSubtleText, height: 1.5),
+          style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.5),
         ),
-        const SizedBox(height: 36),
-        SizedBox(
-          width: double.infinity,
-          child: AppButton(
-            onPressed: _cancelAndSignOut,
-            text: 'Back to Login',
-            height: 48,
+        const SizedBox(height: 32),
+        Pinput(
+          length: 6,
+          controller: _otpController,
+          defaultPinTheme: defaultPinTheme,
+          focusedPinTheme: focusedPinTheme,
+          keyboardType: TextInputType.number,
+          onCompleted: (pin) => _verifyOtp(pin),
+          onChanged: (v) {
+            if (_otpError.isNotEmpty) {
+              setState(() { _otpError = ''; });
+            }
+          },
+        ),
+        if (_otpError.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error, color: AppColors.error, size: 16),
+              const SizedBox(width: 8),
+              Text(
+                _otpError,
+                style: TextStyle(color: AppColors.error, fontSize: 13),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 24),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text("Didn't get the code? ", style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+            GestureDetector(
+              onTap: _resendCooldown == 0 ? _requestEmailOtp : null,
+              child: Text(
+                _resendCooldown == 0 ? 'Resend code' : 'Resend in 0:${_resendCooldown.toString().padLeft(2, '0')}',
+                style: TextStyle(
+                  color: _resendCooldown == 0 ? AppColors.primary : AppColors.textMuted,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_otpError.isNotEmpty) ...[
+           const SizedBox(height: 24),
+           Container(
+             padding: const EdgeInsets.all(16),
+             decoration: BoxDecoration(
+               color: const Color(0xFFFEF3C7),
+               borderRadius: BorderRadius.circular(12),
+               border: Border.all(color: const Color(0xFFFDE68A)),
+             ),
+             child: Row(
+               crossAxisAlignment: CrossAxisAlignment.start,
+               children: [
+                 const Icon(Icons.warning_amber_rounded, color: Color(0xFFD97706), size: 20),
+                 const SizedBox(width: 12),
+                 Expanded(
+                   child: Text(
+                     "After 3 failed attempts, this verification method will be locked for 30 minutes for your security.",
+                     style: const TextStyle(color: Color(0xFF92400E), fontSize: 13, height: 1.4),
+                   ),
+                 ),
+               ],
+             ),
+           ),
+        ],
+        const SizedBox(height: 48),
+        AppButton.solid(
+          onPressed: _otpController.text.length == 6 ? () => _verifyOtp(_otpController.text) : null,
+          text: 'Verify and continue',
+          backgroundColor: _otpController.text.length == 6 ? AppColors.primary : const Color(0xFFE2E8F0),
+          textColor: _otpController.text.length == 6 ? Colors.white : const Color(0xFF94A3B8),
+          icon: _otpController.text.length == 6 ? const Icon(Icons.check, size: 18, color: Colors.white) : const Icon(Icons.check, size: 18, color: Color(0xFF94A3B8)),
+        ),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: () {
+            setState(() {
+              _currentStep = FlowStep.wait;
+            });
+          },
+          child: const Text(
+            'Try another way',
+            style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600, fontSize: 15),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSuccessScreen({required bool isEmail}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const SizedBox(height: 64),
+        Container(
+          width: 120,
+          height: 120,
+          decoration: BoxDecoration(
+            color: AppColors.statusSuccess.withOpacity(0.1),
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: AppColors.statusSuccess,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check, size: 40, color: Colors.white),
+            ),
+          ),
+        ),
+        const SizedBox(height: 32),
+        Text(
+          isEmail ? 'Email verified' : "You're signed in",
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          isEmail 
+            ? "Your identity has been confirmed. You're now signed in to your account on this device."
+            : "Sign-in was approved from your other device. This device now has access to your account.",
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: 48),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE8EDF4)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE8EDF4)),
+                ),
+                child: const Icon(Icons.laptop_chromebook, size: 24, color: Colors.black87),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("This Device", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                    const SizedBox(height: 4),
+                    Text(isEmail ? "Verified via email • Just now" : "Approved just now", style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                  ],
+                ),
+              ),
+              Icon(Icons.check_circle, color: AppColors.statusSuccess, size: 24),
+            ],
+          ),
+        ),
+        const SizedBox(height: 64),
+        AppButton.solid(
+          onPressed: _navigateToDashboard,
+          text: 'Continue',
+          icon: const Icon(Icons.arrow_forward, size: 18, color: Colors.white),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDeniedScreen() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const SizedBox(height: 64),
+        Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            color: AppColors.error,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.error.withOpacity(0.3),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: const Icon(Icons.close, size: 40, color: Colors.white),
+        ),
+        const SizedBox(height: 32),
+        Text(
+          'Sign-in denied',
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "Your sign-in request was denied by the active device. That device did not authorize access.",
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: 48),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE8EDF4)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE8EDF4)),
+                ),
+                child: const Icon(Icons.laptop_chromebook, size: 24, color: Colors.black87),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("This Device", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                    const SizedBox(height: 4),
+                    Text("Denied just now", style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                  ],
+                ),
+              ),
+              Icon(Icons.cancel, color: AppColors.error, size: 24),
+            ],
+          ),
+        ),
+        const SizedBox(height: 64),
+        AppButton.solid(
+          onPressed: _cancelAndSignOut,
+          text: 'Back to Login',
+          backgroundColor: AppColors.navy,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExpiredScreen() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const SizedBox(height: 64),
+        Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.access_time, size: 40, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 32),
+        Text(
+          'This request expired',
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "The sign-in request timed out for security reasons. Start a new sign-in attempt from your other device.",
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: 48),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE8EDF4)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE8EDF4)),
+                ),
+                child: const Icon(Icons.laptop_chromebook, size: 24, color: Colors.black87),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("This Device", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                    const SizedBox(height: 4),
+                    Text("Expired • 5 minutes ago", style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.error, color: Color(0xFF94A3B8), size: 24),
+            ],
+          ),
+        ),
+        const SizedBox(height: 64),
+        AppButton.solid(
+          onPressed: _cancelAndSignOut,
+          text: 'Send a new request',
+          icon: const Icon(Icons.refresh, size: 18, color: Colors.white),
+        ),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: _cancelAndSignOut,
+          child: const Text(
+            'Try another way',
+            style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600, fontSize: 15),
           ),
         ),
       ],

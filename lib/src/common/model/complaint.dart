@@ -82,6 +82,10 @@ class Complaint {
   // Damage billing
   String? linkedBillId;
 
+  // Unread tracking
+  int unreadCount;
+  String? lastSenderId;
+
   Complaint({
     required this.userId,
     required this.complaintId,
@@ -112,6 +116,8 @@ class Complaint {
     this.signedOffAt,
     this.signOffPhotoUrls,
     this.linkedBillId,
+    this.unreadCount = 0,
+    this.lastSenderId,
   });
 
   Complaint copyWith({
@@ -144,6 +150,8 @@ class Complaint {
     DateTime? signedOffAt,
     List<String>? signOffPhotoUrls,
     String? linkedBillId,
+    int? unreadCount,
+    String? lastSenderId,
   }) {
     return Complaint(
       userId: userId ?? this.userId,
@@ -175,6 +183,8 @@ class Complaint {
       signedOffAt: signedOffAt ?? this.signedOffAt,
       signOffPhotoUrls: signOffPhotoUrls ?? this.signOffPhotoUrls,
       linkedBillId: linkedBillId ?? this.linkedBillId,
+      unreadCount: unreadCount ?? this.unreadCount,
+      lastSenderId: lastSenderId ?? this.lastSenderId,
     );
   }
 
@@ -209,6 +219,8 @@ class Complaint {
       'signed_off_at': signedOffAt != null ? Timestamp.fromDate(signedOffAt!) : null,
       'sign_off_photo_urls': signOffPhotoUrls,
       'linked_bill_id': linkedBillId,
+      'unread_count': unreadCount,
+      'last_sender_id': lastSenderId,
     };
   }
 
@@ -220,39 +232,48 @@ class Complaint {
   }
 
   factory Complaint.fromMap(Map<String, dynamic> map) {
-    return Complaint(
-      userId: map['user_id'] as String,
-      complaintId: map['complaint_id'] as String,
-      estateId: map['estate_id'] as String,
-      subjectOfMatter: map['subject_of_matter'] as String,
-      status: map['status'] as String,
-      updatedAt: _parseDateTime(map['updated_at']) ?? DateTime.now(),
-      createdAt: _parseDateTime(map['created_at']) ?? DateTime.now(),
-      isFacilityMaintenance: map['is_facility_maintenance'] as bool? ?? false,
-      category: map['category'] as String?,
-      priority: map['priority'] as String?,
-      description: map['description'] as String?,
-      mediaUrls: map['media_urls'] != null ? List<String>.from(map['media_urls'] as List<dynamic>) : null,
-      assignedTechnicianId: map['assigned_technician_id'] as String?,
-      assignedTechnicianName: map['assigned_technician_name'] as String?,
-      assignedTechnicianImageUrl: map['assigned_technician_img_url'] as String?,
-      assignedPersonnelType: map['assigned_personnel_type'] as String?,
-      assignedAt: _parseDateTime(map['assigned_at']),
-      acknowledgedAt: _parseDateTime(map['acknowledged_at']),
-      financialApprovalId: map['financial_approval_id'] as String?,
-      workOrderId: map['work_order_id'] as String?,
-      estimatedCost: (map['estimated_cost'] as num?)?.toDouble(),
-      slaResponseDeadline: _parseDateTime(map['sla_response_deadline']),
-      slaResolutionDeadline: _parseDateTime(map['sla_resolution_deadline']),
-      isSlaBreached: map['is_sla_breached'] as bool?,
-      isEmergency: map['is_emergency'] as bool? ?? false,
-      signedOffByResidentId: map['signed_off_by_resident_id'] as String?,
-      signedOffAt: _parseDateTime(map['signed_off_at']),
-      signOffPhotoUrls: map['sign_off_photo_urls'] != null
-          ? List<String>.from(map['sign_off_photo_urls'] as List<dynamic>)
-          : null,
-      linkedBillId: map['linked_bill_id'] as String?,
-    );
+    try {
+      return Complaint(
+        userId: map['user_id'] as String,
+        complaintId: map['complaint_id'] as String,
+        estateId: map['estate_id'] as String,
+        subjectOfMatter: map['subject_of_matter'] as String,
+        status: map['status'] as String,
+        updatedAt: _parseDateTime(map['updated_at']) ?? DateTime.now(),
+        createdAt: _parseDateTime(map['created_at']) ?? DateTime.now(),
+        isFacilityMaintenance: map['is_facility_maintenance'] as bool? ?? false,
+        category: map['category'] as String?,
+        priority: map['priority'] as String?,
+        description: map['description'] as String?,
+        mediaUrls: map['media_urls'] != null ? List<String>.from(map['media_urls'] as List<dynamic>) : null,
+        assignedTechnicianId: map['assigned_technician_id'] as String?,
+        assignedTechnicianName: map['assigned_technician_name'] as String?,
+        assignedTechnicianImageUrl: map['assigned_technician_img_url'] as String?,
+        assignedPersonnelType: map['assigned_personnel_type'] as String?,
+        assignedAt: _parseDateTime(map['assigned_at']),
+        acknowledgedAt: _parseDateTime(map['acknowledged_at']),
+        financialApprovalId: map['financial_approval_id'] as String?,
+        workOrderId: map['work_order_id'] as String?,
+        estimatedCost: (map['estimated_cost'] as num?)?.toDouble(),
+        slaResponseDeadline: _parseDateTime(map['sla_response_deadline']),
+        slaResolutionDeadline: _parseDateTime(map['sla_resolution_deadline']),
+        isSlaBreached: map['is_sla_breached'] as bool?,
+        isEmergency: map['is_emergency'] as bool? ?? false,
+        signedOffByResidentId: map['signed_off_by_resident_id'] as String?,
+        signedOffAt: _parseDateTime(map['signed_off_at']),
+        signOffPhotoUrls: map['sign_off_photo_urls'] != null
+            ? List<String>.from(map['sign_off_photo_urls'] as List<dynamic>)
+            : null,
+        linkedBillId: map['linked_bill_id'] as String?,
+        unreadCount: map['unread_count'] as int? ?? 0,
+        lastSenderId: map['last_sender_id'] as String?,
+      );
+    } catch (e, stack) {
+      print('DEBUG: Complaint.fromMap failed for map: $map');
+      print('DEBUG: Error: $e');
+      print('DEBUG: StackTrace: $stack');
+      rethrow;
+    }
   }
 
   String toJson() => json.encode(toMap());
@@ -262,7 +283,7 @@ class Complaint {
 
   @override
   String toString() {
-    return 'Complaint(complaintId: $complaintId, estateId: $estateId, userId: $userId, subjectOfMatter: $subjectOfMatter, status: $status, updatedAt: $updatedAt, createdAt: $createdAt, isFacilityMaintenance: $isFacilityMaintenance, category: $category, priority: $priority, isEmergency: $isEmergency)';
+    return 'Complaint(complaintId: $complaintId, estateId: $estateId, userId: $userId, subjectOfMatter: $subjectOfMatter, status: $status, updatedAt: $updatedAt, createdAt: $createdAt, isFacilityMaintenance: $isFacilityMaintenance, category: $category, priority: $priority, isEmergency: $isEmergency, unreadCount: $unreadCount, lastSenderId: $lastSenderId)';
   }
 
   @override
@@ -297,7 +318,9 @@ class Complaint {
         other.signedOffByResidentId == signedOffByResidentId &&
         other.signedOffAt == signedOffAt &&
         listEquals(other.signOffPhotoUrls, signOffPhotoUrls) &&
-        other.linkedBillId == linkedBillId;
+        other.linkedBillId == linkedBillId &&
+        other.unreadCount == unreadCount &&
+        other.lastSenderId == lastSenderId;
   }
 
   @override
@@ -330,6 +353,8 @@ class Complaint {
         signedOffByResidentId.hashCode ^
         signedOffAt.hashCode ^
         signOffPhotoUrls.hashCode ^
-        linkedBillId.hashCode;
+        linkedBillId.hashCode ^
+        unreadCount.hashCode ^
+        lastSenderId.hashCode;
   }
 }

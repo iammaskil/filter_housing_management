@@ -369,152 +369,155 @@ class _DashboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: _kHeaderBg,
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFE8EDF4), width: 1),
+    return GestureDetector(
+      onTap: () => context.push(AppRoutes.notifiaction, extra: true),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: _kHeaderBg,
+          border: Border(
+            bottom: BorderSide(color: Color(0xFFE8EDF4), width: 1),
+          ),
         ),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(child: CustomPaint(painter: _GridPainter())),
-          Positioned(
-            top: -3.h,
-            right: -5.w,
-            child: Container(
-              width: 40.w,
-              height: 40.w,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    _kHeaderAccent.withOpacity(0.08),
-                    _kHeaderAccent.withOpacity(0.0),
-                  ],
+        child: Stack(
+          children: [
+            Positioned.fill(child: CustomPaint(painter: _GridPainter())),
+            Positioned(
+              top: -3.h,
+              right: -5.w,
+              child: Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      _kHeaderAccent.withOpacity(0.08),
+                      _kHeaderAccent.withOpacity(0.0),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(4.5.w, 1.5.h, 4.5.w, 2.8.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Builder(
-                      builder: (context) => GestureDetector(
-                        onTap: () => Scaffold.of(context).openDrawer(),
-                        child: Container(
-                          padding: EdgeInsets.all(2.5.w),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF0FAFA),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: const Color(0xFF0D9B8A).withOpacity(0.18),
+            Padding(
+              padding: EdgeInsets.fromLTRB(4.5.w, 1.5.h, 4.5.w, 2.8.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Builder(
+                        builder: (context) => GestureDetector(
+                          onTap: () => Scaffold.of(context).openDrawer(),
+                          child: Container(
+                            padding: EdgeInsets.all(2.5.w),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF0FAFA),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFF0D9B8A).withOpacity(0.18),
+                              ),
                             ),
-                          ),
-                          child: SvgPicture.asset(
-                            AppAssets.drawer,
-                            colorFilter: const ColorFilter.mode(
-                              Color(0xFF0D9B8A),
-                              BlendMode.srcIn,
+                            child: SvgPicture.asset(
+                              AppAssets.drawer,
+                              colorFilter: const ColorFilter.mode(
+                                Color(0xFF0D9B8A),
+                                BlendMode.srcIn,
+                              ),
+                              width: 5.w,
+                              height: 5.w,
                             ),
-                            width: 5.w,
-                            height: 5.w,
                           ),
                         ),
                       ),
-                    ),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 3.w, vertical: 0.8.h),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF4F7FB),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: const Color(0xFFE3EAF2),
-                        ),
-                      ),
-                      child: Text(
-                        dateString,
-                        style: TextStyle(
-                          color: const Color(0xFF5A7184),
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ),
-                    _HeaderNotificationButton(
-                        notificationStream: notificationStream),
-                  ],
-                ),
-                SizedBox(height: 2.8.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            greeting.toUpperCase(),
-                            style: TextStyle(
-                              color: const Color(0xFF8A9BB0),
-                              fontSize: 12.5.sp,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.8,
-                            ),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 3.w, vertical: 0.8.h),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF4F7FB),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: const Color(0xFFE3EAF2),
                           ),
-                          SizedBox(height: 0.4.h),
-                          Text(
-                            userName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: const Color(0xFF0D1B2A),
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.w800,
-                              height: 1.15,
-                              letterSpacing: -0.3,
-                            ),
+                        ),
+                        child: Text(
+                          dateString,
+                          style: TextStyle(
+                            color: const Color(0xFF5A7184),
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.3,
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const PaymentStatusCard(),
-                  ],
-                ),
-                SizedBox(height: 1.2.h),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      color: const Color(0xFF0D9B8A),
-                      size: 15.sp,
-                    ),
-                    SizedBox(width: 1.5.w),
-                    Expanded(
-                      child: Text(
-                        estateName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: const Color(0xFF5A7184),
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      _HeaderNotificationButton(
+                          notificationStream: notificationStream),
+                    ],
+                  ),
+                  SizedBox(height: 2.8.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              greeting.toUpperCase(),
+                              style: TextStyle(
+                                color: const Color(0xFF8A9BB0),
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            SizedBox(height: 0.4.h),
+                            Text(
+                              userName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: const Color(0xFF0D1B2A),
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.w800,
+                                height: 1.15,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const PaymentStatusCard(),
+                    ],
+                  ),
+                  SizedBox(height: 1.2.h),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        color: const Color(0xFF0D9B8A),
+                        size: 15.sp,
+                      ),
+                      SizedBox(width: 1.5.w),
+                      Expanded(
+                        child: Text(
+                          estateName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: const Color(0xFF5A7184),
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

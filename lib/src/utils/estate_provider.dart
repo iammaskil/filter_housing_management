@@ -46,6 +46,10 @@ class EstateProvider extends StateNotifier<EstateState> {
       },
       onError: (error, stackTrace) {
         state = state.copyWith(estate: AsyncValue.error(error, stackTrace));
+        // Automatic reconnection retry
+        Future.delayed(const Duration(seconds: 5), () {
+          listenToEstate(estateId);
+        });
       },
     );
   }

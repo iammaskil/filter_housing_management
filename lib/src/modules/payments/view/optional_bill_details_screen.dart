@@ -6,6 +6,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/optional_bill_payment_sheet.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
@@ -102,9 +103,29 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── Expiry Countdown Banner ─────────────
-                  if (currentBill.expiryDate != null && !isPaid) ...[
+                  if (currentBill.isAccessCard && currentBill.expiryDate != null && !isPaid) ...[
                     _BillDetailExpiryCountdown(expiresAt: currentBill.expiryDate!),
                     SizedBox(height: 2.h),
+                  ] else if (!isPaid && userId != null && computeBillStatus(currentBill, userId) == PaymentStatusType.grace) ...[
+                    Builder(
+                      builder: (context) {
+                        final baseDate = currentBill.dueDate ?? currentBill.createdAt;
+                        final graceEndDate = baseDate.add(Duration(days: currentBill.gracePeriodDays ?? 0));
+                        final daysLeft = graceEndDate.difference(DateTime.now()).inDays;
+                        if (daysLeft == 0) {
+                          return Padding(
+                            padding: EdgeInsets.only(bottom: 2.h),
+                            child: LiveCountdownBadge(
+                              targetDate: graceEndDate,
+                              badgeColor: AppColors.statusGrace,
+                              backgroundColor: AppColors.statusGrace.withValues(alpha: 0.1),
+                              prefix: 'Grace Period Ends in ',
+                            ),
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      }
+                    ),
                   ],
 
                   // ── Hero Card ────────────────────────────
