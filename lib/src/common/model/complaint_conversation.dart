@@ -12,6 +12,13 @@ class ComplaintConversation {
   bool isManger;
   String uid;
   bool isRead;
+  String? repliedToMsgId;
+  String? repliedToText;
+  String? repliedToSenderName;
+  String? repliedToImageUrl;
+  bool isEdited;
+  DateTime? editedAt;
+
   ComplaintConversation({
     required this.id,
     required this.complaintId,
@@ -21,6 +28,12 @@ class ComplaintConversation {
     required this.isManger,
     required this.uid,
     this.isRead = false,
+    this.repliedToMsgId,
+    this.repliedToText,
+    this.repliedToSenderName,
+    this.repliedToImageUrl,
+    this.isEdited = false,
+    this.editedAt,
   });
 
   ComplaintConversation copyWith({
@@ -32,6 +45,12 @@ class ComplaintConversation {
     bool? isManger,
     String? uid,
     bool? isRead,
+    String? repliedToMsgId,
+    String? repliedToText,
+    String? repliedToSenderName,
+    String? repliedToImageUrl,
+    bool? isEdited,
+    DateTime? editedAt,
   }) {
     return ComplaintConversation(
       id: id ?? this.id,
@@ -42,6 +61,12 @@ class ComplaintConversation {
       isManger: isManger ?? this.isManger,
       uid: uid ?? this.uid,
       isRead: isRead ?? this.isRead,
+      repliedToMsgId: repliedToMsgId ?? this.repliedToMsgId,
+      repliedToText: repliedToText ?? this.repliedToText,
+      repliedToSenderName: repliedToSenderName ?? this.repliedToSenderName,
+      repliedToImageUrl: repliedToImageUrl ?? this.repliedToImageUrl,
+      isEdited: isEdited ?? this.isEdited,
+      editedAt: editedAt ?? this.editedAt,
     );
   }
 
@@ -55,6 +80,12 @@ class ComplaintConversation {
       'complaint_id': complaintId,
       'created_at': createdAt,
       'is_read': isRead,
+      'replied_to_msg_id': repliedToMsgId,
+      'replied_to_text': repliedToText,
+      'replied_to_sender_name': repliedToSenderName,
+      'replied_to_image_url': repliedToImageUrl,
+      'is_edited': isEdited,
+      'edited_at': editedAt,
     };
   }
 
@@ -68,6 +99,12 @@ class ComplaintConversation {
       isManger: map['is_manger'] as bool,
       uid: map['uid'] as String,
       isRead: map['is_read'] as bool? ?? true,
+      repliedToMsgId: map['replied_to_msg_id'] as String?,
+      repliedToText: map['replied_to_text'] as String?,
+      repliedToSenderName: map['replied_to_sender_name'] as String?,
+      repliedToImageUrl: map['replied_to_image_url'] as String?,
+      isEdited: map['is_edited'] as bool? ?? false,
+      editedAt: map['edited_at'] != null ? (map['edited_at'] as Timestamp).toDate() : null,
     );
   }
 
@@ -79,7 +116,7 @@ class ComplaintConversation {
 
   @override
   String toString() {
-    return 'ComplaintCoversation(id: $id, created:$createdAt, $message, imageUrl: $imageUrl, isManger: $isManger, uid: $uid, isRead: $isRead)';
+    return 'ComplaintCoversation(id: $id, created:$createdAt, $message, imageUrl: $imageUrl, isManger: $isManger, uid: $uid, isRead: $isRead, isEdited: $isEdited)';
   }
 
   @override
@@ -91,7 +128,9 @@ class ComplaintConversation {
         other.imageUrl == imageUrl &&
         other.isManger == isManger &&
         other.uid == uid &&
-        other.isRead == isRead;
+        other.isRead == isRead &&
+        other.repliedToMsgId == repliedToMsgId &&
+        other.isEdited == isEdited;
   }
 
   @override
@@ -101,6 +140,8 @@ class ComplaintConversation {
         imageUrl.hashCode ^
         isManger.hashCode ^
         uid.hashCode ^
-        isRead.hashCode;
+        isRead.hashCode ^
+        repliedToMsgId.hashCode ^
+        isEdited.hashCode;
   }
 }

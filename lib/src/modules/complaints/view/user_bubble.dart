@@ -5,6 +5,7 @@ import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
@@ -15,11 +16,17 @@ class UserBubble extends StatelessWidget {
   final EstateUser user;
   final Complaint complaint;
   final ComplaintConversation conversation;
+  final bool isFirstInGroup;
+  final bool isLastInGroup;
+  final VoidCallback? onLongPress;
   const UserBubble({
     super.key,
     required this.user,
     required this.complaint,
     required this.conversation,
+    required this.isFirstInGroup,
+    required this.isLastInGroup,
+    this.onLongPress,
   });
 
   // ---- UNCHANGED ----
@@ -38,6 +45,8 @@ class UserBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasImage = conversation.imageUrl.isNotEmpty;
+    final isUploadingImage = conversation.imageUrl.isEmpty && conversation.message.isEmpty;
+    final showImage = hasImage || isUploadingImage;
     final hasMessage = conversation.message.isNotEmpty;
 
     return Align(
@@ -64,10 +73,11 @@ class UserBubble extends StatelessWidget {
                                 conversation.createdAt,
                               )
                           : null,
+                      onLongPress: onLongPress,
                       child: Container(
                         padding: EdgeInsets.symmetric(
-                          horizontal: hasImage ? 1.5.w : 3.5.w,
-                          vertical: hasImage ? 1.5.w : 1.3.h,
+                          horizontal: showImage ? 1.5.w : 3.5.w,
+                          vertical: showImage ? 1.5.w : 1.3.h,
                         ),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -78,11 +88,11 @@ class UserBubble extends StatelessWidget {
                               AppColors.primary.withOpacity(0.88),
                             ],
                           ),
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(18),
-                            topRight: Radius.circular(18),
-                            bottomLeft: Radius.circular(18),
-                            bottomRight: Radius.circular(4),
+                          borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(18),
+                            bottomLeft: const Radius.circular(18),
+                            topRight: Radius.circular(isFirstInGroup ? 18 : 4),
+                            bottomRight: Radius.circular((isLastInGroup && !isFirstInGroup) ? 18 : 4),
                           ),
                          
                         ),
@@ -90,31 +100,98 @@ class UserBubble extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (hasImage) ...[
+                            if (conversation.repliedToMsgId != null) ...[
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: const Border(
+                                    left: BorderSide(
+                                      color: Colors.white70,
+                                      width: 3,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            conversation.repliedToSenderName == 'Manager' ? 'Manager' : 'You',
+                                            style: TextStyle(
+                                              fontSize: 9.5.rf,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            conversation.repliedToText ?? '',
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 9.5.rf,
+                                              color: Colors.white.withOpacity(0.8),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (conversation.repliedToImageUrl != null &&
+                                        conversation.repliedToImageUrl!.isNotEmpty) ...[
+                                      const SizedBox(width: 8),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(4),
+                                        child: CachedNetworkImage(
+                                          imageUrl: conversation.repliedToImageUrl!,
+                                          width: 30,
+                                          height: 30,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                            if (showImage) ...[
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(14),
                                 child: Stack(
                                   children: [
-                                    CachedNetworkImage(
-                                      imageUrl: conversation.imageUrl,
-                                      fit: BoxFit.cover,
-                                      width: double.infinity,
-                                      height: 20.h,
-                                      placeholder: (context, url) => Container(
+                                    if (hasImage)
+                                      CachedNetworkImage(
+                                        imageUrl: conversation.imageUrl,
+                                        fit: BoxFit.cover,
+                                        width: double.infinity,
                                         height: 20.h,
+                                        placeholder: (context, url) => Container(
+                                          height: 20.h,
+                                          color: Colors.white.withOpacity(0.15),
+                                          child: const LoadingImage(),
+                                        ),
+                                        errorWidget: (context, url, error) =>
+                                            Container(
+                                          height: 20.h,
+                                          color: Colors.white.withOpacity(0.15),
+                                          child: Icon(
+                                            Icons.broken_image_outlined,
+                                            color: Colors.white.withOpacity(0.8),
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      Container(
+                                        height: 20.h,
+                                        width: double.infinity,
                                         color: Colors.white.withOpacity(0.15),
                                         child: const LoadingImage(),
                                       ),
-                                      errorWidget: (context, url, error) =>
-                                          Container(
-                                        height: 20.h,
-                                        color: Colors.white.withOpacity(0.15),
-                                        child: Icon(
-                                          Icons.broken_image_outlined,
-                                          color: Colors.white.withOpacity(0.8),
-                                        ),
-                                      ),
-                                    ),
                                     Positioned(
                                       right: 8,
                                       bottom: 8,
@@ -157,13 +234,23 @@ class UserBubble extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          conversation.createdAt.getTimeInAmAndPm(),
-                          style: AppTextStyles.smallLabel.copyWith(
-                            color: Colors.grey.shade500,
-                            fontSize: 12.sp,
-                          ),
-                        ),
+                         if (conversation.isEdited == true) ...[
+                           Text(
+                             '(edited)  ',
+                             style: AppTextStyles.smallLabel.copyWith(
+                               color: Colors.grey.shade500,
+                               fontSize: 10.sp,
+                               fontStyle: FontStyle.italic,
+                             ),
+                           ),
+                         ],
+                         Text(
+                           conversation.createdAt.getTimeInAmAndPm(),
+                           style: AppTextStyles.smallLabel.copyWith(
+                             color: Colors.grey.shade500,
+                             fontSize: 12.sp,
+                           ),
+                         ),
                         SizedBox(width: 1.w),
                         Icon(
                           conversation.isRead

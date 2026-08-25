@@ -13,6 +13,8 @@ import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
+import 'package:filter_housing_management_app/src/utils/extentions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
 class ComplaintChatListWidget extends StatefulWidget {
@@ -90,13 +92,45 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        complaint.subjectOfMatter,
-                        style: TextStyle(
-                            fontSize: 12.5.rf,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                            height: 1.3),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              complaint.subjectOfMatter,
+                              style: TextStyle(
+                                  fontSize: 12.5.rf,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                  height: 1.3),
+                            ),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              if (complaint.unreadCount > 0 &&
+                                  complaint.lastSenderId !=
+                                      FirebaseAuth.instance.currentUser?.uid)
+                                Container(
+                                  margin: EdgeInsets.only(top: 0.5.h),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.red,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '${complaint.unreadCount}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 8,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
                       ),
                       if (conversations.isNotEmpty) ...[
                         SizedBox(height: 0.3.h),
@@ -130,6 +164,17 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                                   color: AppColors.textMuted)),
                           SizedBox(width: 1.5.w),
                           buildStatusWidget(complaint.status),
+                          const Spacer(),
+                          Text(
+                            conversations.isNotEmpty
+                                ? conversations.first.createdAt.getTimeInAmAndPm()
+                                : complaint.createdAt.getTimeInAmAndPm(),
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: AppColors.textMuted,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ],
                       ),
                     ],
