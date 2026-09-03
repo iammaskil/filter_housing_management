@@ -120,9 +120,13 @@ class NotificationRepository {
   Future<void> addUserToViewedUsersList(
       String notificationId, String userId, {String? estateId, String? source}) async {
     try {
+      final fallbackEstateId = _eId ?? '';
+      final actualEstateId = (estateId != null && estateId.isNotEmpty) ? estateId : fallbackEstateId;
+      if (source != 'admin' && actualEstateId.isEmpty) return;
+
       final docRef = (source == 'admin')
           ? db.collection(FP.adminNotices).doc(notificationId)
-          : db.collection(FP.notifications(estateId ?? _eId ?? '')).doc(notificationId);
+          : db.collection(FP.notifications(actualEstateId)).doc(notificationId);
 
       await docRef.update({
         'users_viewed': FieldValue.arrayUnion([userId])
@@ -137,9 +141,12 @@ class NotificationRepository {
     try {
       final batch = db.batch();
       for (var notification in notifications) {
+        final actualEstateId = notification.estateId.isNotEmpty ? notification.estateId : (_eId ?? '');
+        if (notification.source != 'admin' && actualEstateId.isEmpty) continue;
+
         final docRef = (notification.source == 'admin')
             ? db.collection(FP.adminNotices).doc(notification.id)
-            : db.collection(FP.notifications(notification.estateId)).doc(notification.id);
+            : db.collection(FP.notifications(actualEstateId)).doc(notification.id);
         batch.update(docRef, {
           'users_viewed': FieldValue.arrayUnion([userId])
         });

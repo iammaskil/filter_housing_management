@@ -48,6 +48,8 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
   bool _isMoreLoading = false;
   final Set<NotificationModel> _loadedNotifications = {};
 
+  dynamic _cachedNotificationProvider;
+
   @override
   void initState() {
     _tabController = TabController(length: 6, vsync: this);
@@ -67,13 +69,14 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
 
   void _markNotificationsAsRead() {
     if (_loadedNotifications.isEmpty) return;
-    final notificationProvider = ref.read(notificationControllerProvider);
-    notificationProvider.markAllAsRead(_loadedNotifications.toList());
+    if (_cachedNotificationProvider == null) return;
+    _cachedNotificationProvider.markAllAsRead(_loadedNotifications.toList());
   }
 
   @override
   Widget build(BuildContext context) {
     final notificationProvider = ref.read(notificationControllerProvider);
+    _cachedNotificationProvider = notificationProvider;
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,

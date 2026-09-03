@@ -157,7 +157,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                             notification.title,
                             style: TextStyle(
                               fontSize: 12.5.rf,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: userHasViewed ? FontWeight.w600 : FontWeight.w800,
                               color: AppColors.textPrimary,
                               height: 1.3,
                             ),
@@ -269,6 +269,9 @@ class _NotificationListState extends ConsumerState<NotificationList> {
   }) {
     final tileContent = _buildTileContent(context, ref, notification);
 
+    final currentUserId = ref.read(userProvider).user.value?.uid ?? '';
+    final bool userHasViewed = notification.usersViewed.contains(currentUserId);
+
     BorderRadius borderRadius = BorderRadius.zero;
     BoxBorder border;
     EdgeInsets margin = EdgeInsets.zero;
@@ -302,7 +305,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: userHasViewed ? AppColors.surface : AppColors.primary.withValues(alpha: 0.05),
         borderRadius: borderRadius,
         border: border,
       ),

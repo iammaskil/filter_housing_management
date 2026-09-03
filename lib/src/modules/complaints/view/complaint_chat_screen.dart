@@ -174,26 +174,26 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
     try {
       final estateId = widget.complaint.estateId;
-      
+
       final slaDoc = await FirebaseFirestore.instance
           .collection('estates')
           .doc(estateId)
           .collection('settings')
           .doc('sla')
           .get();
-          
+
       if (!slaDoc.exists) return;
-      
+
       final data = slaDoc.data();
       if (data == null) return;
-      
+
       final autoCloseEnabled = data['autoCloseEnabled'] ?? false;
       final autoCloseHours = data['autoCloseHours'] ?? 72;
-      
+
       if (!autoCloseEnabled) return;
-      
+
       final complaintId = widget.complaint.complaintId;
-      
+
       final lastMsgQuery = await FirebaseFirestore.instance
           .collection('estates')
           .doc(estateId)
@@ -203,13 +203,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           .orderBy('created_at', descending: true)
           .limit(1)
           .get();
-          
+
       if (lastMsgQuery.docs.isEmpty) return;
-      
+
       final lastMsg = lastMsgQuery.docs.first;
       final createdAt = (lastMsg['created_at'] as Timestamp).toDate();
       final diff = DateTime.now().difference(createdAt).inHours;
-      
+
       if (diff >= autoCloseHours) {
         if (mounted) {
           setState(() {
@@ -251,7 +251,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       {required bool isManager}) {
     final estateId = widget.complaint.estateId;
     final complaintId = widget.complaint.complaintId;
-    
+
     bool hasUnread = false;
     for (final convo in conversations) {
       if (isManager) {
@@ -319,7 +319,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       builder: (context) => ManagerActionConfirmDialog(
         title: 'Close Ticket',
         subtitle: 'Are you sure you want to close this ticket?',
-        description: 'You will not be able to send new messages once the ticket is closed.',
+        description:
+            'You will not be able to send new messages once the ticket is closed.',
         confirmText: 'Close Ticket',
         cancelText: 'Cancel',
         isDelete: true,
@@ -573,23 +574,6 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           children: [
             Scaffold(
               backgroundColor: AppColors.bgBase,
-              floatingActionButton: _showScrollToBottom
-                  ? Padding(
-                      padding: EdgeInsets.only(bottom: 8.h),
-                      child: FloatingActionButton(
-                        mini: true,
-                        backgroundColor: AppColors.primary,
-                        child: const Icon(Icons.keyboard_arrow_down, color: Colors.white),
-                        onPressed: () {
-                          _scrollController.animateTo(
-                            0,
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOut,
-                          );
-                        },
-                      ),
-                    )
-                  : null,
               appBar: AppBar(
                 elevation: 0,
                 scrolledUnderElevation: 0,
@@ -713,7 +697,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           children: [
                             Icon(Icons.info_outline_rounded, size: 20),
                             SizedBox(width: 8),
-                            Text('Ticket Details', style: TextStyle(fontWeight: FontWeight.w600)),
+                            Text('Ticket Details',
+                                style: TextStyle(fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ),
@@ -722,9 +707,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           value: 'close',
                           child: Row(
                             children: [
-                              Icon(Icons.lock_outline_rounded, color: Colors.red, size: 20),
+                              Icon(Icons.lock_outline_rounded,
+                                  color: Colors.red, size: 20),
                               SizedBox(width: 8),
-                              Text('Close Ticket', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+                              Text('Close Ticket',
+                                  style: TextStyle(
+                                      color: Colors.red,
+                                      fontWeight: FontWeight.w600)),
                             ],
                           ),
                         ),
@@ -877,51 +866,75 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
                       // Messages Area
                       Expanded(
-                        child: NotificationListener<ScrollNotification>(
+                        child: Stack(
+                          children: [
+                            NotificationListener<ScrollNotification>(
                           onNotification: (notification) {
                             if (notification is ScrollStartNotification) {
                               FocusScope.of(context).unfocus();
                             }
                             return false;
                           },
-                          child:
-                            StreamBuilder<QuerySnapshot<ComplaintConversation>>(
-                          stream:
-                              complaintNotifier.getComplaintConversationById(
-                                  complaint.complaintId, limit: _messageLimit),
-                          builder: (context, snapshot) {
-                            if (snapshot.hasData) {
-                              List<ComplaintConversation> conversations =
-                                  snapshot.data!.docs.map((e) {
-                                final data = e.data();
-                                data.isPending = e.metadata.hasPendingWrites;
-                                return data;
-                              }).toList();
+                          child: StreamBuilder<
+                              QuerySnapshot<ComplaintConversation>>(
+                            stream:
+                                complaintNotifier.getComplaintConversationById(
+                                    complaint.complaintId,
+                                    limit: _messageLimit),
+                            builder: (context, snapshot) {
+                              if (snapshot.hasData) {
+                                List<ComplaintConversation> conversations =
+                                    snapshot.data!.docs.map((e) {
+                                  final data = e.data();
+                                  data.isPending = e.metadata.hasPendingWrites;
+                                  return data;
+                                }).toList();
 
-                              conversations.sort(
-                                (a, b) => b.createdAt.compareTo(a.createdAt),
-                              );
+                                conversations.sort(
+                                  (a, b) => b.createdAt.compareTo(a.createdAt),
+                                );
 
-                              _markMessagesAsRead(conversations,
-                                  isManager: false);
+                                _markMessagesAsRead(conversations,
+                                    isManager: false);
 
-                              return _buildMessageList(context, userState,
-                                  conversations, complaint, estate);
-                            } else {
-                              final reverseData =
-                                  List<ComplaintConversation>.from(
-                                      widget.complaintConversation);
-                              reverseData.sort(
-                                (a, b) => b.createdAt.compareTo(a.createdAt),
-                              );
+                                return _buildMessageList(context, userState,
+                                    conversations, complaint, estate);
+                              } else {
+                                final reverseData =
+                                    List<ComplaintConversation>.from(
+                                        widget.complaintConversation);
+                                reverseData.sort(
+                                  (a, b) => b.createdAt.compareTo(a.createdAt),
+                                );
 
-                              return _buildMessageList(context, userState,
-                                  reverseData, complaint, estate);
-                            }
-                          },
+                                return _buildMessageList(context, userState,
+                                    reverseData, complaint, estate);
+                              }
+                            },
+                          ),
                         ),
-                        ),
-                      ),
+                        if (_showScrollToBottom)
+                          Positioned(
+                            right: 16,
+                            bottom: 16,
+                            child: FloatingActionButton(
+                              mini: true,
+                              elevation: 2,
+                              backgroundColor: AppColors.primary,
+                              child: const Icon(Icons.keyboard_arrow_down_rounded,
+                                  color: Colors.white, size: 22),
+                              onPressed: () {
+                                _scrollController.animateTo(
+                                  0,
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeOut,
+                                );
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
 
                       // Typing Indicator
                       if (_otherIsTyping)
@@ -1054,85 +1067,105 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                   ),
                                 ],
                                 if (_replyingTo != null) ...[
-                                  Container(
-                                    margin: EdgeInsets.only(bottom: 1.h),
-                                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey.shade100,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(color: Colors.grey.shade200),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                         Icon(Icons.reply_rounded, color: AppColors.primary, size: 16),
-                                        SizedBox(width: 2.w),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                _replyingTo!.isManger ? 'Manager' : 'You',
-                                                style: TextStyle(
-                                                  fontSize: 10.rf,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: AppColors.primary,
-                                                ),
-                                              ),
-                                              SizedBox(height: 0.3.h),
-                                              Text(
-                                                _replyingTo!.message.isNotEmpty
-                                                    ? _replyingTo!.message
-                                                    : '📷 Photo',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 10.rf,
-                                                  color: AppColors.textSecondary,
-                                                ),
-                                              ),
-                                            ],
+                                  GestureDetector(
+                                    onTap: () => _scrollToMessage(_replyingTo!.id),
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Container(
+                                      margin: const EdgeInsets.only(bottom: 6),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary.withOpacity(0.04),
+                                        border:  Border(
+                                          left: BorderSide(
+                                            color: AppColors.primary,
+                                            width: 3,
                                           ),
                                         ),
-                                        if (_replyingTo!.imageUrl.isNotEmpty) ...[
-                                          SizedBox(width: 2.w),
-                                          ClipRRect(
-                                            borderRadius: BorderRadius.circular(4),
-                                            child: CachedNetworkImage(
-                                              imageUrl: _replyingTo!.imageUrl,
-                                              width: 30,
-                                              height: 30,
-                                              fit: BoxFit.cover,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const SizedBox(height: 6),
+                                                Text(
+                                                  _replyingTo!.isManger
+                                                      ? 'Manager'
+                                                      :  'You',
+                                                  style: TextStyle(
+                                                    color: AppColors.primary,
+                                                    fontSize: 10.rf,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  _replyingTo!.message,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 9.rf,
+                                                    color: AppColors.textSecondary,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 8),
+                                              ],
                                             ),
                                           ),
+                                          if (_replyingTo!.imageUrl.isNotEmpty)
+                                            Container(
+                                              margin: const EdgeInsets.only(
+                                                  right: 12),
+                                              height: 36,
+                                              width: 36,
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                                image: DecorationImage(
+                                                  image: CachedNetworkImageProvider(
+                                                      _replyingTo!.imageUrl),
+                                                  fit: BoxFit.cover,
+                                                ),
+                                              ),
+                                            ),
+                                          IconButton(
+                                            icon: const Icon(Icons.close_rounded,
+                                                size: 18),
+                                            color: AppColors.textSecondary,
+                                            onPressed: () {
+                                              setState(() {
+                                                _replyingTo = null;
+                                              });
+                                            },
+                                          ),
                                         ],
-                                        IconButton(
-                                          onPressed: () {
-                                            setState(() {
-                                              _replyingTo = null;
-                                            });
-                                          },
-                                          icon: const Icon(Icons.close_rounded, size: 18),
-                                        ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
+                                  )
                                 ],
                                 if (_editingMsg != null) ...[
                                   Container(
                                     margin: EdgeInsets.only(bottom: 1.h),
-                                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 4.w, vertical: 1.h),
                                     decoration: BoxDecoration(
                                       color: Colors.grey.shade100,
                                       borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(color: Colors.grey.shade200),
+                                      border: Border.all(
+                                          color: Colors.grey.shade200),
                                     ),
                                     child: Row(
                                       children: [
-                                         Icon(Icons.edit_rounded, color: AppColors.primary, size: 16),
+                                        Icon(Icons.edit_rounded,
+                                            color: AppColors.primary, size: 16),
                                         SizedBox(width: 2.w),
                                         Expanded(
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
                                               Text(
                                                 'Editing message',
@@ -1149,7 +1182,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
                                                   fontSize: 10.rf,
-                                                  color: AppColors.textSecondary,
+                                                  color:
+                                                      AppColors.textSecondary,
                                                 ),
                                               ),
                                             ],
@@ -1162,7 +1196,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                               messageController.clear();
                                             });
                                           },
-                                          icon: const Icon(Icons.close_rounded, size: 18),
+                                          icon: const Icon(Icons.close_rounded,
+                                              size: 18),
                                         ),
                                       ],
                                     ),
@@ -1174,10 +1209,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                     Expanded(
                                       child: Container(
                                         decoration: BoxDecoration(
-                                          color: AppColors.border
-                                              .withOpacity(0.22),
+                                          color: Colors.white,
                                           borderRadius:
-                                              BorderRadius.circular(26),
+                                              BorderRadius.circular(28),
                                           border: Border.all(
                                             color: AppColors.border
                                                 .withOpacity(0.5),
@@ -1229,7 +1263,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                               hintText: 'Type a message...',
                                             ),
                                             validator: (value) {
-                                              if (value!.isEmpty && complaintState.file == null) {
+                                              if (value!.isEmpty &&
+                                                  complaintState.file == null) {
                                                 return 'Message cannot be empty';
                                               }
                                               return null;
@@ -1240,18 +1275,25 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                     ),
                                     SizedBox(width: 2.w),
                                     Container(
-                                      height: 50,
-                                      width: 50,
+                                      height: 48,
+                                      width: 48,
                                       decoration: BoxDecoration(
                                         gradient: LinearGradient(
                                           colors: [
                                             AppColors.primary,
-                                            AppColors.teal
+                                            AppColors.primary.withOpacity(0.8)
                                           ],
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         ),
                                         shape: BoxShape.circle,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppColors.primary.withOpacity(0.3),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ],
                                       ),
                                       child: IconButton(
                                         onPressed: () async {
@@ -1263,11 +1305,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                             messageController.clear();
                                             _scrollController.animateTo(
                                               0.0,
-                                              duration: const Duration(milliseconds: 300),
+                                              duration: const Duration(
+                                                  milliseconds: 300),
                                               curve: Curves.easeOut,
                                             );
                                             if (_editingMsg != null) {
-                                              final updated = _editingMsg!.copyWith(
+                                              final updated =
+                                                  _editingMsg!.copyWith(
                                                 message: messageText,
                                                 isEdited: true,
                                                 createdAt: DateTime.now(),
@@ -1276,7 +1320,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                 _editingMsg = null;
                                               });
                                               await complaintNotifier
-                                                  .updateComplaintConversation(true, updated, context);
+                                                  .updateComplaintConversation(
+                                                      true, updated, context);
                                             } else {
                                               final replyMsg = _replyingTo;
                                               setState(() {
@@ -1292,19 +1337,28 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                   message: messageText,
                                                   imageUrl: '',
                                                   isManger: false,
-                                                  uid: userState.user.value!.uid,
+                                                  uid:
+                                                      userState.user.value!.uid,
                                                   repliedToMsgId: replyMsg?.id,
-                                                  repliedToText: replyMsg != null
-                                                      ? (replyMsg.message.isNotEmpty
-                                                          ? replyMsg.message
-                                                          : 'Photo')
-                                                      : null,
-                                                  repliedToSenderName: replyMsg != null
-                                                      ? (replyMsg.isManger
-                                                          ? 'Manager'
-                                                          : (userState.user.value?.name ?? 'Resident'))
-                                                      : null,
-                                                  repliedToImageUrl: replyMsg?.imageUrl,
+                                                  repliedToText:
+                                                      replyMsg != null
+                                                          ? (replyMsg.message
+                                                                  .isNotEmpty
+                                                              ? replyMsg.message
+                                                              : 'Photo')
+                                                          : null,
+                                                  repliedToSenderName:
+                                                      replyMsg != null
+                                                          ? (replyMsg.isManger
+                                                              ? 'Manager'
+                                                              : (userState
+                                                                      .user
+                                                                      .value
+                                                                      ?.name ??
+                                                                  'Resident'))
+                                                          : null,
+                                                  repliedToImageUrl:
+                                                      replyMsg?.imageUrl,
                                                 ),
                                                 complaint,
                                                 context,
@@ -1347,67 +1401,154 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   void _showMessageOptions(BuildContext context, ComplaintConversation msg) {
     setState(() => _selectedMsgId = msg.id);
     final isOwnMessage = !msg.isManger;
-    final isWithinTimeLimit = DateTime.now().difference(msg.createdAt).inMinutes < 5;
+    final isWithinTimeLimit =
+        DateTime.now().difference(msg.createdAt).inMinutes < 5;
     final hasText = msg.message.trim().isNotEmpty;
     final isEditable = isOwnMessage && isWithinTimeLimit && hasText;
 
     showModalBottomSheet(
       context: context,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading:  Icon(Icons.reply_rounded, color: AppColors.primary),
-                title: const Text('Reply'),
-                onTap: () {
-                  Navigator.pop(context);
-                  setState(() {
-                    _replyingTo = msg;
-                    _editingMsg = null;
-                  });
-                  focusNode.requestFocus();
-                },
-              ),
-              if (isEditable)
-                ListTile(
-                  leading:  Icon(Icons.edit_rounded, color: AppColors.primary),
-                  title: const Text('Edit'),
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(
+                  child: Container(
+                    margin: EdgeInsets.only(top: 1.5.h, bottom: 1.h),
+                    height: 4,
+                    width: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                // Message preview chip
+                if (msg.message.trim().isNotEmpty)
+                  Padding(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 5.w, vertical: 0.8.h),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF4F6FB),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        msg.message,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.rf,
+                          color: AppColors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                Divider(
+                    height: 1,
+                    color: AppColors.border.withOpacity(0.5)),
+                _sheetActionTile(
+                  icon: Icons.reply_rounded,
+                  label: 'Reply',
+                  color: AppColors.primary,
                   onTap: () {
                     Navigator.pop(context);
                     setState(() {
-                      _editingMsg = msg;
-                      _replyingTo = null;
-                      messageController.text = msg.message;
+                      _replyingTo = msg;
+                      _editingMsg = null;
                     });
                     focusNode.requestFocus();
                   },
                 ),
-              if (isOwnMessage)
-                ListTile(
-                  leading: const Icon(Icons.delete_outline, color: Colors.red),
-                  title: const Text('Unsend', style: TextStyle(color: Colors.red)),
-                  onTap: () {
-                    Navigator.pop(context);
-                    ref
-                        .read(complainrControllerProvider.notifier)
-                        .deleteComplaintConversation(
-                          widget.complaint.complaintId,
-                          msg.id,
-                        );
-                  },
-                ),
-            ],
+                if (isEditable)
+                  _sheetActionTile(
+                    icon: Icons.edit_rounded,
+                    label: 'Edit',
+                    color: Colors.orange.shade700,
+                    onTap: () {
+                      Navigator.pop(context);
+                      setState(() {
+                        _editingMsg = msg;
+                        _replyingTo = null;
+                        messageController.text = msg.message;
+                      });
+                      focusNode.requestFocus();
+                    },
+                  ),
+                if (isOwnMessage)
+                  _sheetActionTile(
+                    icon: Icons.delete_outline_rounded,
+                    label: 'Unsend',
+                    color: Colors.red,
+                    onTap: () {
+                      Navigator.pop(context);
+                      ref
+                          .read(complainrControllerProvider.notifier)
+                          .deleteComplaintConversation(
+                            widget.complaint.complaintId,
+                            msg.id,
+                          );
+                    },
+                  ),
+                SizedBox(height: 0.5.h),
+              ],
+            ),
           ),
         );
       },
     ).whenComplete(() {
       if (mounted) setState(() => _selectedMsgId = null);
     });
+  }
+
+  Widget _sheetActionTile({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.4.h),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: color, size: 18),
+            ),
+            SizedBox(width: 3.5.w),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.rf,
+                fontWeight: FontWeight.w600,
+                color: color == Colors.red ? Colors.red : AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildMessageList(
@@ -1435,8 +1576,18 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         return "Yesterday";
       } else {
         const months = [
-          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec'
         ];
         return "${date.day} ${months[date.month - 1]} ${date.year}";
       }
@@ -1467,7 +1618,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     final isManagerUser = currentUser?.userType == UserType.manager ||
         currentUser?.userType == UserType.financialSecretary ||
         currentUser?.userType == UserType.technician;
-    final hasManagerReplied = reverseData.any((msg) => msg.isManger && !msg.message.startsWith('system:'));
+    final hasManagerReplied = reverseData
+        .any((msg) => msg.isManger && !msg.message.startsWith('system:'));
     final showWelcome = !isManagerUser && !hasManagerReplied;
 
     return ListView.separated(
@@ -1489,7 +1641,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               ),
               child: Column(
                 children: [
-                  Icon(Icons.handshake_rounded, color: AppColors.primary, size: 28),
+                  Icon(Icons.handshake_rounded,
+                      color: AppColors.primary, size: 28),
                   SizedBox(height: 1.h),
                   Text(
                     'Welcome to the chat! Support will respond to your complaint shortly.',
@@ -1610,30 +1763,30 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         final itemKey = _messageKeys[msg.id]!;
 
         Widget wrappedMessage = KeyedSubtree(
-          key: itemKey,
-          child: Dismissible(
-          key: ValueKey(msg.id),
-          direction: DismissDirection.startToEnd,
-          confirmDismiss: (direction) async {
-            setState(() {
-              _replyingTo = msg;
-              _editingMsg = null;
-            });
-            return false;
-          },
-          background: Container(
-            alignment: Alignment.centerLeft,
-            padding: EdgeInsets.only(left: 4.w),
-            child: Icon(Icons.reply_rounded, color: AppColors.primary),
-          ),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            color: isSelected
-                ? AppColors.primary.withOpacity(0.1)
-                : Colors.transparent,
-            child: messageWidget,
-          ),
-        ));
+            key: itemKey,
+            child: Dismissible(
+              key: ValueKey(msg.id),
+              direction: DismissDirection.startToEnd,
+              confirmDismiss: (direction) async {
+                setState(() {
+                  _replyingTo = msg;
+                  _editingMsg = null;
+                });
+                return false;
+              },
+              background: Container(
+                alignment: Alignment.centerLeft,
+                padding: EdgeInsets.only(left: 4.w),
+                child: Icon(Icons.reply_rounded, color: AppColors.primary),
+              ),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                color: isSelected
+                    ? AppColors.primary.withOpacity(0.1)
+                    : Colors.transparent,
+                child: messageWidget,
+              ),
+            ));
 
         if (isFirstOfDay) {
           return Column(

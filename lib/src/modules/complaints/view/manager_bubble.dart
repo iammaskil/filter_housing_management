@@ -1,11 +1,10 @@
-// ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
-import 'package:filter_housing_management_app/src/common/model/complaint.dart';
-import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
+import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/model/complaint.dart';
+import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
@@ -22,6 +21,7 @@ class ManagerBubble extends StatelessWidget {
   final bool isLastInGroup;
   final VoidCallback? onLongPress;
   final void Function(String messageId)? onReplyTap;
+
   const ManagerBubble({
     super.key,
     required this.manager,
@@ -43,261 +43,320 @@ class ManagerBubble extends StatelessWidget {
     );
   }
 
-  // ---- UI ONLY BELOW ----
-
   @override
   Widget build(BuildContext context) {
     final hasImage = conversation.imageUrl.isNotEmpty;
-    final isUploadingImage = conversation.imageUrl.isEmpty && conversation.message.isEmpty;
+    final isUploadingImage =
+        conversation.imageUrl.isEmpty && conversation.message.isEmpty;
     final showImage = hasImage || isUploadingImage;
     final hasMessage = conversation.message.isNotEmpty;
+    final hasAvatar = manager.imageUrl != null && manager.imageUrl!.isNotEmpty;
+    final hasReply = conversation.repliedToMsgId != null;
+
+    // Dynamic cluster corners â€” left side adapts, right always round
+    final topLeft = isFirstInGroup ? 18.0 : 4.0;
+    final bottomLeft = isLastInGroup ? 18.0 : 4.0;
+    const topRight = 18.0;
+    const bottomRight = 18.0;
 
     return Align(
       alignment: Alignment.centerLeft,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.start,
+        // min so the Row never fills the full width and overflows
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (isLastInGroup)
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.primary.withOpacity(0.3),
-                  width: 2,
-                ),
+
+          // IntrinsicWidth: bubble is only as wide as content (WhatsApp-style)
+          IntrinsicWidth(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                // leave ~40px for avatar+gap, and ~12% right breathing room
+                maxWidth: 68.w,
+                minWidth: 0,
               ),
-              child: ClipOval(
-                child: manager.imageUrl.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: manager.imageUrl,
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) => const LoadingImage(),
-                        errorWidget: (context, url, error) =>
-                            const Icon(Icons.error, size: 16),
-                      )
-                    : Container(
-                        color: AppColors.primary.withOpacity(0.15),
-                        child: Icon(
-                          Icons.business,
-                          size: 16,
-                          color: AppColors.primary,
-                        ),
-                      ),
-              ),
-            )
-          else
-            const SizedBox(width: 34),
-          SizedBox(width: 2.5.w),
-          Flexible(
-            child: Container(
-              constraints: BoxConstraints(maxWidth: 75.w),
-              margin: EdgeInsets.only(right: 15.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: hasImage
-                          ? () => _showFullPhotoDialog(
-                                context,
-                                conversation.imageUrl,
-                                conversation.createdAt,
-                              )
-                          : null,
-                      onLongPress: onLongPress,
+                  // â”€â”€ Bubble (long-press for options) â”€â”€
+                  GestureDetector(
+                    onLongPress: onLongPress,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(topLeft),
+                        bottomLeft: Radius.circular(bottomLeft),
+                        topRight: const Radius.circular(topRight),
+                        bottomRight: const Radius.circular(bottomRight),
+                      ),
                       child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: showImage ? 1.5.w : 3.5.w,
-                          vertical: showImage ? 1.5.w : 1.3.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.only(
-                            topRight: const Radius.circular(18),
-                            bottomRight: const Radius.circular(18),
-                            topLeft: Radius.circular(isFirstInGroup ? 18 : 4),
-                            bottomLeft: Radius.circular((isLastInGroup && !isFirstInGroup) ? 18 : 4),
-                          ),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
-                        ),
+                        color: const Color(0xFFECEFF4),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (conversation.repliedToMsgId != null)
+                            // â”€â”€ Reply strip (tap = scroll to quoted msg) â”€â”€
+                            if (hasReply)
                               GestureDetector(
-                                onTap: () {
-                                  if (conversation.repliedToMsgId != null) {
-                                    onReplyTap?.call(conversation.repliedToMsgId!);
-                                  }
-                                },
-                                child: Container(
-                                  margin: const EdgeInsets.only(bottom: 6),
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.04),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border(
-                                      left: BorderSide(
-                                        color: AppColors.primary,
-                                        width: 3,
-                                      ),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                    Flexible(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            conversation.repliedToSenderName == 'Manager' ? 'Manager' : 'You',
-                                            style: TextStyle(
-                                              fontSize: 9.5.rf,
-                                              fontWeight: FontWeight.bold,
-                                              color: AppColors.primary,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            _replyPreviewText(conversation.repliedToText, conversation.repliedToImageUrl),
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 9.5.rf,
-                                              color: AppColors.textSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    if (conversation.repliedToImageUrl != null &&
-                                        conversation.repliedToImageUrl!.isNotEmpty) ...[
-                                      const SizedBox(width: 8),
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(4),
-                                        child: CachedNetworkImage(
-                                          imageUrl: conversation.repliedToImageUrl!,
-                                          width: 30,
-                                          height: 30,
-                                          fit: BoxFit.cover,
+                                onTap: () => onReplyTap
+                                    ?.call(conversation.repliedToMsgId!),
+                                child: _ReplyStrip(
+                                  senderLabel:
+                                      conversation.repliedToSenderName ==
+                                              'Manager'
+                                          ? 'Manager'
+                                          : (conversation
+                                                  .repliedToSenderName ??
+                                              ''),
+                                  text: conversation.repliedToText,
+                                  imageUrl: conversation.repliedToImageUrl,
+                                  accentColor: AppColors.primary,
+                                  nameColor: AppColors.primary,
+                                  textColor: const Color(0xFF6B7280),
+                                  bgColor:
+                                      AppColors.primary.withOpacity(0.09),
+                                  topLeftRadius: topLeft,
+                                ),
+                              ),
+
+                            // â”€â”€ Image (tap = full-screen viewer) â”€â”€
+                            if (showImage)
+                              GestureDetector(
+                                onTap: hasImage
+                                    ? () => _showFullPhotoDialog(
+                                          context,
+                                          conversation.imageUrl,
+                                          conversation.createdAt,
+                                        )
+                                    : null,
+                                child: _ImageArea(
+                                  hasImage: hasImage,
+                                  imageUrl: conversation.imageUrl,
+                                  loadingColor: const Color(0xFFDDE1E9),
+                                ),
+                              ),
+
+                            // â”€â”€ Text â”€â”€
+                            if (hasMessage)
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  3.5.w,
+                                  showImage
+                                      ? 0.8.h
+                                      : (hasReply ? 0.6.h : 1.h),
+                                  5.w,
+                                  0,
+                                ),
+                                child: _MessageText(
+                                  text: conversation.message,
+                                  color: const Color(0xFF1C1E24),
+                                ),
+                              ),
+
+                            // â”€â”€ Timestamp (inside bubble, right-aligned) â”€â”€
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                  8.w, 0.3.h, 2.5.w, 0.8.h),
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (conversation.isEdited == true)
+                                      Text(
+                                        'edited Â· ',
+                                        style: TextStyle(
+                                          color: const Color(0xFF9CA3AF),
+                                          fontSize: 7.rf,
+                                          fontStyle: FontStyle.italic,
                                         ),
                                       ),
-                                    ],
+                                    Text(
+                                      conversation.createdAt
+                                          .getTimeInAmAndPm(),
+                                      style: TextStyle(
+                                        color: const Color(0xFF9CA3AF),
+                                        fontSize: 8.rf,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
                             ),
-                            if (showImage) ...[
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: Stack(
-                                  children: [
-                                    if (hasImage)
-                                      CachedNetworkImage(
-                                        imageUrl: conversation.imageUrl,
-                                      fit: BoxFit.cover,
-                                      width: double.infinity,
-                                      height: 20.h,
-                                      placeholder: (context, url) => Container(
-                                        height: 20.h,
-                                        color: Colors.grey.shade100,
-                                        child: const LoadingImage(),
-                                      ),
-                                      errorWidget: (context, url, error) =>
-                                          Container(
-                                        height: 20.h,
-                                        color: Colors.grey.shade100,
-                                        child: Icon(
-                                          Icons.broken_image_outlined,
-                                          color: Colors.grey.shade400,
-                                        ),
-                                      ),
-                                    )
-                                    else
-                                      Container(
-                                        height: 20.h,
-                                        width: double.infinity,
-                                        color: Colors.grey.shade100,
-                                        child: const LoadingImage(),
-                                      ),
-                                    Positioned(
-                                      right: 8,
-                                      bottom: 8,
-                                      child: Container(
-                                        padding: const EdgeInsets.all(5),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withOpacity(0.4),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.zoom_in_rounded,
-                                          size: 15,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (hasMessage) SizedBox(height: 1.h),
-                              if (hasMessage)
-                                Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 2.w,
-                                    vertical: 0.3.h,
-                                  ),
-                                  child:
-                                       _MessageText(text: conversation.message, color: AppColors.textColor),
-                                 ),
-                              if (hasMessage) SizedBox(height: 0.3.h),
-                            ] else if (hasMessage)
-                              _MessageText(text: conversation.message, color: AppColors.textColor),
                           ],
                         ),
                       ),
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.only(top: 0.6.h, left: 2.5.w),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (conversation.isEdited == true) ...[
-                          Text(
-                            '(edited)  ',
-                            style: AppTextStyles.smallLabel.copyWith(
-                              color: Colors.grey.shade500,
-                              fontSize: 10.sp,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
-                        Text(
-                          conversation.createdAt.getTimeInAmAndPm(),
-                          style: AppTextStyles.smallLabel.copyWith(
-                            color: Colors.grey.shade500,
-                            fontSize: 12.sp,
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ],
               ),
             ),
           ),
+          // No trailing SizedBox â€” Align handles the left positioning
         ],
       ),
     );
   }
 }
+
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+// ────────────────────────────────────────────────────────────────────────
+
+class _ReplyStrip extends StatelessWidget {
+  final String senderLabel;
+  final String? text;
+  final String? imageUrl;
+  final Color accentColor;
+  final Color nameColor;
+  final Color textColor;
+  final Color bgColor;
+  final double topLeftRadius;
+
+  const _ReplyStrip({
+    required this.senderLabel,
+    required this.text,
+    required this.imageUrl,
+    required this.accentColor,
+    required this.nameColor,
+    required this.textColor,
+    required this.bgColor,
+    required this.topLeftRadius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasImg = imageUrl != null && imageUrl!.isNotEmpty;
+    return Container(
+      decoration: BoxDecoration(
+        color: bgColor,
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: 3,
+              decoration: BoxDecoration(
+                color: accentColor,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(topLeftRadius),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            senderLabel,
+                            style: TextStyle(
+                              fontSize: 9.5.rf,
+                              fontWeight: FontWeight.w700,
+                              color: nameColor,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _replyPreviewText(text, imageUrl),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 9.rf,
+                              color: textColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (hasImg) ...[
+                      const SizedBox(width: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: CachedNetworkImage(
+                          imageUrl: imageUrl!,
+                          width: 36,
+                          height: 36,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+
+class _ImageArea extends StatelessWidget {
+  final bool hasImage;
+  final String imageUrl;
+  final Color loadingColor;
+
+  const _ImageArea({
+    required this.hasImage,
+    required this.imageUrl,
+    required this.loadingColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 65.w,
+      height: 20.h,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (hasImage)
+            CachedNetworkImage(
+              imageUrl: imageUrl,
+              fit: BoxFit.cover,
+              placeholder: (_, __) =>
+                  Container(color: loadingColor, child: const LoadingImage()),
+              errorWidget: (_, __, ___) => Container(
+                color: loadingColor,
+                child: Icon(Icons.broken_image_outlined,
+                    color: Colors.white.withOpacity(0.5)),
+              ),
+            )
+          else
+            Container(color: loadingColor, child: const LoadingImage()),
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              height: 36,
+              color: Colors.black.withOpacity(0.22),
+            ),
+          ),
+          Positioned(
+            right: 8,
+            bottom: 8,
+            child: Icon(Icons.zoom_out_map_rounded,
+                size: 16, color: Colors.white.withOpacity(0.9)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────
 
 String _replyPreviewText(String? text, String? imageUrl) {
   if (text != null && text.isNotEmpty && text != 'Photo') return text;
@@ -321,10 +380,11 @@ class _MessageTextState extends State<_MessageText> {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppTextStyles.estateInfoCardText.copyWith(
+    final style = TextStyle(
       color: widget.color,
-      fontSize: 13.5.sp,
-      height: 1.4,
+      fontSize: 10.5.rf,
+      height: 1.48,
+      fontWeight: FontWeight.w400,
     );
 
     final textPainter = TextPainter(
@@ -333,9 +393,7 @@ class _MessageTextState extends State<_MessageText> {
       textDirection: ui.TextDirection.ltr,
     )..layout(maxWidth: double.infinity);
 
-    final isLong = textPainter.didExceedMaxLines;
-
-    if (!isLong) {
+    if (!textPainter.didExceedMaxLines) {
       return Text(widget.text, style: style);
     }
 
@@ -354,11 +412,9 @@ class _MessageTextState extends State<_MessageText> {
           child: Text(
             _expanded ? 'Show less' : 'Read more',
             style: TextStyle(
-              fontSize: 10.5.sp,
-              color: widget.color.withOpacity(0.7),
+              fontSize: 10.rf,
+              color: AppColors.primary,
               fontWeight: FontWeight.w600,
-              decoration: TextDecoration.underline,
-              decorationColor: widget.color.withOpacity(0.5),
             ),
           ),
         ),
