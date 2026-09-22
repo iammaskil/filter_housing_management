@@ -158,8 +158,8 @@ class FP {
   /// `/estates/{eId}/guard_auth_logs`
   static String guardAuthLogs(String eId) => 'estates/$eId/guard_auth_logs';
 
-  /// `/estates/{eId}/panics`
-  static String panics(String eId) => 'estates/$eId/panics';
+  /// `/panics`
+  static const String panics = 'panics';
 
   /// `/estates/{eId}/deleted_residents`
   static String deletedResidents(String eId) =>

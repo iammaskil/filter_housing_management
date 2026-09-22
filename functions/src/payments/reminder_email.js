@@ -58,7 +58,7 @@ export async function sendReminderEmail({
   ];
 
   const introTextFinal = [
-    `⚠️ URGENT: Your grace period for <strong>${itemName}</strong> ends on <strong>${graceEndFormatted}</strong> — less than 2 days away!`,
+    `Your grace period for <strong>${itemName}</strong> ends on <strong>${graceEndFormatted}</strong> — less than 24 hours away!`,
     `Your payment for <strong>${address}</strong> must be completed immediately to avoid access card deactivation.`,
   ];
 
@@ -88,7 +88,7 @@ export async function sendReminderEmail({
           instructions: 'Pay immediately through the Filter app to maintain your access:',
           button: {
             color: '#DC2626',
-            text: '🚨 Pay Now',
+            text: 'Pay Now',
             link: 'https://filter-2abf1.web.app',
           },
         },

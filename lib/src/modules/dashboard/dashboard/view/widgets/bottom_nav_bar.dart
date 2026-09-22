@@ -1,4 +1,8 @@
 import 'dart:math';
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
+import 'package:intl/intl.dart';
 
 import 'package:filter_housing_management_app/src/common/model/panic_model.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -328,6 +332,8 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
   bool _isActivated = false;
   bool _isSending = false;
   double _dragProgress = 0;
+  int _countdown = 5;
+  Timer? _timer;
 
   // Track dimensions
   static const double _buttonSize = 60.0;
@@ -370,13 +376,22 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
     setState(() {
       _isSending = true;
       _dragProgress = 1;
+      _countdown = 5;
     });
 
-    // Delay to show "Sending panic..." message
-    await Future.delayed(const Duration(milliseconds: 1500));
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) { timer.cancel(); return; }
+      if (!_isSending) { timer.cancel(); return; }
+      setState(() { _countdown--; });
+      if (_countdown <= 0) {
+        timer.cancel();
+        _executePanic();
+      }
+    });
+  }
 
+  void _executePanic() {
     if (!mounted) return;
-
     // Send the panic alert
     if (widget.panicState.panicLoadingState == PanicLoadingState.idle) {
       final user = widget.ref.read(userProvider).user.value;
@@ -399,6 +414,33 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
     if (mounted) {
       Navigator.pop(context);
     }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _cancelPanic() {
+    _timer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _isSending = false;
+      _isActivated = false;
+      _dragOffset = 0;
+      _dragProgress = 0;
+      _countdown = 5;
+    });
+  }
+
+  void _showPanicLogs(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => _PanicLogsScreen(ref: widget.ref),
+      ),
+    );
   }
 
   @override
@@ -425,7 +467,37 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 16),
+          // Logs button row
+          Align(
+            alignment: Alignment.centerRight,
+            child: GestureDetector(
+              onTap: () => _showPanicLogs(context),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.history_rounded, size: 14, color: Colors.grey.shade600),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Logs',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
 
           // Pulsing icon with scale animation
           TweenAnimationBuilder<double>(
@@ -485,7 +557,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
           const SizedBox(height: 8),
           Text(
             _isSending
-                ? 'Sending panic alert...'
+                ? 'Sending in $_countdown...'
                 : _isActivated
                     ? 'Emergency alert activated!'
                     : 'Swipe right to alert security',
@@ -640,8 +712,18 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
           ),
           const SizedBox(height: 32),
 
-          // Cancel button
-          if (!_isActivated && !_isSending)
+          // Cancel / Cancel Alert button
+          if (_isSending)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: AppButton.outline(
+                text: 'Cancel Alert',
+                textColor: AppColors.error,
+                borderColor: AppColors.error,
+                onPressed: _cancelPanic,
+              ),
+            )
+          else if (!_isActivated)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 40),
               child: AppButton.outline(
@@ -654,6 +736,192 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
           const SizedBox(height: 16),
         ],
       ),
+    );
+  }
+}
+
+// ── Panic History Full Screen ───────────────────────────────────────────────
+
+class _PanicLogsScreen extends StatelessWidget {
+  final WidgetRef ref;
+  const _PanicLogsScreen({required this.ref});
+
+  Color _statusColor(String? status) {
+    switch (status) {
+      case 'acknowledged': return const Color(0xFF10B981);
+      case 'delivered': return const Color(0xFFF59E0B);
+      default: return const Color(0xFFEF4444);
+    }
+  }
+
+  IconData _statusIcon(String? status) {
+    switch (status) {
+      case 'acknowledged': return Icons.check_circle_rounded;
+      case 'delivered': return Icons.notifications_active_rounded;
+      default: return Icons.warning_rounded;
+    }
+  }
+
+  String _statusLabel(String? status) {
+    switch (status) {
+      case 'acknowledged': return 'Responded';
+      case 'delivered': return 'Delivered';
+      default: return 'Sent';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ref.read(userProvider).user.value;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_rounded, size: 20),
+          color: const Color(0xFF1E293B),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Panic History',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF1E293B),
+          ),
+        ),
+        centerTitle: false,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: const Color(0xFFE2E8F0)),
+        ),
+      ),
+      body: user == null
+          ? const Center(child: Text('User not found'))
+          : StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection(FP.panics)
+                  .where('uid', isEqualTo: user.uid)
+                  .orderBy('createdAt', descending: true)
+                  .limit(50)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      color: Color(0xFFEF4444),
+                      strokeWidth: 2,
+                    ),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.error_outline_rounded, size: 48, color: Colors.grey.shade400),
+                        const SizedBox(height: 12),
+                        Text('Could not load panic history',
+                            style: TextStyle(color: Colors.grey.shade600, fontSize: 15)),
+                      ],
+                    ),
+                  );
+                }
+
+                final docs = snapshot.data?.docs ?? [];
+
+                if (docs.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFEF2F2),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.history_rounded, size: 48, color: Colors.grey.shade400),
+                        ),
+                        const SizedBox(height: 20),
+                        Text('No panic alerts sent yet',
+                            style: TextStyle(color: Colors.grey.shade800, fontSize: 17, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 8),
+                        Text('Your past panic alerts will appear here.',
+                            style: TextStyle(color: Colors.grey.shade500, fontSize: 13)),
+                      ],
+                    ),
+                  );
+                }
+
+                return ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                  itemCount: docs.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final data = docs[index].data() as Map<String, dynamic>;
+                    final status = data['status'] as String?;
+                    final createdAtStr = data['createdAt'] as String?;
+                    final date = createdAtStr != null ? DateTime.tryParse(createdAtStr)?.toLocal() : null;
+                    final color = _statusColor(status);
+                    final icon = _statusIcon(status);
+                    final label = _statusLabel(status);
+
+                    return Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+                            child: Icon(icon, color: color, size: 22),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: color.withOpacity(0.12),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(label,
+                                      style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  date != null
+                                      ? '${DateFormat('MMM d, yyyy').format(date)}  •  ${DateFormat('h:mm a').format(date)}'
+                                      : 'Unknown time',
+                                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_right_rounded, color: Colors.grey.shade300, size: 20),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
     );
   }
 }

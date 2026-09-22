@@ -63,12 +63,16 @@ class PaystackRepository {
     bool? includesOneTimeBill,
   }) async {
     try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user == null) {
+      final authUser = FirebaseAuth.instance.currentUser;
+      if (authUser == null) {
         return Right(Failure(message: 'User not logged in'));
       }
-      final residentId = user.uid;
-      await user.getIdToken(true);
+      final residentId = authUser.uid;
+      await authUser.getIdToken(true);
+      
+      final userState = _reader(userProvider);
+      final estateUser = userState.user.value;
+      
       final callable =
           FirebaseFunctions.instance.httpsCallable('initializeEstatePayment');
 
@@ -78,6 +82,8 @@ class PaystackRepository {
         'amount': amount,
         'paymentType': type.name,
         'description': description ?? _defaultDescription(type),
+        'residentName': estateUser?.name ?? 'Resident',
+        'residentAddress': estateUser?.houseNumber ?? '',
         if (billId != null) 'billId': billId,
         if (monthsPaid != null) 'monthsPaid': monthsPaid,
         if (includesOneTimeBill != null) 'includesOneTimeBill': includesOneTimeBill,

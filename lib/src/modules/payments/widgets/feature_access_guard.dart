@@ -247,46 +247,61 @@ class FeatureAccessGuard extends ConsumerWidget {
     return Container(
       width: double.infinity,
       margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
-      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
+      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
       decoration: BoxDecoration(
-        color: AppColors.amberLight,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.amber.withOpacity(0.32)),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFDE68A), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFF59E0B).withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(Icons.warning_amber_rounded,
-                color: AppColors.amber, size: 4.5.w),
+          Container(
+            padding: EdgeInsets.all(1.5.w),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF59E0B).withOpacity(0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.warning_amber_rounded, color: const Color(0xFFD97706), size: 5.w),
           ),
-          SizedBox(width: 2.5.w),
+          SizedBox(width: 3.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   isAutomatedPayments
                       ? (!isMember
-                          ? 'Your payment is overdue. '
-                            '${daysRemaining != null && daysRemaining > 0 ? '$daysRemaining days remaining' : 'Restriction impending'} '
-                            'before feature restrictions apply.'
-                          : 'Your unit has an overdue payment. Please remind your principal member to complete payment before feature restriction.')
-                      : 'Your access is pending restriction. Please contact the estate manager.',
+                          ? 'Payment Overdue. '
+                            '${daysRemaining != null && daysRemaining > 0 ? '$daysRemaining days left' : 'Impending'} '
+                            'before features are locked.'
+                          : 'Overdue payment. Remind the principal member to pay.')
+                      : 'Access pending restriction. Contact the estate manager.',
                   style: TextStyle(
-                    fontSize: 13.rf,
+                    fontSize: 12.5.rf,
                     color: const Color(0xFF92400E),
-                    fontWeight: FontWeight.w500,
-                    height: 1.45,
+                    fontWeight: FontWeight.w600,
+                    height: 1.3,
                   ),
                 ),
                 if (daysRemaining == 0 && closestGraceEndDate != null && isAutomatedPayments) ...[
-                  SizedBox(height: 1.h),
+                  SizedBox(height: 0.8.h),
                   LiveCountdownBadge(
                     targetDate: closestGraceEndDate,
-                    badgeColor: AppColors.amber,
-                    backgroundColor: AppColors.amber.withOpacity(0.1),
+                    badgeColor: const Color(0xFFD97706),
+                    backgroundColor: const Color(0xFFF59E0B).withOpacity(0.1),
                     prefix: 'Restriction in ',
                     isCompact: true,
                   ),
@@ -294,6 +309,38 @@ class FeatureAccessGuard extends ConsumerWidget {
               ],
             ),
           ),
+          if (!isMember && isAutomatedPayments) ...[
+            SizedBox(width: 2.w),
+            GestureDetector(
+              onTap: () => context.push('/payments'),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFF59E0B).withOpacity(0.3),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  'Pay Now',
+                  style: TextStyle(
+                    fontSize: 11.5.rf,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -305,49 +352,70 @@ class FeatureAccessGuard extends ConsumerWidget {
     return Container(
       width: double.infinity,
       margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
-      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
+      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
       decoration: BoxDecoration(
-        color: AppColors.statusErrorLight,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.statusError.withOpacity(0.22)),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFEF2F2), Color(0xFFFEE2E2)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFECACA), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFEF4444).withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(Icons.block_rounded, color: AppColors.statusError, size: 4.w),
-          SizedBox(width: 2.5.w),
+          Container(
+            padding: EdgeInsets.all(1.5.w),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEF4444).withOpacity(0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.lock_outline_rounded, color: const Color(0xFFDC2626), size: 4.5.w),
+          ),
+          SizedBox(width: 3.w),
           Expanded(
             child: Text(
               isAutomatedPayments
                   ? (!isMember
                       ? 'Feature restricted due to overdue payments.'
-                      : 'Feature restricted. Please ask your principal member to complete outstanding payments to regain access.')
-                  : 'Feature restricted. Please contact the estate manager.',
+                      : 'Feature restricted. Ask principal member to pay.')
+                  : 'Feature restricted. Contact estate manager.',
               style: TextStyle(
-                fontSize: 11.rf,
-                color: AppColors.statusError,
+                fontSize: 12.rf,
+                color: const Color(0xFF991B1B),
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          SizedBox(width: 2.w),
-          (!isMember && isAutomatedPayments) ? GestureDetector(
-            onTap: () => context.push('/payments'),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
-              decoration: BoxDecoration(
-                color: AppColors.statusError,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                'Pay Now',
-                style: TextStyle(
-                  fontSize: 12.rf,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
+          if (isAutomatedPayments && !isMember) ...[
+            SizedBox(width: 2.w),
+            GestureDetector(
+              onTap: () => context.push('/payments'),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDC2626),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Pay Now',
+                  style: TextStyle(
+                    fontSize: 12.rf,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
-          ): SizedBox(),
+          ],
         ],
       ),
     );

@@ -4,12 +4,12 @@
  * Replaces the standalone Render cron service.
  * Schedules:
  *   1. hourlyPaymentReminderCron: Every hour (0 * * * * WAT) -> grace period entries & bills
- *   2. dailyPaymentReminderCron: Daily at 9:00 AM WAT (0 9 * * * WAT) -> final 48h deadlines
- *   3. testPaymentReminders: HTTPS Callable for on-demand testing & diagnostic checks
+ *   2. testPaymentReminders: HTTPS Callable for on-demand testing & diagnostic checks
  */
 
 import { pubsub, https as httpsv1, runWith } from 'firebase-functions/v1';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getMessaging } from 'firebase-admin/messaging';
 import { sendReminderEmail } from './reminder_email.js';
 
 const db = () => getFirestore();
@@ -23,7 +23,6 @@ function toMillis(ts) {
 
 /**
  * Returns true if the estate is running automated payments.
- * Cached in-process to avoid duplicate reads during a single execution.
  */
 const _estateAutoCache = new Map();
 async function isAutomatedEstate(estateId) {
@@ -57,10 +56,57 @@ async function getResidentUser(residentId, estateId) {
   return user;
 }
 
+/**
+ * Helper to get the global SLA grace period reminder frequency (default 1)
+ */
+const _graceFreqCache = new Map();
+async function getGraceReminderFrequency(estateId) {
+  if (!estateId) return 1;
+  if (_graceFreqCache.has(estateId)) return _graceFreqCache.get(estateId);
+
+  const snap = await db()
+    .collection('estates')
+    .doc(estateId)
+    .collection('sla_config')
+    .doc('Low')
+    .get();
+    
+  const freq = snap.exists ? (snap.data().grace_period_reminder_frequency_days || 1) : 1;
+  _graceFreqCache.set(estateId, freq);
+  return freq;
+}
+
+/**
+ * Push Notification Helper
+ */
+async function sendPushNotification(residentId, estateId, title, body) {
+  try {
+    const tokenDoc = await db()
+      .collection('estates')
+      .doc(estateId)
+      .collection('tokens')
+      .doc(residentId)
+      .get();
+
+    if (!tokenDoc.exists) return;
+
+    const fcmToken = tokenDoc.data().token;
+
+    await getMessaging().send({
+      token: fcmToken,
+      notification: { title, body },
+    });
+  } catch (err) {
+    console.error(`[PUSH] Failed for ${residentId}:`, err);
+  }
+}
+
 // ─── Section 1: Dues ─────────────────────────────────────────────────────────
 
 export async function checkDuesGracePeriodEntries() {
-  console.log('[DUES] Starting grace period entry check...');
+  console.log('[DUES] Starting grace period check...');
+  const now = new Date();
+  const nowMillis = now.getTime();
 
   const snap = await db()
     .collectionGroup('resident_payments')
@@ -69,215 +115,121 @@ export async function checkDuesGracePeriodEntries() {
 
   if (snap.empty) {
     console.log('[DUES] No residents currently in grace period.');
-    return { sent: 0, skipped: 0 };
+    return { sentGrace: 0, sentFinal: 0, skipped: 0 };
   }
 
-  let sent = 0,
-    skipped = 0;
+  let sentGrace = 0, sentFinal = 0, skipped = 0;
+  
   for (const doc of snap.docs) {
     const payment = doc.data();
     const residentId = payment.resident_id || doc.id;
     const estateId = payment.estate_id;
-    if (!estateId) {
-      skipped++;
-      continue;
-    }
-
-    if (!(await isAutomatedEstate(estateId))) {
-      skipped++;
-      continue;
-    }
-
-    const cycleKey = `dues_${toMillis(payment.next_due_date)}`;
-
-    try {
-      const logRef = db().collection('payment_email_logs').doc(residentId);
-      const logSnap = await logRef.get();
-      if ((logSnap.data() ?? {}).graceSentCycleKey === cycleKey) {
-        skipped++;
-        continue;
-      }
-
-      const user = await getResidentUser(residentId, estateId);
-      if (!user || !user.email) {
-        skipped++;
-        continue;
-      }
-
-      // Fetch Dues Info
-      let duesAmount = payment.dues_amount;
-      let frequency = payment.billing_frequency;
-
-      const planId = payment.housing_plan_id || user.housing_plan_id;
-      if ((!duesAmount || !frequency) && planId) {
-        const planSnap = await db()
-          .collection('estates')
-          .doc(estateId)
-          .collection('housing_plans')
-          .doc(planId)
-          .get();
-        if (planSnap.exists) {
-          const plan = planSnap.data();
-          duesAmount = duesAmount || plan.dues_amount;
-          frequency = frequency || plan.dues_frequency;
-        }
-      }
-
-      if (!duesAmount || !frequency) {
-        const configSnap = await db()
-          .collection('estates')
-          .doc(estateId)
-          .collection('payment_config')
-          .doc(estateId)
-          .get();
-        const config = configSnap.exists ? configSnap.data() : null;
-        duesAmount = duesAmount || config?.dues_amount || 0;
-        frequency = frequency || config?.billing_frequency || 'monthly';
-      }
-
-      const credit = payment.prorata_credit_remaining || 0;
-      const netAmount = Math.max(0, duesAmount - credit);
-
-      await sendReminderEmail({
-        reminderType: 'grace_period',
-        paymentType: 'dues',
-        user,
-        itemName: 'estate dues',
-        amount: netAmount,
-        dueDate: payment.next_due_date,
-        graceEndDate: payment.grace_end_date,
-        frequency: frequency,
-      });
-
-      await logRef.set(
-        { graceSentCycleKey: cycleKey, graceSentAt: new Date() },
-        { merge: true }
-      );
-      sent++;
-    } catch (err) {
-      console.error(`[DUES] Error processing ${residentId}:`, err.message);
-    }
-  }
-  console.log(`[DUES] Grace check done — sent: ${sent}, skipped: ${skipped}`);
-  return { sent, skipped };
-}
-
-export async function checkDuesFinalDeadlines() {
-  const now = new Date();
-  const in48Hours = new Date(now.getTime() + 48 * 3600000);
-  console.log('[DUES] Starting final deadline check...');
-
-  const snap = await db()
-    .collectionGroup('resident_payments')
-    .where('status', '==', 'grace')
-    .get();
-
-  if (snap.empty) {
-    console.log('[DUES] No residents in grace period.');
-    return { sent: 0, skipped: 0 };
-  }
-
-  let sent = 0,
-    skipped = 0;
-  for (const doc of snap.docs) {
-    const payment = doc.data();
-    const residentId = payment.resident_id || doc.id;
-    const estateId = payment.estate_id;
-    if (!estateId) {
-      skipped++;
-      continue;
-    }
-
-    if (!(await isAutomatedEstate(estateId))) {
+    
+    if (!estateId || !(await isAutomatedEstate(estateId))) {
       skipped++;
       continue;
     }
 
     const graceEndMillis = toMillis(payment.grace_end_date);
-    if (
-      !graceEndMillis ||
-      graceEndMillis > in48Hours.getTime() ||
-      graceEndMillis <= now.getTime()
-    ) {
+    if (!graceEndMillis || graceEndMillis <= nowMillis) {
       skipped++;
       continue;
     }
 
+    const timeRemainingMillis = graceEndMillis - nowMillis;
+    const isFinal24h = timeRemainingMillis <= 24 * 3600000;
+
+    const cycleKey = `dues_${toMillis(payment.next_due_date)}`;
     const finalKey = `dues_final_${graceEndMillis}`;
+
     try {
       const logRef = db().collection('payment_email_logs').doc(residentId);
-      if (((await logRef.get()).data() ?? {}).finalReminderKey === finalKey) {
-        skipped++;
-        continue;
-      }
+      const logData = (await logRef.get()).data() ?? {};
 
-      const user = await getResidentUser(residentId, estateId);
-      if (!user || !user.email) {
-        skipped++;
-        continue;
-      }
+      // 1. Check if we need to send the final 24h guarantee message
+      if (isFinal24h) {
+        if (logData.finalReminderKey === finalKey) {
+          skipped++;
+          continue;
+        }
 
-      let duesAmount = payment.dues_amount;
-      let frequency = payment.billing_frequency;
+        const user = await getResidentUser(residentId, estateId);
+        if (!user || !user.email) {
+          skipped++;
+          continue;
+        }
 
-      const planId = payment.housing_plan_id || user.housing_plan_id;
-      if ((!duesAmount || !frequency) && planId) {
-        const planSnap = await db()
-          .collection('estates')
-          .doc(estateId)
-          .collection('housing_plans')
-          .doc(planId)
-          .get();
-        if (planSnap.exists) {
-          const plan = planSnap.data();
-          duesAmount = duesAmount || plan.dues_amount;
-          frequency = frequency || plan.dues_frequency;
+        await sendReminderEmail({
+          reminderType: 'final_reminder',
+          paymentType: 'dues',
+          user,
+          itemName: 'estate dues',
+          amount: payment.dues_amount || 0,
+          dueDate: payment.next_due_date,
+          graceEndDate: payment.grace_end_date,
+          frequency: payment.billing_frequency || 'monthly',
+        });
+        
+        await sendPushNotification(
+          residentId, 
+          estateId, 
+          'Payment Access Restriction Notice', 
+          'Your dues payment grace period expires in less than 24 hours. Please pay to avoid access restriction.'
+        );
+
+        await logRef.set({ finalReminderKey: finalKey, finalReminderSentAt: now }, { merge: true });
+        sentFinal++;
+      } 
+      // 2. Otherwise, check standard frequency
+      else {
+        const frequencyDays = await getGraceReminderFrequency(estateId);
+        const lastSentAtMillis = logData.graceSentCycleKey === cycleKey && logData.graceSentAt ? toMillis(logData.graceSentAt) : 0;
+        
+        if (nowMillis - lastSentAtMillis >= frequencyDays * 24 * 3600000) {
+          const user = await getResidentUser(residentId, estateId);
+          if (!user || !user.email) {
+            skipped++;
+            continue;
+          }
+
+          await sendReminderEmail({
+            reminderType: 'grace_period',
+            paymentType: 'dues',
+            user,
+            itemName: 'estate dues',
+            amount: payment.dues_amount || 0,
+            dueDate: payment.next_due_date,
+            graceEndDate: payment.grace_end_date,
+            frequency: payment.billing_frequency || 'monthly',
+          });
+
+          await sendPushNotification(
+            residentId, 
+            estateId, 
+            'Dues Payment Reminder', 
+            'This is a friendly reminder that your dues payment is currently in its grace period.'
+          );
+
+          await logRef.set({ graceSentCycleKey: cycleKey, graceSentAt: now }, { merge: true });
+          sentGrace++;
+        } else {
+          skipped++;
         }
       }
-
-      if (!duesAmount || !frequency) {
-        const configSnap = await db()
-          .collection('estates')
-          .doc(estateId)
-          .collection('payment_config')
-          .doc(estateId)
-          .get();
-        const config = configSnap.exists ? configSnap.data() : null;
-        duesAmount = duesAmount || config?.dues_amount || 0;
-        frequency = frequency || config?.billing_frequency || 'monthly';
-      }
-
-      const credit = payment.prorata_credit_remaining || 0;
-      const netAmount = Math.max(0, duesAmount - credit);
-
-      await sendReminderEmail({
-        reminderType: 'final_reminder',
-        paymentType: 'dues',
-        user,
-        itemName: 'estate dues',
-        amount: netAmount,
-        dueDate: payment.next_due_date,
-        graceEndDate: payment.grace_end_date,
-        frequency: frequency,
-      });
-
-      await logRef.set(
-        { finalReminderKey: finalKey, finalReminderSentAt: new Date() },
-        { merge: true }
-      );
-      sent++;
     } catch (err) {
-      console.error(`[DUES] Final error for ${residentId}:`, err.message);
+      console.error(`[DUES] Error processing ${residentId}:`, err.message);
     }
   }
-  console.log(`[DUES] Final check done — sent: ${sent}, skipped: ${skipped}`);
-  return { sent, skipped };
+  console.log(`[DUES] Check done — Grace: ${sentGrace}, Final: ${sentFinal}, Skipped: ${skipped}`);
+  return { sentGrace, sentFinal, skipped };
 }
 
 // ─── Section 2: Rent ─────────────────────────────────────────────────────────
 
 export async function checkRentGracePeriodEntries() {
-  console.log('[RENT] Starting grace period entry check...');
+  console.log('[RENT] Starting grace period check...');
+  const now = new Date();
+  const nowMillis = now.getTime();
 
   const snap = await db()
     .collectionGroup('resident_rent')
@@ -286,155 +238,115 @@ export async function checkRentGracePeriodEntries() {
 
   if (snap.empty) {
     console.log('[RENT] No residents currently in grace period.');
-    return { sent: 0, skipped: 0 };
+    return { sentGrace: 0, sentFinal: 0, skipped: 0 };
   }
 
-  let sent = 0,
-    skipped = 0;
+  let sentGrace = 0, sentFinal = 0, skipped = 0;
+  
   for (const doc of snap.docs) {
     const rent = doc.data();
     const residentId = rent.resident_id || doc.id;
     const estateId = rent.estate_id;
-    if (!estateId) {
-      skipped++;
-      continue;
-    }
-
-    if (!(await isAutomatedEstate(estateId))) {
+    
+    if (!estateId || !(await isAutomatedEstate(estateId))) {
       skipped++;
       continue;
     }
 
     const graceDays = rent.grace_period_days || 0;
-    const graceEndMillis =
-      toMillis(rent.next_rent_due_date) + graceDays * 86400000;
+    const graceEndMillis = toMillis(rent.next_rent_due_date) + graceDays * 86400000;
+    
+    if (!graceEndMillis || graceEndMillis <= nowMillis) {
+      skipped++;
+      continue;
+    }
+
+    const timeRemainingMillis = graceEndMillis - nowMillis;
+    const isFinal24h = timeRemainingMillis <= 24 * 3600000;
+
     const cycleKey = `rent_${toMillis(rent.next_rent_due_date)}`;
+    const finalKey = `rent_final_${graceEndMillis}`;
 
     try {
       const logRef = db().collection('payment_email_logs').doc(residentId);
-      if (((await logRef.get()).data() ?? {}).rentGraceCycleKey === cycleKey) {
-        skipped++;
-        continue;
+      const logData = (await logRef.get()).data() ?? {};
+
+      // 1. Check final 24h guarantee
+      if (isFinal24h) {
+        if (logData.rentFinalReminderKey === finalKey) {
+          skipped++;
+          continue;
+        }
+
+        const user = await getResidentUser(residentId, estateId);
+        if (!user || !user.email) {
+          skipped++;
+          continue;
+        }
+
+        await sendReminderEmail({
+          reminderType: 'final_reminder',
+          paymentType: 'rent',
+          user,
+          itemName: 'rent',
+          amount: rent.rent_amount || 0,
+          dueDate: rent.next_rent_due_date,
+          graceEndDate: new Date(graceEndMillis),
+          frequency: rent.billing_frequency || 'annually',
+        });
+        
+        await sendPushNotification(
+          residentId, 
+          estateId, 
+          'Payment Access Restriction Notice', 
+          'Your rent payment grace period expires in less than 24 hours. Please pay to avoid access restriction.'
+        );
+
+        await logRef.set({ rentFinalReminderKey: finalKey, rentFinalSentAt: now }, { merge: true });
+        sentFinal++;
+      } 
+      // 2. Otherwise, check standard frequency
+      else {
+        const frequencyDays = await getGraceReminderFrequency(estateId);
+        const lastSentAtMillis = logData.rentGraceCycleKey === cycleKey && logData.rentGraceSentAt ? toMillis(logData.rentGraceSentAt) : 0;
+        
+        if (nowMillis - lastSentAtMillis >= frequencyDays * 24 * 3600000) {
+          const user = await getResidentUser(residentId, estateId);
+          if (!user || !user.email) {
+            skipped++;
+            continue;
+          }
+
+          await sendReminderEmail({
+            reminderType: 'grace_period',
+            paymentType: 'rent',
+            user,
+            itemName: 'rent',
+            amount: rent.rent_amount || 0,
+            dueDate: rent.next_rent_due_date,
+            graceEndDate: new Date(graceEndMillis),
+            frequency: rent.billing_frequency || 'annually',
+          });
+
+          await sendPushNotification(
+            residentId, 
+            estateId, 
+            'Rent Payment Reminder', 
+            'This is a friendly reminder that your rent payment is currently in its grace period.'
+          );
+
+          await logRef.set({ rentGraceCycleKey: cycleKey, rentGraceSentAt: now }, { merge: true });
+          sentGrace++;
+        } else {
+          skipped++;
+        }
       }
-
-      const user = await getResidentUser(residentId, estateId);
-      if (!user || !user.email) {
-        skipped++;
-        continue;
-      }
-
-      const credit = rent.prorata_credit_remaining || 0;
-      const netAmount = Math.max(0, (rent.rent_amount ?? 0) - credit);
-
-      await sendReminderEmail({
-        reminderType: 'grace_period',
-        paymentType: 'rent',
-        user,
-        itemName: 'rent',
-        amount: netAmount,
-        dueDate: rent.next_rent_due_date,
-        graceEndDate: new Date(graceEndMillis),
-        frequency: rent.billing_frequency ?? 'annually',
-      });
-
-      await logRef.set(
-        { rentGraceCycleKey: cycleKey, rentGraceSentAt: new Date() },
-        { merge: true }
-      );
-      sent++;
     } catch (err) {
       console.error(`[RENT] Error processing ${residentId}:`, err.message);
     }
   }
-  console.log(`[RENT] Grace check done — sent: ${sent}, skipped: ${skipped}`);
-  return { sent, skipped };
-}
-
-export async function checkRentFinalDeadlines() {
-  const now = new Date();
-  const in48Hours = new Date(now.getTime() + 48 * 3600000);
-  console.log('[RENT] Starting final deadline check...');
-
-  const snap = await db()
-    .collectionGroup('resident_rent')
-    .where('status', '==', 'grace')
-    .get();
-
-  if (snap.empty) {
-    console.log('[RENT] No residents in grace period.');
-    return { sent: 0, skipped: 0 };
-  }
-
-  let sent = 0,
-    skipped = 0;
-  for (const doc of snap.docs) {
-    const rent = doc.data();
-    const residentId = rent.resident_id || doc.id;
-    const estateId = rent.estate_id;
-    if (!estateId) {
-      skipped++;
-      continue;
-    }
-
-    if (!(await isAutomatedEstate(estateId))) {
-      skipped++;
-      continue;
-    }
-
-    const graceDays = rent.grace_period_days || 0;
-    const graceEndMillis =
-      toMillis(rent.next_rent_due_date) + graceDays * 86400000;
-
-    if (
-      !graceEndMillis ||
-      graceEndMillis > in48Hours.getTime() ||
-      graceEndMillis <= now.getTime()
-    ) {
-      skipped++;
-      continue;
-    }
-
-    const finalKey = `rent_final_${graceEndMillis}`;
-    try {
-      const logRef = db().collection('payment_email_logs').doc(residentId);
-      if (
-        ((await logRef.get()).data() ?? {}).rentFinalReminderKey === finalKey
-      ) {
-        skipped++;
-        continue;
-      }
-
-      const user = await getResidentUser(residentId, estateId);
-      if (!user || !user.email) {
-        skipped++;
-        continue;
-      }
-
-      const credit = rent.prorata_credit_remaining || 0;
-      const netAmount = Math.max(0, (rent.rent_amount ?? 0) - credit);
-
-      await sendReminderEmail({
-        reminderType: 'final_reminder',
-        paymentType: 'rent',
-        user,
-        itemName: 'rent',
-        amount: netAmount,
-        dueDate: rent.next_rent_due_date,
-        graceEndDate: new Date(graceEndMillis),
-        frequency: rent.billing_frequency ?? 'annually',
-      });
-
-      await logRef.set(
-        { rentFinalReminderKey: finalKey, rentFinalSentAt: new Date() },
-        { merge: true }
-      );
-      sent++;
-    } catch (err) {
-      console.error(`[RENT] Final error for ${residentId}:`, err.message);
-    }
-  }
-  console.log(`[RENT] Final check done — sent: ${sent}, skipped: ${skipped}`);
-  return { sent, skipped };
+  console.log(`[RENT] Check done — Grace: ${sentGrace}, Final: ${sentFinal}, Skipped: ${skipped}`);
+  return { sentGrace, sentFinal, skipped };
 }
 
 // ─── Section 3: Bills ────────────────────────────────────────────────────────
@@ -444,19 +356,10 @@ async function getTargetUsersForBill(bill) {
 
   const userMap = new Map();
 
-  // 1. Check root /users collection where estate_id == bill.estate_id
-  const rootSnap = await db()
-    .collection('users')
-    .where('estate_id', '==', bill.estate_id)
-    .get();
+  const rootSnap = await db().collection('users').where('estate_id', '==', bill.estate_id).get();
   rootSnap.docs.forEach((d) => userMap.set(d.id, { id: d.id, ...d.data() }));
 
-  // 2. Check estate subcollection /estates/{estate_id}/users
-  const estateSnap = await db()
-    .collection('estates')
-    .doc(bill.estate_id)
-    .collection('users')
-    .get();
+  const estateSnap = await db().collection('estates').doc(bill.estate_id).collection('users').get();
   estateSnap.docs.forEach((d) => {
     if (!userMap.has(d.id)) {
       userMap.set(d.id, { id: d.id, ...d.data() });
@@ -468,21 +371,16 @@ async function getTargetUsersForBill(bill) {
   let users = Array.from(userMap.values());
 
   // Exclude deactivated
-  users = users.filter(
-    (u) =>
-      u.deactivated !== true &&
-      u.is_deactivated !== true &&
-      u.isDeactivated !== true
-  );
+  users = users.filter((u) => u.deactivated !== true && u.is_deactivated !== true && u.isDeactivated !== true);
 
-  // Principals only (unless debug)
+  // Principals only
   users = users.filter((u) => process.env.DEBUG || !u.principal_resident_id);
 
   // Haven't paid
   const paidIds = bill.paid_by_resident_ids || [];
   users = users.filter((u) => !paidIds.includes(u.id));
 
-  // Targeted by specific fields
+  // Targeted
   const targetType = bill.target_type;
   if (targetType === 'specific') {
     const targetIds = bill.target_resident_ids || [];
@@ -490,18 +388,16 @@ async function getTargetUsersForBill(bill) {
   } else if (targetType === 'street') {
     const targetStreets = bill.target_streets || [];
     users = users.filter((u) => {
-      const street =
-        u.block_or_street_name || u.street_name || u.streetName;
+      const street = u.block_or_street_name || u.street_name || u.streetName;
       return street && targetStreets.includes(street);
     });
   }
 
-  // Handle join-date logic (exempt generic targets who joined after creation)
+  // Handle join-date logic
   const billCreatedMillis = toMillis(bill.created_at);
   if (targetType !== 'specific') {
     users = users.filter((u) => {
-      const joinMillis =
-        toMillis(u.created_at) || toMillis(u.joined_at) || 0;
+      const joinMillis = toMillis(u.created_at) || toMillis(u.joined_at) || 0;
       return !(joinMillis > 0 && billCreatedMillis < joinMillis - 60000);
     });
   }
@@ -510,80 +406,8 @@ async function getTargetUsersForBill(bill) {
 }
 
 export async function checkBillsGracePeriodEntries() {
-  const nowMillis = Date.now();
-  console.log('[BILLS] Starting bills grace period entry check...');
-
-  const snap = await db()
-    .collectionGroup('one_time_bills')
-    .where('can_cause_restriction', '==', true)
-    .get();
-
-  if (snap.empty) {
-    console.log('[BILLS] No restricting bills found.');
-    return { sent: 0, skipped: 0 };
-  }
-
-  let sent = 0,
-    skipped = 0;
-  for (const doc of snap.docs) {
-    const bill = doc.data();
-    const billId = doc.id;
-
-    if (bill.expiry_date && toMillis(bill.expiry_date) < nowMillis) continue;
-
-    const baseMillis = toMillis(bill.due_date) || toMillis(bill.created_at);
-    const graceDays = bill.grace_period_days || 0;
-    const graceEndMillis = baseMillis + graceDays * 86400000;
-
-    if (nowMillis <= baseMillis || nowMillis > graceEndMillis) {
-      skipped++;
-      continue;
-    }
-
-    const logKey = `bill_grace_${billId}`;
-    try {
-      const usersToEmail = await getTargetUsersForBill(bill);
-      for (const user of usersToEmail) {
-        if (!user.email) {
-          skipped++;
-          continue;
-        }
-
-        const logRef = db().collection('payment_email_logs').doc(user.id);
-        if (((await logRef.get()).data() ?? {})[logKey] === true) {
-          skipped++;
-          continue;
-        }
-
-        await sendReminderEmail({
-          reminderType: 'grace_period',
-          paymentType: 'bill',
-          user,
-          itemName: `bill: ${bill.title}`,
-          amount: bill.amount ?? 0,
-          dueDate: bill.due_date ?? bill.created_at,
-          graceEndDate: new Date(graceEndMillis),
-        });
-
-        await logRef.set(
-          { [logKey]: true, [`${logKey}_at`]: new Date() },
-          { merge: true }
-        );
-        sent++;
-      }
-    } catch (err) {
-      console.error(`[BILLS] Error processing bill ${billId}:`, err.message);
-    }
-  }
-  console.log(
-    `[BILLS] Grace entry check done — sent: ${sent}, skipped: ${skipped}`
-  );
-  return { sent, skipped };
-}
-
-export async function checkBillsDeadlines() {
-  const nowMillis = Date.now();
-  const in48HoursMillis = nowMillis + 48 * 3600000;
+  const now = new Date();
+  const nowMillis = now.getTime();
   console.log('[BILLS] Starting bills check...');
 
   const snap = await db()
@@ -593,16 +417,15 @@ export async function checkBillsDeadlines() {
 
   if (snap.empty) {
     console.log('[BILLS] No restricting bills found.');
-    return { graceSent: 0, finalSent: 0, skipped: 0 };
+    return { sentGrace: 0, sentFinal: 0, skipped: 0 };
   }
 
-  let graceSent = 0,
-    finalSent = 0,
-    skipped = 0;
+  let sentGrace = 0, sentFinal = 0, skipped = 0;
 
   for (const doc of snap.docs) {
     const bill = doc.data();
     const billId = doc.id;
+    const estateId = bill.estate_id;
 
     if (bill.expiry_date && toMillis(bill.expiry_date) < nowMillis) continue;
 
@@ -612,44 +435,38 @@ export async function checkBillsDeadlines() {
 
     const isPastDue = nowMillis > baseMillis;
     const isInGrace = isPastDue && nowMillis <= graceEndMillis;
-    const isNearingDeadline =
-      isPastDue &&
-      graceEndMillis > nowMillis &&
-      graceEndMillis <= in48HoursMillis;
 
-    if (!isInGrace && !isNearingDeadline) continue;
+    if (!isInGrace) {
+      skipped++;
+      continue;
+    }
 
-    const usersToEmail = await getTargetUsersForBill(bill);
+    const timeRemainingMillis = graceEndMillis - nowMillis;
+    const isFinal24h = timeRemainingMillis <= 24 * 3600000;
 
-    for (const user of usersToEmail) {
-      if (!user.email) {
-        skipped++;
-        continue;
-      }
+    const graceKey = `bill_grace_${billId}`;
+    const finalKey = `bill_final_${billId}`;
 
-      const logRef = db().collection('payment_email_logs').doc(user.id);
-      const logData = (await logRef.get()).data() ?? {};
+    try {
+      const usersToEmail = await getTargetUsersForBill(bill);
+      const frequencyDays = await getGraceReminderFrequency(estateId);
 
-      const graceKey = `bill_grace_${billId}`;
-      const finalKey = `bill_final_${billId}`;
+      for (const user of usersToEmail) {
+        if (!user.email) {
+          skipped++;
+          continue;
+        }
 
-      try {
-        if (isInGrace && !isNearingDeadline && logData[graceKey] !== true) {
-          await sendReminderEmail({
-            reminderType: 'grace_period',
-            paymentType: 'bill',
-            user,
-            itemName: `bill: ${bill.title}`,
-            amount: bill.amount ?? 0,
-            dueDate: bill.due_date ?? bill.created_at,
-            graceEndDate: new Date(graceEndMillis),
-          });
-          await logRef.set(
-            { [graceKey]: true, [`${graceKey}_at`]: new Date() },
-            { merge: true }
-          );
-          graceSent++;
-        } else if (isNearingDeadline && logData[finalKey] !== true) {
+        const logRef = db().collection('payment_email_logs').doc(user.id);
+        const logData = (await logRef.get()).data() ?? {};
+
+        // 1. Check final 24h guarantee
+        if (isFinal24h) {
+          if (logData[finalKey] === true) {
+            skipped++;
+            continue;
+          }
+
           await sendReminderEmail({
             reminderType: 'final_reminder',
             paymentType: 'bill',
@@ -659,33 +476,59 @@ export async function checkBillsDeadlines() {
             dueDate: bill.due_date ?? bill.created_at,
             graceEndDate: new Date(graceEndMillis),
           });
-          await logRef.set(
-            { [finalKey]: true, [`${finalKey}_at`]: new Date() },
-            { merge: true }
+
+          await sendPushNotification(
+            user.id, 
+            estateId, 
+            'Payment Access Restriction Notice', 
+            `Your grace period for bill '${bill.title}' expires in less than 24 hours. Please pay to avoid access restriction.`
           );
-          finalSent++;
-        } else {
-          skipped++;
+
+          await logRef.set({ [finalKey]: true, [`${finalKey}_at`]: now }, { merge: true });
+          sentFinal++;
+        } 
+        // 2. Check standard frequency
+        else {
+          const lastSentAtMillis = logData[graceKey] && logData[`${graceKey}_at`] ? toMillis(logData[`${graceKey}_at`]) : 0;
+          
+          if (nowMillis - lastSentAtMillis >= frequencyDays * 24 * 3600000) {
+            await sendReminderEmail({
+              reminderType: 'grace_period',
+              paymentType: 'bill',
+              user,
+              itemName: `bill: ${bill.title}`,
+              amount: bill.amount ?? 0,
+              dueDate: bill.due_date ?? bill.created_at,
+              graceEndDate: new Date(graceEndMillis),
+            });
+
+            await sendPushNotification(
+              user.id, 
+              estateId, 
+              'Bill Payment Reminder', 
+              `This is a friendly reminder that your bill '${bill.title}' is currently in its grace period.`
+            );
+
+            await logRef.set({ [graceKey]: true, [`${graceKey}_at`]: now }, { merge: true });
+            sentGrace++;
+          } else {
+            skipped++;
+          }
         }
-      } catch (err) {
-        console.error(
-          `[BILLS] Error messaging user ${user.id} for bill:`,
-          err.message
-        );
       }
+    } catch (err) {
+      console.error(`[BILLS] Error processing bill ${billId}:`, err.message);
     }
   }
 
-  console.log(
-    `[BILLS] Check done — graceSent: ${graceSent}, finalSent: ${finalSent}, skipped: ${skipped}`
-  );
-  return { graceSent, finalSent, skipped };
+  console.log(`[BILLS] Check done — Grace: ${sentGrace}, Final: ${sentFinal}, Skipped: ${skipped}`);
+  return { sentGrace, sentFinal, skipped };
 }
 
 // ─── Cloud Function Scheduled Triggers ───────────────────────────────────────
 
 /**
- * Hourly Cron — Checks for newly entering grace period
+ * Hourly Cron — Checks for grace periods and final deadlines
  * Runs at minute 0 of every hour in Africa/Lagos (WAT) timezone.
  */
 export const hourlyPaymentReminderCron = pubsub
@@ -693,30 +536,32 @@ export const hourlyPaymentReminderCron = pubsub
   .timeZone('Africa/Lagos')
   .onRun(async (context) => {
     console.log('[CRON] ⏰ Hourly payment reminder check started...');
+    
+    // Clear in-memory caches so we pull fresh SLA configs every hour 
+    // while still saving thousands of reads during the loops.
+    _estateAutoCache.clear();
+    if (typeof _graceFreqCache !== 'undefined') _graceFreqCache.clear();
+
     try {
       await checkDuesGracePeriodEntries();
       await checkRentGracePeriodEntries();
-      await checkBillsDeadlines();
+      await checkBillsGracePeriodEntries();
     } catch (err) {
       console.error('[CRON] Hourly check failed:', err);
     }
   });
 
 /**
- * Daily 9 AM WAT Cron — Checks for final 48hr deadlines before card restriction
- * Runs at 09:00 AM every day in Africa/Lagos (WAT) timezone.
+ * Daily 9 AM WAT Cron
+ * Retained temporarily to prevent function deletion mismatch, 
+ * but logic is now fully handled in the hourly check.
  */
 export const dailyPaymentReminderCron = pubsub
   .schedule('0 9 * * *')
   .timeZone('Africa/Lagos')
   .onRun(async (context) => {
-    console.log('[CRON] ⏰ Daily 9 AM final deadline check started...');
-    try {
-      await checkDuesFinalDeadlines();
-      await checkRentFinalDeadlines();
-    } catch (err) {
-      console.error('[CRON] Daily final deadline check failed:', err);
-    }
+    console.log('[CRON] ⏰ Daily 9 AM final deadline check (now handled via hourly cron)...');
+    return null;
   });
 
 /**
@@ -731,17 +576,10 @@ export const testPaymentReminders = runWith({
   console.log(`[TEST] Manual payment reminder trigger: mode=${mode}`);
 
   const results = {};
-  if (mode === 'grace' || mode === 'all') {
-    results.duesGrace = await checkDuesGracePeriodEntries();
-    results.rentGrace = await checkRentGracePeriodEntries();
-    results.billsGrace = await checkBillsGracePeriodEntries();
-  }
-  if (mode === 'final' || mode === 'all') {
-    results.duesFinal = await checkDuesFinalDeadlines();
-    results.rentFinal = await checkRentFinalDeadlines();
-  }
-  if (mode === 'bills' || mode === 'all') {
-    results.bills = await checkBillsDeadlines();
+  if (mode === 'grace' || mode === 'final' || mode === 'all') {
+    results.dues = await checkDuesGracePeriodEntries();
+    results.rent = await checkRentGracePeriodEntries();
+    results.bills = await checkBillsGracePeriodEntries();
   }
 
   return { success: true, results };

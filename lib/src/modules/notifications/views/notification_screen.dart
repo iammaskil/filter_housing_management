@@ -333,17 +333,22 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
 
 Widget leadingNotification(
     NotificationType notificationType, bool isAdmin, String direction) {
+  final primaryColor = AppColors.primary;
+  final bgTint = AppColors.tealLight;
+
   if (isAdmin || notificationType == NotificationType.admin) {
     return _LeadingBubble(
-      bgColor: const Color(0xFFE4FFFC),
-      borderColor: AppColors.greyLight,
-      padding: 0,
-      child: Image.asset(AppAssets.adminNotificationBell, fit: BoxFit.cover),
+      bgColor: bgTint,
+      borderColor: primaryColor.withValues(alpha: 0.3),
+      padding: 7,
+      child: SvgPicture.asset(
+        AppAssets.adminNotifSVG,
+        colorFilter: ColorFilter.mode(primaryColor, BlendMode.srcIn),
+      ),
     );
   }
 
-  final primaryColor = AppColors.primary;
-  final bgTint = AppColors.tealLight;
+  // The rest of the switch statement continues below
 
   switch (notificationType) {
     case NotificationType.notice:

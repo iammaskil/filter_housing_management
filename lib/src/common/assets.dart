@@ -18,6 +18,7 @@ abstract class AppAssets {
   static String get settingsBnb => 'assets/icons/settings_bnb.svg';
   static String get onboardingMaskShape =>
       'assets/images/onboarding_mask_shape.svg';
+  static String get adminNotifSVG => 'assets/icons/admin_notif.svg';
   static String get deliveredImage => 'assets/images/delivered_image.png';
   static String get shareIcon => 'assets/icons/share_icon.svg';
   static String get panic => 'assets/icons/panic.svg';

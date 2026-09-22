@@ -183,7 +183,7 @@ export const initializeEstatePayment = httpsv1.onCall(async (data, context) => {
     throw new httpsv1.HttpsError('unauthenticated', 'You must be signed in to make a payment.');
   }
 
-  const { estateId, residentId, amount, paymentType, description, billId, monthsPaid, includesOneTimeBill } = data;
+  const { estateId, residentId, amount, paymentType, description, billId, monthsPaid, includesOneTimeBill, residentName, residentAddress } = data;
 
   if (!estateId || !residentId || !amount || amount <= 0) {
     throw new httpsv1.HttpsError('invalid-argument', 'estateId, residentId, and a positive amount are required.');
@@ -229,6 +229,8 @@ export const initializeEstatePayment = httpsv1.onCall(async (data, context) => {
           firebase_bill_id: billId || null,
           months_paid: monthsPaid || null,
           includes_one_time_bill: includesOneTimeBill || false,
+          resident_name: residentName || 'Resident',
+          resident_address: residentAddress || '',
         },
       },
       { headers: paystackHeaders() }
@@ -555,7 +557,8 @@ export const paystackWebhook = runWith({ rawBody: true })
 
           const txData = {
             resident_id: residentId || '',
-            resident_name: 'Resident',
+            resident_name: meta.resident_name || 'Resident',
+            resident_address: meta.resident_address || '',
             estate_id: estateId,
             amount: amount,
             type: txType,

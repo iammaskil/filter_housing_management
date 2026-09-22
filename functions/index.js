@@ -721,7 +721,7 @@ export const onCardInventoryChange = firestore
   });
 
 // ── Push Notification Helper ──────────────────────────────────────────────────
-async function sendPushNotification(residentId, estateId, title, body) {
+export async function sendPushNotification(residentId, estateId, title, body) {
   try {
     // Direct doc lookup using uid as token doc ID
     const tokenDoc = await db()
