@@ -121,10 +121,6 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         );
       }
     });
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkAndAutoCloseComplaint();
-    });
   }
 
   @override
@@ -163,89 +159,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     }
   }
 
-  void _checkAndAutoCloseComplaint() async {
-    final status = widget.complaint.status;
-    if (status == StatusType.close ||
-        status == StatusType.completed ||
-        status == 'Closed' ||
-        status == StatusType.cancelled) {
-      return;
-    }
 
-    try {
-      final estateId = widget.complaint.estateId;
-
-      final slaDoc = await FirebaseFirestore.instance
-          .collection('estates')
-          .doc(estateId)
-          .collection('settings')
-          .doc('sla')
-          .get();
-
-      if (!slaDoc.exists) return;
-
-      final data = slaDoc.data();
-      if (data == null) return;
-
-      final autoCloseEnabled = data['autoCloseEnabled'] ?? false;
-      final autoCloseHours = data['autoCloseHours'] ?? 72;
-
-      if (!autoCloseEnabled) return;
-
-      final complaintId = widget.complaint.complaintId;
-
-      final lastMsgQuery = await FirebaseFirestore.instance
-          .collection('estates')
-          .doc(estateId)
-          .collection('complaints')
-          .doc(complaintId)
-          .collection('conversations')
-          .orderBy('created_at', descending: true)
-          .limit(1)
-          .get();
-
-      if (lastMsgQuery.docs.isEmpty) return;
-
-      final lastMsg = lastMsgQuery.docs.first;
-      final createdAt = (lastMsg['created_at'] as Timestamp).toDate();
-      final diff = DateTime.now().difference(createdAt).inHours;
-
-      if (diff >= autoCloseHours) {
-        if (mounted) {
-          setState(() {
-            widget.complaint.status = 'Closed';
-          });
-        }
-
-        await FirebaseFirestore.instance
-            .collection('estates')
-            .doc(estateId)
-            .collection('complaints')
-            .doc(complaintId)
-            .update({'status': 'Closed'});
-
-        final msgId = const Uuid().v4();
-        await FirebaseFirestore.instance
-            .collection('estates')
-            .doc(estateId)
-            .collection('complaints')
-            .doc(complaintId)
-            .collection('conversations')
-            .doc(msgId)
-            .set({
-          'id': msgId,
-          'complaint_id': complaintId,
-          'created_at': Timestamp.now(),
-          'message': 'system:closed_inactivity',
-          'image_url': '',
-          'is_manger': true,
-          'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
-        });
-      }
-    } catch (e) {
-      debugPrint('Error auto-closing complaint: $e');
-    }
-  }
 
   void _markMessagesAsRead(List<ComplaintConversation> conversations,
       {required bool isManager}) {

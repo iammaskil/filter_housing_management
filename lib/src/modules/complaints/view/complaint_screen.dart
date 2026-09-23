@@ -41,6 +41,17 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
   int _limit = 20;
   bool _isMoreLoading = false;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final estateId = ref.read(userProvider).user.valueOrNull?.estateId;
+      if (estateId != null) {
+        ref.read(complainrControllerProvider.notifier).autoCloseIdleComplaints(estateId);
+      }
+    });
+  }
+
   List<_ComplaintListItem> _buildFlatItems(List<Complaint> complaints) {
     final grouped = complaints.sortList();
     final List<_ComplaintListItem> items = [];

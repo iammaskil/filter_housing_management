@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/common/model/notifications_mod
 import 'package:filter_housing_management_app/src/common/model/token_model.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/repository/complaint_repository.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -403,6 +404,74 @@ class ComplaintController extends StateNotifier<ComplaintState> {
       return user.uid;
     } catch (e) {
       return null;
+    }
+  }
+
+  Future<void> autoCloseIdleComplaints(String estateId) async {
+    try {
+      final slaDoc = await FirebaseFirestore.instance
+          .collection('estates')
+          .doc(estateId)
+          .collection('settings')
+          .doc('sla')
+          .get();
+
+      if (!slaDoc.exists) return;
+      final data = slaDoc.data();
+      if (data == null) return;
+
+      final autoCloseEnabled = data['autoCloseEnabled'] ?? false;
+      final autoCloseHours = data['autoCloseHours'] ?? 72;
+
+      if (!autoCloseEnabled) return;
+
+      final openComplaintsQuery = await FirebaseFirestore.instance
+          .collection('estates')
+          .doc(estateId)
+          .collection('complaints')
+          .where('status', isEqualTo: 'Open')
+          .get();
+
+      final now = DateTime.now();
+
+      for (final doc in openComplaintsQuery.docs) {
+        final complaintData = doc.data();
+        if (complaintData['updated_at'] == null) continue;
+
+        final updatedAt = (complaintData['updated_at'] as Timestamp).toDate();
+        final diff = now.difference(updatedAt).inHours;
+
+        if (diff >= autoCloseHours) {
+          final complaintId = doc.id;
+
+          await FirebaseFirestore.instance
+              .collection('estates')
+              .doc(estateId)
+              .collection('complaints')
+              .doc(complaintId)
+              .update({'status': 'Closed'});
+
+          final msgId = const Uuid().v4();
+          await FirebaseFirestore.instance
+              .collection('estates')
+              .doc(estateId)
+              .collection('complaints')
+              .doc(complaintId)
+              .collection('conversations')
+              .doc(msgId)
+              .set({
+            'id': msgId,
+            'complaint_id': complaintId,
+            'created_at': Timestamp.now(),
+            'message': 'system:closed_inactivity',
+            'image_url': '',
+            'is_manger': true,
+            'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error auto-closing idle complaints: $e');
     }
   }
 }
