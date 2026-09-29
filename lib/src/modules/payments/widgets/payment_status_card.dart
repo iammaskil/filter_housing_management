@@ -1,5 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
@@ -36,7 +36,7 @@ class PaymentStatusCard extends ConsumerWidget {
 
   Widget _buildCard(
       BuildContext context,
-      ResidentPaymentStatus? status,
+      ResidentBillingDoc? status,
       PaymentStatusType? computedStatus,
       DateTime? graceEndDate,
       bool isAutomatedPayments) {

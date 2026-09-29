@@ -6,7 +6,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/common/model/unit_invite.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/repository/unit_repository.dart';
@@ -74,7 +74,7 @@ final sentInvitesProvider = StreamProvider<List<UnitInvite>>((ref) {
 ///
 /// If the current user is not a sub-tenant, this returns null.
 final principalPaymentStatusProvider =
-    StreamProvider<ResidentPaymentStatus?>((ref) {
+    StreamProvider<ResidentBillingDoc?>((ref) {
   final user =
       ref.watch(unitUserStreamProvider).value ?? ref.watch(userProvider).user.value;
   if (user == null || user.principalResidentId == null) {
@@ -82,12 +82,12 @@ final principalPaymentStatusProvider =
   }
 
   return FirebaseFirestore.instance
-      .collection(FP.residentPayments(user.estateId))
-      .doc(user.principalResidentId)
+      .collection(FP.residentBilling(user.estateId))
+      .doc('${user.principalResidentId}_dues')
       .snapshots()
       .map((snapshot) {
     if (!snapshot.exists || snapshot.data() == null) return null;
-    return ResidentPaymentStatus.fromMap(snapshot.data()!);
+    return ResidentBillingDoc.fromMap(snapshot.data()!);
   });
 });
 

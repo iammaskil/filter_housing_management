@@ -30,15 +30,7 @@ const P = {
   cardInventory:     (eId) => `estates/${eId}/card_inventory`,
   cardWaitlist:      (eId) => `estates/${eId}/card_waitlist`,
 
-  // @deprecated Use residentBilling instead.
-  residentPayments:  (eId) => `estates/${eId}/resident_payments`,
-  // @deprecated Use residentBillingDoc instead.
-  residentPayment:   (eId, rId) => `estates/${eId}/resident_payments/${rId}`,
 
-  // @deprecated Use residentBilling instead.
-  residentRent:      (eId) => `estates/${eId}/resident_rent`,
-  // @deprecated Use residentBillingDoc instead.
-  residentRentDoc:   (eId, rId) => `estates/${eId}/resident_rent/${rId}`,
 
   // Unified billing collection replacing resident_payments + resident_rent.
   // Doc IDs: `{residentId}_dues` or `{residentId}_rent`.

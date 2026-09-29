@@ -268,8 +268,8 @@ export const purgeExpiredDeactivatedAccounts = pubsub.schedule('0 0 * * *').onRu
             .get();
           const cardsData = cardsSnapshot.docs.map((d) => d.data());
 
-          const paymentDoc = await db().collection('estates').doc(estateId).collection('resident_payments').doc(uid).get();
-          const rentDoc = await db().collection('estates').doc(estateId).collection('resident_rent').doc(uid).get();
+          const paymentDoc = await db().collection('estates').doc(estateId).collection('resident_billing').doc(`${uid}_dues`).get();
+          const rentDoc = await db().collection('estates').doc(estateId).collection('resident_billing').doc(`${uid}_rent`).get();
 
           // Write archive doc
           await db().collection('estates').doc(estateId).collection('deleted_residents').doc(uid).set({

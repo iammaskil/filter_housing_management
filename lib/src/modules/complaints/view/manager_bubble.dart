@@ -6,11 +6,9 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 class ManagerBubble extends StatelessWidget {
@@ -50,7 +48,7 @@ class ManagerBubble extends StatelessWidget {
         conversation.imageUrl.isEmpty && conversation.message.isEmpty;
     final showImage = hasImage || isUploadingImage;
     final hasMessage = conversation.message.isNotEmpty;
-    final hasAvatar = manager.imageUrl != null && manager.imageUrl!.isNotEmpty;
+    final hasAvatar = manager.imageUrl.isNotEmpty;
     final hasReply = conversation.repliedToMsgId != null;
 
     // Dynamic cluster corners â€” left side adapts, right always round

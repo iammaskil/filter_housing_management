@@ -1,6 +1,5 @@
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/widgets/notification_list.dart';
@@ -14,7 +13,6 @@ import 'package:sizer/sizer.dart';
 
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
-import 'package:filter_housing_management_app/src/common/widgets/loading_tile_widget.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/utils/resident_notification_filter.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
@@ -23,7 +21,6 @@ import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.
 import '../../../common/assets.dart';
 import '../../../common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
-import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
 
 // ── Screen ─────────────────────────────────────────────────────────────────────

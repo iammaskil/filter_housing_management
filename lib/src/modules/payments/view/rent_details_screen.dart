@@ -4,8 +4,7 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/rent_payment_card.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
@@ -44,14 +43,14 @@ class RentDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildContent(BuildContext context, WidgetRef ref, ResidentRentConfig config) {
+  Widget _buildContent(BuildContext context, WidgetRef ref, ResidentBillingDoc config) {
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
     final dateFormat = DateFormat('MMM d, yyyy');
     final actualStatus = ref.watch(rentOnlyStatusProvider) ?? config.status;
     final needsPayment = actualStatus == PaymentStatusType.grace ||
         actualStatus == PaymentStatusType.restricted;
     final isRestricted = actualStatus == PaymentStatusType.restricted;
-    final displayAmount = config.rentAmount;
+    final displayAmount = config.rentAmount ?? 0;
     final (statusLabel, statusIcon, _) = _getStatusAesthetics(actualStatus);
 
     return Column(
@@ -70,7 +69,9 @@ class RentDetailsScreen extends ConsumerWidget {
                 if (actualStatus == PaymentStatusType.grace) ...[
                   Builder(
                     builder: (context) {
-                      final graceEndDate = config.nextRentDueDate.add(Duration(days: config.gracePeriodDays));
+                      final nextDue = config.nextRentDueDate;
+                      if (nextDue == null) return const SizedBox.shrink();
+                      final graceEndDate = nextDue.add(Duration(days: config.gracePeriodDays));
                       final daysLeft = graceEndDate.difference(DateTime.now()).inDays;
                       if (daysLeft == 0) {
                         return Padding(
@@ -265,7 +266,7 @@ class _HeroAmountCard extends StatelessWidget {
 }
 
 class _BreakdownCard extends StatelessWidget {
-  final ResidentRentConfig config;
+  final ResidentBillingDoc config;
   final NumberFormat currencyFormat;
   final DateFormat dateFormat;
 
@@ -299,7 +300,7 @@ class _BreakdownCard extends StatelessWidget {
           _Divider(),
           _DetailRow(
               label: 'Next Due Date',
-              value: dateFormat.format(config.nextRentDueDate),
+              value: config.nextRentDueDate != null ? dateFormat.format(config.nextRentDueDate!) : 'N/A',
               icon: Icons.event_available_rounded),
           _Divider(),
           _DetailRow(
@@ -358,7 +359,7 @@ class _Divider extends StatelessWidget {
 class _BottomAction extends StatelessWidget {
   final bool needsPayment;
   final bool isRestricted;
-  final ResidentRentConfig config;
+  final ResidentBillingDoc config;
   final BuildContext context;
 
   const _BottomAction({

@@ -1,4 +1,4 @@
-import 'resident_payment_status.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 
 /// Feature names for access control
 enum FeatureName {

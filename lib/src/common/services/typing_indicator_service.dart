@@ -48,7 +48,7 @@ class TypingIndicatorService {
     return ref.onValue.map((event) {
       final data = event.snapshot.value;
       if (data == null || data is! Map) return false;
-      for (final entry in (data as Map).entries) {
+      for (final entry in (data).entries) {
         if (entry.key == myUid) continue;
         final val = entry.value;
         if (val is Map && val['isTyping'] == true) {

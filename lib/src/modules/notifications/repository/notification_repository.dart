@@ -172,7 +172,7 @@ class NotificationRepository {
 
       if (notificationReference == null) return;
       final notificationSnapshot = await notificationReference.get();
-      final data = notificationSnapshot.data() as Map<String, dynamic>?;
+      final data = notificationSnapshot.data();
       if (data == null) return;
 
       List<dynamic> pinnedByList = (data['pinned_by'] as List?) ?? [];

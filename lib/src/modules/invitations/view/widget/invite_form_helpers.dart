@@ -12,7 +12,6 @@ import 'package:filter_housing_management_app/src/common/widgets/app_text_form_f
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/circle_shape.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
-import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';

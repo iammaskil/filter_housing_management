@@ -109,8 +109,9 @@ export async function checkDuesGracePeriodEntries() {
   const nowMillis = now.getTime();
 
   const snap = await db()
-    .collectionGroup('resident_payments')
+    .collectionGroup('resident_billing')
     .where('status', '==', 'grace')
+    .where('billing_type', '==', 'dues')
     .get();
 
   if (snap.empty) {
@@ -130,7 +131,8 @@ export async function checkDuesGracePeriodEntries() {
       continue;
     }
 
-    const graceEndMillis = toMillis(payment.grace_end_date);
+    const graceDays = payment.grace_period_days || 0;
+    const graceEndMillis = toMillis(payment.next_due_date) + graceDays * 86400000;
     if (!graceEndMillis || graceEndMillis <= nowMillis) {
       skipped++;
       continue;
@@ -166,7 +168,7 @@ export async function checkDuesGracePeriodEntries() {
           itemName: 'estate dues',
           amount: payment.dues_amount || 0,
           dueDate: payment.next_due_date,
-          graceEndDate: payment.grace_end_date,
+          graceEndDate: new Date(graceEndMillis),
           frequency: payment.billing_frequency || 'monthly',
         });
         
@@ -199,7 +201,7 @@ export async function checkDuesGracePeriodEntries() {
             itemName: 'estate dues',
             amount: payment.dues_amount || 0,
             dueDate: payment.next_due_date,
-            graceEndDate: payment.grace_end_date,
+            graceEndDate: new Date(graceEndMillis),
             frequency: payment.billing_frequency || 'monthly',
           });
 
@@ -232,8 +234,9 @@ export async function checkRentGracePeriodEntries() {
   const nowMillis = now.getTime();
 
   const snap = await db()
-    .collectionGroup('resident_rent')
+    .collectionGroup('resident_billing')
     .where('status', '==', 'grace')
+    .where('billing_type', '==', 'rent')
     .get();
 
   if (snap.empty) {

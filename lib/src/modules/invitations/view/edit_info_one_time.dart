@@ -190,7 +190,7 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
                               ),
                               Switch(
                                 value: _allowExitScan,
-                                activeColor: AppColors.teal,
+                                activeThumbColor: AppColors.teal,
                                 onChanged: (v) =>
                                     setState(() => _allowExitScan = v),
                               ),

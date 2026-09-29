@@ -380,7 +380,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                   // 2c. Request Timeline (Only rendered on active processing cards)
                   if (isProcessingState) ...[
                     SizedBox(height: 2.h),
-                    _RequestTimeline(request: request!),
+                    _RequestTimeline(request: request),
                   ],
 
                   SizedBox(height: 3.h),

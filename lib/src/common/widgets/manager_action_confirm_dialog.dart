@@ -43,7 +43,7 @@ class ManagerActionConfirmDialog extends StatefulWidget {
 
 class _ManagerActionConfirmDialogState
     extends State<ManagerActionConfirmDialog> {
-  bool _isLoading = false;
+  final bool _isLoading = false;
 
   @override
   Widget build(BuildContext context) {

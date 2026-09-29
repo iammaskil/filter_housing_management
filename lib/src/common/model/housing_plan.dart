@@ -162,7 +162,7 @@ class HousingPlan {
     // ── Rent ──────────────────────────────────────────────────────────────
     // Backward-compatible: old plans stored rent under 'rent_amount' / 'billing_frequency'
     final rawRentAmount = map['rent_amount'] as num?;
-    final int? rentAmount = rawRentAmount != null ? rawRentAmount.toInt() : null;
+    final int? rentAmount = rawRentAmount?.toInt();
 
     // Old field was 'billing_frequency' → now 'rent_frequency'
     final rentFrequencyRaw = map['rent_frequency'] ?? map['billing_frequency'];

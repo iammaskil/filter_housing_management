@@ -2,8 +2,7 @@ import 'package:filter_housing_management_app/src/common/model/estate_payment_co
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/model/housing_plan.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/repository/bill_repository.dart';
 import 'package:filter_housing_management_app/src/modules/payments/repository/payment_status_repository.dart';
@@ -44,7 +43,7 @@ final myHousingPlanProvider = StreamProvider<HousingPlan?>((ref) {
 
 
 /// Provides the current resident's payment status.
-final myPaymentStatusProvider = StreamProvider<ResidentPaymentStatus?>((ref) {
+final myPaymentStatusProvider = StreamProvider<ResidentBillingDoc?>((ref) {
   final user = ref.watch(userProvider).user.value;
   if (user == null) return Stream.value(null);
   final repo = ref.watch(paymentStatusRepositoryProvider);
@@ -53,7 +52,7 @@ final myPaymentStatusProvider = StreamProvider<ResidentPaymentStatus?>((ref) {
 
 /// Provides the effective payment status (my own, or principal's if I am a member).
 final effectivePaymentStatusProvider =
-    StreamProvider<ResidentPaymentStatus?>((ref) {
+    StreamProvider<ResidentBillingDoc?>((ref) {
   final user = ref.watch(userProvider).user.value;
   if (user == null) return Stream.value(null);
 
@@ -67,7 +66,7 @@ final effectivePaymentStatusProvider =
 });
 
 /// Provides the current resident's rent config (null if not a tenant).
-final myRentConfigProvider = StreamProvider<ResidentRentConfig?>((ref) {
+final myRentConfigProvider = StreamProvider<ResidentBillingDoc?>((ref) {
   final user = ref.watch(userProvider).user.value;
   if (user == null) return Stream.value(null);
   final repo = ref.watch(rentRepositoryProvider);
@@ -75,7 +74,7 @@ final myRentConfigProvider = StreamProvider<ResidentRentConfig?>((ref) {
 });
 
 /// Provides the principal's rent config (for sub-tenants/members inheriting rent status).
-final principalRentConfigProvider = StreamProvider<ResidentRentConfig?>((ref) {
+final principalRentConfigProvider = StreamProvider<ResidentBillingDoc?>((ref) {
   final userState = ref.watch(userProvider);
   final user = userState.user.value;
   final principalId = user?.principalResidentId;
@@ -84,12 +83,12 @@ final principalRentConfigProvider = StreamProvider<ResidentRentConfig?>((ref) {
 
   final db = ref.read(Dependency.database);
   return db
-      .collection(FP.residentRent(user!.estateId))
-      .doc(principalId)
+      .collection(FP.residentBilling(user!.estateId))
+      .doc('${principalId}_rent')
       .snapshots()
       .map((snapshot) {
     if (!snapshot.exists || snapshot.data() == null) return null;
-    return ResidentRentConfig.fromMap(snapshot.data()!);
+    return ResidentBillingDoc.fromMap(snapshot.data()!);
   });
 });
 
@@ -239,14 +238,14 @@ final duesOnlyStatusProvider = Provider<PaymentStatusType?>((ref) {
 
       // If past due date, compute grace window from plan (now reliable since
       // userProvider reads estate-scoped users with housing_plan_id).
-      if (now.isAfter(status.nextDueDate)) {
+      if (status.nextDueDate != null && now.isAfter(status.nextDueDate!)) {
         final plan = ref.watch(myHousingPlanProvider).asData?.value;
         final config = configAsync.asData?.value;
         final graceDays = plan?.hasDues == true
             ? plan!.duesGracePeriodDays
             : (config?.gracePeriodDays ?? 7);
 
-        final graceEnds = status.nextDueDate.add(Duration(days: graceDays));
+        final graceEnds = status.nextDueDate!.add(Duration(days: graceDays));
         if (now.isAfter(graceEnds)) {
           return PaymentStatusType.restricted;
         }
@@ -280,9 +279,9 @@ final rentOnlyStatusProvider = Provider<PaymentStatusType?>((ref) {
       final now = DateTime.now();
 
       // If past due date, compute grace window
-      if (now.isAfter(config.nextRentDueDate)) {
+      if (config.nextRentDueDate != null && now.isAfter(config.nextRentDueDate!)) {
         final graceEnds =
-            config.nextRentDueDate.add(Duration(days: config.gracePeriodDays));
+            config.nextRentDueDate!.add(Duration(days: config.gracePeriodDays));
         if (now.isAfter(graceEnds)) {
           return PaymentStatusType.restricted;
         }
@@ -327,13 +326,13 @@ final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
 
   // 1. Check dues grace end date
   final status = statusAsync.asData?.value;
-  if (status != null && now.isAfter(status.nextDueDate)) {
+  if (status != null && status.nextDueDate != null && now.isAfter(status.nextDueDate!)) {
     final plan = ref.watch(myHousingPlanProvider).asData?.value;
     final config = configAsync.asData?.value;
     final graceDays = plan?.hasDues == true
         ? plan!.duesGracePeriodDays
         : (config?.gracePeriodDays ?? 7);
-    final duesGraceEnd = status.nextDueDate.add(Duration(days: graceDays));
+    final duesGraceEnd = status.nextDueDate!.add(Duration(days: graceDays));
     if (now.isBefore(duesGraceEnd)) {
       closest = duesGraceEnd;
     }
@@ -370,8 +369,8 @@ final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
   // 3. Check rent grace end date
   final rentConfigAsync = ref.watch(myRentConfigProvider);
   final rentConfig = rentConfigAsync.asData?.value;
-  if (rentConfig != null && now.isAfter(rentConfig.nextRentDueDate)) {
-    final rentGraceEnd = rentConfig.nextRentDueDate
+  if (rentConfig != null && rentConfig.nextRentDueDate != null && now.isAfter(rentConfig.nextRentDueDate!)) {
+    final rentGraceEnd = rentConfig.nextRentDueDate!
         .add(Duration(days: rentConfig.gracePeriodDays));
     if (now.isBefore(rentGraceEnd)) {
       if (closest == null || rentGraceEnd.isBefore(closest)) {
@@ -444,7 +443,7 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
         }
 
         final now = DateTime.now();
-        if (now.isAfter(status.nextDueDate)) {
+        if (status.nextDueDate != null && now.isAfter(status.nextDueDate!)) {
           // Members inherit principal's status — use principal's plan for grace period.
           // principalPaymentStatusProvider already streams the principal's doc;
           // we use the same myHousingPlanProvider (which resolves to the current
@@ -455,7 +454,7 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
               ? plan!.duesGracePeriodDays
               : (config?.gracePeriodDays ?? 7);
 
-          final graceEnds = status.nextDueDate.add(Duration(days: graceDays));
+          final graceEnds = status.nextDueDate!.add(Duration(days: graceDays));
           if (now.isAfter(graceEnds)) {
             return PaymentStatusType.restricted;
           }
@@ -480,8 +479,8 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
     if (rentConfig != null) {
       if (rentConfig.status == PaymentStatusType.restricted) {
         hasRestricted = true;
-      } else if (now.isAfter(rentConfig.nextRentDueDate)) {
-        final rentGraceEnd = rentConfig.nextRentDueDate
+      } else if (rentConfig.nextRentDueDate != null && now.isAfter(rentConfig.nextRentDueDate!)) {
+        final rentGraceEnd = rentConfig.nextRentDueDate!
             .add(Duration(days: rentConfig.gracePeriodDays));
         if (now.isAfter(rentGraceEnd)) {
           // Grace ended — restrict immediately (no status-field guard)
@@ -597,8 +596,8 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
           return PaymentStatusType.restricted;
         }
 
-        if (now.isAfter(rentConfig.nextRentDueDate)) {
-          final rentGraceEnd = rentConfig.nextRentDueDate
+        if (rentConfig.nextRentDueDate != null && now.isAfter(rentConfig.nextRentDueDate!)) {
+          final rentGraceEnd = rentConfig.nextRentDueDate!
               .add(Duration(days: rentConfig.gracePeriodDays));
 
           if (now.isAfter(rentGraceEnd)) {
@@ -611,14 +610,14 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
       }
 
       // 3. Check time-based logic for Dues
-      if (now.isAfter(status.nextDueDate)) {
+      if (status.nextDueDate != null && now.isAfter(status.nextDueDate!)) {
         final plan = ref.watch(myHousingPlanProvider).asData?.value;
         final config = configAsync.asData?.value;
         final graceDays = plan?.hasDues == true
             ? plan!.duesGracePeriodDays
             : (config?.gracePeriodDays ?? 7);
 
-        final graceEnds = status.nextDueDate.add(Duration(days: graceDays));
+        final graceEnds = status.nextDueDate!.add(Duration(days: graceDays));
         if (now.isAfter(graceEnds)) {
           return PaymentStatusType.restricted;
         }

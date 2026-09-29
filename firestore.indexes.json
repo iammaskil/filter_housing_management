@@ -65,6 +65,38 @@
         { "fieldPath": "zone_id", "order": "ASCENDING" },
         { "fieldPath": "end_time", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "resident_billing",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "billing_type", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "resident_billing",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "billing_type", "order": "ASCENDING" },
+        { "fieldPath": "next_due_date", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "resident_billing",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "billing_type", "order": "ASCENDING" },
+        { "fieldPath": "next_rent_due_date", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "resident_billing",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "billing_type", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

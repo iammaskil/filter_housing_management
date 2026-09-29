@@ -366,8 +366,8 @@ export const paystackWebhook = runWith({ rawBody: true })
             const residentPaymentRef = db()
               .collection('estates')
               .doc(estateId)
-              .collection('resident_payments')
-              .doc(residentId);
+              .collection('resident_billing')
+              .doc(`${residentId}_dues`);
 
             const docSnap = await residentPaymentRef.get();
             const docData = docSnap.exists ? docSnap.data() : {};
@@ -449,8 +449,8 @@ export const paystackWebhook = runWith({ rawBody: true })
               const memberRef = db()
                 .collection('estates')
                 .doc(estateId)
-                .collection('resident_payments')
-                .doc(memberId);
+                .collection('resident_billing')
+                .doc(`${memberId}_dues`);
               batch.set(memberRef, {
                 status: 'active',
                 next_due_date: newDueDate,
@@ -463,8 +463,8 @@ export const paystackWebhook = runWith({ rawBody: true })
             const residentRentRef = db()
               .collection('estates')
               .doc(estateId)
-              .collection('resident_rent')
-              .doc(residentId);
+              .collection('resident_billing')
+              .doc(`${residentId}_rent`);
 
             const docSnap = await residentRentRef.get();
             let baseDate = new Date();

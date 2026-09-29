@@ -13,11 +13,8 @@ import 'package:filter_housing_management_app/src/modules/settings/view/delete_a
 import 'package:filter_housing_management_app/src/modules/settings/view/edit_password_screen.dart';
 import 'package:filter_housing_management_app/src/modules/terms/view/terms_of_service_screen.dart';
 import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
-import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -454,7 +451,7 @@ class _SettingsToggleItemState extends ConsumerState<_SettingsToggleItem> {
           ),
           Switch(
             value: isEnabled,
-            activeColor: AppColors.teal,
+            activeThumbColor: AppColors.teal,
             onChanged: (val) async {
               final service = ref.read(biometricServiceProvider);
               if (val) {

@@ -179,7 +179,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                         ),
                       ),
                       value: _allowExitScan,
-                      activeColor: AppColors.primary,
+                      activeThumbColor: AppColors.primary,
                       onChanged: (v) => setState(() => _allowExitScan = v),
                     ),
                   ),

@@ -3,13 +3,11 @@
 // To re-enable, uncomment everything below this banner.
 // ══════════════════════════════════════════════════════════════════════════════
 
-import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/repository/unit_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common/widgets/loading_widget.dart';
-import '../../../utils/utils.dart';
 import '../../../utils/app_snackbar.dart';
 
 final unitControllerProvider =

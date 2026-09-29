@@ -1,6 +1,6 @@
 // ── rent_payment_card.dart ──────────────────────────────────────────────────
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_receipt_sheet.dart';
@@ -13,7 +13,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
 class RentPaymentCard extends ConsumerStatefulWidget {
-  final ResidentRentConfig config;
+  final ResidentBillingDoc config;
 
   const RentPaymentCard({super.key, required this.config});
 
@@ -66,7 +66,7 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
 
   Widget _buildReviewStep(BuildContext context) {
     final config = widget.config;
-    final baseAmount = config.rentAmount * _selectedMultiplier;
+    final baseAmount = (config.rentAmount ?? 0) * _selectedMultiplier;
     final totalMonths = config.billingFrequency.months * _selectedMultiplier;
 
     // Pro-rata credit: applies to 1-cycle payments only, and only if not yet applied.
@@ -167,7 +167,7 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
             PaymentReceiptRowData(
                 'Frequency', _frequencyLabel(config.billingFrequency)),
             PaymentReceiptRowData(
-                'Due Date', _dateFmt.format(config.nextRentDueDate)),
+                'Due Date', config.nextRentDueDate != null ? _dateFmt.format(config.nextRentDueDate!) : 'N/A'),
           ],
         ),
         const SizedBox(height: 20),
@@ -192,8 +192,8 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
         // ── New due date info ────────────────────────────────
         PaymentInfoBox(
           label: 'New Due Date',
-          value: _dateFmt
-              .format(addMonthsSafe(config.nextRentDueDate, totalMonths)),
+          value: _dateFmt.format(
+              addMonthsSafe(config.nextRentDueDate ?? DateTime.now(), totalMonths)),
         ),
         const SizedBox(height: 22),
 
@@ -209,7 +209,7 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
   // ── Step 1: Confirm ───────────────────────────────────────────────────────
 
   Widget _buildConfirmStep(BuildContext context) {
-    final baseAmount = widget.config.rentAmount * _selectedMultiplier;
+    final baseAmount = (widget.config.rentAmount ?? 0) * _selectedMultiplier;
     final availableCredit = widget.config.prorataCreditRemaining;
     final creditApplied = widget.config.prorataCreditApplied;
     final creditToApply =

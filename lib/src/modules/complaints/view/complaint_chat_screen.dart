@@ -4,7 +4,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/circle_button.dart';
-import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
@@ -21,7 +20,6 @@ import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -766,11 +764,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                       .signOffComplaint(complaint.complaintId,
                                           userState.user.value!.uid)
                                       .then((_) {
-                                    if (mounted)
+                                    if (mounted) {
                                       setState(() => _isSigningOff = false);
+                                    }
                                   }).catchError((_) {
-                                    if (mounted)
+                                    if (mounted) {
                                       setState(() => _isSigningOff = false);
+                                    }
                                   });
                                 },
                               ),
@@ -1472,13 +1472,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     Complaint complaint,
     EstateUser estate,
   ) {
-    bool _isSameDay(DateTime date1, DateTime date2) {
+    bool isSameDay(DateTime date1, DateTime date2) {
       return date1.year == date2.year &&
           date1.month == date2.month &&
           date1.day == date2.day;
     }
 
-    String _formatDateHeader(DateTime date) {
+    String formatDateHeader(DateTime date) {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
       final targetDate = DateTime(date.year, date.month, date.day);
@@ -1507,7 +1507,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       }
     }
 
-    Widget _buildDateHeader(DateTime date) {
+    Widget buildDateHeader(DateTime date) {
       return Center(
         child: Container(
           margin: EdgeInsets.only(top: 2.h, bottom: 1.h),
@@ -1517,7 +1517,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            _formatDateHeader(date),
+            formatDateHeader(date),
             style: TextStyle(
               fontSize: 9.5.rf,
               fontWeight: FontWeight.w700,
@@ -1579,7 +1579,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           isFirstOfDay = true;
         } else {
           final olderMsg = reverseData[index + 1];
-          isFirstOfDay = !_isSameDay(msg.createdAt, olderMsg.createdAt);
+          isFirstOfDay = !isSameDay(msg.createdAt, olderMsg.createdAt);
         }
 
         final bool isFirstInGroup;
@@ -1588,7 +1588,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         } else {
           final olderMsg = reverseData[index + 1];
           isFirstInGroup = (msg.isManger != olderMsg.isManger) ||
-              !_isSameDay(msg.createdAt, olderMsg.createdAt) ||
+              !isSameDay(msg.createdAt, olderMsg.createdAt) ||
               olderMsg.message.startsWith('system:');
         }
 
@@ -1598,7 +1598,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         } else {
           final newerMsg = reverseData[index - 1];
           isLastInGroup = (msg.isManger != newerMsg.isManger) ||
-              !_isSameDay(msg.createdAt, newerMsg.createdAt) ||
+              !isSameDay(msg.createdAt, newerMsg.createdAt) ||
               newerMsg.message.startsWith('system:');
         }
 
@@ -1706,7 +1706,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildDateHeader(msg.createdAt),
+              buildDateHeader(msg.createdAt),
               wrappedMessage,
             ],
           );
@@ -1892,8 +1892,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                   }
                                   final billData = billSnapshot.data!.data()
                                       as Map<String, dynamic>?;
-                                  if (billData == null)
+                                  if (billData == null) {
                                     return const SizedBox.shrink();
+                                  }
 
                                   final bill = OneTimeBill.fromMap(billData);
                                   final userState = ref.read(userProvider);

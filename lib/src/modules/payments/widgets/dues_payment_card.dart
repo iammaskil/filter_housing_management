@@ -1,7 +1,7 @@
 // ── dues_payment_card.dart ──────────────────────────────────────────────────
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/housing_plan.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_receipt_sheet.dart';
@@ -16,7 +16,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 class DuesPaymentCard extends ConsumerStatefulWidget {
   final EstatePaymentConfig config;
   final HousingPlan? plan;
-  final ResidentPaymentStatus? status;
+  final ResidentBillingDoc? status;
   final PaymentStatusType? computedStatus;
   final int unitMultiplier;
 
@@ -200,14 +200,14 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
         ),
 
         // ── New expiry info ──────────────────────────────────
-        if (widget.status != null) ...[
+        if (widget.status != null && widget.status!.nextDueDate != null) ...[
           const SizedBox(height: 16),
           PaymentInfoBox(
             label: 'New Expiry Date',
             value: _dateFormat.format(DateTime(
-              widget.status!.nextDueDate.year,
-              widget.status!.nextDueDate.month + totalMonths,
-              widget.status!.nextDueDate.day,
+              widget.status!.nextDueDate!.year,
+              widget.status!.nextDueDate!.month + totalMonths,
+              widget.status!.nextDueDate!.day,
             )),
           ),
         ],
@@ -355,8 +355,9 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
         ? widget.plan!.duesFrequency
         : widget.config.billingFrequency;
     final totalMonths = billingFrequency.months * multiplier;
-    if (totalMonths < 12)
+    if (totalMonths < 12) {
       return '$totalMonths Month${totalMonths > 1 ? 's' : ''}';
+    }
     final years = totalMonths ~/ 12;
     final rem = totalMonths % 12;
     if (rem == 0) return '$years Year${years > 1 ? 's' : ''}';

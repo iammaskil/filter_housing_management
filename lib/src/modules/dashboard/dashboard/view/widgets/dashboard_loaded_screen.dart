@@ -314,7 +314,9 @@ class NotificationIconBadge extends ConsumerWidget {
 
               for (var notificationData in snapshot.data!) {
                 if (notificationData.notificationType ==
-                    NotificationType.feature.name) continue;
+                    NotificationType.feature.name) {
+                  continue;
+                }
 
                 if (!notificationData.usersViewed.contains(currentUid)) {
                   unreadCount++;

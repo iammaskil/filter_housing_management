@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class FullScreenPhotoViewer extends StatefulWidget {
   final ImageProvider imageProvider;

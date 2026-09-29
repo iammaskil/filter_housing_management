@@ -118,8 +118,9 @@ class AuthRepository {
       }
 
       final email = user.email;
-      if (email == null)
+      if (email == null) {
         return Right(Failure(message: 'Email not found for user'));
+      }
 
       // ── Deactivation check ─────────────────────────────────────────────
       if (user.isDeactivated) {

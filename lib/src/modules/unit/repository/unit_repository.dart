@@ -48,8 +48,8 @@ class UnitRepository {
   CollectionReference<Map<String, dynamic>> get _invitesCollection =>
       _db.collection(FP.unitInvites(_eId));
 
-  CollectionReference<Map<String, dynamic>> get _paymentsCollection =>
-      _db.collection(FP.residentPayments(_eId));
+  CollectionReference<Map<String, dynamic>> get _billingCollection =>
+      _db.collection(FP.residentBilling(_eId));
 
   CollectionReference<Map<String, dynamic>> get _notificationsCollection =>
       _db.collection(FP.notifications(_eId));
@@ -152,7 +152,7 @@ class UnitRepository {
 
     // Fetch principal's payment status for due date migration
     final principalPaymentDoc =
-        await _paymentsCollection.doc(principalId).get();
+        await _billingCollection.doc('${principalId}_dues').get();
 
     final batch = _db.batch();
 
@@ -165,7 +165,7 @@ class UnitRepository {
     };
 
     // Store original due date before migration — only on FIRST join.
-    final currentPaymentDoc = await _paymentsCollection.doc(memberId).get();
+    final currentPaymentDoc = await _billingCollection.doc('${memberId}_dues').get();
     final existingOriginalDueDate = memberData['original_due_date'];
 
     if (currentPaymentDoc.exists) {
@@ -179,7 +179,7 @@ class UnitRepository {
       // Migrate due date to principal's due date if principal has payment data
       if (principalPaymentDoc.exists) {
         final principalPaymentData = principalPaymentDoc.data()!;
-        batch.update(_paymentsCollection.doc(memberId), {
+        batch.update(_billingCollection.doc('${memberId}_dues'), {
           'next_due_date': principalPaymentData['next_due_date'],
           'current_cycle_start_date':
               principalPaymentData['current_cycle_start_date'],
@@ -284,7 +284,7 @@ class UnitRepository {
 
     // Fetch principal's payment status for due date migration
     final principalPaymentDoc =
-        await _paymentsCollection.doc(principalId).get();
+        await _billingCollection.doc('${principalId}_dues').get();
 
     final batch = _db.batch();
 
@@ -304,7 +304,7 @@ class UnitRepository {
     // Store original due date before migration — only on FIRST join.
     // On rejoin after leaving, original_due_date already holds the real
     // original value, so we must NOT overwrite it.
-    final currentPaymentDoc = await _paymentsCollection.doc(userId).get();
+    final currentPaymentDoc = await _billingCollection.doc('${userId}_dues').get();
     final userDoc = await _usersCollection.doc(userId).get();
     final existingOriginalDueDate = userDoc.data()?['original_due_date'];
 
@@ -320,7 +320,7 @@ class UnitRepository {
       // Migrate due date to principal's due date if principal has payment data
       if (principalPaymentDoc.exists) {
         final principalPaymentData = principalPaymentDoc.data()!;
-        batch.update(_paymentsCollection.doc(userId), {
+        batch.update(_billingCollection.doc('${userId}_dues'), {
           'next_due_date': principalPaymentData['next_due_date'],
           'current_cycle_start_date':
               principalPaymentData['current_cycle_start_date'],

@@ -468,7 +468,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                               scale: 0.8,
                               child: Switch(
                                 value: localAllowExit,
-                                activeColor: AppColors.teal,
+                                activeThumbColor: AppColors.teal,
                                 onChanged: (v) {
                                   setModalState(() => localAllowExit = v);
                                   ref

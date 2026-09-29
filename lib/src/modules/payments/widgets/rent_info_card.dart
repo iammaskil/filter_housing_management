@@ -1,6 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,7 +32,7 @@ class RentInfoCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildRentCard(ResidentRentConfig config) {
+  Widget _buildRentCard(ResidentBillingDoc config) {
     final currencyFormat =
         NumberFormat.currency(symbol: '\u20a6', decimalDigits: 0);
     final dateFormat = DateFormat('dd MMM yyyy');
@@ -50,9 +49,10 @@ class RentInfoCard extends ConsumerWidget {
         statusIcon = Icons.check_circle_outline_rounded;
         break;
       case PaymentStatusType.grace:
-        final daysLeft =
-            config.nextRentDueDate.difference(DateTime.now()).inDays +
-                config.gracePeriodDays;
+        final nextDue = config.nextRentDueDate;
+        final daysLeft = nextDue != null
+            ? nextDue.difference(DateTime.now()).inDays + config.gracePeriodDays
+            : config.gracePeriodDays;
         statusColor = AppColors.amber;
         statusLabel = '${daysLeft}d Grace';
         statusIcon = Icons.schedule_rounded;
@@ -163,7 +163,7 @@ class RentInfoCard extends ConsumerWidget {
                                 size: 14.sp, color: _kTextMuted),
                             SizedBox(width: 1.w),
                             Text(
-                              'Due ${dateFormat.format(config.nextRentDueDate)}',
+                              'Due ${config.nextRentDueDate != null ? dateFormat.format(config.nextRentDueDate!) : 'N/A'}',
                               style: TextStyle(
                                 fontSize: 12.sp,
                                 color: _kTextMuted,
@@ -181,7 +181,7 @@ class RentInfoCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        currencyFormat.format(config.rentAmount),
+                        currencyFormat.format(config.rentAmount ?? 0),
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w900,

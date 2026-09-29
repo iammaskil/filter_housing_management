@@ -1,5 +1,3 @@
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -19,7 +17,7 @@ class DashboardCard extends StatelessWidget {
   final double? width;
 
   const DashboardCard({
-    Key? key,
+    super.key,
     required this.onPressed,
     required this.asset,
     required this.color,
@@ -29,7 +27,7 @@ class DashboardCard extends StatelessWidget {
     this.isEnabled = true,
     this.height,
     this.width,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

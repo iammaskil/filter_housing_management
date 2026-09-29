@@ -37,7 +37,7 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
   const estateId = cardRequest.estate_id;
 
   // ── 2. Dues payment status ──
-  const paymentDoc = await getDocCached(P.residentPayments(estateId), principalId, cache.payments);
+  const paymentDoc = await getDocCached(P.residentBilling(estateId), `${principalId}_dues`, cache.payments);
 
   if (paymentDoc.exists) {
     // Resolve estate payment mode (cached per run to avoid redundant reads)
@@ -158,7 +158,7 @@ async function isCardEligible(cardRequest, requestId, cache = {}) {
   }
 
   // ── 4. Rent (tenants only) ──
-  const rentDoc = await getDocCached(P.residentRent(estateId), principalId, cache.rent);
+  const rentDoc = await getDocCached(P.residentBilling(estateId), `${principalId}_rent`, cache.rent);
 
   if (rentDoc.exists) {
     const status = computeRentRestriction(rentDoc.data());

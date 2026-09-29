@@ -116,35 +116,14 @@ class FP {
   static String cardDeletionLogs(String eId) =>
       'estates/$eId/card_deletion_logs';
 
-  /// `/estates/{eId}/resident_payments`
-  /// @deprecated Use [residentBilling] instead.
-  static String residentPayments(String eId) =>
-      'estates/$eId/resident_payments';
-
-  /// `/estates/{eId}/resident_payments/{rId}`
-  /// @deprecated Use [residentBillingDoc] instead.
-  static String residentPayment(String eId, String rId) =>
-      'estates/$eId/resident_payments/$rId';
-
-  /// `/estates/{eId}/resident_rent`
-  /// @deprecated Use [residentBilling] instead.
-  static String residentRent(String eId) => 'estates/$eId/resident_rent';
-
-  /// `/estates/{eId}/resident_rent/{rId}`
-  /// @deprecated Use [residentBillingDoc] instead.
-  static String residentRentDoc(String eId, String rId) =>
-      'estates/$eId/resident_rent/$rId';
-
   /// `/estates/{eId}/resident_billing`
-  /// Unified billing collection replacing `resident_payments` and `resident_rent`.
-  /// Doc IDs follow the pattern `{residentId}_dues` or `{residentId}_rent`.
+  /// Unified billing collection. Doc IDs: `{residentId}_dues` or `{residentId}_rent`.
   static String residentBilling(String eId) => 'estates/$eId/resident_billing';
 
   /// `/estates/{eId}/resident_billing/{docId}`
   /// [docId] should be `{residentId}_dues` or `{residentId}_rent`.
   static String residentBillingDoc(String eId, String docId) =>
       'estates/$eId/resident_billing/$docId';
-
 
   /// `/estates/{eId}/payment_config` — single doc keyed by estateId
   static String paymentConfig(String eId) => 'estates/$eId/payment_config';

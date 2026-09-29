@@ -3,11 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
-import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/utils/resident_notification_filter.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
-import 'package:filter_housing_management_app/src/modules/notifications/views/notification_details.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_screen.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 // ── Widget ─────────────────────────────────────────────────────────────────────
 

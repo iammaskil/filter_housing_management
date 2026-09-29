@@ -123,7 +123,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                   borderSide: BorderSide(color: AppColors.border),
                                 ),
                               ),
-                              value: selectedCategory,
+                              initialValue: selectedCategory,
                               items: _categories.map((c) {
                                 return DropdownMenuItem(value: c, child: Text(c, style: TextStyle(fontSize: 13.rf)));
                               }).toList(),
@@ -150,7 +150,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                   borderSide: BorderSide(color: AppColors.border),
                                 ),
                               ),
-                              value: selectedPriority,
+                              initialValue: selectedPriority,
                               items: _priorities.map((p) {
                                 return DropdownMenuItem(value: p, child: Text(p, style: TextStyle(fontSize: 13.rf)));
                               }).toList(),

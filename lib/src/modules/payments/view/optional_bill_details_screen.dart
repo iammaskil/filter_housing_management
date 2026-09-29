@@ -4,7 +4,7 @@ import 'package:filter_housing_management_app/src/common/widgets/section_label.d
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';

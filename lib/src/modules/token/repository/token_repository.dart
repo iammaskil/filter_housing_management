@@ -29,7 +29,7 @@ class TokenRepository {
           tokenId: userId,
         ).toMap());
       } else {
-        final data = existing.data() as Map<String, dynamic>?;
+        final data = existing.data();
         if (data != null && data['token'] != fcmToken) {
           await docRef.update({'token': fcmToken});
         }

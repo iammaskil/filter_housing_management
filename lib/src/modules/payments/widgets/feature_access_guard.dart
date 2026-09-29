@@ -1,14 +1,12 @@
 import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
@@ -239,10 +237,8 @@ class FeatureAccessGuard extends ConsumerWidget {
   // ── Grace period banner ───────────────────────────────────────────────────
 
   Widget _buildGracePeriodBanner(
-      BuildContext context, ResidentPaymentStatus? status, DateTime? closestGraceEndDate, bool isAutomatedPayments) {
-    final daysRemaining = closestGraceEndDate != null
-        ? closestGraceEndDate.difference(DateTime.now()).inDays
-        : null;
+      BuildContext context, ResidentBillingDoc? status, DateTime? closestGraceEndDate, bool isAutomatedPayments) {
+    final daysRemaining = closestGraceEndDate?.difference(DateTime.now()).inDays;
 
     return Container(
       width: double.infinity,

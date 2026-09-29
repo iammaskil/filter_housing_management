@@ -169,7 +169,7 @@ class SettingsRepository {
       final estateId = _eIdRequired;
 
       // ── Client-side validation: Check unpaid dues & rent before calling function ──
-      final paymentDoc = await _db.collection(FP.residentPayments(estateId)).doc(user.uid).get();
+      final paymentDoc = await _db.collection(FP.residentBilling(estateId)).doc('${user.uid}_dues').get();
       if (paymentDoc.exists && paymentDoc.data() != null) {
         final status = paymentDoc.data()!['payment_status'] as String?;
         if (status == 'unpaid' || status == 'restricted' || status == 'overdue') {
@@ -177,7 +177,7 @@ class SettingsRepository {
         }
       }
 
-      final rentDoc = await _db.collection(FP.residentRent(estateId)).doc(user.uid).get();
+      final rentDoc = await _db.collection(FP.residentBilling(estateId)).doc('${user.uid}_rent').get();
       if (rentDoc.exists && rentDoc.data() != null) {
         final status = rentDoc.data()!['payment_status'] as String?;
         if (status == 'unpaid' || status == 'restricted' || status == 'overdue') {

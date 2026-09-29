@@ -247,7 +247,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                         ),
                       ),
                       value: _allowExitScan,
-                      activeColor: AppColors.teal,
+                      activeThumbColor: AppColors.teal,
                       onChanged: (v) => setState(() => _allowExitScan = v),
                     ),
                   ),

@@ -16,7 +16,7 @@ class OptionalBillPaymentSheet extends ConsumerStatefulWidget {
   final OneTimeBill bill;
   final int unitMultiplier;
 
-   OptionalBillPaymentSheet({
+   const OptionalBillPaymentSheet({
     super.key,
     required this.bill,
     this.unitMultiplier = 1,
@@ -385,7 +385,7 @@ class _InfoRow extends StatelessWidget {
   final String value;
   final IconData icon;
 
-   _InfoRow({
+   const _InfoRow({
     required this.label,
     required this.value,
     required this.icon,

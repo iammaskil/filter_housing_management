@@ -312,7 +312,7 @@ class _StatusChip extends StatelessWidget {
     required this.color,
     required this.text,
     this.fontSize = 9,
-    this.dotSize,
+    this.dotSize = 3,
   });
 
   @override

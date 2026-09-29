@@ -165,7 +165,7 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                               ),
                             ),
                             value: _allowExitScan,
-                            activeColor: AppColors.teal,
+                            activeThumbColor: AppColors.teal,
                             onChanged: (v) => setState(() => _allowExitScan = v),
                           ),
                         ),

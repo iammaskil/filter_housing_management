@@ -1,4 +1,4 @@
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 // ══════════════════════════════════════════════════════════════════════════════
@@ -678,7 +678,6 @@ class _MemberTile extends ConsumerStatefulWidget {
   final VoidCallback onRemove;
   final Future<void> Function(bool) onToggle;
   const _MemberTile({
-    super.key,
     required this.member,
     required this.onRemove,
     required this.onToggle,
@@ -902,7 +901,7 @@ class _ActionRequiredBanner extends StatefulWidget {
   final List<EstateUser> members;
   final ValueChanged<String> onAccept;
   const _ActionRequiredBanner(
-      {super.key, required this.members, required this.onAccept});
+      {required this.members, required this.onAccept});
 
   @override
   State<_ActionRequiredBanner> createState() => _ActionRequiredBannerState();
@@ -1056,7 +1055,7 @@ class _PendingInviteTile extends StatefulWidget {
   final dynamic invite;
   final VoidCallback onCancel;
   const _PendingInviteTile(
-      {super.key, required this.invite, required this.onCancel});
+      {required this.invite, required this.onCancel});
 
   @override
   State<_PendingInviteTile> createState() => _PendingInviteTileState();

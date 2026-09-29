@@ -5,7 +5,7 @@ import 'package:filter_housing_management_app/src/modules/payments/widgets/live_
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/housing_plan.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/dues_payment_card.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
@@ -66,7 +66,7 @@ class DuesDetailsScreen extends ConsumerWidget {
     WidgetRef ref,
     EstatePaymentConfig? config,
     HousingPlan? plan,
-    ResidentPaymentStatus? status,
+    ResidentBillingDoc? status,
     PaymentStatusType? computedStatus,
   ) {
     // Plan is the source of truth for amounts; legacy config is the fallback
@@ -111,7 +111,9 @@ class DuesDetailsScreen extends ConsumerWidget {
                 if (actualStatus == PaymentStatusType.grace && status != null) ...[
                   Builder(
                     builder: (context) {
-                      final graceEndDate = status.nextDueDate.add(Duration(days: gracePeriodDays));
+                      final nextDue = status.nextDueDate;
+                      if (nextDue == null) return const SizedBox.shrink();
+                      final graceEndDate = nextDue.add(Duration(days: gracePeriodDays));
                       final daysLeft = graceEndDate.difference(DateTime.now()).inDays;
                       if (daysLeft == 0) {
                         return Padding(
@@ -405,7 +407,7 @@ class _BreakdownCard extends StatelessWidget {
   final int duesAmount;
   final BillingFrequency duesFrequency;
   final int gracePeriodDays;
-  final ResidentPaymentStatus? status;
+  final ResidentBillingDoc? status;
   final int unitMultiplier;
   final NumberFormat currencyFormat;
   final DateFormat dateFormat;
@@ -454,7 +456,7 @@ class _BreakdownCard extends StatelessWidget {
             _Divider(),
             _DetailRow(
               label: 'Next Due Date',
-              value: dateFormat.format(status!.nextDueDate),
+              value: status!.nextDueDate != null ? dateFormat.format(status!.nextDueDate!) : 'Not set',
               icon: Icons.event_available_rounded,
             ),
             _Divider(),

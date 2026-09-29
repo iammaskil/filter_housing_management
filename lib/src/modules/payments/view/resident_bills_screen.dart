@@ -7,8 +7,7 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/housing_plan.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
-import 'package:filter_housing_management_app/src/common/model/resident_rent_config.dart';
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -97,7 +96,7 @@ class ResidentBillsScreen extends ConsumerWidget {
     WidgetRef ref,
     AsyncValue<HousingPlan?> planAsync,
     AsyncValue<EstatePaymentConfig?> configAsync,
-    ResidentPaymentStatus? status,
+    ResidentBillingDoc? status,
     PaymentStatusType? duesStatus,
   ) {
     final plan = planAsync.asData?.value;
@@ -147,7 +146,7 @@ class ResidentBillsScreen extends ConsumerWidget {
   }
 
   Widget _buildRentSection(
-      BuildContext context, WidgetRef ref, ResidentRentConfig config) {
+      BuildContext context, WidgetRef ref, ResidentBillingDoc config) {
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
     final dateFormat = DateFormat('MMM d, yyyy');
     final user = ref.watch(userProvider).user.value;
@@ -179,8 +178,8 @@ class ResidentBillsScreen extends ConsumerWidget {
               ),
               SizedBox(height: 5.h),
               _AmountDueRow(
-                amount: config.rentAmount,
-                dueDate: config.nextRentDueDate,
+                amount: config.rentAmount ?? 0,
+                dueDate: config.nextRentDueDate ?? DateTime.now(),
               ),
             ],
           ),
@@ -194,7 +193,7 @@ class ResidentBillsScreen extends ConsumerWidget {
     WidgetRef ref,
     EstatePaymentConfig? config,
     HousingPlan? plan,
-    ResidentPaymentStatus? status,
+    ResidentBillingDoc? status,
     PaymentStatusType? duesStatus,
   ) {
     // Plan is source of truth for amounts; config is legacy fallback
@@ -253,7 +252,9 @@ class ResidentBillsScreen extends ConsumerWidget {
                                 letterSpacing: 0.5)),
                         SizedBox(height: 0.3.h),
                         Text(
-                          DateFormat('MMM d, yyyy').format(status.nextDueDate),
+                          status.nextDueDate != null
+                              ? DateFormat('MMM d, yyyy').format(status.nextDueDate!)
+                              : 'Not set',
                           style: TextStyle(
                               fontSize: 12.rf,
                               fontWeight: FontWeight.w900,
@@ -271,7 +272,7 @@ class ResidentBillsScreen extends ConsumerWidget {
   }
 
   Widget _buildOptionalBillsSection(
-      WidgetRef ref, ResidentPaymentStatus? status,
+      WidgetRef ref, ResidentBillingDoc? status,
       {bool isPersonal = false}) {
     final billsAsync = ref.watch(myOptionalBillsProvider);
     final user = ref.read(userProvider).user.value;

@@ -86,12 +86,13 @@ export const onCardRequestChange = firestore
     );
   });
 
-// ── Resident Payment ──────────────────────────────────────────────────────────
-export const onPaymentStatusChange = firestore
-  .document('estates/{estateId}/resident_payments/{residentId}')
+// ── Resident Billing ──────────────────────────────────────────────────────────
+export const onBillingStatusChange = firestore
+  .document('estates/{estateId}/resident_billing/{billingDocId}')
   .onWrite(async (change, context) => {
     const estateId = context.params.estateId;
-    await syncAllCardsForPrincipal(context.params.residentId, estateId);
+    const actualResidentId = context.params.billingDocId.split('_')[0];
+    await syncAllCardsForPrincipal(actualResidentId, estateId);
   });
 
 // ── One-Time Bill ─────────────────────────────────────────────────────────────
@@ -109,13 +110,7 @@ export const onBillChange = firestore
     await syncAllCardsForEstate(context.params.estateId);
   });
 
-// ── Resident Rent ─────────────────────────────────────────────────────────────
-export const onRentStatusChange = firestore
-  .document('estates/{estateId}/resident_rent/{residentId}')
-  .onWrite(async (_, context) => {
-    const estateId = context.params.estateId;
-    await syncAllCardsForPrincipal(context.params.residentId, estateId);
-  });
+// (Removed old resident_rent trigger as it is now covered by onBillingStatusChange)
 
 // ── User Change (Card Sync & Global Mirror) ──────────────────────────────────
 export const onUserChange = firestore
@@ -305,14 +300,14 @@ export const processScheduledDeletions = pubsub
         archiveData.cards = cardsSnap.docs.map((d) => d.data());
 
         const paymentDoc = await db()
-          .collection(P.residentPayments(estateId))
-          .doc(principalId)
+          .collection(P.residentBilling(estateId))
+          .doc(`${principalId}_dues`)
           .get();
         if (paymentDoc.exists) archiveData.payment = paymentDoc.data();
 
         const rentDoc = await db()
-          .collection(P.residentRent(estateId))
-          .doc(principalId)
+          .collection(P.residentBilling(estateId))
+          .doc(`${principalId}_rent`)
           .get();
         if (rentDoc.exists) archiveData.rent = rentDoc.data();
 
@@ -331,8 +326,8 @@ export const processScheduledDeletions = pubsub
           ...cardsSnap.docs.map((d) => d.ref),
           ...memberTokenRefs,
           db().collection(P.tokens(estateId)).doc(principalId),
-          db().collection(P.residentPayments(estateId)).doc(principalId),
-          db().collection(P.residentRent(estateId)).doc(principalId),
+          db().collection(P.residentBilling(estateId)).doc(`${principalId}_dues`),
+          db().collection(P.residentBilling(estateId)).doc(`${principalId}_rent`),
           principalDoc.ref,
         ];
 
@@ -432,9 +427,10 @@ export const checkExpiredPayments = pubsub
       return val;
     };
 
-    // ── 1. Sweep dues (resident_payments) ──────────────────────────────────────
+    // ── 1. Sweep dues (resident_billing dues) ──────────────────────────────────
     const duesSnap = await db()
-      .collectionGroup('resident_payments')
+      .collectionGroup('resident_billing')
+      .where('billing_type', '==', 'dues')
       .where('next_due_date', '<=', now)
       .get();
 
@@ -467,9 +463,10 @@ export const checkExpiredPayments = pubsub
       }
     }
 
-    // ── 2. Sweep rent (resident_rent) ──────────────────────────────────────────
+    // ── 2. Sweep rent (resident_billing rent) ──────────────────────────────────
     const rentSnap = await db()
-      .collectionGroup('resident_rent')
+      .collectionGroup('resident_billing')
+      .where('billing_type', '==', 'rent')
       .where('next_rent_due_date', '<=', now)
       .get();
 

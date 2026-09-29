@@ -134,7 +134,7 @@ class ComplaintRepository {
             'status': 'completed',
           });
 
-          final assetId = (woDoc.data() as Map<String, dynamic>?)?['asset_id'] as String?;
+          final assetId = (woDoc.data())?['asset_id'] as String?;
           if (assetId != null && assetId.isNotEmpty) {
             final otherInProgress = await _db
                 .collection('estates')
