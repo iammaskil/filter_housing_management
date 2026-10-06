@@ -70,7 +70,7 @@ class AccessCardVisual extends StatelessWidget {
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          Colors.white.withOpacity(isInactive ? 0.02 : 0.05),
+                          Colors.white.withValues(alpha: isInactive ? 0.02 : 0.05),
                           Colors.transparent,
                         ],
                       ),
@@ -105,8 +105,8 @@ class AccessCardVisual extends StatelessWidget {
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: isInactive
-                                    ? Colors.grey.withOpacity(0.3)
-                                    : Colors.white.withOpacity(0.2),
+                                    ? Colors.grey.withValues(alpha: 0.3)
+                                    : Colors.white.withValues(alpha: 0.2),
                                 width: 2,
                               ),
                               color: Colors.white10,
@@ -165,7 +165,7 @@ class AccessCardVisual extends StatelessWidget {
                               ? []
                               : [
                                   Shadow(
-                                      color: Colors.black.withOpacity(0.5),
+                                      color: Colors.black.withValues(alpha: 0.5),
                                       blurRadius: 4,
                                       offset: const Offset(0, 2)),
                                 ],
@@ -186,7 +186,7 @@ class AccessCardVisual extends StatelessWidget {
                                 style: TextStyle(
                                   color: isInactive
                                       ? Colors.white30
-                                      : AppColors.primaryLight.withOpacity(0.8),
+                                      : AppColors.primaryLight.withValues(alpha: 0.8),
                                   fontSize: 9.rf,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 1.2,
@@ -219,7 +219,7 @@ class AccessCardVisual extends StatelessWidget {
                   Positioned.fill(
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.4),
+                        color: Colors.black.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Center(
@@ -230,14 +230,14 @@ class AccessCardVisual extends StatelessWidget {
                                 horizontal: 4.w, vertical: 1.h),
                             decoration: BoxDecoration(
                               border: Border.all(
-                                  color: Colors.red.withOpacity(0.6), width: 3),
+                                  color: Colors.red.withValues(alpha: 0.6), width: 3),
                               borderRadius: BorderRadius.circular(8),
-                              color: Colors.red.withOpacity(0.1),
+                              color: Colors.red.withValues(alpha: 0.1),
                             ),
                             child: Text(
                               'BLOCKED',
                               style: TextStyle(
-                                color: Colors.red.withOpacity(0.8),
+                                color: Colors.red.withValues(alpha: 0.8),
                                 fontSize: 18.rf,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 4.0,
@@ -290,7 +290,7 @@ class AccessCardVisual extends StatelessWidget {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 4.0, sigmaY: 4.0),
             child: Container(
-              color: Colors.black.withOpacity(0.3),
+              color: Colors.black.withValues(alpha: 0.3),
               width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: 2.h),
               child: Center(
@@ -298,9 +298,9 @@ class AccessCardVisual extends StatelessWidget {
                   padding:
                       EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.2),
+                    color: color.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: color.withOpacity(0.5)),
+                    border: Border.all(color: color.withValues(alpha: 0.5)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -347,7 +347,7 @@ class _CircuitPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withOpacity(opacity)
+      ..color = Colors.white.withValues(alpha: opacity)
       ..strokeWidth = 1.0
       ..style = PaintingStyle.stroke;
 

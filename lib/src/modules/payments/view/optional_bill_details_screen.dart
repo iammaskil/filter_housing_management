@@ -197,7 +197,7 @@ class _HeroCard extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [statusColor, statusColor.withOpacity(0.75)],
+          colors: [statusColor, statusColor.withValues(alpha: 0.75)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -211,7 +211,7 @@ class _HeroCard extends StatelessWidget {
             child: Icon(
               Icons.receipt_long_rounded,
               size: 35.w,
-              color: Colors.white.withOpacity(0.05),
+              color: Colors.white.withValues(alpha: 0.05),
             ),
           ),
           Padding(
@@ -240,10 +240,10 @@ class _HeroCard extends StatelessWidget {
                       padding: EdgeInsets.symmetric(
                           horizontal: 2.5.w, vertical: 0.5.h),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.15),
+                        color: Colors.black.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(30),
                         border: Border.all(
-                            color: Colors.white.withOpacity(0.25)),
+                            color: Colors.white.withValues(alpha: 0.25)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -269,7 +269,7 @@ class _HeroCard extends StatelessWidget {
                 Text(
                   'Total Amount',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
+                    color: Colors.white.withValues(alpha: 0.7),
                     fontSize: 10.rf,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0.5,
@@ -477,10 +477,10 @@ class _BottomAction extends StatelessWidget {
               width: double.infinity,
               height: 6.5.h,
               decoration: BoxDecoration(
-                color: AppColors.statusPaid.withOpacity(0.08),
+                color: AppColors.statusPaid.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                    color: AppColors.statusPaid.withOpacity(0.25)),
+                    color: AppColors.statusPaid.withValues(alpha: 0.25)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -586,7 +586,7 @@ class _BillDetailExpiryCountdownState
         : isUrgent
             ? AppColors.amberLight
             : AppColors.primaryLight;
-    final borderColor = color.withOpacity(0.3);
+    final borderColor = color.withValues(alpha: 0.3);
 
     return Container(
       width: double.infinity,
@@ -635,4 +635,4 @@ class _BillDetailExpiryCountdownState
       ),
     );
   }
-}
+}

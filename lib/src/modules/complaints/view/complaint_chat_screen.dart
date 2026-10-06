@@ -285,7 +285,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     return BoxDecoration(
       color: color ?? Colors.white,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: AppColors.border.withOpacity(0.6)),
+      border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
     );
   }
 
@@ -315,7 +315,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           Container(
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 18),
@@ -363,7 +363,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       return AppButton.outline(
         text: label,
         icon: Icon(icon, color: c, size: 18),
-        borderColor: c.withOpacity(0.4),
+        borderColor: c.withValues(alpha: 0.4),
         textColor: c,
         onPressed: onPressed,
       );
@@ -405,9 +405,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.6.h),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.06),
+        color: color.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.18)),
+        border: Border.all(color: color.withValues(alpha: 0.18)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -417,7 +417,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.14),
+                  color: color.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(icon, size: 14, color: color),
@@ -428,7 +428,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                   title,
                   style: TextStyle(
                     fontSize: 9.5.rf,
-                    color: color.withOpacity(0.85),
+                    color: color.withValues(alpha: 0.85),
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.2,
                   ),
@@ -650,7 +650,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withOpacity(0.08),
+                                color: AppColors.primary.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(11),
                               ),
                               child: Icon(Icons.topic_outlined,
@@ -676,12 +676,12 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                     horizontal: 9, vertical: 5),
                                 decoration: BoxDecoration(
                                   color: _getPriorityColor(complaint.priority)
-                                      .withOpacity(0.1),
+                                      .withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
                                       color:
                                           _getPriorityColor(complaint.priority)
-                                              .withOpacity(0.3)),
+                                              .withValues(alpha: 0.3)),
                                 ),
                                 child: Text(
                                   complaint.priority!.toUpperCase(),
@@ -707,11 +707,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           margin: EdgeInsets.fromLTRB(3.w, 0, 3.w, 1.2.h),
                           padding: EdgeInsets.all(4.w),
                           decoration: _softCardDecoration(
-                                  color: AppColors.teal.withOpacity(0.06),
+                                  color: AppColors.teal.withValues(alpha: 0.06),
                                   radius: 18)
                               .copyWith(
                             border: Border.all(
-                                color: AppColors.teal.withOpacity(0.2)),
+                                color: AppColors.teal.withValues(alpha: 0.2)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -721,7 +721,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                   Container(
                                     padding: const EdgeInsets.all(6),
                                     decoration: BoxDecoration(
-                                      color: AppColors.teal.withOpacity(0.15),
+                                      color: AppColors.teal.withValues(alpha: 0.15),
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
@@ -931,7 +931,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                 horizontal: 8, vertical: 4),
                                             decoration: BoxDecoration(
                                               color: Colors.black
-                                                  .withOpacity(0.55),
+                                                  .withValues(alpha: 0.55),
                                               borderRadius:
                                                   BorderRadius.circular(20),
                                             ),
@@ -966,7 +966,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
                                                 color: Colors.black
-                                                    .withOpacity(0.6),
+                                                    .withValues(alpha: 0.6),
                                               ),
                                               child: const Icon(
                                                 Icons.close,
@@ -987,7 +987,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                     child: Container(
                                       margin: const EdgeInsets.only(bottom: 6),
                                       decoration: BoxDecoration(
-                                        color: AppColors.primary.withOpacity(0.04),
+                                        color: AppColors.primary.withValues(alpha: 0.04),
                                         border:  Border(
                                           left: BorderSide(
                                             color: AppColors.primary,
@@ -1128,7 +1128,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                               BorderRadius.circular(28),
                                           border: Border.all(
                                             color: AppColors.border
-                                                .withOpacity(0.5),
+                                                .withValues(alpha: 0.5),
                                           ),
                                         ),
                                         child: Form(
@@ -1195,7 +1195,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                         gradient: LinearGradient(
                                           colors: [
                                             AppColors.primary,
-                                            AppColors.primary.withOpacity(0.8)
+                                            AppColors.primary.withValues(alpha: 0.8)
                                           ],
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
@@ -1203,7 +1203,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                         shape: BoxShape.circle,
                                         boxShadow: [
                                           BoxShadow(
-                                            color: AppColors.primary.withOpacity(0.3),
+                                            color: AppColors.primary.withValues(alpha: 0.3),
                                             blurRadius: 8,
                                             offset: const Offset(0, 3),
                                           ),
@@ -1374,7 +1374,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                   ),
                 Divider(
                     height: 1,
-                    color: AppColors.border.withOpacity(0.5)),
+                    color: AppColors.border.withValues(alpha: 0.5)),
                 _sheetActionTile(
                   icon: Icons.reply_rounded,
                   label: 'Reply',
@@ -1445,7 +1445,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(11),
               ),
               child: Icon(icon, color: color, size: 18),
@@ -1550,7 +1550,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             child: Container(
               padding: EdgeInsets.symmetric(vertical: 1.5.h, horizontal: 4.w),
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.08),
+                color: AppColors.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
@@ -1696,7 +1696,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 color: isSelected
-                    ? AppColors.primary.withOpacity(0.1)
+                    ? AppColors.primary.withValues(alpha: 0.1)
                     : Colors.transparent,
                 child: messageWidget,
               ),
@@ -1746,7 +1746,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                     accent: AppColors.primary,
                     onClose: () => Navigator.pop(modalContext),
                   ),
-                  Divider(height: 1, color: AppColors.border.withOpacity(0.6)),
+                  Divider(height: 1, color: AppColors.border.withValues(alpha: 0.6)),
                   Flexible(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
@@ -1840,7 +1840,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                     CircleAvatar(
                                       radius: 20,
                                       backgroundColor:
-                                          AppColors.teal.withOpacity(0.1),
+                                          AppColors.teal.withValues(alpha: 0.1),
                                       child: Icon(Icons.engineering_outlined,
                                           color: AppColors.teal),
                                     ),
@@ -1913,12 +1913,12 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                         horizontal: 4.w, vertical: 1.6.h),
                                     decoration: BoxDecoration(
                                       color: isPaid
-                                          ? AppColors.teal.withOpacity(0.08)
+                                          ? AppColors.teal.withValues(alpha: 0.08)
                                           : Colors.amber.shade50,
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
                                         color: isPaid
-                                            ? AppColors.teal.withOpacity(0.3)
+                                            ? AppColors.teal.withValues(alpha: 0.3)
                                             : Colors.amber.shade300,
                                       ),
                                     ),
@@ -1930,7 +1930,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                             color: (isPaid
                                                     ? AppColors.teal
                                                     : Colors.amber.shade800)
-                                                .withOpacity(0.12),
+                                                .withValues(alpha: 0.12),
                                             shape: BoxShape.circle,
                                           ),
                                           child: Icon(
@@ -1970,7 +1970,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                   color: isPaid
                                                       ? AppColors.textSecondary
                                                       : Colors.amber.shade900
-                                                          .withOpacity(0.8),
+                                                          .withValues(alpha: 0.8),
                                                 ),
                                               ),
                                             ],

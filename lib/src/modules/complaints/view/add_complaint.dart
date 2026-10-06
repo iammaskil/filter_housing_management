@@ -8,7 +8,9 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
-import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
+import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
+import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,6 +57,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
     final complaintState = ref.watch(complainrControllerProvider);
     final user = ref.watch(userProvider).user.value;
     final isFMEnabled = user?.features?.facilityManagement ?? false;
+    final isMember = ref.read(isMemberProvider);
 
     return Stack(
       children: [
@@ -64,10 +67,13 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
             title: 'NEW COMPLAINT',
             subtitle: 'Report an Issue',
           ),
-          body: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+          body: FeatureAccessGuard(
+            feature: FeatureName.complaints,
+            isMember: isMember,
+            child: SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                 Expanded(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
@@ -306,6 +312,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                 ),
               ],
             ),
+          ),
           ),
         ),
         Visibility(

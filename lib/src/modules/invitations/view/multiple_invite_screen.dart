@@ -367,7 +367,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
 //                 decoration: BoxDecoration(
 //                     color: AppColors.tealLight,
 //                     borderRadius: BorderRadius.circular(12),
-//                     border: Border.all(color: AppColors.teal.withOpacity(0.3))),
+//                     border: Border.all(color: AppColors.teal.withValues(alpha: 0.3))),
 //                 child:
 //                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
 //                   Text(code,
@@ -422,7 +422,7 @@ void showEditBottomSheet({required BuildContext context, VoidCallback? onContinu
                     shape: BoxShape.circle,
                     color: AppColors.tealLight,
                     border: Border.all(
-                        color: AppColors.teal.withOpacity(0.3), width: 2)),
+                        color: AppColors.teal.withValues(alpha: 0.3), width: 2)),
                 child: Icon(Icons.check_circle_rounded,
                     size: 44, color: AppColors.teal),
               ),

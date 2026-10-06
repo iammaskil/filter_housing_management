@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
@@ -383,7 +384,7 @@ class _SettingsItem extends StatelessWidget {
             ),
             Icon(Icons.chevron_right_rounded,
                 color: isDestructive
-                    ? AppColors.statusError.withOpacity(0.5)
+                    ? AppColors.statusError.withValues(alpha: 0.5)
                     : AppColors.textMuted,
                 size: 5.w),
           ],

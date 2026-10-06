@@ -158,13 +158,21 @@ class AppShimmer extends StatelessWidget {
   }
 
   /// A shimmer for grouped list sections (section header + card with tile items).
-  static Widget groupedList({int groupCount = 3, int tilesPerGroup = 3}) {
+  static Widget groupedList({
+    int groupCount = 3,
+    int tilesPerGroup = 3,
+    List<int>? dynamicTilesPerGroup,
+  }) {
+    final actualGroupCount = dynamicTilesPerGroup?.length ?? groupCount;
+
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: List.generate(groupCount, (i) {
+        children: List.generate(actualGroupCount, (i) {
+          final countForGroup =
+              dynamicTilesPerGroup != null ? dynamicTilesPerGroup[i] : tilesPerGroup;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -183,7 +191,7 @@ class AppShimmer extends StatelessWidget {
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
-                  children: List.generate(tilesPerGroup, (j) {
+                  children: List.generate(countForGroup, (j) {
                     return Padding(
                       padding: EdgeInsets.symmetric(vertical: 0.8.h),
                       child: Row(

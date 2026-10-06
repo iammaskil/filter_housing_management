@@ -70,6 +70,9 @@ class Poll {
         options.add(PollOption(
           text: entry.value['text'],
           votes: entry.value['votes'],
+          voters: entry.value['voters'] != null
+              ? List<String>.from(entry.value['voters'])
+              : [],
         ));
       }
     }
@@ -94,6 +97,7 @@ class Poll {
       optionsMap[option.text] = {
         'text': option.text,
         'votes': option.votes,
+        'voters': option.voters,
       };
     }
 
@@ -123,15 +127,17 @@ class Poll {
 class PollOption {
   String text;
   int votes;
+  List<String> voters;
 
   PollOption({
     required this.text,
     required this.votes,
+    this.voters = const [],
   });
 
   @override
   String toString() {
-    return 'PollOption( text:$text, votes:$votes)';
+    return 'PollOption( text:$text, votes:$votes, voters:$voters)';
   }
 }
 

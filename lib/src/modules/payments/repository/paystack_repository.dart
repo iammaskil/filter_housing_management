@@ -82,7 +82,7 @@ class PaystackRepository {
         'paymentType': type.name,
         'description': description ?? _defaultDescription(type),
         'residentName': estateUser?.name ?? 'Resident',
-        'residentAddress': estateUser?.houseNumber ?? '',
+        'residentAddress': estateUser?.address ?? '',
         if (billId != null) 'billId': billId,
         if (monthsPaid != null) 'monthsPaid': monthsPaid,
         if (includesOneTimeBill != null) 'includesOneTimeBill': includesOneTimeBill,

@@ -411,19 +411,19 @@ class _BannerShell extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.w500,
-                                  color: _navy.withOpacity(0.55),
+                                  color: _navy.withValues(alpha: 0.55),
                                 ),
                               ),
                             ],
                           ),
                         ),
                         Icon(Icons.chevron_right_rounded,
-                            color: _navy.withOpacity(0.25), size: 18),
+                            color: _navy.withValues(alpha: 0.25), size: 18),
                         SizedBox(width: 1.5.w),
                         GestureDetector(
                           onTap: item.onDismiss,
                           child: Icon(Icons.close_rounded,
-                              color: _navy.withOpacity(0.35), size: 16),
+                              color: _navy.withValues(alpha: 0.35), size: 16),
                         ),
                       ],
                     ),
@@ -442,7 +442,7 @@ class _BannerShell extends StatelessWidget {
                         margin: EdgeInsets.symmetric(horizontal: 1.w),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(2),
-                          color: _navy.withOpacity(0.10),
+                          color: _navy.withValues(alpha: 0.10),
                         ),
                         child: AnimatedBuilder(
                           animation: progressController,
@@ -461,7 +461,7 @@ class _BannerShell extends StatelessWidget {
                               child: Container(
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(2),
-                                  color: _navy.withOpacity(0.55),
+                                  color: _navy.withValues(alpha: 0.55),
                                 ),
                               ),
                             );

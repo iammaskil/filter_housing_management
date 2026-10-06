@@ -125,7 +125,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                           borderRadius: BorderRadius.circular(16),
                           color: AppColors.accentLight,
                           border: Border.all(
-                              color: AppColors.accent.withOpacity(0.2)),
+                              color: AppColors.accent.withValues(alpha: 0.2)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,7 +135,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                                 width: 8.w,
                                 height: 8.w,
                                 decoration: BoxDecoration(
-                                    color: AppColors.accent.withOpacity(0.12),
+                                    color: AppColors.accent.withValues(alpha: 0.12),
                                     shape: BoxShape.circle),
                                 child: Icon(Icons.schedule_rounded,
                                     color: AppColors.accent, size: 4.w),

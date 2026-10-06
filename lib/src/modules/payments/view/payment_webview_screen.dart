@@ -2,6 +2,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'dart:async';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -16,12 +17,14 @@ class PaymentWebViewScreen extends StatefulWidget {
   final String authorizationUrl;
   final String reference;
   final int amount;
+  final Duration? timeoutDuration;
 
   const PaymentWebViewScreen({
     super.key,
     required this.authorizationUrl,
     required this.reference,
     required this.amount,
+    this.timeoutDuration,
   });
 
   @override
@@ -30,6 +33,7 @@ class PaymentWebViewScreen extends StatefulWidget {
 
 class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
   late final WebViewController _controller;
+  Timer? _sessionTimer;
 
   /// Tri-state: null = loading, false = loaded/error, true = complete
   bool _pageLoading = true;
@@ -40,6 +44,19 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
   @override
   void initState() {
     super.initState();
+    
+    if (widget.timeoutDuration != null) {
+      _sessionTimer = Timer(widget.timeoutDuration!, () {
+        if (mounted) {
+          _didComplete = true;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Payment session expired due to inactivity.')),
+          );
+          Navigator.pop(context, false);
+        }
+      });
+    }
+
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.transparent)
@@ -56,6 +73,12 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
         ),
       )
       ..loadRequest(Uri.parse(widget.authorizationUrl));
+  }
+
+  @override
+  void dispose() {
+    _sessionTimer?.cancel();
+    super.dispose();
   }
 
   // ── URL detection ─────────────────────────────────────────────────────────
@@ -285,7 +308,7 @@ class _LoadingOverlay extends StatelessWidget {
                   width: 64,
                   height: 64,
                   child: CircularProgressIndicator(
-                    color: AppColors.teal.withOpacity(0.15),
+                    color: AppColors.teal.withValues(alpha: 0.15),
                     strokeWidth: 3,
                   ),
                 ),

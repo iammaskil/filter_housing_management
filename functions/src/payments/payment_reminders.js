@@ -528,6 +528,64 @@ export async function checkBillsGracePeriodEntries() {
   return { sentGrace, sentFinal, skipped };
 }
 
+// ─── Section 4: Status Updates ───────────────────────────────────────────────
+
+export async function updateBillingStatuses() {
+  console.log('[STATUS] Starting billing status updates...');
+  const nowMillis = Date.now();
+  
+  // We need to check 'active' and 'grace'
+  const statusesToCheck = ['active', 'grace'];
+  let updatedCount = 0;
+
+  for (const statusVal of statusesToCheck) {
+    const snap = await db()
+      .collectionGroup('resident_billing')
+      .where('status', '==', statusVal)
+      .get();
+      
+    if (snap.empty) continue;
+
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      const estateId = data.estate_id;
+      if (!estateId || !(await isAutomatedEstate(estateId))) continue;
+      
+      const billingType = data.billing_type;
+      
+      // Determine due date field based on billing_type
+      let nextDueTs = null;
+      if (billingType === 'rent') {
+        nextDueTs = data.next_rent_due_date;
+      } else {
+        nextDueTs = data.next_due_date;
+      }
+      
+      if (!nextDueTs) continue;
+      const dueMillis = toMillis(nextDueTs);
+      
+      const graceDays = data.grace_period_days || 0;
+      const graceEndMillis = dueMillis + graceDays * 86400000;
+      
+      let newStatus = statusVal;
+      
+      if (nowMillis > graceEndMillis) {
+        newStatus = 'restricted';
+      } else if (nowMillis > dueMillis) {
+        newStatus = 'grace';
+      }
+      
+      if (newStatus !== statusVal) {
+        await doc.ref.update({ status: newStatus });
+        updatedCount++;
+      }
+    }
+  }
+  
+  console.log(`[STATUS] Check done — Updated ${updatedCount} bills.`);
+  return { updatedCount };
+}
+
 // ─── Cloud Function Scheduled Triggers ───────────────────────────────────────
 
 /**
@@ -546,6 +604,7 @@ export const hourlyPaymentReminderCron = pubsub
     if (typeof _graceFreqCache !== 'undefined') _graceFreqCache.clear();
 
     try {
+      await updateBillingStatuses();
       await checkDuesGracePeriodEntries();
       await checkRentGracePeriodEntries();
       await checkBillsGracePeriodEntries();

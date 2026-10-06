@@ -164,8 +164,8 @@ class _AccountInformationDetailsState
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
                                       color: request != null && request.isPending
-                                          ? const Color(0xFFF57F17).withOpacity(0.5)
-                                          : AppColors.teal.withOpacity(0.3),
+                                          ? const Color(0xFFF57F17).withValues(alpha: 0.5)
+                                          : AppColors.teal.withValues(alpha: 0.3),
                                     ),
                                   ),
                                   child: Row(
@@ -227,7 +227,7 @@ class _AccountInformationDetailsState
                                   color: const Color(0xFFFFF8E1),
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                      color: const Color(0xFFF57F17).withOpacity(0.3)),
+                                      color: const Color(0xFFF57F17).withValues(alpha: 0.3)),
                                 ),
                                 child: Row(
                                   children: [

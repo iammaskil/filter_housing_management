@@ -42,31 +42,41 @@ class RentInfoCard extends ConsumerWidget {
     String statusLabel;
     IconData statusIcon;
 
-    switch (config.status) {
-      case PaymentStatusType.active:
+    final now = DateTime.now();
+    final nextDue = config.nextRentDueDate;
+
+    bool isDateOverdue = nextDue != null && !nextDue.isAfter(now);
+    bool isGrace = config.status == PaymentStatusType.grace || isDateOverdue;
+    bool isRestricted = config.status == PaymentStatusType.restricted;
+    bool isSuspended = config.status == PaymentStatusType.suspended;
+
+    if (isDateOverdue) {
+      final daysSinceDue = now.difference(nextDue).inDays;
+      if (daysSinceDue > config.gracePeriodDays) {
+        isRestricted = true;
+        isGrace = false;
+      }
+    }
+
+    if (isRestricted) {
+      statusColor = AppColors.error;
+      statusLabel = config.status == PaymentStatusType.suspended ? 'Suspended' : 'Overdue';
+      statusIcon = Icons.warning_amber_rounded;
+    } else if (isGrace) {
+      final daysLeft = nextDue != null
+          ? config.gracePeriodDays - now.difference(nextDue).inDays
+          : config.gracePeriodDays;
+      statusColor = AppColors.amber;
+      statusLabel = '${daysLeft < 0 ? 0 : daysLeft}d Grace';
+      statusIcon = Icons.schedule_rounded;
+    } else if (isSuspended) {
+      statusColor = AppColors.blueLight;
+      statusLabel = 'Suspended';
+      statusIcon = Icons.block_rounded;
+    } else {
         statusColor = AppColors.primary;
         statusLabel = 'Paid';
         statusIcon = Icons.check_circle_outline_rounded;
-        break;
-      case PaymentStatusType.grace:
-        final nextDue = config.nextRentDueDate;
-        final daysLeft = nextDue != null
-            ? nextDue.difference(DateTime.now()).inDays + config.gracePeriodDays
-            : config.gracePeriodDays;
-        statusColor = AppColors.amber;
-        statusLabel = '${daysLeft}d Grace';
-        statusIcon = Icons.schedule_rounded;
-        break;
-      case PaymentStatusType.restricted:
-        statusColor = AppColors.error;
-        statusLabel = 'Overdue';
-        statusIcon = Icons.warning_amber_rounded;
-        break;
-      case PaymentStatusType.suspended:
-        statusColor = AppColors.error;
-        statusLabel = 'Suspended';
-        statusIcon = Icons.warning_amber_rounded;
-        break;
     }
 
     return Container(
@@ -85,7 +95,7 @@ class RentInfoCard extends ConsumerWidget {
               height: 4,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [statusColor, statusColor.withOpacity(0.5)],
+                  colors: [statusColor, statusColor.withValues(alpha: 0.5)],
                 ),
               ),
             ),
@@ -98,9 +108,9 @@ class RentInfoCard extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(11),
                     decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.10),
+                      color: statusColor.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(13),
-                      border: Border.all(color: statusColor.withOpacity(0.20)),
+                      border: Border.all(color: statusColor.withValues(alpha: 0.20)),
                     ),
                     child: Icon(
                       Icons.home_work_outlined,
@@ -132,10 +142,10 @@ class RentInfoCard extends ConsumerWidget {
                               padding: EdgeInsets.symmetric(
                                   horizontal: 2.w, vertical: 0.3.h),
                               decoration: BoxDecoration(
-                                color: statusColor.withOpacity(0.10),
+                                color: statusColor.withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                    color: statusColor.withOpacity(0.25)),
+                                    color: statusColor.withValues(alpha: 0.25)),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,

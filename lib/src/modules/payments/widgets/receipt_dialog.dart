@@ -1,240 +1,223 @@
+import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-
-// ── Design Tokens ──────────────────────────────────────────────────────────────
-
-class _DS {
-  static const bgBase        = Color(0xFFF7F8FC);
-  static const surface       = Colors.white;
-  static const teal          = Color(0xFF2FB9B1);
-  static const tealDark      = Color(0xFF26A69A);
-  static const navy          = Color(0xFF0D1B2A);
-  static const textPrimary   = Color(0xFF0D1B2A);
-  static const textSecondary = Color(0xFF64748B);
-  static const textMuted     = Color(0xFFADB8C7);
-  static const border        = Color(0xFFE8EDF4);
-  static const statusSuccess = Color(0xFF059669);
-  static const statusPending = Color(0xFFF59E0B);
-  static const statusFailed  = Color(0xFFDC2626);
-}
-
-// ── Dialog ─────────────────────────────────────────────────────────────────────
 
 class ReceiptDialog extends StatelessWidget {
   final PaymentTransaction transaction;
 
   const ReceiptDialog({super.key, required this.transaction});
 
-  static Future<void> show(BuildContext context, PaymentTransaction transaction) {
-    return showDialog(
+  static Future<void> show(
+      BuildContext context, PaymentTransaction transaction) {
+    return showModalBottomSheet(
       context: context,
-      builder: (_) => ReceiptDialog(transaction: transaction),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => ReceiptDialog(transaction: transaction),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
-    final dateFormat     = DateFormat('MMM d, yyyy  h:mm a');
+    final dateFormat = DateFormat('MMM d, yyyy  h:mm a');
 
-    final statusColor = _statusColor(transaction.status);
-    final statusLabel = transaction.status.name.toUpperCase();
+    final bool isSuccess = transaction.status == PaymentTransactionStatus.success;
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-      child: Container(
-        decoration: BoxDecoration(
-          color: _DS.surface,
-          borderRadius: BorderRadius.circular(20),
-
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ── Header ────────────────────────────────────────
-            Container(
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [_DS.teal, _DS.tealDark],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              child: Stack(
-                children: [
-                  // Watermark icon
-                  Positioned(
-                    right: -12, bottom: -12,
-                    child: Icon(Icons.receipt_long_rounded, size: 80, color: Colors.white.withOpacity(0.07)),
-                  ),
-                  Column(
-                    children: [
-                      Container(
-                        width: 52, height: 52,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white.withOpacity(0.3)),
-                        ),
-                        child: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 26),
-                      ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'Payment Receipt',
-                        style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 1.5),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        currencyFormat.format(transaction.amount),
-                        style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: -0.5),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.bgBase,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.only(
+        top: 32,
+        left: 20,
+        right: 20,
+        bottom: MediaQuery.of(context).padding.bottom + 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Success/Failure Icon
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isSuccess ? AppColors.tealLight : AppColors.error.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
             ),
-
-            // ── Receipt rows ──────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
-              child: Column(
-                children: [
-                  _ReceiptRow(label: 'Type',        value: _typeLabel(transaction.type)),
-                  _ReceiptRow(label: 'Description', value: transaction.description.isNotEmpty
-                      ? transaction.description : transaction.type.name),
-                  if (transaction.billId != null) _ReceiptRow(label: 'Bill ID', value: transaction.billId!, mono: true),
-                  _ReceiptRow(label: 'Period',      value: transaction.periodDescription.isNotEmpty
-                      ? transaction.periodDescription : 'One-Time'),
-                  _ReceiptRow(label: 'Date',        value: dateFormat.format(transaction.paymentDate)),
-                  _ReceiptRow(label: 'Channel',     value: transaction.paymentMethod),
-                  _ReceiptRow(label: 'Reference',   value: transaction.reference, mono: true),
-                  _ReceiptRow(
-                    label: 'Status',
-                    value: statusLabel,
-                    valueColor: statusColor,
-                    isLast: true,
-                    pill: true,
-                    pillColor: statusColor,
-                  ),
-                ],
-              ),
+            child: Icon(
+              isSuccess ? Icons.check_circle_rounded : Icons.cancel_rounded,
+              color: isSuccess ? AppColors.teal : AppColors.error,
+              size: 48,
             ),
-
-            // ── Close button ──────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-              child: GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            isSuccess ? 'Transaction Successful' : 'Transaction Failed',
+            style: TextStyle(
+              fontSize: 16.rf,
+              fontWeight: FontWeight.bold,
+              color: isSuccess ? AppColors.teal : AppColors.error,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            currencyFormat.format(transaction.amount),
+            style: TextStyle(
+              fontSize: 32.rf,
+              fontWeight: FontWeight.w900,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 32),
+          
+          // Dotted Divider
+          Row(
+            children: List.generate(
+              150 ~/ 2,
+              (index) => Expanded(
                 child: Container(
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: _DS.bgBase,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _DS.border),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'Close',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _DS.textSecondary),
-                    ),
-                  ),
+                  color: index.isEven ? AppColors.border : Colors.transparent,
+                  height: 1.5,
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 24),
+
+          // Details
+          _buildDetailRow('Resident', transaction.residentName),
+
+          _buildDetailRow('Description', transaction.description),
+          _buildDetailRow('Period', transaction.periodDescription),
+          _buildDetailRow('Date', dateFormat.format(transaction.paymentDate)),
+          _buildDetailRow('Method', transaction.paymentMethod),
+          _buildCopyableRow(context, 'Reference', transaction.reference),
+
+          const SizedBox(height: 32),
+
+          // Close Button
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 0,
+              ),
+              child: Text(
+                'Share Receipt',
+                style: TextStyle(
+                  fontSize: 14.rf,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Close',
+              style: TextStyle(
+                fontSize: 14.rf,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Color _statusColor(PaymentTransactionStatus status) {
-    switch (status) {
-      case PaymentTransactionStatus.success: return _DS.statusSuccess;
-      case PaymentTransactionStatus.pending: return _DS.statusPending;
-      case PaymentTransactionStatus.failed:  return _DS.statusFailed;
-    }
+  Widget _buildDetailRow(String label, String value) {
+    if (value.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.rf,
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 13.rf,
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  String _typeLabel(PaymentTransactionType type) {
-    switch (type) {
-      case PaymentTransactionType.dues:        return 'Estate Dues';
-      case PaymentTransactionType.rent:        return 'Rent';
-      case PaymentTransactionType.oneTimeBill: return 'Optional Bill';
-      case PaymentTransactionType.other:       return 'Payment';
-    }
-  }
-}
-
-// ── Receipt Row ────────────────────────────────────────────────────────────────
-
-class _ReceiptRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color? valueColor;
-  final bool mono;
-  final bool isLast;
-  final bool pill;
-  final Color? pillColor;
-
-  const _ReceiptRow({
-    required this.label,
-    required this.value,
-    this.valueColor,
-    this.mono = false,
-    this.isLast = false,
-    this.pill = false,
-    this.pillColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildCopyableRow(BuildContext context, String label, String value) {
+    if (value.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.rf,
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          Row(
             children: [
-              Text(label, style: const TextStyle(fontSize: 13, color: _DS.textMuted, fontWeight: FontWeight.w500)),
-              const SizedBox(width: 16),
-              Expanded(
-                child: pill
-                    ? Align(
-                        alignment: Alignment.centerRight,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: (pillColor ?? _DS.teal).withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: (pillColor ?? _DS.teal).withOpacity(0.25)),
-                          ),
-                          child: Text(
-                            value,
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: pillColor ?? _DS.teal, letterSpacing: 0.5),
-                          ),
-                        ),
-                      )
-                    : Text(
-                        value,
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: valueColor ?? _DS.textPrimary,
-                          fontFamily: mono ? 'monospace' : null,
-                        ),
-                      ),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 13.rf,
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 6),
+              GestureDetector(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: value));
+                  showSuccessSnack(context: context, message: 'Reference copied to clipboard');
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppColors.border.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Icon(Icons.copy_rounded, size: 14, color: AppColors.primary),
+                ),
               ),
             ],
           ),
-        ),
-        if (!isLast) Divider(height: 1, thickness: 1, color: _DS.border),
-      ],
+        ],
+      ),
     );
   }
 }

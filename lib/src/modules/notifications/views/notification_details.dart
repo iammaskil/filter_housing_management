@@ -87,9 +87,9 @@ class _HeroCard extends StatelessWidget {
       margin: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 0),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: cfg.accent.withOpacity(0.06),
+        color: cfg.accent.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: cfg.accent.withOpacity(0.18)),
+        border: Border.all(color: cfg.accent.withValues(alpha: 0.18)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,9 +100,9 @@ class _HeroCard extends StatelessWidget {
                 width: 12.w,
                 height: 12.w,
                 decoration: BoxDecoration(
-                  color: cfg.accent.withOpacity(0.12),
+                  color: cfg.accent.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
-                  border: Border.all(color: cfg.accent.withOpacity(0.28)),
+                  border: Border.all(color: cfg.accent.withValues(alpha: 0.28)),
                 ),
                 child: Icon(cfg.icon, color: cfg.accent, size: 5.5.w),
               ),
@@ -116,10 +116,10 @@ class _HeroCard extends StatelessWidget {
                       padding: EdgeInsets.symmetric(
                           horizontal: 2.w, vertical: 0.4.h),
                       decoration: BoxDecoration(
-                        color: cfg.accent.withOpacity(0.10),
+                        color: cfg.accent.withValues(alpha: 0.10),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                            color: cfg.accent.withOpacity(0.25)),
+                            color: cfg.accent.withValues(alpha: 0.25)),
                       ),
                       child: Text(
                         cfg.typeLabel,
@@ -146,7 +146,7 @@ class _HeroCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: 2.h),
-          Divider(height: 1, color: cfg.accent.withOpacity(0.15)),
+          Divider(height: 1, color: cfg.accent.withValues(alpha: 0.15)),
           SizedBox(height: 1.2.h),
           Row(
             children: [

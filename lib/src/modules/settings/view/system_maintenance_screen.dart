@@ -123,10 +123,10 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                       padding: EdgeInsets.symmetric(
                           horizontal: 6.w, vertical: 4.h),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.05),
+                        color: Colors.white.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(28),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.10),
+                          color: Colors.white.withValues(alpha: 0.10),
                           width: 1.5,
                         ),
                       ),
@@ -163,7 +163,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                                 'Filter is undergoing scheduled maintenance to improve stability and performance. We\'ll be back shortly.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.65),
+                              color: Colors.white.withValues(alpha: 0.65),
                               fontSize: 13.rf,
                               height: 1.6,
                             ),
@@ -177,7 +177,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                               Expanded(
                                   child: Divider(
                                       color:
-                                          Colors.white.withOpacity(0.08))),
+                                          Colors.white.withValues(alpha: 0.08))),
                               Padding(
                                 padding: EdgeInsets.symmetric(
                                     horizontal: 3.w),
@@ -185,7 +185,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                                   'ESTIMATED RESTORATION',
                                   style: TextStyle(
                                     color: AppColors.primary
-                                        .withOpacity(0.85),
+                                        .withValues(alpha: 0.85),
                                     fontSize: 9.rf,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.8,
@@ -195,7 +195,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                               Expanded(
                                   child: Divider(
                                       color:
-                                          Colors.white.withOpacity(0.08))),
+                                          Colors.white.withValues(alpha: 0.08))),
                             ],
                           ),
 
@@ -244,10 +244,10 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                             padding: EdgeInsets.symmetric(
                                 horizontal: 4.w, vertical: 1.6.h),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.04),
+                              color: Colors.white.withValues(alpha: 0.04),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.07),
+                                color: Colors.white.withValues(alpha: 0.07),
                               ),
                             ),
                             child: Row(
@@ -256,7 +256,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                               children: [
                                 Icon(
                                   Icons.schedule_rounded,
-                                  color: Colors.white.withOpacity(0.5),
+                                  color: Colors.white.withValues(alpha: 0.5),
                                   size: 15,
                                 ),
                                 SizedBox(width: 2.w),
@@ -265,7 +265,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                                     'Expected back by $formattedEndTime',
                                     style: TextStyle(
                                       color:
-                                          Colors.white.withOpacity(0.7),
+                                          Colors.white.withValues(alpha: 0.7),
                                       fontSize: 12.rf,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -282,7 +282,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                           Text(
                             'We apologise for any inconvenience.',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.35),
+                              color: Colors.white.withValues(alpha: 0.35),
                               fontSize: 11.rf,
                               fontWeight: FontWeight.w500,
                             ),
@@ -317,9 +317,9 @@ class _LiveStatusBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.orange.withOpacity(0.12),
+          color: Colors.orange.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.orange.withOpacity(0.25)),
+          border: Border.all(color: Colors.orange.withValues(alpha: 0.25)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -332,7 +332,7 @@ class _LiveStatusBadge extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.orange.withOpacity(0.5),
+                    color: Colors.orange.withValues(alpha: 0.5),
                     blurRadius: 6,
                     spreadRadius: 1,
                   ),
@@ -380,7 +380,7 @@ class _IconBadge extends StatelessWidget {
               height: 90,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primary.withOpacity(0.15),
+                color: AppColors.primary.withValues(alpha: 0.15),
               ),
             ),
           ),
@@ -389,10 +389,10 @@ class _IconBadge extends StatelessWidget {
         Container(
           padding: EdgeInsets.all(4.5.w),
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(0.10),
+            color: AppColors.primary.withValues(alpha: 0.10),
             shape: BoxShape.circle,
             border: Border.all(
-              color: AppColors.primary.withOpacity(0.25),
+              color: AppColors.primary.withValues(alpha: 0.25),
               width: 1.5,
             ),
           ),
@@ -434,13 +434,13 @@ class _TimeCard extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.6.h),
           decoration: BoxDecoration(
             color: isActive
-                ? AppColors.primary.withOpacity(0.10)
-                : Colors.black.withOpacity(0.25),
+                ? AppColors.primary.withValues(alpha: 0.10)
+                : Colors.black.withValues(alpha: 0.25),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isActive
-                  ? AppColors.primary.withOpacity(0.30)
-                  : Colors.white.withOpacity(0.07),
+                  ? AppColors.primary.withValues(alpha: 0.30)
+                  : Colors.white.withValues(alpha: 0.07),
               width: 1.2,
             ),
           ),
@@ -462,8 +462,8 @@ class _TimeCard extends StatelessWidget {
           label.toUpperCase(),
           style: TextStyle(
             color: isActive
-                ? AppColors.primary.withOpacity(0.7)
-                : Colors.white.withOpacity(0.4),
+                ? AppColors.primary.withValues(alpha: 0.7)
+                : Colors.white.withValues(alpha: 0.4),
             fontSize: 9.rf,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.8,
@@ -489,7 +489,7 @@ class _ColonDivider extends StatelessWidget {
       child: Text(
         ':',
         style: TextStyle(
-          color: Colors.white.withOpacity(0.2),
+          color: Colors.white.withValues(alpha: 0.2),
           fontSize: 22.rf,
           fontWeight: FontWeight.w300,
           height: 1,

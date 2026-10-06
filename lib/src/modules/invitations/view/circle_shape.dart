@@ -30,7 +30,7 @@ class CircleThumbShape extends RangeSliderThumbShape {
 
     // ── Drop shadow ────────────────────────────────────────────────────────────
     final shadowPaint = Paint()
-      ..color = const Color(0xFF2FB9B1).withOpacity(0.30)
+      ..color = const Color(0xFF2FB9B1).withValues(alpha: 0.30)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
     canvas.drawCircle(center.translate(0, 2), thumbRadius, shadowPaint);
 
@@ -50,7 +50,7 @@ class CircleThumbShape extends RangeSliderThumbShape {
     // ── Inner teal dot (pressed state) ─────────────────────────────────────────
     if (isPressed == true) {
       final dotPaint = Paint()
-        ..color = (sliderTheme.thumbColor ?? const Color(0xFF2FB9B1)).withOpacity(0.25)
+        ..color = (sliderTheme.thumbColor ?? const Color(0xFF2FB9B1)).withValues(alpha: 0.25)
         ..style = PaintingStyle.fill;
       canvas.drawCircle(center, thumbRadius * 0.45, dotPaint);
     }

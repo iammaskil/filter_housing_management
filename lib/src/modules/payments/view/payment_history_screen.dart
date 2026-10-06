@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/receipt_dialog.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -68,18 +69,24 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
       backgroundColor: AppColors.bgBase,
       appBar:
           CustomAppBar(title: 'PAYMENT HISTORY', subtitle: 'Your Transactions'),
-      body: historyAsync.when(
-        data: (transactions) {
-          if (transactions.isEmpty) return _buildEmptyState();
-          return _buildContent(transactions);
-        },
-        loading: () => Center(
-            child: SizedBox(
-                width: 5.w,
-                height: 5.w,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: AppColors.teal))),
-        error: (error, _) => _buildErrorState(error),
+      body: Column(
+        children: [
+          _buildSearchAndFilterSection(),
+          Expanded(
+            child: historyAsync.when(
+              data: (transactions) {
+                if (transactions.isEmpty) return _buildEmptyState();
+                return _buildContent(transactions);
+              },
+              loading: () => AppShimmer(
+                child: AppShimmer.groupedList(
+                  dynamicTilesPerGroup: [2, 3, 2],
+                ),
+              ),
+              error: (error, _) => _buildErrorState(error),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -98,100 +105,6 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
 
     return Column(
       children: [
-        // ── Search & Filters ─────────────────────────────────
-        Container(
-          color: AppColors.bgBase,
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
-          child: Column(
-            children: [
-              // Search bar
-              TextField(
-                controller: _searchController,
-                onChanged: (v) => setState(() {
-                  _searchQuery = v;
-                  _currentPage = 0;
-                }),
-                style: TextStyle(fontSize: 12.rf, color: AppColors.textPrimary),
-                decoration: InputDecoration(
-                  hintText: 'Search by bill name or reference…',
-                  hintStyle:
-                      TextStyle(color: AppColors.textMuted, fontSize: 12.rf),
-                  prefixIcon: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 3.w),
-                    child: Icon(Icons.search_rounded,
-                        color: AppColors.textMuted, size: 4.5.w),
-                  ),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(Icons.close_rounded,
-                              color: AppColors.textMuted, size: 4.w),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {
-                              _searchQuery = '';
-                              _currentPage = 0;
-                            });
-                          },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: AppColors.surface,
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColors.border)),
-                  enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColors.border)),
-                  focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide:
-                          BorderSide(color: AppColors.teal, width: 1.5)),
-                ),
-              ),
-              SizedBox(height: 1.2.h),
-
-              // Date filters
-              Row(
-                children: [
-                  Expanded(
-                    child: _DateChip(
-                      label: _dateFrom != null
-                          ? 'From: ${_dateFormat.format(_dateFrom!)}'
-                          : 'From Date',
-                      isActive: _dateFrom != null,
-                      onTap: () => _pickDate(isFrom: true),
-                      onClear: _dateFrom != null
-                          ? () => setState(() {
-                                _dateFrom = null;
-                                _currentPage = 0;
-                              })
-                          : null,
-                    ),
-                  ),
-                  SizedBox(width: 2.w),
-                  Expanded(
-                    child: _DateChip(
-                      label: _dateTo != null
-                          ? 'To: ${_dateFormat.format(_dateTo!)}'
-                          : 'To Date',
-                      isActive: _dateTo != null,
-                      onTap: () => _pickDate(isFrom: false),
-                      onClear: _dateTo != null
-                          ? () => setState(() {
-                                _dateTo = null;
-                                _currentPage = 0;
-                              })
-                          : null,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-
         // ── Result count ─────────────────────────────────────
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 0.8.h),
@@ -236,6 +149,99 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
         // ── Pagination ───────────────────────────────────────
         if (totalPages > 1) _buildPagination(totalPages),
       ],
+    );
+  }
+
+  Widget _buildSearchAndFilterSection() {
+    return Container(
+      color: AppColors.bgBase,
+      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+      child: Column(
+        children: [
+          // Search bar
+          TextField(
+            controller: _searchController,
+            onChanged: (v) => setState(() {
+              _searchQuery = v;
+              _currentPage = 0;
+            }),
+            style: TextStyle(fontSize: 12.rf, color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: 'Search by bill name or reference…',
+              hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12.rf),
+              prefixIcon: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 3.w),
+                child: Icon(Icons.search_rounded,
+                    color: AppColors.textMuted, size: 4.5.w),
+              ),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: Icon(Icons.close_rounded,
+                          color: AppColors.textMuted, size: 4.w),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {
+                          _searchQuery = '';
+                          _currentPage = 0;
+                        });
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: AppColors.surface,
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: AppColors.border)),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: AppColors.border)),
+              focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: AppColors.teal, width: 1.5)),
+            ),
+          ),
+          SizedBox(height: 1.2.h),
+
+          // Date filters
+          Row(
+            children: [
+              Expanded(
+                child: _DateChip(
+                  label: _dateFrom != null
+                      ? 'From: ${_dateFormat.format(_dateFrom!)}'
+                      : 'From Date',
+                  isActive: _dateFrom != null,
+                  onTap: () => _pickDate(isFrom: true),
+                  onClear: _dateFrom != null
+                      ? () => setState(() {
+                            _dateFrom = null;
+                            _currentPage = 0;
+                          })
+                      : null,
+                ),
+              ),
+              SizedBox(width: 2.w),
+              Expanded(
+                child: _DateChip(
+                  label: _dateTo != null
+                      ? 'To: ${_dateFormat.format(_dateTo!)}'
+                      : 'To Date',
+                  isActive: _dateTo != null,
+                  onTap: () => _pickDate(isFrom: false),
+                  onClear: _dateTo != null
+                      ? () => setState(() {
+                            _dateTo = null;
+                            _currentPage = 0;
+                          })
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -391,8 +397,8 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
               height: 18.w,
               decoration: BoxDecoration(
                 color: isIndexError
-                    ? AppColors.amber.withOpacity(0.1)
-                    : AppColors.statusFailed.withOpacity(0.08),
+                    ? AppColors.amber.withValues(alpha: 0.1)
+                    : AppColors.statusFailed.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -619,9 +625,9 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Text(label,
           style: TextStyle(
@@ -653,8 +659,9 @@ class _DateChip extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
         decoration: BoxDecoration(
-          color:
-              isActive ? AppColors.teal.withOpacity(0.07) : AppColors.surface,
+          color: isActive
+              ? AppColors.teal.withValues(alpha: 0.07)
+              : AppColors.surface,
           borderRadius: BorderRadius.circular(10),
           border:
               Border.all(color: isActive ? AppColors.teal : AppColors.border),

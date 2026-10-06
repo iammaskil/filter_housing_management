@@ -70,6 +70,26 @@ extension BillingFrequencyExtension on BillingFrequency {
         return 'Annually';
     }
   }
+
+  /// The warning window for upcoming bills
+  int get warnDays {
+    switch (this) {
+      case BillingFrequency.monthly:
+        return 5;
+      case BillingFrequency.biMonthly:
+        return 10;
+      case BillingFrequency.quarterly:
+        return 14;
+      case BillingFrequency.semiAnnually:
+        return 21;
+      case BillingFrequency.annually:
+        return 30;
+    }
+  }
+
+  /// True if the next due date falls within the upcoming warning window
+  bool isDueSoon(DateTime due, DateTime now) =>
+      due.isAfter(now) && due.isBefore(now.add(Duration(days: warnDays)));
 }
 
 /// Estate-level payment configuration model (read-only for residents).

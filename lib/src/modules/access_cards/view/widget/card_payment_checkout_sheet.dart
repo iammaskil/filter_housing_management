@@ -121,7 +121,7 @@ class _CardPaymentCheckoutSheetState
                             height: 10.w,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColors.primary.withOpacity(0.1),
+                              color: AppColors.primary.withValues(alpha: 0.1),
                             ),
                             child: Icon(Icons.credit_card_rounded,
                                 color: AppColors.primary, size: 5.w),

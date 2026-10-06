@@ -86,7 +86,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           dotHeight: 8,
                           dotWidth: 12,
                           activeDotColor: AppColors.primary,
-                          dotColor: AppColors.primary.withOpacity(0.3),
+                          dotColor: AppColors.primary.withValues(alpha: 0.3),
                           expansionFactor: 4,
                         ),
                       ),

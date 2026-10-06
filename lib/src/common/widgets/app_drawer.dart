@@ -152,11 +152,11 @@ class AppDrawer extends ConsumerWidget {
                                             horizontal: 2.4.w,
                                             vertical: 0.45.h),
                                         decoration: BoxDecoration(
-                                          color: _kTeal.withOpacity(0.08),
+                                          color: _kTeal.withValues(alpha: 0.08),
                                           borderRadius:
                                               BorderRadius.circular(20),
                                           border: Border.all(
-                                            color: _kTeal.withOpacity(0.18),
+                                            color: _kTeal.withValues(alpha: 0.18),
                                           ),
                                         ),
                                         child: Text(
@@ -346,10 +346,10 @@ class AppDrawer extends ConsumerWidget {
                       padding: EdgeInsets.symmetric(
                           horizontal: 4.w, vertical: 1.7.h),
                       decoration: BoxDecoration(
-                        color: AppColors.error.withOpacity(0.06),
+                        color: AppColors.error.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColors.error.withOpacity(0.14),
+                          color: AppColors.error.withValues(alpha: 0.14),
                         ),
                       ),
                       child: Row(
@@ -357,7 +357,7 @@ class AppDrawer extends ConsumerWidget {
                           Container(
                             padding: EdgeInsets.all(1.8.w),
                             decoration: BoxDecoration(
-                              color: AppColors.error.withOpacity(0.10),
+                              color: AppColors.error.withValues(alpha: 0.10),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(Icons.logout_rounded,

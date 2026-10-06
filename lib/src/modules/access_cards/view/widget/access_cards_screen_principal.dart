@@ -278,7 +278,7 @@ class _AddDependentButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.primaryLight,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -312,7 +312,7 @@ class _StatusChip extends StatelessWidget {
     required this.color,
     required this.text,
     this.fontSize = 9,
-    this.dotSize = 3,
+    this.dotSize,
   });
 
   @override
@@ -320,9 +320,9 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -601,7 +601,7 @@ class _GridPatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF2563EB).withOpacity(0.04)
+      ..color = const Color(0xFF2563EB).withValues(alpha: 0.04)
       ..strokeWidth = 0.8;
 
     const step = 24.0;
@@ -928,7 +928,7 @@ class _DependentListTile extends ConsumerWidget {
                   color: AppColors.amberLight,
                   shape: BoxShape.circle,
                   border: Border.all(
-                      color: AppColors.amber.withOpacity(0.35), width: 1.5),
+                      color: AppColors.amber.withValues(alpha: 0.35), width: 1.5),
                 ),
                 child: Icon(Icons.warning_amber_rounded,
                     size: 6.5.w, color: AppColors.amber),
@@ -961,7 +961,7 @@ class _DependentListTile extends ConsumerWidget {
                   color: AppColors.statusErrorLight,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                      color: AppColors.statusError.withOpacity(0.25)),
+                      color: AppColors.statusError.withValues(alpha: 0.25)),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1196,7 +1196,7 @@ class _SchedulePill extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.primaryLight,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

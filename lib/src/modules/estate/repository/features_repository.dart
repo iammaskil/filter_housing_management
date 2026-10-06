@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';

@@ -239,12 +239,12 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                               vertical: 0.35.h),
                                           decoration: BoxDecoration(
                                             color: const Color(0xFF0D9B8A)
-                                                .withOpacity(0.12),
+                                                .withValues(alpha: 0.12),
                                             borderRadius:
                                                 BorderRadius.circular(20),
                                             border: Border.all(
                                               color: const Color(0xFF0D9B8A)
-                                                  .withOpacity(0.25),
+                                                  .withValues(alpha: 0.25),
                                             ),
                                           ),
                                           child: Text(
@@ -266,12 +266,12 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                               vertical: 0.35.h),
                                           decoration: BoxDecoration(
                                             color: const Color(0xFF663A2A)
-                                                .withOpacity(0.10),
+                                                .withValues(alpha: 0.10),
                                             borderRadius:
                                                 BorderRadius.circular(20),
                                             border: Border.all(
                                               color: const Color(0xFF663A2A)
-                                                  .withOpacity(0.22),
+                                                  .withValues(alpha: 0.22),
                                             ),
                                           ),
                                           child: Text(
@@ -293,12 +293,12 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                               vertical: 0.35.h),
                                           decoration: BoxDecoration(
                                             color: const Color(0xFF0D9B8A)
-                                                .withOpacity(0.12),
+                                                .withValues(alpha: 0.12),
                                             borderRadius:
                                                 BorderRadius.circular(20),
                                             border: Border.all(
                                               color: const Color(0xFF0D9B8A)
-                                                  .withOpacity(0.25),
+                                                  .withValues(alpha: 0.25),
                                             ),
                                           ),
                                           child: Text(
@@ -468,7 +468,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        AppColors.primary.withOpacity(0.05),
+                        AppColors.primary.withValues(alpha: 0.05),
                         Colors.transparent,
                       ],
                       begin: Alignment.topCenter,
@@ -490,13 +490,13 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  AppColors.primary.withOpacity(0.15),
-                                  AppColors.primary.withOpacity(0.05),
+                                  AppColors.primary.withValues(alpha: 0.15),
+                                  AppColors.primary.withValues(alpha: 0.05),
                                 ],
                               ),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: AppColors.primary.withOpacity(0.2),
+                                color: AppColors.primary.withValues(alpha: 0.2),
                                 width: 1,
                               ),
                             ),
@@ -566,11 +566,11 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                           vertical: 0.3.h,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: Colors.teal.withOpacity(0.15),
+                                          color: Colors.teal.withValues(alpha: 0.15),
                                           borderRadius:
                                               BorderRadius.circular(6),
                                           border: Border.all(
-                                            color: Colors.teal.withOpacity(0.3),
+                                            color: Colors.teal.withValues(alpha: 0.3),
                                             width: 1,
                                           ),
                                         ),
@@ -710,7 +710,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                 Container(
                   padding: EdgeInsets.all(4.w),
                   decoration: BoxDecoration(
-                    color: Colors.grey[50]?.withOpacity(0.5),
+                    color: Colors.grey[50]?.withValues(alpha: 0.5),
                     border: Border(
                       top: BorderSide(
                         color: Colors.grey[200]!,

@@ -73,7 +73,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                   decoration: BoxDecoration(
                     color: AppColors.tealLight,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.teal.withOpacity(0.35)),
+                    border: Border.all(color: AppColors.teal.withValues(alpha: 0.35)),
                   ),
                   child: Center(
                     child: SvgPicture.asset(

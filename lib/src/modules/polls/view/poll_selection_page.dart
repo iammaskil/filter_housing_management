@@ -268,8 +268,13 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                         final selectedIndex =
                             selectedOptions.indexWhere((e) => e.active);
                         options[selectedIndex].votes++;
+                        final userId = ref.read(userProvider).user.value!.uid;
+                        options[selectedIndex].voters = [
+                          ...options[selectedIndex].voters,
+                          userId,
+                        ];
                         final userIds = polldata.usersVotedId
-                          ..add(ref.read(userProvider).user.value!.uid);
+                          ..add(userId);
                         final newPoll = widget.poll
                             .copyWith(options: options, usersVotedId: userIds);
                         showSnackBar(context: context, ref: ref, poll: newPoll);
@@ -333,9 +338,9 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                         height: 14.h,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(0xFF059669).withOpacity(0.1),
+                          color: const Color(0xFF059669).withValues(alpha: 0.1),
                           border: Border.all(
-                              color: const Color(0xFF059669).withOpacity(0.2),
+                              color: const Color(0xFF059669).withValues(alpha: 0.2),
                               width: 2),
                         ),
                         child: Icon(Icons.check_circle_rounded,

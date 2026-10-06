@@ -139,9 +139,9 @@ class _PaymentReceiptSheetState extends State<PaymentReceiptSheet>
                     height: 76,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xFF00C48C).withOpacity(0.12),
+                      color: const Color(0xFF00C48C).withValues(alpha: 0.12),
                       border: Border.all(
-                        color: const Color(0xFF00C48C).withOpacity(0.3),
+                        color: const Color(0xFF00C48C).withValues(alpha: 0.3),
                         width: 2,
                       ),
                     ),

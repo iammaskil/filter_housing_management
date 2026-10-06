@@ -92,13 +92,13 @@ class AppButton extends StatelessWidget {
       shadowColor: WidgetStateProperty.all(Colors.transparent),
       backgroundColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) {
-          return defaultBg.withOpacity(0.5);
+          return defaultBg.withValues(alpha: 0.5);
         }
         return defaultBg;
       }),
       foregroundColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) {
-          return defaultText.withOpacity(0.5);
+          return defaultText.withValues(alpha: 0.5);
         }
         return defaultText;
       }),

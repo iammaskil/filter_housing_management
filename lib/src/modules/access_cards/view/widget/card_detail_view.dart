@@ -572,7 +572,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _kAmber.withOpacity(0.35), width: 1.4),
+              border: Border.all(color: _kAmber.withValues(alpha: 0.35), width: 1.4),
             ),
             child: Column(
               children: [
@@ -611,9 +611,9 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                   child: Container(
                     padding: EdgeInsets.all(3.w),
                     decoration: BoxDecoration(
-                      color: _kBlue.withOpacity(0.06),
+                      color: _kBlue.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _kBlue.withOpacity(0.25)),
+                      border: Border.all(color: _kBlue.withValues(alpha: 0.25)),
                     ),
                     child: Row(
                       children: [
@@ -665,9 +665,9 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         width: double.infinity,
         padding: EdgeInsets.all(5.w),
         decoration: BoxDecoration(
-          color: _kBlue.withOpacity(0.06),
+          color: _kBlue.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _kBlue.withOpacity(0.2)),
+          border: Border.all(color: _kBlue.withValues(alpha: 0.2)),
         ),
         child: Row(
           children: [
@@ -676,7 +676,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               height: 3.h + 12,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _kBlue.withOpacity(0.12),
+                color: _kBlue.withValues(alpha: 0.12),
               ),
               child: Icon(Icons.hourglass_top_rounded,
                   color: _kBlue, size: 3.h * 0.55),
@@ -742,7 +742,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: (isBlocked ? AppColors.error : AppColors.statusSuccess)
-                            .withOpacity(0.1),
+                            .withValues(alpha: 0.1),
                       ),
                       child: Icon(
                         isBlocked ? Icons.lock_rounded : Icons.lock_open_rounded,
@@ -1326,7 +1326,7 @@ class _StatusCard extends StatelessWidget {
             height: 52,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: statusColor.withOpacity(0.12),
+              color: statusColor.withValues(alpha: 0.12),
             ),
             child: Icon(statusIcon, color: statusColor, size: 24),
           ),
@@ -1440,7 +1440,7 @@ class _CardExpiryCountdownState extends State<_CardExpiryCountdown> {
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -1449,7 +1449,7 @@ class _CardExpiryCountdownState extends State<_CardExpiryCountdown> {
             height: 30,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: color.withOpacity(0.14),
+              color: color.withValues(alpha: 0.14),
             ),
             child: Icon(isExpired ? Icons.timer_off_outlined : Icons.timer_outlined,
                 color: color, size: 16),
@@ -1975,4 +1975,4 @@ class __CardRequestModalContentState extends State<_CardRequestModalContent> {
       ),
     );
   }
-}
+}

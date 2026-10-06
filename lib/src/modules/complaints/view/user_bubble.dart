@@ -103,10 +103,10 @@ class UserBubble extends StatelessWidget {
                                               ''),
                                   text: conversation.repliedToText,
                                   imageUrl: conversation.repliedToImageUrl,
-                                  accentColor: Colors.white.withOpacity(0.5),
+                                  accentColor: Colors.white.withValues(alpha: 0.5),
                                   nameColor: Colors.white,
-                                  textColor: Colors.white.withOpacity(0.72),
-                                  bgColor: Colors.black.withOpacity(0.18),
+                                  textColor: Colors.white.withValues(alpha: 0.72),
+                                  bgColor: Colors.black.withValues(alpha: 0.18),
                                   topLeftRadius: topLeft,
                                 ),
                               ),
@@ -124,7 +124,7 @@ class UserBubble extends StatelessWidget {
                                 child: _ImageArea(
                                   hasImage: hasImage,
                                   imageUrl: conversation.imageUrl,
-                                  loadingColor: Colors.white.withOpacity(0.14),
+                                  loadingColor: Colors.white.withValues(alpha: 0.14),
                                 ),
                               ),
 
@@ -159,7 +159,7 @@ class UserBubble extends StatelessWidget {
                                         'edited Â· ',
                                         style: TextStyle(
                                           color:
-                                              Colors.white.withOpacity(0.6),
+                                              Colors.white.withValues(alpha: 0.6),
                                           fontSize: 7.rf,
                                           fontStyle: FontStyle.italic,
                                         ),
@@ -168,7 +168,7 @@ class UserBubble extends StatelessWidget {
                                       conversation.createdAt
                                           .getTimeInAmAndPm(),
                                       style: TextStyle(
-                                        color: Colors.white.withOpacity(0.65),
+                                        color: Colors.white.withValues(alpha: 0.65),
                                         fontSize: 8.rf,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -182,10 +182,10 @@ class UserBubble extends StatelessWidget {
                                               : Icons.done_rounded),
                                       size: 13,
                                       color: conversation.isPending
-                                          ? Colors.white.withOpacity(0.4)
+                                          ? Colors.white.withValues(alpha: 0.4)
                                           : (conversation.isRead
                                               ? Colors.white
-                                              : Colors.white.withOpacity(0.5)),
+                                              : Colors.white.withValues(alpha: 0.5)),
                                     ),
                                   ],
                                 ),
@@ -335,7 +335,7 @@ class _ImageArea extends StatelessWidget {
               errorWidget: (_, __, ___) => Container(
                 color: loadingColor,
                 child: Icon(Icons.broken_image_outlined,
-                    color: Colors.white.withOpacity(0.5)),
+                    color: Colors.white.withValues(alpha: 0.5)),
               ),
             )
           else
@@ -346,14 +346,14 @@ class _ImageArea extends StatelessWidget {
             right: 0,
             child: Container(
               height: 36,
-              color: Colors.black.withOpacity(0.22),
+              color: Colors.black.withValues(alpha: 0.22),
             ),
           ),
           Positioned(
             right: 8,
             bottom: 8,
             child: Icon(Icons.zoom_out_map_rounded,
-                size: 16, color: Colors.white.withOpacity(0.9)),
+                size: 16, color: Colors.white.withValues(alpha: 0.9)),
           ),
         ],
       ),
@@ -418,10 +418,10 @@ class _MessageTextState extends State<_MessageText> {
             _expanded ? 'Show less' : 'Read more',
             style: TextStyle(
               fontSize: 10.rf,
-              color: Colors.white.withOpacity(0.85),
+              color: Colors.white.withValues(alpha: 0.85),
               fontWeight: FontWeight.w600,
               decoration: TextDecoration.underline,
-              decorationColor: Colors.white.withOpacity(0.4),
+              decorationColor: Colors.white.withValues(alpha: 0.4),
             ),
           ),
         ),

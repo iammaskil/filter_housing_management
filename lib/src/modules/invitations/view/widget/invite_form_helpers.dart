@@ -27,7 +27,7 @@ import 'package:sizer/sizer.dart';
 final inviteSliderTheme = SliderThemeData(
   rangeThumbShape: const CircleThumbShape(thumbRadius: 10),
   thumbColor: AppColors.teal,
-  overlayColor: AppColors.teal.withOpacity(0.15),
+  overlayColor: AppColors.teal.withValues(alpha: 0.15),
   overlayShape: const RoundSliderOverlayShape(overlayRadius: 20.0),
   tickMarkShape: const RoundSliderTickMarkShape(),
   activeTickMarkColor: AppColors.teal,
@@ -159,7 +159,7 @@ class DurationPicker extends StatelessWidget {
                       boxShadow: selected
                           ? [
                               BoxShadow(
-                                  color: AppColors.teal.withOpacity(0.25),
+                                  color: AppColors.teal.withValues(alpha: 0.25),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2))
                             ]
@@ -336,7 +336,7 @@ void showInviteSuccessSheet({
                       shape: BoxShape.circle,
                       color: AppColors.tealLight,
                       border: Border.all(
-                          color: AppColors.teal.withOpacity(0.3), width: 2),
+                          color: AppColors.teal.withValues(alpha: 0.3), width: 2),
                     ),
                     child: Icon(Icons.check_circle_rounded,
                         size: 44, color: AppColors.teal),
@@ -688,7 +688,7 @@ void showPinBottomSheet({
                     shape: BoxShape.circle,
                     color: AppColors.tealLight,
                     border: Border.all(
-                        color: AppColors.teal.withOpacity(0.3), width: 2)),
+                        color: AppColors.teal.withValues(alpha: 0.3), width: 2)),
                 child: Icon(Icons.check_circle_rounded,
                     size: 44, color: AppColors.teal),
               ),
@@ -720,7 +720,7 @@ void showPinBottomSheet({
                   decoration: BoxDecoration(
                     color: AppColors.tealLight,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.teal.withOpacity(0.3)),
+                    border: Border.all(color: AppColors.teal.withValues(alpha: 0.3)),
                   ),
                 ),
               ),

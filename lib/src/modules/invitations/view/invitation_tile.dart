@@ -203,7 +203,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                     horizontal: 2.2.w, vertical: 0.1.h),
                                 decoration: BoxDecoration(
                                   color: cfg.accentColor
-                                      .withOpacity(isExpired ? 0.07 : 0.12),
+                                      .withValues(alpha: isExpired ? 0.07 : 0.12),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
@@ -212,7 +212,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                     fontSize: 8.rf,
                                     fontWeight: FontWeight.w700,
                                     color: cfg.accentColor
-                                        .withOpacity(isExpired ? 0.6 : 1.0),
+                                        .withValues(alpha: isExpired ? 0.6 : 1.0),
                                   ),
                                 ),
                               ),
@@ -550,10 +550,10 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
             padding: EdgeInsets.all(2.w),
             decoration: BoxDecoration(
               color: isInside
-                  ? AppColors.statusSuccess.withOpacity(0.1)
+                  ? AppColors.statusSuccess.withValues(alpha: 0.1)
                   : hasExited
-                      ? Colors.orange.withOpacity(0.1)
-                      : Colors.grey.withOpacity(0.1),
+                      ? Colors.orange.withValues(alpha: 0.1)
+                      : Colors.grey.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -754,7 +754,7 @@ class _ActionIconButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.tealLight,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.teal.withOpacity(0.3)),
+          border: Border.all(color: AppColors.teal.withValues(alpha: 0.3)),
         ),
         child: Center(child: child),
       ),

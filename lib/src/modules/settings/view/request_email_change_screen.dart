@@ -323,10 +323,10 @@ class _RequestEmailChangeScreenState
       decoration: BoxDecoration(
         color: const Color(0xFFFFF8E1),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF57F17).withOpacity(0.4)),
+        border: Border.all(color: const Color(0xFFF57F17).withValues(alpha: 0.4)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFF57F17).withOpacity(0.04),
+            color: const Color(0xFFF57F17).withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -524,9 +524,9 @@ class _RequestEmailChangeScreenState
     return Container(
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: AppColors.tealLight.withOpacity(0.4),
+        color: AppColors.tealLight.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.teal.withOpacity(0.4)),
+        border: Border.all(color: AppColors.teal.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

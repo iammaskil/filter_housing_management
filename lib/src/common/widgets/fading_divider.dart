@@ -37,9 +37,9 @@ class FadingDivider extends StatelessWidget {
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
               colors: [
-                base.withOpacity(0.0),
-                base.withOpacity(0.85),
-                base.withOpacity(0.0),
+                base.withValues(alpha: 0.0),
+                base.withValues(alpha: 0.85),
+                base.withValues(alpha: 0.0),
               ],
               stops: const [0.0, 0.5, 1.0],
             ),

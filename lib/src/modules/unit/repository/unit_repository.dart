@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 // ══════════════════════════════════════════════════════════════════════════════
 // MY UNIT FEATURE — COMMENTED OUT
 // To re-enable, uncomment everything below this banner.

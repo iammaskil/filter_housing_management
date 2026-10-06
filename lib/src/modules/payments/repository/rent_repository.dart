@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
@@ -101,6 +102,7 @@ class RentRepository {
         'next_rent_due_date': newNextDue,
         'last_payment_date': now,
         'last_payment_amount': amount,
+        'last_paid_rate': config.rentAmount,
         'last_transaction_ref': 'RENT_${now.millisecondsSinceEpoch}',
         'updated_at': now,
         'prorata_credit_remaining': 0,

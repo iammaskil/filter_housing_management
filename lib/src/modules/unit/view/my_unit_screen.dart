@@ -326,9 +326,9 @@ class MyUnitScreen extends ConsumerWidget {
   Widget _buildErrorCard(String message) => Container(
         padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
-          color: AppColors.statusBlocked.withOpacity(0.05),
+          color: AppColors.statusBlocked.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.statusBlocked.withOpacity(0.2)),
+          border: Border.all(color: AppColors.statusBlocked.withValues(alpha: 0.2)),
         ),
         child: Text(message,
             style: TextStyle(color: AppColors.statusBlocked, fontSize: 10.rf)),
@@ -389,8 +389,8 @@ class _Avatar extends StatelessWidget {
       height: size.w,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color.withOpacity(0.12),
-        border: Border.all(color: color.withOpacity(0.25), width: 1.5),
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.25), width: 1.5),
       ),
       child: Center(
         child: Text(
@@ -431,8 +431,8 @@ class _PrincipalHeroCard extends StatelessWidget {
             height: 14.w,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withOpacity(0.1),
-              border: Border.all(color: Colors.white.withOpacity(0.2)),
+              color: Colors.white.withValues(alpha: 0.1),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
             ),
             child: Icon(Icons.shield_rounded, color: Colors.white, size: 7.w),
           ),
@@ -452,7 +452,7 @@ class _PrincipalHeroCard extends StatelessWidget {
                   '${user.unitSize} member${user.unitSize == 1 ? '' : 's'} in your unit',
                   style: TextStyle(
                       fontSize: 10.rf,
-                      color: Colors.white.withOpacity(0.7),
+                      color: Colors.white.withValues(alpha: 0.7),
                       fontWeight: FontWeight.w500),
                 ),
               ],
@@ -461,9 +461,9 @@ class _PrincipalHeroCard extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.12),
+              color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withOpacity(0.2)),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
             ),
             child: Text('Principal',
                 style: TextStyle(
@@ -510,7 +510,7 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
             right: -20,
             top: -20,
             child: Icon(Icons.house_rounded,
-                size: 40.w, color: Colors.white.withOpacity(0.04)),
+                size: 40.w, color: Colors.white.withValues(alpha: 0.04)),
           ),
           Padding(
             padding: EdgeInsets.all(5.w),
@@ -523,7 +523,7 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                     Container(
                       padding: EdgeInsets.all(2.w),
                       decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.1),
+                          color: Colors.white.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10)),
                       child: Icon(Icons.account_balance_rounded,
                           color: Colors.white, size: 4.5.w),
@@ -534,7 +534,7 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                             fontSize: 9.rf,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.5,
-                            color: Colors.white.withOpacity(0.6))),
+                            color: Colors.white.withValues(alpha: 0.6))),
                   ],
                 ),
                 SizedBox(height: 2.5.h),
@@ -567,9 +567,9 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                     padding:
                         EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.1),
+                      color: Colors.white.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withOpacity(0.15)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -600,10 +600,10 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                           width: 9.w,
                           height: 9.w,
                           decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.1),
+                              color: Colors.white.withValues(alpha: 0.1),
                               shape: BoxShape.circle),
                           child: Icon(Icons.calendar_month_rounded,
-                              color: Colors.white.withOpacity(0.8),
+                              color: Colors.white.withValues(alpha: 0.8),
                               size: 4.5.w),
                         ),
                       ],
@@ -627,10 +627,10 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                         padding: EdgeInsets.symmetric(
                             horizontal: 4.w, vertical: 1.2.h),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.1),
+                          color: Colors.white.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                           border:
-                              Border.all(color: Colors.white.withOpacity(0.15)),
+                              Border.all(color: Colors.white.withValues(alpha: 0.15)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -746,10 +746,10 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                       width: 9.w,
                       height: 9.w,
                       decoration: BoxDecoration(
-                        color: AppColors.statusBlocked.withOpacity(0.08),
+                        color: AppColors.statusBlocked.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                            color: AppColors.statusBlocked.withOpacity(0.15)),
+                            color: AppColors.statusBlocked.withValues(alpha: 0.15)),
                       ),
                       child: Icon(Icons.person_remove_rounded,
                           color: AppColors.statusBlocked, size: 4.w),
@@ -763,9 +763,9 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
             decoration: BoxDecoration(
-              color: activeColor.withOpacity(0.05),
+              color: activeColor.withValues(alpha: 0.05),
               border:
-                  Border(top: BorderSide(color: activeColor.withOpacity(0.15))),
+                  Border(top: BorderSide(color: activeColor.withValues(alpha: 0.15))),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -798,7 +798,7 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                               : 'Resident can use the app',
                           style: TextStyle(
                               fontSize: 9.rf,
-                              color: activeColor.withOpacity(0.75)),
+                              color: activeColor.withValues(alpha: 0.75)),
                         ),
                       ],
                     ),
@@ -916,7 +916,7 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.amber.withOpacity(0.4)),
+        border: Border.all(color: AppColors.amber.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -929,7 +929,7 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(16)),
               border: Border(
-                  bottom: BorderSide(color: AppColors.amber.withOpacity(0.2))),
+                  bottom: BorderSide(color: AppColors.amber.withValues(alpha: 0.2))),
             ),
             child: Row(
               children: [
@@ -1072,7 +1072,7 @@ class _PendingInviteTileState extends State<_PendingInviteTile> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.amber.withOpacity(0.3)),
+        border: Border.all(color: AppColors.amber.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -1114,10 +1114,10 @@ class _PendingInviteTileState extends State<_PendingInviteTile> {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
               decoration: BoxDecoration(
-                color: AppColors.statusBlocked.withOpacity(0.08),
+                color: AppColors.statusBlocked.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(20),
                 border:
-                    Border.all(color: AppColors.statusBlocked.withOpacity(0.2)),
+                    Border.all(color: AppColors.statusBlocked.withValues(alpha: 0.2)),
               ),
               child: _isCancelling
                   ? SizedBox(
@@ -1155,8 +1155,8 @@ class _DangerButton extends StatelessWidget {
     return AppButton.outline(
       text: label,
       icon: Icon(icon, size: 4.5.w, color: AppColors.statusBlocked),
-      backgroundColor: AppColors.statusBlocked.withOpacity(0.08),
-      borderColor: AppColors.statusBlocked.withOpacity(0.2),
+      backgroundColor: AppColors.statusBlocked.withValues(alpha: 0.08),
+      borderColor: AppColors.statusBlocked.withValues(alpha: 0.2),
       textColor: AppColors.statusBlocked,
       onPressed: onPressed,
     );

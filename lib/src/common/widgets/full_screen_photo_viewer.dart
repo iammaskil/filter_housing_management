@@ -117,7 +117,7 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.65),
+                        Colors.black.withValues(alpha: 0.65),
                         Colors.transparent,
                       ],
                     ),
@@ -169,8 +169,8 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
                         begin: Alignment.bottomCenter,
                         end: Alignment.topCenter,
                         colors: [
-                          Colors.black.withOpacity(0.85),
-                          Colors.black.withOpacity(0.55),
+                          Colors.black.withValues(alpha: 0.85),
+                          Colors.black.withValues(alpha: 0.55),
                           Colors.transparent,
                         ],
                         stops: const [0.0, 0.5, 1.0],

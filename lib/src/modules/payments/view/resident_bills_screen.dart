@@ -427,7 +427,7 @@ class ResidentBillsScreen extends ConsumerWidget {
                             targetDate: graceEndDate,
                             badgeColor: AppColors.statusGrace,
                             backgroundColor:
-                                AppColors.statusGrace.withOpacity(0.1),
+                                AppColors.statusGrace.withValues(alpha: 0.1),
                             isCompact: true,
                             suffix: '',
                           );
@@ -665,7 +665,7 @@ class _BillCardHeader extends StatelessWidget {
           width: 11.w,
           height: 11.w,
           decoration: BoxDecoration(
-              color: AppColors.teal.withOpacity(0.08),
+              color: AppColors.teal.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12)),
           child: Icon(icon, color: AppColors.teal, size: 5.w),
         ),
@@ -691,9 +691,9 @@ class _BillCardHeader extends StatelessWidget {
         Container(
           padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
           decoration: BoxDecoration(
-            color: statusColor.withOpacity(0.08),
+            color: statusColor.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: statusColor.withOpacity(0.2)),
+            border: Border.all(color: statusColor.withValues(alpha: 0.2)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -804,9 +804,9 @@ class _MiniStatusChip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Text(label,
           style: TextStyle(
@@ -856,7 +856,7 @@ class _BillExpiryBadgeState extends State<_BillExpiryBadge> {
         decoration: BoxDecoration(
           color: AppColors.statusErrorLight,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: AppColors.statusError.withOpacity(0.2)),
+          border: Border.all(color: AppColors.statusError.withValues(alpha: 0.2)),
         ),
         child: Text(
           'Expired',
@@ -889,7 +889,7 @@ class _BillExpiryBadgeState extends State<_BillExpiryBadge> {
         color: badgeBg,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: badgeColor.withOpacity(0.25),
+          color: badgeColor.withValues(alpha: 0.25),
         ),
       ),
       child: Row(

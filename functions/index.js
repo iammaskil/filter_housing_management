@@ -22,6 +22,7 @@ export {
   initializeEstatePayment,
   listPaystackBanks,
   paystackWebhook,
+  verifyPaystackReference,
 } from './src/paystack/paystack_functions.js';
 
 // Re-export Facility Maintenance triggers
@@ -29,6 +30,8 @@ export { onGlobalPersonnelChange } from './src/facility_maintenance/personnel_sy
 export { onComplaintUpdated } from './src/facility_maintenance/complaint_triggers.js';
 
 // Re-export Estate Administration & Manager User Cloud Functions
+import { onEstateConfigUpdate } from './src/estate/estate_configuration.js';
+export const onEstateConfigChange = firestore.document('estates/{estateId}').onUpdate(onEstateConfigUpdate);
 export { deleteEstateByAdmin } from './src/estate/delete_estate.js';
 export { deleteUsersByManager } from './src/user/delete_user.js';
 export {
@@ -454,11 +457,18 @@ export const checkExpiredPayments = pubsub
         // Grace has expired — mark restricted and sync cards
         try {
           await doc.ref.set({ status: 'restricted', updated_at: new Date() }, { merge: true });
-          const principalId = doc.id;
+          const principalId = doc.id.replace('_dues', '');
           await syncAllCardsForPrincipal(principalId, estateId);
           restrictedCount++;
         } catch (err) {
           console.error(`[BillingChecker] Failed to restrict dues for ${doc.id}:`, err);
+        }
+      } else if (data.status === 'active') {
+        // Due date passed but grace not expired — mark grace
+        try {
+          await doc.ref.set({ status: 'grace', updated_at: new Date() }, { merge: true });
+        } catch (err) {
+          console.error(`[BillingChecker] Failed to mark grace dues for ${doc.id}:`, err);
         }
       }
     }
@@ -488,11 +498,18 @@ export const checkExpiredPayments = pubsub
 
         try {
           await doc.ref.set({ status: 'restricted', updated_at: new Date() }, { merge: true });
-          const principalId = doc.id;
+          const principalId = doc.id.replace('_rent', '');
           await syncAllCardsForPrincipal(principalId, estateId);
           restrictedCount++;
         } catch (err) {
           console.error(`[BillingChecker] Failed to restrict rent for ${doc.id}:`, err);
+        }
+      } else if (data.status === 'active') {
+        // Due date passed but grace not expired — mark grace
+        try {
+          await doc.ref.set({ status: 'grace', updated_at: new Date() }, { merge: true });
+        } catch (err) {
+          console.error(`[BillingChecker] Failed to mark grace rent for ${doc.id}:`, err);
         }
       }
     }

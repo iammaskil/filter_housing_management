@@ -56,7 +56,7 @@ class PollResultScreen extends ConsumerWidget {
                             color: AppColors.tealLight,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                                color: AppColors.teal.withOpacity(0.3)),
+                                color: AppColors.teal.withValues(alpha: 0.3)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -168,7 +168,7 @@ class PollResultScreen extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                   color: isLeading
-                                      ? AppColors.teal.withOpacity(0.4)
+                                      ? AppColors.teal.withValues(alpha: 0.4)
                                       : AppColors.border),
                               //
                             ),
@@ -187,8 +187,8 @@ class PollResultScreen extends ConsumerWidget {
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         colors: [
-                                          AppColors.teal.withOpacity(0.15),
-                                          AppColors.teal.withOpacity(0.06)
+                                          AppColors.teal.withValues(alpha: 0.15),
+                                          AppColors.teal.withValues(alpha: 0.06)
                                         ],
                                       ),
                                     ),

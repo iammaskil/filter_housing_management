@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -442,7 +443,7 @@ class _DeviceChallengeWaitScreenState
       width: 72,
       height: 72,
       decoration: BoxDecoration(
-        color: bgColor ?? color.withOpacity(0.1),
+        color: bgColor ?? color.withValues(alpha: 0.1),
         shape: BoxShape.circle,
       ),
       child: Center(
@@ -450,7 +451,7 @@ class _DeviceChallengeWaitScreenState
           width: 56,
           height: 56,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.15),
+            color: color.withValues(alpha: 0.15),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, size: 28, color: color),
@@ -599,7 +600,7 @@ class _DeviceChallengeWaitScreenState
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(0.08),
+            color: AppColors.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -610,7 +611,7 @@ class _DeviceChallengeWaitScreenState
               Expanded(
                 child: Text(
                   "The code will expire 10 minutes after it's sent. Make sure to check your spam folder if you don't see it.",
-                  style: TextStyle(color: AppColors.primary.withOpacity(0.8), fontSize: 13, height: 1.4),
+                  style: TextStyle(color: AppColors.primary.withValues(alpha: 0.8), fontSize: 13, height: 1.4),
                 ),
               ),
             ],
@@ -787,7 +788,7 @@ class _DeviceChallengeWaitScreenState
           width: 120,
           height: 120,
           decoration: BoxDecoration(
-            color: AppColors.statusSuccess.withOpacity(0.1),
+            color: AppColors.statusSuccess.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: Center(
@@ -873,7 +874,7 @@ class _DeviceChallengeWaitScreenState
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: AppColors.error.withOpacity(0.3),
+                color: AppColors.error.withValues(alpha: 0.3),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),

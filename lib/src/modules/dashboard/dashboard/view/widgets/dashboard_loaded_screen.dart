@@ -292,7 +292,7 @@ class NotificationIconBadge extends ConsumerWidget {
             decoration: BoxDecoration(
               color: Colors.transparent,
               border: Border.all(
-                color: const Color(0xFF0D9B8A).withOpacity(0.18),
+                color: const Color(0xFF0D9B8A).withValues(alpha: 0.18),
               ),
               shape: BoxShape.circle,
             ),
@@ -393,8 +393,8 @@ class _DashboardHeader extends StatelessWidget {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      _kHeaderAccent.withOpacity(0.08),
-                      _kHeaderAccent.withOpacity(0.0),
+                      _kHeaderAccent.withValues(alpha: 0.08),
+                      _kHeaderAccent.withValues(alpha: 0.0),
                     ],
                   ),
                 ),
@@ -417,7 +417,7 @@ class _DashboardHeader extends StatelessWidget {
                               color: const Color(0xFFF0FAFA),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: const Color(0xFF0D9B8A).withOpacity(0.18),
+                                color: const Color(0xFF0D9B8A).withValues(alpha: 0.18),
                               ),
                             ),
                             child: SvgPicture.asset(
@@ -539,7 +539,7 @@ class _GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF0D9B8A).withOpacity(0.04)
+      ..color = const Color(0xFF0D9B8A).withValues(alpha: 0.04)
       ..strokeWidth = 0.6
       ..style = PaintingStyle.stroke;
 

@@ -112,7 +112,7 @@ class ManagerBubble extends StatelessWidget {
                                   nameColor: AppColors.primary,
                                   textColor: const Color(0xFF6B7280),
                                   bgColor:
-                                      AppColors.primary.withOpacity(0.09),
+                                      AppColors.primary.withValues(alpha: 0.09),
                                   topLeftRadius: topLeft,
                                 ),
                               ),
@@ -328,7 +328,7 @@ class _ImageArea extends StatelessWidget {
               errorWidget: (_, __, ___) => Container(
                 color: loadingColor,
                 child: Icon(Icons.broken_image_outlined,
-                    color: Colors.white.withOpacity(0.5)),
+                    color: Colors.white.withValues(alpha: 0.5)),
               ),
             )
           else
@@ -339,14 +339,14 @@ class _ImageArea extends StatelessWidget {
             right: 0,
             child: Container(
               height: 36,
-              color: Colors.black.withOpacity(0.22),
+              color: Colors.black.withValues(alpha: 0.22),
             ),
           ),
           Positioned(
             right: 8,
             bottom: 8,
             child: Icon(Icons.zoom_out_map_rounded,
-                size: 16, color: Colors.white.withOpacity(0.9)),
+                size: 16, color: Colors.white.withValues(alpha: 0.9)),
           ),
         ],
       ),

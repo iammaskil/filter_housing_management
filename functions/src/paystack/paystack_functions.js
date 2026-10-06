@@ -440,6 +440,26 @@ export const paystackWebhook = runWith({ rawBody: true })
               updateData.one_time_bill_paid = true;
             }
 
+            // ── Handle Pending Plan Update ────────────────────────────────────
+            const pendingPlanId = docData.pending_plan_update;
+            if (pendingPlanId && newDueDate > new Date()) {
+              try {
+                const planDoc = await db()
+                  .doc(P.housingPlan(estateId, pendingPlanId))
+                  .get();
+                if (planDoc.exists) {
+                  const pData = planDoc.data();
+                  updateData.billing_frequency = pData.dues_frequency || 'monthly';
+                  updateData.grace_period_days = pData.dues_grace_period_days || 7;
+                  updateData.dues_amount = pData.dues_amount;
+                  updateData.housing_plan_id = pendingPlanId;
+                  updateData.pending_plan_update = FieldValue.delete();
+                }
+              } catch(e) {
+                console.error(`[Paystack Webhook] Error applying pending plan update for resident ${residentId}:`, e);
+              }
+            }
+
             batch.set(residentPaymentRef, updateData, { merge: true });
 
             // ── Propagate status to unit members ──────────────────────────────
@@ -467,19 +487,20 @@ export const paystackWebhook = runWith({ rawBody: true })
               .doc(`${residentId}_rent`);
 
             const docSnap = await residentRentRef.get();
+            const docData = docSnap.exists ? docSnap.data() : {};
             let baseDate = new Date();
             // Read from next_rent_due_date (primary field used by Flutter RentRepository)
-            if (docSnap.exists && docSnap.data().next_rent_due_date) {
-              baseDate = docSnap.data().next_rent_due_date.toDate();
-            } else if (docSnap.exists && docSnap.data().next_due_date) {
-              baseDate = docSnap.data().next_due_date.toDate();
+            if (docData.next_rent_due_date) {
+              baseDate = docData.next_rent_due_date.toDate();
+            } else if (docData.next_due_date) {
+              baseDate = docData.next_due_date.toDate();
             }
 
             const monthsPaid = meta.months_paid ? parseInt(meta.months_paid, 10) : 1;
             const newDueDate = new Date(baseDate);
             newDueDate.setMonth(baseDate.getMonth() + monthsPaid);
 
-            batch.set(residentRentRef, {
+            const updateData = {
               status: 'active',
               last_payment_date: FieldValue.serverTimestamp(),
               last_payment_amount: amount,
@@ -488,7 +509,28 @@ export const paystackWebhook = runWith({ rawBody: true })
               updated_at: FieldValue.serverTimestamp(),
               prorata_credit_remaining: 0,
               prorata_credit_applied: true,
-            }, { merge: true });
+            };
+
+            const pendingPlanId = docData.pending_plan_update;
+            if (pendingPlanId && newDueDate > new Date()) {
+              try {
+                const planDoc = await db()
+                  .doc(P.housingPlan(estateId, pendingPlanId))
+                  .get();
+                if (planDoc.exists) {
+                  const pData = planDoc.data();
+                  updateData.billing_frequency = pData.rent_frequency || 'monthly';
+                  updateData.grace_period_days = pData.rent_grace_period_days || 7;
+                  updateData.rent_amount = pData.rent_amount;
+                  updateData.housing_plan_id = pendingPlanId;
+                  updateData.pending_plan_update = FieldValue.delete();
+                }
+              } catch(e) {
+                console.error(`[Paystack Webhook] Error applying pending plan update for rent for resident ${residentId}:`, e);
+              }
+            }
+
+            batch.set(residentRentRef, updateData, { merge: true });
 
           } else if (paymentType === 'bill') {
             // Update one_time_bills
@@ -513,6 +555,12 @@ export const paystackWebhook = runWith({ rawBody: true })
                 .get();
 
               for (const doc of cardReqsSnap.docs) {
+                const reqData = doc.data();
+                if (reqData.status === 'expired') {
+                  console.warn(`[Paystack Webhook] Ignored payment for expired card request ${doc.id}`);
+                  continue;
+                }
+                
                 batch.update(doc.ref, {
                   status: 'paid',
                   payment_status: 'paid',
@@ -587,3 +635,60 @@ export const paystackWebhook = runWith({ rawBody: true })
       return res.status(200).send('OK but error logged');
     }
   });
+  
+// ══════════════════════════════════════════════════════════════════════════════
+// 5. verifyPaystackReference  (HTTPS Callable — called by Admin/Estate App)
+// ══════════════════════════════════════════════════════════════════════════════
+
+export const verifyPaystackReference = httpsv1.onCall(async (data, context) => {
+  // Require auth and admin/estate manager role
+  if (!context.auth) {
+    throw new httpsv1.HttpsError('unauthenticated', 'You must be signed in.');
+  }
+
+  const { reference } = data;
+  if (!reference) {
+    throw new httpsv1.HttpsError('invalid-argument', 'Reference is required.');
+  }
+
+  try {
+    const response = await axios.get(
+      `${PAYSTACK_BASE}/transaction/verify/${reference}`,
+      { headers: paystackHeaders() }
+    );
+
+    const txData = response.data.data;
+    
+    // Check if the user is authorized for this estate
+    const estateId = txData.metadata?.firebase_estate_id;
+    if (estateId) {
+       const userDoc = await db().collection('users').doc(context.auth.uid).get();
+       const userData = userDoc.data();
+       if (userData?.role !== 'estate' || userData?.estate_id !== estateId) {
+         // Return basic safe data if they aren't the manager for this estate
+         return {
+           status: txData.status,
+           amount: txData.amount / 100,
+           message: txData.message,
+           gateway_response: txData.gateway_response,
+         };
+       }
+    }
+
+    return {
+      status: txData.status,
+      amount: txData.amount / 100,
+      message: txData.message,
+      gateway_response: txData.gateway_response,
+      channel: txData.channel,
+      currency: txData.currency,
+      metadata: txData.metadata,
+      customer_email: txData.customer?.email,
+      paid_at: txData.paidAt,
+    };
+  } catch (error) {
+    const msg = error.response?.data?.message || error.message;
+    console.error(`[Paystack] Verification failed for ref ${reference}:`, msg);
+    throw new httpsv1.HttpsError('internal', `Unable to verify transaction: ${msg}`);
+  }
+});

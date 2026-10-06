@@ -61,7 +61,7 @@ class _CreateInvitationScreenState extends ConsumerState<CreateInvitationScreen>
                       height: 5.h,
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: AppColors.border.withOpacity(0.6),
+                        color: AppColors.border.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -139,7 +139,7 @@ class _TabPill extends StatelessWidget {
             boxShadow: selected
                 ? [
                     BoxShadow(
-                        color: const Color(0xFF0D1B2A).withOpacity(0.08),
+                        color: const Color(0xFF0D1B2A).withValues(alpha: 0.08),
                         blurRadius: 8,
                         offset: const Offset(0, 2))
                   ]

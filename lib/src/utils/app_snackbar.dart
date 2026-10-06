@@ -22,7 +22,7 @@ void showErrorSnack(
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -49,7 +49,7 @@ void showErrorSnack(
                 Text(
                   errorMessage,
                   style: AppTextStyles.estateInfoCardText.copyWith(
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 13,
                   ),
                   maxLines: 3,
@@ -81,7 +81,7 @@ void showSuccessSnack(
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -108,7 +108,7 @@ void showSuccessSnack(
                 Text(
                   message,
                   style: AppTextStyles.estateInfoCardText.copyWith(
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 13,
                   ),
                   maxLines: 3,
@@ -150,7 +150,7 @@ void showInfoSnack({required BuildContext context, required String message}) {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -177,7 +177,7 @@ void showInfoSnack({required BuildContext context, required String message}) {
                 Text(
                   message,
                   style: AppTextStyles.estateInfoCardText.copyWith(
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 13,
                   ),
                   maxLines: 3,

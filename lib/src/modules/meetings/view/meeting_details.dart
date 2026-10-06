@@ -52,7 +52,7 @@ class MeetingDetails extends StatelessWidget {
                       right: -10,
                       bottom: -10,
                       child: Icon(Icons.groups_2_rounded,
-                          size: 22.w, color: Colors.white.withOpacity(0.07)),
+                          size: 22.w, color: Colors.white.withValues(alpha: 0.07)),
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,10 +62,10 @@ class MeetingDetails extends StatelessWidget {
                           padding: EdgeInsets.symmetric(
                               horizontal: 3.w, vertical: 0.6.h),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                                color: Colors.white.withOpacity(0.3)),
+                                color: Colors.white.withValues(alpha: 0.3)),
                           ),
                           child: Text(
                             model.startDate.formatDateExt().toUpperCase(),
@@ -358,9 +358,9 @@ class _MetaPill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.18),
+        color: Colors.white.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.25)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

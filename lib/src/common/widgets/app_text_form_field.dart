@@ -51,7 +51,7 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
           style: AppTextStyles.subHeadings.copyWith(color: AppColors.textColor),
           controller: widget.controller,
           decoration: InputDecoration(
-            fillColor: AppColors.border.withOpacity(0.6),
+            fillColor: AppColors.border.withValues(alpha: 0.6),
             suffixIcon: widget.obscureText
                 ? InkWell(
                     onTap: () {

@@ -175,7 +175,7 @@ class _LockScreenState extends State<_LockScreen>
       // Without a Material ancestor, DefaultTextStyle from the app bleeds through
       // and applies its debug decoration to bare Text nodes.
       child: Material(
-        color: Colors.black.withOpacity(0.72),
+        color: Colors.black.withValues(alpha: 0.72),
         child: SafeArea(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -188,7 +188,7 @@ class _LockScreenState extends State<_LockScreen>
                 style: TextStyle(
                   fontSize: 11.rf,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white.withOpacity(0.5),
+                  color: Colors.white.withValues(alpha: 0.5),
                   letterSpacing: 3.5,
                 ),
               ),
@@ -203,9 +203,9 @@ class _LockScreenState extends State<_LockScreen>
                     width: 28.w, height: 28.w,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withOpacity(0.08),
+                      color: Colors.white.withValues(alpha: 0.08),
                       border: Border.all(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         width: 1.5,
                       ),
                     ),
@@ -216,7 +216,7 @@ class _LockScreenState extends State<_LockScreen>
                           shape: BoxShape.circle,
                           gradient: LinearGradient(
                             colors: [
-                              AppColors.teal.withOpacity(0.9),
+                              AppColors.teal.withValues(alpha: 0.9),
                               AppColors.tealDark,
                             ],
                             begin: Alignment.topLeft,
@@ -224,7 +224,7 @@ class _LockScreenState extends State<_LockScreen>
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.teal.withOpacity(0.45),
+                              color: AppColors.teal.withValues(alpha: 0.45),
                               blurRadius: 24,
                               spreadRadius: 2,
                             ),
@@ -257,7 +257,7 @@ class _LockScreenState extends State<_LockScreen>
                 'Tap to authenticate and continue',
                 style: TextStyle(
                   fontSize: 11.rf,
-                  color: Colors.white.withOpacity(0.55),
+                  color: Colors.white.withValues(alpha: 0.55),
                   height: 1.5,
                 ),
               ),
@@ -270,13 +270,13 @@ class _LockScreenState extends State<_LockScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.shield_outlined,
-                        size: 3.5.w, color: Colors.white.withOpacity(0.35)),
+                        size: 3.5.w, color: Colors.white.withValues(alpha: 0.35)),
                     SizedBox(width: 1.5.w),
                     Text(
                       'Secured by biometric authentication',
                       style: TextStyle(
                         fontSize: 10.rf,
-                        color: Colors.white.withOpacity(0.35),
+                        color: Colors.white.withValues(alpha: 0.35),
                       ),
                     ),
                   ],

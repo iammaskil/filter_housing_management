@@ -283,7 +283,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
           width: 72,
           height: 72,
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(0.1),
+            color: AppColors.primary.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: Center(
@@ -291,7 +291,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.15),
+                color: AppColors.primary.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
               child: Icon(Icons.security_rounded, size: 28, color: AppColors.primary),
@@ -437,7 +437,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: AppColors.error.withOpacity(0.3),
+                color: AppColors.error.withValues(alpha: 0.3),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),

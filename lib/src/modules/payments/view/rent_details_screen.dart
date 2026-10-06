@@ -211,7 +211,7 @@ class _HeroAmountCard extends StatelessWidget {
             right: -20,
             bottom: -20,
             child: Icon(Icons.home_work_rounded,
-                size: 35.w, color: Colors.white.withOpacity(0.05)),
+                size: 35.w, color: Colors.white.withValues(alpha: 0.05)),
           ),
           Padding(
             padding: EdgeInsets.all(5.w),
@@ -223,9 +223,9 @@ class _HeroAmountCard extends StatelessWidget {
                   padding:
                       EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.18),
+                    color: Colors.white.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: Colors.white.withOpacity(0.3)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -243,7 +243,7 @@ class _HeroAmountCard extends StatelessWidget {
                 SizedBox(height: 2.5.h),
                 Text('TOTAL PAYABLE',
                     style: TextStyle(
-                        color: Colors.white.withOpacity(0.75),
+                        color: Colors.white.withValues(alpha: 0.75),
                         fontSize: 9.rf,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 2)),

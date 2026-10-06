@@ -320,7 +320,7 @@ class _HeroAmountCard extends StatelessWidget {
             child: Icon(
               Icons.receipt_long_rounded,
               size: 35.w,
-              color: Colors.white.withOpacity(0.05),
+              color: Colors.white.withValues(alpha: 0.05),
             ),
           ),
           Padding(
@@ -333,10 +333,10 @@ class _HeroAmountCard extends StatelessWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 0.7.h),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.18),
+                    color: Colors.white.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(30),
                     border:
-                        Border.all(color: Colors.white.withOpacity(0.3)),
+                        Border.all(color: Colors.white.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -359,7 +359,7 @@ class _HeroAmountCard extends StatelessWidget {
                 Text(
                   'TOTAL PAYABLE',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.75),
+                    color: Colors.white.withValues(alpha: 0.75),
                     fontSize: 9.rf,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 2,
@@ -381,13 +381,13 @@ class _HeroAmountCard extends StatelessWidget {
                     padding: EdgeInsets.symmetric(
                         horizontal: 3.w, vertical: 0.5.h),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.12),
+                      color: Colors.black.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       'Incl. ${currencyFormat.format(oneTimeBillAmount)} one-time bill',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 9.5.rf,
                         fontWeight: FontWeight.w500,
                       ),
@@ -539,7 +539,7 @@ class _HowToPayCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.accentLight,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.accent.withOpacity(0.2)),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -548,7 +548,7 @@ class _HowToPayCard extends StatelessWidget {
             width: 8.w,
             height: 8.w,
             decoration: BoxDecoration(
-              color: AppColors.accent.withOpacity(0.12),
+              color: AppColors.accent.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(

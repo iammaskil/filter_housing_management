@@ -288,6 +288,24 @@ class AccessCardsController extends ChangeNotifier {
         throw Exception('No bill linked to this card request');
       }
 
+      // Calculate time left to prevent payments exactly at expiration
+      Duration? webViewTimeout;
+      if (request.expiresAt != null) {
+        final timeLeft = request.expiresAt!.difference(DateTime.now());
+        if (timeLeft.inMinutes < 2) {
+          _isLoading = false;
+          notifyListeners();
+          showToastMessage(
+              'Your reservation is expiring too soon to complete a payment. Please request a new card.',
+              true);
+          return const CardPaymentResult(success: false);
+        }
+
+        final safeTime = timeLeft - const Duration(minutes: 1);
+        final maxTime = const Duration(minutes: 30);
+        webViewTimeout = safeTime < maxTime ? safeTime : maxTime;
+      }
+
       final paystackRepo = _ref.read(paystackRepositoryProvider);
       final initResult = await paystackRepo.initalizePayment(
         amount: amount,
@@ -305,6 +323,7 @@ class AccessCardsController extends ChangeNotifier {
                 authorizationUrl: init.authorizationUrl,
                 reference: init.reference,
                 amount: amount,
+                timeoutDuration: webViewTimeout,
               ),
             ),
           );

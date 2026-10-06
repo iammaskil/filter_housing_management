@@ -284,7 +284,7 @@ class PaymentInfoBox extends StatelessWidget {
             width: 30,
             height: 30,
             decoration: BoxDecoration(
-              color: AppColors.accent.withOpacity(0.12),
+              color: AppColors.accent.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.info_outline_rounded, size: 15, color: AppColors.accent),
@@ -519,7 +519,7 @@ class PaymentProcessingStep extends StatelessWidget {
                 width: 68,
                 height: 68,
                 child: CircularProgressIndicator(
-                  color: AppColors.teal.withOpacity(0.15),
+                  color: AppColors.teal.withValues(alpha: 0.15),
                   strokeWidth: 3,
                 ),
               ),
@@ -572,7 +572,7 @@ class PaymentSuccessStep extends StatelessWidget {
             width: 76,
             height: 76,
             decoration: BoxDecoration(
-              color: AppColors.statusSuccess.withOpacity(0.1),
+              color: AppColors.statusSuccess.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.check_rounded, size: 38, color: AppColors.statusSuccess),

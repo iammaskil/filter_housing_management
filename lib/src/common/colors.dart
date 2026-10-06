@@ -75,18 +75,18 @@ class AppColors {
   // ── Shadows ────────────────────────────────────────────────────────────────
   static List<BoxShadow> cardShadow = [
     BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.06),
+        color: const Color(0xFF0D1B2A).withValues(alpha: 0.06),
         blurRadius: 20,
         offset: const Offset(0, 6)),
     BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.03),
+        color: const Color(0xFF0D1B2A).withValues(alpha: 0.03),
         blurRadius: 6,
         offset: const Offset(0, 2)),
   ];
 
   static List<BoxShadow> subtleShadow = [
     BoxShadow(
-        color: const Color(0xFF0D1B2A).withOpacity(0.04),
+        color: const Color(0xFF0D1B2A).withValues(alpha: 0.04),
         blurRadius: 12,
         offset: const Offset(0, 4)),
   ];

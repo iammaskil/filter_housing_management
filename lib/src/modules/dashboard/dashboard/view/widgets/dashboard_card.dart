@@ -42,7 +42,7 @@ class DashboardCard extends StatelessWidget {
           constraints: BoxConstraints(minHeight: 15.h),
           width: double.infinity,
           decoration: BoxDecoration(
-            color: isEnabled ? color : color.withOpacity(0.5),
+            color: isEnabled ? color : color.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(20),
           ),
           child: ClipRRect(
@@ -58,7 +58,7 @@ class DashboardCard extends StatelessWidget {
                     height: 18.w,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withOpacity(0.10),
+                      color: Colors.white.withValues(alpha: 0.10),
                     ),
                   ),
                 ),
@@ -76,7 +76,7 @@ class DashboardCard extends StatelessWidget {
                       Container(
                         padding: EdgeInsets.all(2.8.w),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.22),
+                          color: Colors.white.withValues(alpha: 0.22),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: SvgPicture.asset(
@@ -86,7 +86,7 @@ class DashboardCard extends StatelessWidget {
                           colorFilter: ColorFilter.mode(
                             isEnabled
                                 ? (iconColor ?? Colors.white)
-                                : Colors.white.withOpacity(0.5),
+                                : Colors.white.withValues(alpha: 0.5),
                             BlendMode.srcIn,
                           ),
                         ),
@@ -112,7 +112,7 @@ class DashboardCard extends StatelessWidget {
                           style: AppTextStyles.hintText.copyWith(
                             fontWeight: FontWeight.w500,
                             fontSize: 12.sp,
-                            color: Colors.white.withOpacity(0.7),
+                            color: Colors.white.withValues(alpha: 0.7),
                           ),
                         ),
                       ),
@@ -125,7 +125,7 @@ class DashboardCard extends StatelessWidget {
                   Positioned.fill(
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.12),
+                        color: Colors.black.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Center(
@@ -133,13 +133,13 @@ class DashboardCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.25),
+                            color: Colors.black.withValues(alpha: 0.25),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             'Unavailable',
                             style: AppTextStyles.cardTitle.copyWith(
-                              color: Colors.white.withOpacity(0.8),
+                              color: Colors.white.withValues(alpha: 0.8),
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w700,
                             ),

@@ -141,7 +141,7 @@ class _RentPaymentCardState extends ConsumerState<RentPaymentCard> {
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.teal.withOpacity(0.3)),
+                    border: Border.all(color: AppColors.teal.withValues(alpha: 0.3)),
                   ),
                   child: Text(
                     'Plan Transition Credit Applied: −${_currencyFmt.format(creditToApply)}',

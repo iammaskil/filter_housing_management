@@ -103,7 +103,7 @@ class DashboardNotificationList extends ConsumerWidget {
                   Container(
                     padding: EdgeInsets.all(2.w),
                     decoration: BoxDecoration(
-                      color: AppColors.teal.withOpacity(0.10),
+                      color: AppColors.teal.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
@@ -129,10 +129,10 @@ class DashboardNotificationList extends ConsumerWidget {
                       padding: EdgeInsets.symmetric(
                           horizontal: 3.w, vertical: 0.7.h),
                       decoration: BoxDecoration(
-                        color: AppColors.teal.withOpacity(0.08),
+                        color: AppColors.teal.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: AppColors.teal.withOpacity(0.2),
+                          color: AppColors.teal.withValues(alpha: 0.2),
                         ),
                       ),
                       child: Row(
@@ -333,7 +333,7 @@ class _NotificationTile extends StatelessWidget {
                   //   padding:
                   //       EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
                   //   decoration: BoxDecoration(
-                  //     color: typeColor.withOpacity(0.08),
+                  //     color: typeColor.withValues(alpha: 0.08),
                   //     borderRadius: BorderRadius.circular(20),
                   //   ),
                   //   child: Text(
@@ -456,12 +456,12 @@ class _EmptyNotifications extends StatelessWidget {
             Container(
               padding: EdgeInsets.all(4.w),
               decoration: BoxDecoration(
-                color: AppColors.teal.withOpacity(0.07),
+                color: AppColors.teal.withValues(alpha: 0.07),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.notifications_none_rounded,
-                color: AppColors.teal.withOpacity(0.4),
+                color: AppColors.teal.withValues(alpha: 0.4),
                 size: 22.sp,
               ),
             ),

@@ -28,70 +28,13 @@ enum FeatureName {
 }
 
 /// Feature access control logic based on payment status.
-///
-/// This class provides static methods to check if a resident
-/// can access a specific feature based on their payment status.
-///
-/// Rules:
-/// - Panic/emergency features are ALWAYS accessible
-/// - Active status has full access to all features
-/// - Grace status has full access (just a warning period)
-/// - Restricted status has limited access:
-///   - Notices: read-only (enforced in UI)
-///   - Complaints: allowed but tagged as from restricted resident
-///   - Visitors: disabled
-///   - Polls: view-only (enforced in UI)
-///   - Meetings: disabled
-///   - Invitations: disabled
 class PaymentAccessControl {
-  /// Checks if a resident can access a specific feature based on their payment status.
-  ///
-  /// Returns `true` if the feature is accessible, `false` otherwise.
-  static bool canAccessFeature(FeatureName feature, PaymentStatusType status) {
-    // Panic/emergency is ALWAYS accessible regardless of payment status
-    if (feature == FeatureName.panic) return true;
-
-    // Active and suspended statuses have full access
-    if (status == PaymentStatusType.active) return true;
-    if (status == PaymentStatusType.suspended) return true;
-
-    // Grace status - full access (just a warning period)
-    if (status == PaymentStatusType.grace) return true;
-
-    // Restricted status - limited access
-    if (status == PaymentStatusType.restricted) {
-      switch (feature) {
-        case FeatureName.panic:
-          return true; // Already handled above, but keeping for clarity
-        case FeatureName.notices:
-          return true; // Allowed, but UI should enforce read-only
-        case FeatureName.complaints:
-          return true; // Allowed, but should be tagged as from restricted resident
-        case FeatureName.visitors:
-          return true; // Allowed, but UI should enforce read-only
-        case FeatureName.polls:
-          return true; // Allowed, but UI should enforce view-only
-        case FeatureName.meetings:
-          return true; // Allowed, but UI should enforce read-only
-        case FeatureName.invitations:
-          return true; // Allowed, but UI should enforce read-only
-        case FeatureName.accessCards:
-          return false; // Restricted
-      }
-    }
-
-    // Default: deny access
-    return false;
-  }
-
   /// Checks if the resident is in restricted mode.
   static bool isRestrictedMode(PaymentStatusType status) {
     return status == PaymentStatusType.restricted;
   }
 
   /// Checks if a feature should be read-only for the current payment status.
-  ///
-  /// This is used by UI to determine if interactive elements should be disabled.
   static bool isFeatureReadOnly(FeatureName feature, PaymentStatusType status) {
     if (status != PaymentStatusType.restricted) return false;
 
@@ -101,6 +44,8 @@ class PaymentAccessControl {
       case FeatureName.visitors:
       case FeatureName.meetings:
       case FeatureName.invitations:
+      case FeatureName.complaints:
+      case FeatureName.accessCards:
         return true; // Read-only when restricted
       default:
         return false;
@@ -108,8 +53,6 @@ class PaymentAccessControl {
   }
 
   /// Checks if a feature should show a restriction warning.
-  ///
-  /// Used by UI to show warning banners or messages.
   static bool shouldShowRestrictionWarning(PaymentStatusType status) {
     return status == PaymentStatusType.grace ||
         status == PaymentStatusType.restricted;
@@ -141,15 +84,42 @@ class PaymentAccessControl {
     }
   }
 
+  static String getRestrictedTitle(bool isAutomated, bool isMember) {
+    if (isAutomated) {
+      return 'View-only mode';
+    } else {
+      return 'Access restricted';
+    }
+  }
 
-  // /// Gets a list of features that are read-only for restricted users.
-  // static List<FeatureName> getReadOnlyFeatures() {
-  //   return [
-  //     FeatureName.notices,
-  //     FeatureName.polls,
-  //     FeatureName.visitors,
-  //     FeatureName.meetings,
-  //     FeatureName.invitations,
-  //   ];
-  // }
+  static String getRestrictedDetail(bool isAutomated, bool isMember) {
+    if (isAutomated) {
+      if (isMember) {
+        return 'Your access is restricted because the principal has an outstanding balance.';
+      } else {
+        return 'Overdue bills limited this feature. Pay to restore access.';
+      }
+    } else {
+      if (isMember) {
+        return 'Your access has been restricted. Please contact your principal or the estate management.';
+      } else {
+        return 'Contact the estate manager to restore access.';
+      }
+    }
+  }
+
+  static String getGraceTitle(bool isAutomated, bool isMember, int? daysLeft) {
+    if (!isAutomated) return 'Access pending restriction';
+    if (isMember) return 'Payment overdue';
+    if (daysLeft != null && daysLeft > 0) {
+      return 'Payment overdue, $daysLeft ${daysLeft == 1 ? 'day' : 'days'} left';
+    }
+    return 'Payment overdue, restriction imminent';
+  }
+
+  static String getGraceDetail(bool isAutomated, bool isMember) {
+    if (!isAutomated) return 'Contact the estate manager to avoid losing access.';
+    if (isMember) return 'The principal member has an overdue payment.';
+    return 'Some features lock when the grace period ends.';
+  }
 }

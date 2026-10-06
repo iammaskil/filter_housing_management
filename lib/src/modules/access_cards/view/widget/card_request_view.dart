@@ -143,9 +143,9 @@ class _MainCard extends ConsumerWidget {
                   height: 18.w,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.08),
+                    color: Colors.white.withValues(alpha: 0.08),
                     border: Border.all(
-                        color: Colors.white.withOpacity(0.15), width: 1.5),
+                        color: Colors.white.withValues(alpha: 0.15), width: 1.5),
 
                   ),
                   child:
@@ -169,7 +169,7 @@ class _MainCard extends ConsumerWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10.5.rf,
-                      color: Colors.white.withOpacity(0.65),
+                      color: Colors.white.withValues(alpha: 0.65),
                       height: 1.5,
                     ),
                   ),
@@ -186,7 +186,7 @@ class _MainCard extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: AppColors.goldLight,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.gold.withOpacity(0.3)),
+                border: Border.all(color: AppColors.gold.withValues(alpha: 0.3)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -197,7 +197,7 @@ class _MainCard extends ConsumerWidget {
                         width: 8.w,
                         height: 8.w,
                         decoration: BoxDecoration(
-                          color: AppColors.gold.withOpacity(0.15),
+                          color: AppColors.gold.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(Icons.receipt_long_outlined,
