@@ -564,7 +564,10 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         children: [
           // Countdown banner when inventory window is active
           if (request.expiresAt != null) ...[
-            _CardExpiryCountdown(expiresAt: request.expiresAt!),
+            _CardExpiryCountdown(
+              expiresAt: request.expiresAt!,
+              isAutomatedPayments: isAutomatedPayments,
+            ),
             SizedBox(height: 2.h),
           ],
           Container(
@@ -606,29 +609,67 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                         : () =>
                             _confirmPayment(context, ref, controller, request, cardPriceLabel),
                   ),
-                if (!isAutomatedPayments) SizedBox(
-                  width: double.infinity,
-                  child: Container(
-                    padding: EdgeInsets.all(3.w),
+                if (!isAutomatedPayments)
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(4.w),
                     decoration: BoxDecoration(
-                      color: _kBlue.withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _kBlue.withValues(alpha: 0.25)),
+                      color: const Color(0xFFF0FDF4),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFBBF7D0)),
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.info_outline, color: _kBlue, size: 20),
-                        SizedBox(width: 3.w),
-                        Expanded(
-                          child: Text(
-                            'Please settle the processing fee offline with the estate management to proceed.',
-                            style: TextStyle(color: const Color(0xFF1E3A8A), fontSize: 11.sp, height: 1.35),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFDCFCE7),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.storefront_rounded,
+                                  color: Color(0xFF15803D), size: 18),
+                            ),
+                            SizedBox(width: 3.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Office Collection & Payment',
+                                    style: TextStyle(
+                                      fontSize: 11.5.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF166534),
+                                    ),
+                                  ),
+                                  SizedBox(height: 0.2.h),
+                                  Text(
+                                    'Card reserved for office pickup',
+                                    style: TextStyle(
+                                      fontSize: 9.5.sp,
+                                      color: const Color(0xFF15803D),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 1.5.h),
+                        Text(
+                          'Please ensure estate management is available before visiting the office to complete payment and collect your card.',
+                          style: TextStyle(
+                            fontSize: 10.5.sp,
+                            color: const Color(0xFF14532D),
+                            height: 1.45,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -1379,8 +1420,12 @@ class _StatusCard extends StatelessWidget {
 /// Only rendered when [expiresAt] is non-null (inventory system is active).
 class _CardExpiryCountdown extends StatefulWidget {
   final DateTime expiresAt;
+  final bool isAutomatedPayments;
 
-  const _CardExpiryCountdown({required this.expiresAt});
+  const _CardExpiryCountdown({
+    required this.expiresAt,
+    this.isAutomatedPayments = true,
+  });
 
   @override
   State<_CardExpiryCountdown> createState() => _CardExpiryCountdownState();
@@ -1410,7 +1455,9 @@ class _CardExpiryCountdownState extends State<_CardExpiryCountdown> {
 
   @override
   Widget build(BuildContext context) {
-    final isUrgent = _remaining.inMinutes < 30;
+    final isUrgent = widget.isAutomatedPayments
+        ? _remaining.inMinutes < 30
+        : _remaining.inHours < 6;
     final isExpired = _remaining == Duration.zero &&
         widget.expiresAt.isBefore(DateTime.now());
 
@@ -1418,7 +1465,7 @@ class _CardExpiryCountdownState extends State<_CardExpiryCountdown> {
     final minutes = _remaining.inMinutes.remainder(60).toString().padLeft(2, '0');
     final seconds = _remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
     final label   = isExpired
-        ? 'Slot expired'
+        ? (widget.isAutomatedPayments ? 'Slot expired' : 'Reservation expired')
         : hours > 0
             ? '${hours}h ${minutes}m ${seconds}s'
             : '${minutes}m ${seconds}s';
@@ -1462,8 +1509,12 @@ class _CardExpiryCountdownState extends State<_CardExpiryCountdown> {
                 children: [
                   TextSpan(
                     text: isExpired
-                        ? 'Your slot has been released. '
-                        : 'Pay within ',
+                        ? (widget.isAutomatedPayments
+                            ? 'Your slot has been released. '
+                            : 'Your card reservation has expired. ')
+                        : (widget.isAutomatedPayments
+                            ? 'Pay within '
+                            : 'Collect within '),
                   ),
                   if (!isExpired)
                     TextSpan(
@@ -1471,7 +1522,11 @@ class _CardExpiryCountdownState extends State<_CardExpiryCountdown> {
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                   if (!isExpired)
-                    const TextSpan(text: ' or your slot will be released.'),
+                    TextSpan(
+                      text: widget.isAutomatedPayments
+                          ? ' or your slot will be released.'
+                          : ' or your card reservation will be released.',
+                    ),
                 ],
               ),
             ),

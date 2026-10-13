@@ -49,20 +49,10 @@ class _ManagerActionConfirmDialogState
   Widget build(BuildContext context) {
     final defaultHeaderBgColor =
         widget.isDelete ? const Color(0xFFFFF5F5) : AppColors.primaryLight;
-    final defaultIconBoxColor =
-        widget.isDelete ? Colors.red.shade100 : Colors.teal.shade100;
-    final defaultIconColor =
-        widget.isDelete ? Colors.red.shade700 : AppColors.primary;
-    final defaultIconData = widget.isDelete
-        ? Icons.delete_forever_rounded
-        : Icons.warning_amber_rounded;
     final defaultConfirmBtnColor =
         widget.isDelete ? Colors.red.shade700 : AppColors.primary;
 
     final resolvedHeaderBgColor = widget.headerBgColor ?? defaultHeaderBgColor;
-    final resolvedIconBoxColor = widget.iconBoxColor ?? defaultIconBoxColor;
-    final resolvedIconColor = widget.iconColor ?? defaultIconColor;
-    final resolvedIconData = widget.iconData ?? defaultIconData;
     final resolvedConfirmBtnColor =
         widget.confirmBtnColor ?? defaultConfirmBtnColor;
 
@@ -96,16 +86,6 @@ class _ManagerActionConfirmDialogState
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: resolvedIconBoxColor,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(resolvedIconData,
-                          color: resolvedIconColor, size: 18),
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

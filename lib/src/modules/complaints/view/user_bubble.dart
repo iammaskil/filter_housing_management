@@ -1,13 +1,13 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
-import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/voice_note_player.dart';
+import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
@@ -20,6 +20,8 @@ class UserBubble extends StatelessWidget {
   final bool isLastInGroup;
   final VoidCallback? onLongPress;
   final void Function(String messageId)? onReplyTap;
+  final VoidCallback? onCancelUpload;
+  final double? uploadProgress;
 
   const UserBubble({
     super.key,
@@ -30,28 +32,24 @@ class UserBubble extends StatelessWidget {
     required this.isLastInGroup,
     this.onLongPress,
     this.onReplyTap,
+    this.onCancelUpload,
+    this.uploadProgress,
   });
-
-  void _showFullPhotoDialog(
-      BuildContext context, String imageUrl, DateTime timestamp) {
-    FullScreenPhotoViewer.open(
-      context,
-      imageProvider: CachedNetworkImageProvider(imageUrl),
-      description: '',
-      timestamp: timestamp,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
-    final hasImage = conversation.imageUrl.isNotEmpty;
-    final isUploadingImage =
-        conversation.imageUrl.isEmpty && conversation.message.isEmpty;
-    final showImage = hasImage || isUploadingImage;
+    final hasImages = conversation.imageUrls.isNotEmpty || conversation.imageUrl.isNotEmpty;
+    final validImages = conversation.imageUrls.isNotEmpty
+        ? conversation.imageUrls
+        : (conversation.imageUrl.isNotEmpty ? [conversation.imageUrl] : const <String>[]);
+    final hasVoiceNote = conversation.voiceNoteUrl != null &&
+        conversation.voiceNoteUrl!.isNotEmpty;
+    final isUploadingImage = !hasImages && conversation.message.isEmpty && !hasVoiceNote;
+    final showImage = hasImages || isUploadingImage;
     final hasMessage = conversation.message.isNotEmpty;
     final hasReply = conversation.repliedToMsgId != null;
 
-    // Dynamic cluster corners â€” right side adapts, left always round
+    // Dynamic cluster corners — right side adapts, left always round
     final topRight = isFirstInGroup ? 18.0 : 4.0;
     final bottomRight = isLastInGroup ? 18.0 : 4.0;
     const topLeft = 18.0;
@@ -72,7 +70,7 @@ class UserBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // â”€â”€ Bubble (long-press for options) â”€â”€
+                  // ── Bubble (long-press for options) ──
                   GestureDetector(
                     onLongPress: onLongPress,
                     child: ClipRRect(
@@ -88,7 +86,7 @@ class UserBubble extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // â”€â”€ Reply strip (tap = scroll to quoted msg) â”€â”€
+                            // ── Reply strip (tap = scroll to quoted msg) ──
                             if (hasReply)
                               GestureDetector(
                                 onTap: () => onReplyTap
@@ -111,24 +109,39 @@ class UserBubble extends StatelessWidget {
                                 ),
                               ),
 
-                            // â”€â”€ Image (tap = full-screen viewer) â”€â”€
+                            // ── Stacked Images (tap = full-screen slideshow) ──
                             if (showImage)
-                              GestureDetector(
-                                onTap: hasImage
-                                    ? () => _showFullPhotoDialog(
-                                          context,
-                                          conversation.imageUrl,
-                                          conversation.createdAt,
-                                        )
-                                    : null,
-                                child: _ImageArea(
-                                  hasImage: hasImage,
-                                  imageUrl: conversation.imageUrl,
-                                  loadingColor: Colors.white.withValues(alpha: 0.14),
+                              StackedImageGrid(
+                                imageUrls: validImages,
+                                timestamp: conversation.createdAt,
+                                description: conversation.message,
+                                isUploading: conversation.isPending && (isUploadingImage || validImages.any((u) => !u.startsWith('http'))),
+                                uploadProgress: uploadProgress,
+                                onCancelUpload: onCancelUpload,
+                                loadingColor: Colors.white.withValues(alpha: 0.14),
+                              ),
+
+                            // ── Voice Note ──
+                            if (hasVoiceNote)
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  2.5.w,
+                                  showImage ? 0.8.h : 1.h,
+                                  2.5.w,
+                                  0,
+                                ),
+                                child: VoiceNotePlayer(
+                                  audioUrl: conversation.voiceNoteUrl!,
+                                  durationSeconds:
+                                      conversation.voiceNoteDurationSeconds,
+                                  primaryColor: Colors.white,
+                                  buttonColor: Colors.white,
+                                  iconColor: Colors.white,
+                                  trackColor: Colors.white.withValues(alpha: 0.35),
+                                  textColor: Colors.white,
                                 ),
                               ),
 
-                            // â”€â”€ Text â”€â”€
                             if (hasMessage)
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
@@ -252,7 +265,7 @@ class _ReplyStrip extends StatelessWidget {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -270,14 +283,33 @@ class _ReplyStrip extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            _replyPreviewText(text, imageUrl),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 9.rf,
-                              color: textColor,
-                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (_isVoiceNoteReply(text))
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4, top: 1),
+                                  child: Icon(Icons.mic_rounded,
+                                      size: 12, color: textColor),
+                                )
+                              else if (_isPhotoReply(text, imageUrl))
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4, top: 1),
+                                  child: Icon(Icons.photo_rounded,
+                                      size: 12, color: textColor),
+                                ),
+                              Expanded(
+                                child: Text(
+                                  _replyPreviewText(text, imageUrl),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 9.rf,
+                                    color: textColor,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -307,66 +339,24 @@ class _ReplyStrip extends StatelessWidget {
 
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-class _ImageArea extends StatelessWidget {
-  final bool hasImage;
-  final String imageUrl;
-  final Color loadingColor;
 
-  const _ImageArea({
-    required this.hasImage,
-    required this.imageUrl,
-    required this.loadingColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 65.w,
-      height: 20.h,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (hasImage)
-            CachedNetworkImage(
-              imageUrl: imageUrl,
-              fit: BoxFit.cover,
-              placeholder: (_, __) =>
-                  Container(color: loadingColor, child: const LoadingImage()),
-              errorWidget: (_, __, ___) => Container(
-                color: loadingColor,
-                child: Icon(Icons.broken_image_outlined,
-                    color: Colors.white.withValues(alpha: 0.5)),
-              ),
-            )
-          else
-            Container(color: loadingColor, child: const LoadingImage()),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: Container(
-              height: 36,
-              color: Colors.black.withValues(alpha: 0.22),
-            ),
-          ),
-          Positioned(
-            right: 8,
-            bottom: 8,
-            child: Icon(Icons.zoom_out_map_rounded,
-                size: 16, color: Colors.white.withValues(alpha: 0.9)),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
+bool _isVoiceNoteReply(String? text) =>
+    text != null && (text == 'Voice note' || text.startsWith('Voice note ('));
+
+bool _isPhotoReply(String? text, String? imageUrl) =>
+    (imageUrl != null && imageUrl.isNotEmpty) ||
+    (text != null && (text == 'Photo' || RegExp(r'^\d+ Photos$').hasMatch(text)));
+
 String _replyPreviewText(String? text, String? imageUrl) {
-  if (text != null && text.isNotEmpty && text != 'Photo') return text;
-  if (imageUrl != null && imageUrl.isNotEmpty) return 'ðŸ“· Photo';
-  if (text == 'Photo') return 'ðŸ“· Photo';
+  if (_isVoiceNoteReply(text)) return text!;
+  if (_isPhotoReply(text, imageUrl)) {
+    if (text != null && text.isNotEmpty && text != 'Photo') return text;
+    return 'Photo';
+  }
+  if (text != null && text.isNotEmpty) return text;
   return '';
 }
 
@@ -381,7 +371,7 @@ class _MessageText extends StatefulWidget {
 
 class _MessageTextState extends State<_MessageText> {
   bool _expanded = false;
-  static const int _collapseThreshold = 8;
+  static const int _collapseThreshold = 20;
 
   @override
   Widget build(BuildContext context) {
@@ -392,40 +382,51 @@ class _MessageTextState extends State<_MessageText> {
       fontWeight: FontWeight.w500,
     );
 
-    final textPainter = TextPainter(
-      text: TextSpan(text: widget.text, style: style),
-      maxLines: _collapseThreshold,
-      textDirection: ui.TextDirection.ltr,
-    )..layout(maxWidth: double.infinity);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.of(context).size.width * 0.75;
 
-    if (!textPainter.didExceedMaxLines) {
-      return Text(widget.text, style: style);
-    }
+        final textPainter = TextPainter(
+          text: TextSpan(text: widget.text, style: style),
+          maxLines: _collapseThreshold,
+          textDirection: ui.TextDirection.ltr,
+        )..layout(maxWidth: availableWidth);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          widget.text,
-          style: style,
-          maxLines: _expanded ? null : 6,
-          overflow: _expanded ? TextOverflow.visible : TextOverflow.fade,
-        ),
-        const SizedBox(height: 4),
-        GestureDetector(
-          onTap: () => setState(() => _expanded = !_expanded),
-          child: Text(
-            _expanded ? 'Show less' : 'Read more',
-            style: TextStyle(
-              fontSize: 10.rf,
-              color: Colors.white.withValues(alpha: 0.85),
-              fontWeight: FontWeight.w600,
-              decoration: TextDecoration.underline,
-              decorationColor: Colors.white.withValues(alpha: 0.4),
+        if (!textPainter.didExceedMaxLines) {
+          return Text(widget.text, style: style);
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.text,
+              style: style,
+              maxLines: _expanded ? null : _collapseThreshold,
+              overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
             ),
-          ),
-        ),
-      ],
+            const SizedBox(height: 6),
+            GestureDetector(
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text(
+                  _expanded ? 'See less' : 'Read more',
+                  style: TextStyle(
+                    fontSize: 10.rf,
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.underline,
+                    decorationColor: Colors.white.withValues(alpha: 0.5),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

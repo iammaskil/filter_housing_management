@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/modules/settings/controller/se
 import 'package:filter_housing_management_app/src/modules/unit/view/my_unit_screen.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:flutter/material.dart';
@@ -35,10 +36,17 @@ class AppDrawer extends ConsumerWidget {
     final userState = ref.watch(userProvider);
     final liveUser =
         ref.watch(unitUserStreamProvider).value ?? userState.user.value;
-    final isMember = liveUser?.isInUnit ?? false;
+    final isMember =
+        (liveUser?.isMember ?? false) || (liveUser?.isInUnit ?? false);
     final estateState = ref.watch(estateProvider);
     final pilotSettings = estateState.estate.valueOrNull?.pilotSettings;
-    final bool isPilotModeEnabled = pilotSettings?.isEnabled ?? false;
+    final isPilotModeEnabled = pilotSettings?.isEnabled ?? false;
+
+    final planAsync = ref.watch(myHousingPlanProvider);
+    final planName = planAsync.valueOrNull?.planName ?? 'Loading plan...';
+    final isAutomated = estateState.estate.valueOrNull?.isAutomatedPayments ?? false;
+    final hasPlan = (liveUser?.housingPlanId != null && liveUser!.housingPlanId!.isNotEmpty) ||
+        (planAsync.valueOrNull != null);
 
     final bool billsLocked =
         isPilotModeEnabled && (pilotSettings?.paymentsLocked ?? false);
@@ -169,23 +177,23 @@ class AppDrawer extends ConsumerWidget {
                                         ),
                                       ),
                                       SizedBox(width: 1.6.w),
-                                      Expanded(
-                                        child: Text(
-                                          user.address,
-                                          style: TextStyle(
-                                            color: const Color(0xFF8A9BB0),
-                                            fontSize: 12.sp,
-                                            fontWeight: FontWeight.w500,
+                                        Expanded(
+                                          child: Text(
+                                            user.address,
+                                            style: TextStyle(
+                                              color: const Color(0xFF8A9BB0),
+                                              fontSize: 12.sp,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
                           ],
                         );
                       }
@@ -203,10 +211,8 @@ class AppDrawer extends ConsumerWidget {
                       _buildSectionHeader('My Account'),
 
                       // Members don't have bills — hide for member-type residents
-                      if (!isMember &&
-                          (estateState
-                                  .estate.valueOrNull?.isAutomatedPayments ??
-                              true))
+                      // In automated estates, only show bills if resident actually has an assigned plan
+                      if (!isMember && isAutomated && hasPlan)
                         _SidebarItem(
                           icon: Icons.receipt_long_outlined,
                           title: 'My Bills',
@@ -264,11 +270,8 @@ class AppDrawer extends ConsumerWidget {
                           context.push('/access-cards');
                         },
                       ),
-                      // Members don't have payment history
-                      if (!isMember &&
-                          (estateState
-                                  .estate.valueOrNull?.isAutomatedPayments ??
-                              true))
+                      // Members don't have payment history — only show for automated with plan
+                      if (!isMember && isAutomated && hasPlan)
                         _SidebarItem(
                           icon: Icons.account_balance_wallet_outlined,
                           title: 'Payment History',
@@ -289,10 +292,7 @@ class AppDrawer extends ConsumerWidget {
                         ),
                       // In manual mode: show informational tile explaining why
                       // payment items (My Bills, Payment History) are not shown.
-                      if (!isMember &&
-                          !(estateState
-                                  .estate.valueOrNull?.isAutomatedPayments ??
-                              true))
+                      if (!isMember && !isAutomated)
                         Container(
                           margin: EdgeInsets.only(top: 0.8.h, bottom: 0.5.h),
                           padding: EdgeInsets.symmetric(

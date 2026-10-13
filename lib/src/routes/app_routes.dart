@@ -14,6 +14,7 @@ import 'package:filter_housing_management_app/src/modules/settings/view/settings
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/add_dependent_screen.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/card_detail_view.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/view/widget/card_request_view.dart';
+import 'package:filter_housing_management_app/src/modules/splash/view/force_update_screen.dart';
 import 'package:filter_housing_management_app/src/modules/splash/view/splash_screen.dart';
 import 'package:filter_housing_management_app/src/modules/terms/view/welcome_terms_screen.dart';
 import 'package:filter_housing_management_app/src/modules/unit/view/my_unit_screen.dart';
@@ -57,6 +58,7 @@ const _addDependent = '/add-dependent';
 const _payments = '/payments';
 const _deviceChallengeWait = '/deviceChallengeWait';
 const _deviceApproval = '/deviceApproval';
+const _forceUpdate = '/forceUpdate';
 
 abstract class AppRoutes {
   static String get splash => _splash;
@@ -94,6 +96,7 @@ abstract class AppRoutes {
   static String get cardDetail => '/card-detail';
   static String get cardRequest => '/card-request';
   static String get payments => _payments;
+  static String get forceUpdate => _forceUpdate;
 }
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -112,6 +115,10 @@ final router = GoRouter(
     GoRoute(
       path: _login,
       builder: (context, state) => const LoginScreen(),
+    ),
+    GoRoute(
+      path: _forceUpdate,
+      builder: (context, state) => const ForceUpdateScreen(),
     ),
     GoRoute(
       path: _welcomeTerms,

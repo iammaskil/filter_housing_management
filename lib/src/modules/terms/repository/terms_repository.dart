@@ -69,19 +69,6 @@ class TermsRepository {
         'welcome_completed': true,
       };
 
-
-      // 1. Update resident's estate-scoped doc in /estates/{estateId}/users/{userId}
-      if (estateId.isNotEmpty) {
-        try {
-          await _db
-              .collection(FP.users(estateId))
-              .doc(userId)
-              .set(updates, SetOptions(merge: true));
-        } catch (e) {
-          print('Estate resident terms update note: $e');
-        }
-      }
-
       // 2. Mirror update to global users collection
       try {
         await _db

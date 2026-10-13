@@ -1,8 +1,8 @@
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 enum LoadingStatus { loading, success, error }
 
@@ -137,17 +137,17 @@ class LoadingWidget extends StatelessWidget {
             child: Center(
               child: Container(
                 constraints: const BoxConstraints(
-                  minWidth: 50,
-                  maxWidth: 100,
+                  minWidth: 160,
+                  maxWidth: 280,
                 ),
                 margin: const EdgeInsets.symmetric(horizontal: 24),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
+                  horizontal: 20,
+                  vertical: 18,
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: Colors.black.withValues(alpha: 0.06),
                     width: 1,
@@ -216,7 +216,7 @@ class LoadingWidget extends StatelessWidget {
                                   ),
                                 ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 14),
                     Text(
                       message,
                       textAlign: TextAlign.center,
@@ -227,7 +227,8 @@ class LoadingWidget extends StatelessWidget {
                                 ? const Color(0xFFB71C1C)
                                 : AppColors.textPrimary,
                         fontWeight: FontWeight.w600,
-                        fontSize: 12.5.sp,
+                        fontSize: 11.rf,
+                        height: 1.35,
                         letterSpacing: -0.1,
                         decoration: TextDecoration.none,
                       ),

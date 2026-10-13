@@ -11,6 +11,7 @@ import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
+import 'package:filter_housing_management_app/src/utils/complaint_preview_helper.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
@@ -134,15 +135,44 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                       ),
                       if (conversations.isNotEmpty) ...[
                         SizedBox(height: 0.3.h),
-                        Text(
-                          conversations.first.message,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 11.rf,
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w400,
-                              height: 1.4),
+                        Row(
+                          children: [
+                            if (conversations.first.voiceNoteUrl != null &&
+                                conversations.first.voiceNoteUrl!.isNotEmpty) ...[
+                              Icon(
+                                Icons.mic,
+                                size: 4.w,
+                                color: AppColors.textMuted,
+                              ),
+                              SizedBox(width: 1.w),
+                            ],
+                            if (conversations.first.imageUrls.isNotEmpty ||
+                                conversations.first.imageUrl.isNotEmpty) ...[
+                              Icon(
+                                Icons.photo,
+                                size: 4.w,
+                                color: AppColors.textMuted,
+                              ),
+                              SizedBox(width: 1.w),
+                            ],
+                            Expanded(
+                              child: Text(
+                                ComplaintPreviewHelper.formatLastMessage(conversations.first),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 11.rf,
+                                    color: conversations.first.message.startsWith('system:')
+                                        ? AppColors.textMuted
+                                        : AppColors.textSecondary,
+                                    fontStyle: conversations.first.message.startsWith('system:')
+                                        ? FontStyle.italic
+                                        : FontStyle.normal,
+                                    fontWeight: FontWeight.w400,
+                                    height: 1.4),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                       SizedBox(height: 0.6.h),

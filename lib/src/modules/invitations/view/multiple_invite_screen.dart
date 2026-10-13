@@ -1,4 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
+
 import 'package:filter_housing_management_app/src/common/model/duration_model.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
@@ -228,7 +230,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.border),
                     ),
-                    child: SwitchListTile(
+                    child: ListTile(
                       contentPadding: EdgeInsets.symmetric(
                           horizontal: 4.w, vertical: 0.5.h),
                       title: Text(
@@ -246,9 +248,10 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                           color: AppColors.textSecondary,
                         ),
                       ),
-                      value: _allowExitScan,
-                      activeThumbColor: AppColors.teal,
-                      onChanged: (v) => setState(() => _allowExitScan = v),
+                      trailing: CustomSwitch(
+                        value: _allowExitScan,
+                        onChanged: (v) => setState(() => _allowExitScan = v),
+                      ),
                     ),
                   ),
                   SizedBox(height: 2.h),

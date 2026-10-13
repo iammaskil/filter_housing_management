@@ -33,10 +33,12 @@ final isMemberProvider = Provider<bool>((ref) {
   return userAsync.value?.isInUnit ?? false;
 });
 
-/// Whether the current user is a principal (owns a unit with members).
+/// Whether the current user is a principal (owns or rents a unit).
 final isPrincipalProvider = Provider<bool>((ref) {
   final userAsync = ref.watch(unitUserStreamProvider);
-  return userAsync.value?.isPrincipal ?? false;
+  final user = userAsync.value;
+  if (user == null) return false;
+  return user.isOwner || user.isTenant || user.isPrincipal;
 });
 
 /// Whether the current user is a member-type resident (not owner/tenant).

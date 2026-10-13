@@ -1,4 +1,5 @@
 // ignore_for_file: avoid_print
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
@@ -12,16 +13,24 @@ import 'package:filter_housing_management_app/src/modules/settings/controller/se
 import 'package:filter_housing_management_app/src/modules/settings/view/account_information.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/delete_account_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/edit_password_screen.dart';
+import 'package:filter_housing_management_app/src/modules/settings/view/facility_rules_screen.dart';
 import 'package:filter_housing_management_app/src/modules/terms/view/terms_of_service_screen.dart';
 import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
+import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
+import 'package:filter_housing_management_app/src/modules/settings/view/property_details_screen.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../common/widgets/loading_widget.dart';
 import '../../auth/state/auth_state.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -97,11 +106,203 @@ class SettingsScreen extends ConsumerWidget {
                         icon: Icons.fingerprint_rounded,
                         label: 'Biometric Login',
                       ),
+                      if (ref.watch(estateProvider).estate.valueOrNull?.isAutomatedPayments ?? false)
+                        _SettingsItem(
+                          icon: Icons.home_work_outlined,
+                          label: 'Property Details',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const PropertyDetailsScreen(),
+                            ),
+                          ),
+                        ),
+                      _SettingsItem(
+                        icon: Icons.rule_rounded,
+                        label: 'Facility Rules',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const FacilityRulesScreen(),
+                          ),
+                        ),
+                      ),
                       _SettingsItem(
                         icon: Icons.call_outlined,
-                        label: 'Emergency Lines',
+                        label: 'Estate Contact',
                         onTap: () {
-                          // Navigator.of(context).push(...)
+                          final estate = ref.read(estateProvider).estate.valueOrNull;
+                          if (estate != null) {
+                            showModalBottomSheet(
+                              context: context,
+                              backgroundColor: Colors.transparent,
+                              isScrollControlled: true,
+                              builder: (context) {
+                                return Container(
+                                  padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, MediaQuery.of(context).padding.bottom + 2.5.h),
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 44,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.shade300,
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                      ),
+                                      SizedBox(height: 2.5.h),
+                                      Container(
+                                        width: 56,
+                                        height: 56,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.teal.withValues(alpha: 0.1),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(Icons.support_agent_rounded, color: AppColors.teal, size: 28),
+                                      ),
+                                      SizedBox(height: 1.5.h),
+                                      Text(
+                                        'Estate Support',
+                                        style: TextStyle(
+                                          fontSize: 15.rf,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      SizedBox(height: 0.4.h),
+                                      Text(
+                                        'Tap a contact method below to reach management',
+                                        style: TextStyle(
+                                          fontSize: 11.rf,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      SizedBox(height: 2.5.h),
+                                      Builder(
+                                        builder: (context) {
+                                          final displayEmail = estate.useNormalContactDetails ? estate.email : estate.contactEmail;
+                                          final displayPhone = estate.useNormalContactDetails ? estate.phoneNumber : estate.contactPhone;
+
+                                          final hasEmail = displayEmail != null && displayEmail.trim().isNotEmpty;
+                                          final hasPhone = displayPhone != null && displayPhone.trim().isNotEmpty;
+
+                                          if (!hasEmail && !hasPhone) {
+                                            return Padding(
+                                              padding: EdgeInsets.symmetric(vertical: 2.h),
+                                              child: Text(
+                                                'No contact details provided for this estate.',
+                                                style: TextStyle(fontSize: 12.rf, color: AppColors.textSecondary),
+                                              ),
+                                            );
+                                          }
+
+                                          return Column(
+                                            children: [
+                                              if (hasEmail)
+                                                _ContactCard(
+                                                  icon: Icons.alternate_email_rounded,
+                                                  label: 'Email Support',
+                                                  value: displayEmail.trim(),
+                                                  actionIcon: Icons.open_in_new_rounded,
+                                                  onTap: () => launchUrl(Uri.parse('mailto:${displayEmail.trim()}')),
+                                                ),
+                                              if (hasEmail && hasPhone) SizedBox(height: 1.5.h),
+                                              if (hasPhone)
+                                                _ContactCard(
+                                                  icon: Icons.phone_in_talk_rounded,
+                                                  label: 'Phone Support',
+                                                  value: displayPhone.trim(),
+                                                  actionIcon: estate.isContactPhoneWhatsApp
+                                                      ? Icons.chat_bubble_outline_rounded
+                                                      : Icons.call_rounded,
+                                                  onTap: () {
+                                                    if (estate.isContactPhoneWhatsApp) {
+                                                      showModalBottomSheet(
+                                                        context: context,
+                                                        backgroundColor: Colors.white,
+                                                        shape: const RoundedRectangleBorder(
+                                                          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                                                        ),
+                                                        builder: (ctx) {
+                                                          return SafeArea(
+                                                            child: Padding(
+                                                              padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+                                                              child: Column(
+                                                                mainAxisSize: MainAxisSize.min,
+                                                                children: [
+                                                                  Container(
+                                                                    width: 40,
+                                                                    height: 4,
+                                                                    decoration: BoxDecoration(
+                                                                      color: Colors.grey.shade300,
+                                                                      borderRadius: BorderRadius.circular(10),
+                                                                    ),
+                                                                  ),
+                                                                  SizedBox(height: 2.h),
+                                                                  ListTile(
+                                                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                                                    tileColor: AppColors.teal.withValues(alpha: 0.06),
+                                                                    leading: Icon(Icons.phone_rounded, color: AppColors.teal),
+                                                                    title: const Text('Call Number', style: TextStyle(fontWeight: FontWeight.w700)),
+                                                                    subtitle: Text(displayPhone.trim(), style: TextStyle(fontSize: 11.rf)),
+                                                                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                                                                    onTap: () {
+                                                                      Navigator.pop(ctx);
+                                                                      launchUrl(Uri.parse('tel:${displayPhone.trim()}'));
+                                                                    },
+                                                                  ),
+                                                                  SizedBox(height: 1.h),
+                                                                  ListTile(
+                                                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                                                    tileColor: const Color(0xFF25D366).withValues(alpha: 0.08),
+                                                                    leading: const FaIcon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366)),
+                                                                    title: const Text('Chat on WhatsApp', style: TextStyle(fontWeight: FontWeight.w700)),
+                                                                    subtitle: const Text('Instant chat with estate desk'),
+                                                                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                                                                    onTap: () {
+                                                                      Navigator.pop(ctx);
+                                                                      String cleanNumber = displayPhone.trim().replaceAll(RegExp(r'[^\d+]'), '');
+                                                                      if (cleanNumber.startsWith('+')) {
+                                                                        cleanNumber = cleanNumber.substring(1);
+                                                                      } else if (cleanNumber.startsWith('0') && cleanNumber.length == 11) {
+                                                                        cleanNumber = '234${cleanNumber.substring(1)}';
+                                                                      }
+                                                                      launchUrl(Uri.parse('https://wa.me/$cleanNumber'));
+                                                                    },
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                            ),
+                                                          );
+                                                        },
+                                                      );
+                                                    } else {
+                                                      launchUrl(Uri.parse('tel:${displayPhone.trim()}'));
+                                                    }
+                                                  },
+                                                ),
+                                            ],
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                content: const Text('Estate details not available yet.'),
+                              ),
+                            );
+                          }
                         },
                       ),
                     ],
@@ -165,7 +366,9 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                   ),
 
-                  SizedBox(height: 6.h),
+                  SizedBox(height: 4.h),
+                  const _ContactUsFooter(),
+                  SizedBox(height: 4.h),
                 ],
               ),
             ),
@@ -182,12 +385,15 @@ class SettingsScreen extends ConsumerWidget {
 
 // ── Profile Header ─────────────────────────────────────────────────────────────
 
-class _ProfileHeader extends StatelessWidget {
+class _ProfileHeader extends ConsumerWidget {
   final EstateUser user;
   const _ProfileHeader({required this.user});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final planAsync = ref.watch(myHousingPlanProvider);
+    final planName = planAsync.valueOrNull?.planName ?? 'Loading plan...';
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(vertical: 2.5.h, horizontal: 4.w),
@@ -237,6 +443,17 @@ class _ProfileHeader extends StatelessWidget {
                 fontWeight: FontWeight.w500),
             textAlign: TextAlign.center,
           ),
+          if (planAsync.hasValue && planAsync.valueOrNull != null) ...[
+            SizedBox(height: 0.8.h),
+            Text(
+              planName,
+              style: TextStyle(
+                  fontSize: 10.rf,
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ],
       ),
     );
@@ -341,7 +558,7 @@ class _SettingsCard extends StatelessWidget {
 }
 
 class _SettingsItem extends StatelessWidget {
-  final IconData icon;
+  final dynamic icon;
   final String label;
   final VoidCallback onTap;
   final bool isDestructive;
@@ -395,7 +612,7 @@ class _SettingsItem extends StatelessWidget {
 }
 
 class _SettingsToggleItem extends ConsumerStatefulWidget {
-  final IconData icon;
+  final dynamic icon;
   final String label;
 
   const _SettingsToggleItem({required this.icon, required this.label});
@@ -450,9 +667,8 @@ class _SettingsToggleItemState extends ConsumerState<_SettingsToggleItem> {
                   color: AppColors.textPrimary),
             ),
           ),
-          Switch(
+          CustomSwitch(
             value: isEnabled,
-            activeThumbColor: AppColors.teal,
             onChanged: (val) async {
               final service = ref.read(biometricServiceProvider);
               if (val) {
@@ -469,3 +685,258 @@ class _SettingsToggleItemState extends ConsumerState<_SettingsToggleItem> {
     );
   }
 }
+
+// ── Contact Us Footer ────────────────────────────────────────────────────────
+class _ContactUsFooter extends StatefulWidget {
+  const _ContactUsFooter();
+
+  @override
+  State<_ContactUsFooter> createState() => _ContactUsFooterState();
+}
+
+class _ContactUsFooterState extends State<_ContactUsFooter> {
+  Map<String, dynamic> _supportConfig = {};
+  bool _isLoading = true;
+  String _appVersion = 'v1.0.0';
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchConfig();
+  }
+
+  Future<void> _fetchConfig() async {
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      _appVersion = 'v${packageInfo.version} (${packageInfo.buildNumber})';
+
+      final doc = await FirebaseFirestore.instance.collection('system_settings').doc('platform_support').get();
+      if (doc.exists && doc.data() != null) {
+        setState(() {
+          _supportConfig = doc.data()!;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching support config: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const SizedBox(height: 50, child: Center(child: CircularProgressIndicator()));
+    }
+
+    final facebook = _supportConfig['facebook'] as String?;
+    final whatsapp = _supportConfig['whatsapp'] as String?;
+    final email = _supportConfig['email'] as String?;
+    final instagram = _supportConfig['instagram'] as String?;
+    final tiktok = _supportConfig['tiktok'] as String?;
+    final twitter = _supportConfig['twitter'] as String?;
+    final version = _appVersion;
+
+    final hasAnyLink = [facebook, whatsapp, email, instagram, tiktok, twitter]
+        .any((link) => link != null && link.isNotEmpty);
+
+    return Column(
+      children: [
+        if (hasAnyLink) ...[
+          Text(
+            'Contact Support',
+            style: TextStyle(
+              fontSize: 10.rf,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textMuted,
+              letterSpacing: 0.5,
+            ),
+          ),
+          SizedBox(height: 1.5.h),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 4.w,
+            runSpacing: 1.h,
+            children: [
+              if (facebook?.isNotEmpty ?? false)
+                _SocialIcon(
+                  icon: FontAwesomeIcons.facebook,
+                  color: const Color(0xFF1877F2),
+                  onTap: () => launchUrl(Uri.parse(facebook!)),
+                ),
+              if (instagram?.isNotEmpty ?? false)
+                _SocialIcon(
+                  icon: FontAwesomeIcons.instagram,
+                  color: const Color(0xFFE4405F),
+                  onTap: () => launchUrl(Uri.parse(instagram!)),
+                ),
+              if (twitter?.isNotEmpty ?? false)
+                _SocialIcon(
+                  icon: FontAwesomeIcons.xTwitter,
+                  color: const Color(0xFF1DA1F2),
+                  onTap: () => launchUrl(Uri.parse(twitter!)),
+                ),
+              if (tiktok?.isNotEmpty ?? false)
+                _SocialIcon(
+                  icon: FontAwesomeIcons.tiktok,
+                  color: Colors.black,
+                  onTap: () => launchUrl(Uri.parse(tiktok!)),
+                ),
+              if (whatsapp?.isNotEmpty ?? false)
+                _SocialIcon(
+                  icon: FontAwesomeIcons.whatsapp,
+                  color: const Color(0xFF25D366),
+                  onTap: () {
+                    String cleanNumber = whatsapp!.replaceAll(RegExp(r'[^\d+]'), '');
+                    if (cleanNumber.startsWith('+')) {
+                      cleanNumber = cleanNumber.substring(1);
+                    } else if (cleanNumber.startsWith('0') && cleanNumber.length == 11) {
+                      cleanNumber = '234${cleanNumber.substring(1)}';
+                    }
+                    launchUrl(Uri.parse('https://wa.me/$cleanNumber'));
+                  },
+                ),
+              if (email?.isNotEmpty ?? false)
+                _SocialIcon(
+                  icon: Icons.email_rounded,
+                  color: const Color(0xFFEA4335),
+                  onTap: () => launchUrl(Uri.parse('mailto:$email')),
+                ),
+            ],
+          ),
+          SizedBox(height: 2.h),
+        ],
+        Text(
+          version,
+          style: TextStyle(
+            fontSize: 9.rf,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SocialIcon extends StatelessWidget {
+  final dynamic icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _SocialIcon({required this.icon, required this.color, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          shape: BoxShape.circle,
+        ),
+        child: icon is IconData ? Icon(icon as IconData, color: color, size: 20) : FaIcon(icon, color: color, size: 20),
+      ),
+    );
+  }
+}
+
+class _ContactCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final IconData actionIcon;
+  final VoidCallback onTap;
+
+  const _ContactCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.actionIcon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: () {
+          Clipboard.setData(ClipboardData(text: value));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Copied "$value" to clipboard'),
+              duration: const Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.teal.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: AppColors.teal, size: 22),
+              ),
+              SizedBox(width: 3.5.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 10.rf,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    SizedBox(height: 0.2.h),
+                    Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: 12.5.rf,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Icon(actionIcon, color: AppColors.teal, size: 18),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+

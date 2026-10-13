@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import '../../../common/widgets/app_text_form_field.dart';
-import '../../../common/widgets/loading_widget.dart';
 import '../../../common/widgets/app_button.dart';
 
 class ForgotPasswordScreen extends ConsumerWidget {
@@ -52,6 +51,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
     }
 
     return Stack(
+      fit: StackFit.expand,
       children: [
         SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -125,7 +125,6 @@ class ForgotPasswordScreen extends ConsumerWidget {
             ),
           ),
         ),
-        if (state.isLoading) const LoadingWidget(),
       ],
     );
   }

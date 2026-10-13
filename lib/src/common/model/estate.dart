@@ -14,6 +14,12 @@ class Estate {
   String? email;
   Features features;
   PilotSettings? pilotSettings;
+  List<String> facilityRules;
+  DateTime? facilityRulesUpdatedAt;
+  String? contactEmail;
+  String? contactPhone;
+  bool isContactPhoneWhatsApp;
+  bool useNormalContactDetails;
 
   /// Whether the estate is integrated with our automated payment system.
   /// If false, the estate handles payments and billing offline/manually.
@@ -42,13 +48,19 @@ class Estate {
     this.email,
     required this.features,
     this.pilotSettings,
+    List<String>? facilityRules,
     this.paystackSubaccountActive = false,
     this.bankVerificationStatus,
     this.viewOnlyEmail,
     this.viewOnlyPassword,
     this.viewOnlyPhoneNumber,
     this.isAutomatedPayments = true,
-  });
+    this.facilityRulesUpdatedAt,
+    this.contactEmail,
+    this.contactPhone,
+    this.isContactPhoneWhatsApp = false,
+    this.useNormalContactDetails = false,
+  }) : facilityRules = facilityRules ?? [];
 
   Estate copyWith({
     String? name,
@@ -61,12 +73,18 @@ class Estate {
     String? email,
     Features? features,
     PilotSettings? pilotSettings,
+    List<String>? facilityRules,
     bool? paystackSubaccountActive,
     String? bankVerificationStatus,
     bool? isAutomatedPayments,
     String? viewOnlyEmail,
     String? viewOnlyPassword,
     String? viewOnlyPhoneNumber,
+    DateTime? facilityRulesUpdatedAt,
+    String? contactEmail,
+    String? contactPhone,
+    bool? isContactPhoneWhatsApp,
+    bool? useNormalContactDetails,
   }) {
     return Estate(
         activated: activated ?? this.activated,
@@ -79,6 +97,7 @@ class Estate {
         email: email ?? this.email,
         features: features ?? this.features,
         pilotSettings: pilotSettings ?? this.pilotSettings,
+        facilityRules: facilityRules ?? this.facilityRules,
         paystackSubaccountActive:
             paystackSubaccountActive ?? this.paystackSubaccountActive,
         bankVerificationStatus:
@@ -86,7 +105,13 @@ class Estate {
         isAutomatedPayments: isAutomatedPayments ?? this.isAutomatedPayments,
         viewOnlyEmail: viewOnlyEmail ?? this.viewOnlyEmail,
         viewOnlyPassword: viewOnlyPassword ?? this.viewOnlyPassword,
-        viewOnlyPhoneNumber: viewOnlyPhoneNumber ?? this.viewOnlyPhoneNumber);
+        viewOnlyPhoneNumber: viewOnlyPhoneNumber ?? this.viewOnlyPhoneNumber,
+        facilityRulesUpdatedAt: facilityRulesUpdatedAt ?? this.facilityRulesUpdatedAt,
+        contactEmail: contactEmail ?? this.contactEmail,
+        contactPhone: contactPhone ?? this.contactPhone,
+        isContactPhoneWhatsApp: isContactPhoneWhatsApp ?? this.isContactPhoneWhatsApp,
+      useNormalContactDetails: useNormalContactDetails ?? this.useNormalContactDetails,
+    );
   }
 
   Map<String, dynamic> toMap() {
@@ -100,7 +125,13 @@ class Estate {
       'password': password,
       'features': features.toMap(),
       'is_automated_payments': isAutomatedPayments,
+      'facility_rules': facilityRules,
       if (pilotSettings != null) 'pilot_settings': pilotSettings!.toMap(),
+      if (facilityRulesUpdatedAt != null) 'facility_rules_updated_at': facilityRulesUpdatedAt!.millisecondsSinceEpoch,
+      if (contactEmail != null && contactEmail!.isNotEmpty) 'contact_email': contactEmail,
+      if (contactPhone != null && contactPhone!.isNotEmpty) 'contact_phone': contactPhone,
+      'is_contact_phone_whatsapp': isContactPhoneWhatsApp,
+      'use_normal_contact_details': useNormalContactDetails,
     };
 
     if (email != null && email!.isNotEmpty) {
@@ -135,13 +166,24 @@ class Estate {
         pilotSettings: map.containsKey('pilot_settings') && map['pilot_settings'] != null
             ? PilotSettings.fromMap(map['pilot_settings'] as Map<String, dynamic>)
             : null,
+        facilityRules: map['facility_rules'] != null
+            ? List<String>.from(map['facility_rules'] as List<dynamic>)
+            : [],
         paystackSubaccountActive:
             (map['paystack_subaccount_active'] as bool?) ?? false,
         bankVerificationStatus: map['bank_verification_status'] as String?,
         isAutomatedPayments: map['is_automated_payments'] as bool? ?? true,
         viewOnlyEmail: map['view_only_email'] as String?,
         viewOnlyPassword: map['view_only_password'] as String?,
-        viewOnlyPhoneNumber: map['view_only_phone_number'] as String?);
+        viewOnlyPhoneNumber: map['view_only_phone_number'] as String?,
+        facilityRulesUpdatedAt: map['facility_rules_updated_at'] != null 
+            ? DateTime.fromMillisecondsSinceEpoch(map['facility_rules_updated_at'] as int)
+            : null,
+        contactEmail: map['contact_email'] as String?,
+        contactPhone: map['contact_phone'] as String?,
+        isContactPhoneWhatsApp: map['is_contact_phone_whatsapp'] as bool? ?? false,
+        useNormalContactDetails: map['use_normal_contact_details'] as bool? ?? false,
+    );
   }
 
   String toJson() => json.encode(toMap());

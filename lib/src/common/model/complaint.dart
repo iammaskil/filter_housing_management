@@ -87,6 +87,9 @@ class Complaint {
   int unreadCount;
   String? lastSenderId;
 
+  // Soft-delete
+  List<String> deletedForUids;
+
   Complaint({
     required this.userId,
     required this.complaintId,
@@ -119,6 +122,7 @@ class Complaint {
     this.linkedBillId,
     this.unreadCount = 0,
     this.lastSenderId,
+    this.deletedForUids = const [],
   });
 
   Complaint copyWith({
@@ -153,6 +157,7 @@ class Complaint {
     String? linkedBillId,
     int? unreadCount,
     String? lastSenderId,
+    List<String>? deletedForUids,
   }) {
     return Complaint(
       userId: userId ?? this.userId,
@@ -186,6 +191,7 @@ class Complaint {
       linkedBillId: linkedBillId ?? this.linkedBillId,
       unreadCount: unreadCount ?? this.unreadCount,
       lastSenderId: lastSenderId ?? this.lastSenderId,
+      deletedForUids: deletedForUids ?? this.deletedForUids,
     );
   }
 
@@ -222,6 +228,7 @@ class Complaint {
       'linked_bill_id': linkedBillId,
       'unread_count': unreadCount,
       'last_sender_id': lastSenderId,
+      'deleted_for_uids': deletedForUids,
     };
   }
 
@@ -268,6 +275,9 @@ class Complaint {
         linkedBillId: map['linked_bill_id'] as String?,
         unreadCount: map['unread_count'] as int? ?? 0,
         lastSenderId: map['last_sender_id'] as String?,
+        deletedForUids: map['deleted_for_uids'] != null
+            ? List<String>.from(map['deleted_for_uids'] as List<dynamic>)
+            : const [],
       );
     } catch (e, stack) {
       print('DEBUG: Complaint.fromMap failed for map: $map');

@@ -9,6 +9,7 @@ class ComplaintConversation {
   DateTime createdAt;
   String message;
   String imageUrl;
+  List<String> imageUrls;
   bool isManger;
   String uid;
   bool isRead;
@@ -20,6 +21,11 @@ class ComplaintConversation {
   DateTime? editedAt;
   bool isPending;
   bool isFailed;
+  List<String> deletedForUids;
+  String? authorRole;
+  String? authorName;
+  String? voiceNoteUrl;
+  int? voiceNoteDurationSeconds;
 
   ComplaintConversation({
     required this.id,
@@ -27,6 +33,7 @@ class ComplaintConversation {
     required this.createdAt,
     required this.message,
     required this.imageUrl,
+    this.imageUrls = const [],
     required this.isManger,
     required this.uid,
     this.isRead = false,
@@ -38,6 +45,11 @@ class ComplaintConversation {
     this.editedAt,
     this.isPending = false,
     this.isFailed = false,
+    this.deletedForUids = const [],
+    this.authorRole,
+    this.authorName,
+    this.voiceNoteUrl,
+    this.voiceNoteDurationSeconds,
   });
 
   ComplaintConversation copyWith({
@@ -46,6 +58,7 @@ class ComplaintConversation {
     String? message,
     String? complaintId,
     String? imageUrl,
+    List<String>? imageUrls,
     bool? isManger,
     String? uid,
     bool? isRead,
@@ -55,6 +68,13 @@ class ComplaintConversation {
     String? repliedToImageUrl,
     bool? isEdited,
     DateTime? editedAt,
+    List<String>? deletedForUids,
+    String? authorRole,
+    String? authorName,
+    String? voiceNoteUrl,
+    int? voiceNoteDurationSeconds,
+    bool? isPending,
+    bool? isFailed,
   }) {
     return ComplaintConversation(
       id: id ?? this.id,
@@ -62,6 +82,7 @@ class ComplaintConversation {
       createdAt: createdAt ?? this.createdAt,
       message: message ?? this.message,
       imageUrl: imageUrl ?? this.imageUrl,
+      imageUrls: imageUrls ?? this.imageUrls,
       isManger: isManger ?? this.isManger,
       uid: uid ?? this.uid,
       isRead: isRead ?? this.isRead,
@@ -71,6 +92,14 @@ class ComplaintConversation {
       repliedToImageUrl: repliedToImageUrl ?? this.repliedToImageUrl,
       isEdited: isEdited ?? this.isEdited,
       editedAt: editedAt ?? this.editedAt,
+      isPending: isPending ?? this.isPending,
+      isFailed: isFailed ?? this.isFailed,
+      deletedForUids: deletedForUids ?? this.deletedForUids,
+      authorRole: authorRole ?? this.authorRole,
+      authorName: authorName ?? this.authorName,
+      voiceNoteUrl: voiceNoteUrl ?? this.voiceNoteUrl,
+      voiceNoteDurationSeconds:
+          voiceNoteDurationSeconds ?? this.voiceNoteDurationSeconds,
     );
   }
 
@@ -78,7 +107,10 @@ class ComplaintConversation {
     return <String, dynamic>{
       'id': id,
       'message': message,
-      'image_url': imageUrl,
+      'image_url': imageUrls.isNotEmpty ? imageUrls.first : imageUrl,
+      'image_urls': imageUrls.isNotEmpty
+          ? imageUrls
+          : (imageUrl.isNotEmpty ? [imageUrl] : const []),
       'is_manger': isManger,
       'uid': uid,
       'complaint_id': complaintId,
@@ -90,18 +122,29 @@ class ComplaintConversation {
       'replied_to_image_url': repliedToImageUrl,
       'is_edited': isEdited,
       'edited_at': editedAt,
+      'deleted_for_uids': deletedForUids,
+      'author_role': authorRole,
+      'author_name': authorName,
+      'voice_note_url': voiceNoteUrl,
+      'voice_note_duration_seconds': voiceNoteDurationSeconds,
     };
   }
 
   factory ComplaintConversation.fromMap(Map<String, dynamic> map) {
+    final rawUrl = map['image_url'] as String? ?? '';
+    final rawUrls = (map['image_urls'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        (rawUrl.isNotEmpty ? [rawUrl] : const <String>[]);
     return ComplaintConversation(
-      complaintId: map['complaint_id'] as String,
-      createdAt: (map['created_at'] as Timestamp).toDate(),
-      id: map['id'] as String,
-      message: map['message'] as String,
-      imageUrl: map['image_url'] as String,
-      isManger: map['is_manger'] as bool,
-      uid: map['uid'] as String,
+      complaintId: map['complaint_id'] as String? ?? '',
+      createdAt: map['created_at'] != null ? (map['created_at'] as Timestamp).toDate() : DateTime.now(),
+      id: map['id'] as String? ?? '',
+      message: map['message'] as String? ?? '',
+      imageUrl: rawUrl.isNotEmpty ? rawUrl : (rawUrls.isNotEmpty ? rawUrls.first : ''),
+      imageUrls: rawUrls,
+      isManger: map['is_manger'] as bool? ?? false,
+      uid: map['uid'] as String? ?? '',
       isRead: map['is_read'] as bool? ?? true,
       repliedToMsgId: map['replied_to_msg_id'] as String?,
       repliedToText: map['replied_to_text'] as String?,
@@ -109,6 +152,11 @@ class ComplaintConversation {
       repliedToImageUrl: map['replied_to_image_url'] as String?,
       isEdited: map['is_edited'] as bool? ?? false,
       editedAt: map['edited_at'] != null ? (map['edited_at'] as Timestamp).toDate() : null,
+      deletedForUids: (map['deleted_for_uids'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      authorRole: map['author_role'] as String? ?? (map['is_manger'] == true ? 'manager' : 'resident'),
+      authorName: map['author_name'] as String?,
+      voiceNoteUrl: map['voice_note_url'] as String?,
+      voiceNoteDurationSeconds: map['voice_note_duration_seconds'] as int?,
     );
   }
 

@@ -25,6 +25,9 @@ import '../../../../../routes/app_routes.dart';
 import 'bottom_nav_bar.dart';
 import 'dashboard_card.dart';
 import '../../../../../common/widgets/app_drawer.dart';
+import 'package:filter_housing_management_app/src/modules/settings/view/facility_rules_acceptance_screen.dart';
+import 'package:filter_housing_management_app/src/common/model/estate.dart';
+import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 
 const _kHeaderBg = Color(0xFFFFFFFF);
 const _kHeaderAccent = Color(0xFF0D9B8A);
@@ -39,6 +42,8 @@ class DashboardLoadedScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
+  bool _hasCheckedRules = false;
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +62,30 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
       await ref.read(estateProvider.notifier).getEstateById(userId.estateId);
     }
   }
+
+  void _checkFacilityRules(EstateUser user, Estate estate) {
+    if (_hasCheckedRules) return;
+    if (estate.facilityRules.isEmpty) return;
+
+    final updated = estate.facilityRulesUpdatedAt;
+    if (updated == null) return;
+
+    final accepted = user.acceptedFacilityRulesAt;
+    
+    if (accepted == null || accepted.isBefore(updated)) {
+      _hasCheckedRules = true;
+      showGeneralDialog(
+        context: context,
+        barrierDismissible: false,
+        pageBuilder: (context, _, __) => FacilityRulesAcceptanceScreen(
+          estate: estate,
+          user: user,
+        ),
+      );
+    }
+  }
+
+
 
   String _greeting() {
     final hour = DateTime.now().hour;
@@ -103,6 +132,13 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
     // Live user stream from Firestore
     final liveUser =
         ref.watch(unitUserStreamProvider).value ?? userState.user.value;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final estate = estateState.estate.valueOrNull;
+      if (estate != null && liveUser != null) {
+        _checkFacilityRules(liveUser, estate);
+      }
+    });
 
     // Member-specific restrictions
     final isMember = liveUser?.isMember ?? false;
@@ -165,11 +201,9 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Rent info card (only visible for tenants, not members)
+                              // Rent info card (only visible for tenants in automated estates, not members)
                               if (!isMember &&
-                                  (estateState.estate.valueOrNull
-                                          ?.isAutomatedPayments ??
-                                      true))
+                                  estateState.estate.valueOrNull?.isAutomatedPayments == true)
                                 const RentInfoCard(),
                               const ImageCarousel(),
                               // NoticeBoard(
@@ -371,9 +405,7 @@ class _DashboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => context.push(AppRoutes.notifiaction, extra: true),
-      child: Container(
+    return Container(
         decoration: const BoxDecoration(
           color: _kHeaderBg,
           border: Border(
@@ -520,8 +552,7 @@ class _DashboardHeader extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
 

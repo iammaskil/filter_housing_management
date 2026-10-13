@@ -114,6 +114,9 @@ class EstateUser {
   /// The version of terms accepted by the user (e.g. "2026-08-11").
   final String? termsVersion;
 
+  /// When this user last accepted the facility rules.
+  final DateTime? acceptedFacilityRulesAt;
+
   /// Whether the user has completed the welcome flow.
   final bool welcomeCompleted;
 
@@ -154,6 +157,7 @@ class EstateUser {
     this.acceptedTerms = false,
     this.acceptedTermsAt,
     this.termsVersion,
+    this.acceptedFacilityRulesAt,
     this.welcomeCompleted = false,
     this.specialty,
     this.currentTicketId,
@@ -177,7 +181,7 @@ class EstateUser {
 
   /// Whether this resident is the principal of a unit.
   /// Principals remain principals even if they have zero members (all members left/kicked out).
-  bool get isPrincipal => unitMembers != null ;
+  bool get isPrincipal => isOwner || isTenant || (unitMembers != null);
 
   /// Whether this resident has scheduled their account for deletion.
   bool get isPendingDeletion => isDeactivated;
@@ -221,6 +225,7 @@ class EstateUser {
     bool? acceptedTerms,
     DateTime? acceptedTermsAt,
     String? termsVersion,
+    DateTime? acceptedFacilityRulesAt,
     bool? welcomeCompleted,
     String? specialty,
     String? currentTicketId,
@@ -258,6 +263,7 @@ class EstateUser {
       acceptedTerms: acceptedTerms ?? this.acceptedTerms,
       acceptedTermsAt: acceptedTermsAt ?? this.acceptedTermsAt,
       termsVersion: termsVersion ?? this.termsVersion,
+      acceptedFacilityRulesAt: acceptedFacilityRulesAt ?? this.acceptedFacilityRulesAt,
       welcomeCompleted: welcomeCompleted ?? this.welcomeCompleted,
       specialty: specialty ?? this.specialty,
       currentTicketId: currentTicketId ?? this.currentTicketId,
@@ -298,6 +304,7 @@ class EstateUser {
       'accepted_terms': acceptedTerms,
       'accepted_terms_at': acceptedTermsAt != null ? Timestamp.fromDate(acceptedTermsAt!) : null,
       'terms_version': termsVersion,
+      'accepted_facility_rules_at': acceptedFacilityRulesAt != null ? Timestamp.fromDate(acceptedFacilityRulesAt!) : null,
       'welcome_completed': welcomeCompleted,
       'specialty': specialty,
       'current_ticket_id': currentTicketId,
@@ -345,17 +352,20 @@ class EstateUser {
       features: map.containsKey('features') && map['features'] != null
           ? Features.fromMap(map['features'] as Map<String, dynamic>)
           : Features.basePlan(),
-      tokens:
-          map.containsKey('tokens') ? List<String>.from(map['tokens']) : null,
+      tokens: (map['tokens'] is Iterable)
+          ? List<String>.from(map['tokens'] as Iterable)
+          : null,
       occupancyType: parsedOccupancyType,
       housingPlanId: map['housing_plan_id'] as String?,
       linkedPrincipalId: map['linked_principal_id'] as String?,
       principalResidentId: map['principal_resident_id'] as String?,
       unitJoinDate: _parseDateTime(map['unit_join_date']),
       originalDueDate: _parseDateTime(map['original_due_date']),
-      unitMembers: map['unit_members'] != null
-          ? List<String>.from(map['unit_members'] as List<dynamic>)
-          : null,
+      unitMembers: ((map['unit_members'] ?? map['unitMembers']) is Iterable)
+          ? List<String>.from((map['unit_members'] ?? map['unitMembers']) as Iterable)
+          : (parsedOccupancyType == OccupancyType.owner || parsedOccupancyType == OccupancyType.tenant || parsedOccupancyType == OccupancyType.resident)
+              ? <String>[]
+              : null,
       unitInviteStatus: map['unit_invite_status'] as String?,
       restrictedByPrincipal: map['restricted_by_principal'] as bool? ?? false,
       createdAt: _parseDateTime(map['created_at']),
@@ -364,12 +374,13 @@ class EstateUser {
       acceptedTerms: map['accepted_terms'] as bool? ?? false,
       acceptedTermsAt: _parseDateTime(map['accepted_terms_at']),
       termsVersion: map['terms_version'] as String?,
+      acceptedFacilityRulesAt: _parseDateTime(map['accepted_facility_rules_at']),
       welcomeCompleted: map['welcome_completed'] as bool? ?? false,
       specialty: map['specialty'] as String?,
       currentTicketId: map['current_ticket_id'] as String?,
       currentEstateId: map['current_estate_id'] as String?,
-      assignedEstateIds: map['assigned_estate_ids'] != null
-          ? List<String>.from(map['assigned_estate_ids'] as List<dynamic>)
+      assignedEstateIds: (map['assigned_estate_ids'] is Iterable)
+          ? List<String>.from(map['assigned_estate_ids'] as Iterable)
           : null,
       isLocalStaff: map['is_local_staff'] as bool? ?? false,
       isViewOnly: map['is_view_only'] as bool? ?? false,

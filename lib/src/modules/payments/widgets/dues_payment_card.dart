@@ -14,7 +14,6 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
 class DuesPaymentCard extends ConsumerStatefulWidget {
-  final EstatePaymentConfig config;
   final HousingPlan? plan;
   final ResidentBillingDoc? status;
   final PaymentStatusType? computedStatus;
@@ -22,7 +21,6 @@ class DuesPaymentCard extends ConsumerStatefulWidget {
 
   const DuesPaymentCard({
     super.key,
-    required this.config,
     this.plan,
     required this.status,
     required this.computedStatus,
@@ -76,20 +74,16 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
   // ── Step 0: Configure ─────────────────────────────────────────────────────
 
   Widget _buildConfigureStep(BuildContext context) {
-    final duesAmount = widget.plan?.hasDues == true
-        ? widget.plan!.duesAmount
-        : widget.config.duesAmount;
-    final billingFrequency = widget.plan?.hasDues == true
-        ? widget.plan!.duesFrequency
-        : widget.config.billingFrequency;
+    final duesAmount = (widget.status?.duesAmount != null && widget.status!.duesAmount! > 0)
+        ? widget.status!.duesAmount!
+        : (widget.plan?.hasDues == true ? widget.plan!.duesAmount : 0);
+    final billingFrequency = widget.status?.billingFrequency ??
+        (widget.plan?.hasDues == true
+            ? widget.plan!.duesFrequency
+            : BillingFrequency.monthly);
 
-    final includeOneTimeBill = widget.config.oneTimeBillEnabled &&
-        widget.status != null &&
-        !widget.status!.oneTimeBillPaid;
     final periodicAmount =
         duesAmount * _selectedMultiplier * widget.unitMultiplier;
-    final oneTimeAmount =
-        includeOneTimeBill ? widget.config.oneTimeBillAmount : 0;
 
     // Pro-rata credit reduces the first payment only (when multiplier == 1).
     // The credit is stored in Firestore and cleared by the webhook after payment.
@@ -99,7 +93,7 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
         (!creditApplied && availableCredit > 0 && _selectedMultiplier == 1)
             ? availableCredit
             : 0;
-    final totalAmount = ((periodicAmount + oneTimeAmount) - creditToApply)
+    final totalAmount = (periodicAmount - creditToApply)
         .clamp(0, double.maxFinite)
         .toInt();
     final totalMonths = billingFrequency.months * _selectedMultiplier;
@@ -159,24 +153,12 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
                   ),
                 ),
               ),
-              if (creditToApply > 0 || includeOneTimeBill) ...[
+              if (creditToApply > 0) ...[
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    if (creditToApply > 0)
-                      _Pill(
-                        text:
-                            'Pro-Rata Credit Applied: −${_currencyFormat.format(creditToApply)}',
-                        color: AppColors.teal,
-                      ),
-                    if (includeOneTimeBill)
-                      _Pill(
-                          text: '+ One-Time Bill Included',
-                          color: AppColors.amber),
-                  ],
+                _Pill(
+                  text:
+                      'Pro-Rata Credit Applied: −${_currencyFormat.format(creditToApply)}',
+                  color: AppColors.teal,
                 ),
               ],
             ],
@@ -226,27 +208,23 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
   // ── Step 1: Confirm ───────────────────────────────────────────────────────
 
   Widget _buildConfirmStep(BuildContext context) {
-    final duesAmount = widget.plan?.hasDues == true
-        ? widget.plan!.duesAmount
-        : widget.config.duesAmount;
-    final billingFrequency = widget.plan?.hasDues == true
-        ? widget.plan!.duesFrequency
-        : widget.config.billingFrequency;
+    final duesAmount = (widget.status?.duesAmount != null && widget.status!.duesAmount! > 0)
+        ? widget.status!.duesAmount!
+        : (widget.plan?.hasDues == true ? widget.plan!.duesAmount : 0);
+    final billingFrequency = widget.status?.billingFrequency ??
+        (widget.plan?.hasDues == true
+            ? widget.plan!.duesFrequency
+            : BillingFrequency.monthly);
 
-    final includeOneTimeBill = widget.config.oneTimeBillEnabled &&
-        widget.status != null &&
-        !widget.status!.oneTimeBillPaid;
     final periodicAmount =
         duesAmount * _selectedMultiplier * widget.unitMultiplier;
-    final oneTimeAmount =
-        includeOneTimeBill ? widget.config.oneTimeBillAmount : 0;
     final availableCredit = widget.status?.prorataCreditRemaining ?? 0;
     final creditApplied = widget.status?.prorataCreditApplied ?? true;
     final creditToApply =
         (!creditApplied && availableCredit > 0 && _selectedMultiplier == 1)
             ? availableCredit
             : 0;
-    final subtotal = (periodicAmount + oneTimeAmount).toInt();
+    final subtotal = periodicAmount.toInt();
     final totalAmount =
         (subtotal - creditToApply).clamp(0, double.maxFinite).toInt();
     final totalMonths = billingFrequency.months * _selectedMultiplier;
@@ -274,9 +252,6 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
                   'Unit Size', '${widget.unitMultiplier} Residents'),
             PaymentReceiptRowData(
                 'Periodic Dues', _currencyFormat.format(periodicAmount)),
-            if (includeOneTimeBill)
-              PaymentReceiptRowData(
-                  'One-Time Bill', _currencyFormat.format(oneTimeAmount)),
             if (creditToApply > 0)
               PaymentReceiptRowData('Plan Transition Credit',
                   '−${_currencyFormat.format(creditToApply)}'),
@@ -301,7 +276,6 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
                 context: context,
                 amount: totalAmount, // net amount after credit deduction
                 frequencyMonths: totalMonths,
-                includesOneTimeBill: includeOneTimeBill,
               );
               if (mounted) {
                 if (success == true) {
@@ -311,9 +285,7 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
                       controller.lastPaymentCompletedAt ?? DateTime.now();
                   final monthLabel =
                       '$totalMonths Month${totalMonths > 1 ? 's' : ''}';
-                  final desc = includeOneTimeBill
-                      ? 'Estate Dues — $monthLabel + One-Time Bill'
-                      : 'Estate Dues — $monthLabel';
+                  final desc = 'Estate Dues — $monthLabel';
                   Navigator.pop(context); // Close the dues sheet first
 
                   // Show the receipt sheet
@@ -351,9 +323,10 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
   // ── Helpers (untouched) ──────────────────────────────────────────────────────
 
   String _getDurationLabel(int multiplier) {
-    final billingFrequency = widget.plan?.hasDues == true
-        ? widget.plan!.duesFrequency
-        : widget.config.billingFrequency;
+    final billingFrequency = widget.status?.billingFrequency ??
+        (widget.plan?.hasDues == true
+            ? widget.plan!.duesFrequency
+            : BillingFrequency.monthly);
     final totalMonths = billingFrequency.months * multiplier;
     if (totalMonths < 12) {
       return '$totalMonths Month${totalMonths > 1 ? 's' : ''}';

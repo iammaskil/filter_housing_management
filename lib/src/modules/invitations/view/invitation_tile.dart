@@ -11,6 +11,7 @@ import 'package:filter_housing_management_app/src/modules/invitations/controller
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/edit_info_one_time.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/recreate_invite_screen.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -464,11 +465,9 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                 ],
                               ),
                             ),
-                            Transform.scale(
-                              scale: 0.8,
-                              child: Switch(
+                            CustomSwitch(
                                 value: localAllowExit,
-                                activeThumbColor: AppColors.teal,
+                                
                                 onChanged: (v) {
                                   setModalState(() => localAllowExit = v);
                                   ref
@@ -478,7 +477,6 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                           widget.invite.inviteId, v);
                                 },
                               ),
-                            ),
                           ],
                         ),
                       );

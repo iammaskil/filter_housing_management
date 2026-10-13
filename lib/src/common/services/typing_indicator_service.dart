@@ -59,6 +59,49 @@ class TypingIndicatorService {
     });
   }
 
+  /// Call when the local user starts recording.
+  Future<void> setRecording({
+    required String complaintId,
+    required String uid,
+    required bool isRecording,
+  }) async {
+    final ref = _db.ref('recording/$complaintId/$uid');
+    if (isRecording) {
+      await ref.set({
+        'isRecording': true,
+        'timestamp': ServerValue.timestamp,
+      });
+      await ref.onDisconnect().remove();
+      
+      // Auto clear after 1 minute as safety fallback
+      Timer(const Duration(minutes: 1), () {
+        ref.remove();
+      });
+    } else {
+      await ref.remove();
+    }
+  }
+
+  /// Stream of whether the OTHER party (not [myUid]) is currently recording.
+  Stream<bool> watchOtherRecording({
+    required String complaintId,
+    required String myUid,
+  }) {
+    final ref = _db.ref('recording/$complaintId');
+    return ref.onValue.map((event) {
+      final data = event.snapshot.value;
+      if (data == null || data is! Map) return false;
+      for (final entry in (data).entries) {
+        if (entry.key == myUid) continue;
+        final val = entry.value;
+        if (val is Map && val['isRecording'] == true) {
+          return true;
+        }
+      }
+      return false;
+    });
+  }
+
   void dispose() {
     _clearTimer?.cancel();
   }

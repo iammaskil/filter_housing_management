@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
+
 // ── Design tokens ─────────────────────────────────────────────────────────────
 const _kCardBorder = Color(0xFFE8EDF4);
 const _kTextDark = Color(0xFF1A2B3C);
@@ -20,11 +24,25 @@ class RentInfoCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final estate = ref.watch(estateProvider).estate.valueOrNull;
+    if (estate != null && !estate.isAutomatedPayments) {
+      return const SizedBox.shrink();
+    }
+
+    final userState = ref.watch(userProvider);
+    final liveUser =
+        ref.watch(unitUserStreamProvider).value ?? userState.user.value;
+    if (liveUser == null || !liveUser.isTenant || liveUser.housingPlanId == null) {
+      return const SizedBox.shrink();
+    }
+
     final rentConfigAsync = ref.watch(myRentConfigProvider);
 
     return rentConfigAsync.when(
       data: (config) {
-        if (config == null) return const SizedBox.shrink();
+        if (config == null || config.housingPlanId == null) {
+          return const SizedBox.shrink();
+        }
         return _buildRentCard(config);
       },
       loading: () => const SizedBox.shrink(),

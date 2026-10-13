@@ -223,7 +223,6 @@ PaymentStatusType computeBillStatus(OneTimeBill bill, String userId) {
 /// don't bleed into the dues status display.
 final duesOnlyStatusProvider = Provider<PaymentStatusType?>((ref) {
   final statusAsync = ref.watch(myPaymentStatusProvider);
-  final configAsync = ref.watch(estatePaymentConfigProvider);
 
   return statusAsync.when(
     data: (status) {
@@ -240,10 +239,9 @@ final duesOnlyStatusProvider = Provider<PaymentStatusType?>((ref) {
       // userProvider reads estate-scoped users with housing_plan_id).
       if (status.nextDueDate != null && now.isAfter(status.nextDueDate!)) {
         final plan = ref.watch(myHousingPlanProvider).asData?.value;
-        final config = configAsync.asData?.value;
-        final graceDays = plan?.hasDues == true
-            ? plan!.duesGracePeriodDays
-            : (config?.gracePeriodDays ?? 7);
+        final graceDays = status.gracePeriodDays > 0
+            ? status.gracePeriodDays
+            : (plan?.hasDues == true ? plan!.duesGracePeriodDays : 7);
 
         final graceEnds = status.nextDueDate!.add(Duration(days: graceDays));
         if (now.isAfter(graceEnds)) {
@@ -314,7 +312,6 @@ final isInGracePeriodProvider = Provider<bool>((ref) {
 /// whether the grace period comes from dues or an optional bill.
 final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
   final statusAsync = ref.watch(myPaymentStatusProvider);
-  final configAsync = ref.watch(estatePaymentConfigProvider);
   final billsAsync = ref.watch(myBillsProvider);
   final userState = ref.watch(userProvider);
   final userId = userState.user.value?.uid;
@@ -328,10 +325,9 @@ final closestGraceEndDateProvider = Provider<DateTime?>((ref) {
   final status = statusAsync.asData?.value;
   if (status != null && status.nextDueDate != null && now.isAfter(status.nextDueDate!)) {
     final plan = ref.watch(myHousingPlanProvider).asData?.value;
-    final config = configAsync.asData?.value;
-    final graceDays = plan?.hasDues == true
-        ? plan!.duesGracePeriodDays
-        : (config?.gracePeriodDays ?? 7);
+    final graceDays = status.gracePeriodDays > 0
+        ? status.gracePeriodDays
+        : (plan?.hasDues == true ? plan!.duesGracePeriodDays : 7);
     final duesGraceEnd = status.nextDueDate!.add(Duration(days: graceDays));
     if (now.isBefore(duesGraceEnd)) {
       closest = duesGraceEnd;
@@ -449,10 +445,9 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
           // we use the same myHousingPlanProvider (which resolves to the current
           // user's plan — members should share the same plan as their principal).
           final plan = ref.watch(myHousingPlanProvider).asData?.value;
-          final config = ref.watch(estatePaymentConfigProvider).asData?.value;
-          final graceDays = plan?.hasDues == true
-              ? plan!.duesGracePeriodDays
-              : (config?.gracePeriodDays ?? 7);
+          final graceDays = status.gracePeriodDays > 0
+              ? status.gracePeriodDays
+              : (plan?.hasDues == true ? plan!.duesGracePeriodDays : 7);
 
           final graceEnds = status.nextDueDate!.add(Duration(days: graceDays));
           if (now.isAfter(graceEnds)) {
@@ -546,7 +541,6 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
     );
   }
 
-  final configAsync = ref.watch(estatePaymentConfigProvider);
   final billsAsync = ref.watch(myBillsProvider);
   final rentConfigAsync = ref.watch(myRentConfigProvider);
 
@@ -612,10 +606,9 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
       // 3. Check time-based logic for Dues
       if (status.nextDueDate != null && now.isAfter(status.nextDueDate!)) {
         final plan = ref.watch(myHousingPlanProvider).asData?.value;
-        final config = configAsync.asData?.value;
-        final graceDays = plan?.hasDues == true
-            ? plan!.duesGracePeriodDays
-            : (config?.gracePeriodDays ?? 7);
+        final graceDays = status.gracePeriodDays > 0
+            ? status.gracePeriodDays
+            : (plan?.hasDues == true ? plan!.duesGracePeriodDays : 7);
 
         final graceEnds = status.nextDueDate!.add(Duration(days: graceDays));
         if (now.isAfter(graceEnds)) {

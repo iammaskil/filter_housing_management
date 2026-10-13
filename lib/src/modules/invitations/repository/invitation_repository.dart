@@ -80,10 +80,12 @@ class InvitationRepository {
       final code = await _generateUnique6DigitCode();
       final inviteCodeWithUnique =
           inviteCode.copyWith(code: code, id: const Uuid().v4());
-      final result =
-          await _db.collection(FP.inviteCodes(_eId)).doc(inviteCodeWithUnique.id).set(
-                inviteCodeWithUnique.toMap(),
-              );
+      await _db
+          .collection(FP.inviteCodes(_eId))
+          .doc(inviteCodeWithUnique.id)
+          .set(
+            inviteCodeWithUnique.toMap(),
+          );
       return Left(inviteCodeWithUnique.code);
     } on FirebaseException catch (e) {
       return Right(
@@ -95,14 +97,16 @@ class InvitationRepository {
   }
 
   Future<String> _generateUnique6DigitCode() async {
-    final collection = FirebaseFirestore.instance.collection(FP.inviteCodes(_eId));
+    final collection =
+        FirebaseFirestore.instance.collection(FP.inviteCodes(_eId));
 
     // Generate a random 6-digit code.
     final code = _generateRandom6DigitCode();
 
     // Check if the code already exists in the firestore collection.
-    final document = await collection.doc(code).get();
-    if (document.exists && document['code'] == code) {
+    final query =
+        await collection.where('code', isEqualTo: code).limit(1).get();
+    if (query.docs.isNotEmpty) {
       // If the code already exists, generate a new code and try again.
       return _generateUnique6DigitCode();
     } else {

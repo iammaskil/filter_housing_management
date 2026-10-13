@@ -130,10 +130,22 @@ class ComplaintRepository {
             .collection('work_orders')
             .doc(complaintId);
         final woDoc = await woRef.get();
+        await woRef.set({
+          'status': 'completed',
+          'completed_at': Timestamp.now(),
+          'updated_at': Timestamp.now(),
+          'activity_log': FieldValue.arrayUnion([
+            {
+              'type': 'signoff',
+              'message': 'Resident signed off work order as completed.',
+              'timestamp': Timestamp.now(),
+              'author': 'Resident',
+              'role': 'resident',
+            }
+          ]),
+        }, SetOptions(merge: true));
+
         if (woDoc.exists) {
-          await woRef.update({
-            'status': 'completed',
-          });
 
           final assetId = (woDoc.data())?['asset_id'] as String?;
           if (assetId != null && assetId.isNotEmpty) {
@@ -228,6 +240,24 @@ class ComplaintRepository {
     }
   }
 
+  Future<void> softDeleteComplaintConversation(
+      String complaintId, String messageId, String uid) async {
+    try {
+      await _db
+          .collection(FP.complaints(eid))
+          .doc(complaintId)
+          .collection('conversations')
+          .doc(messageId)
+          .update({
+        'deleted_for_uids': FieldValue.arrayUnion([uid]),
+      });
+    } catch (e, stackTrace) {
+      log(e.toString());
+      log(stackTrace.toString());
+      rethrow;
+    }
+  }
+
   Future<Either<void, Failure>> updateComplaintConversation(
       ComplaintConversation complaintCoversation) async {
     try {
@@ -293,6 +323,21 @@ class ComplaintRepository {
       );
     } catch (e) {
 
+    }
+  }
+
+  Future<void> softDeleteComplaint(String complaintId, String uid) async {
+    try {
+      await _db
+          .collection(FP.complaints(eid))
+          .doc(complaintId)
+          .update({
+        'deleted_for_uids': FieldValue.arrayUnion([uid]),
+      });
+    } catch (e, stackTrace) {
+      log(e.toString());
+      log(stackTrace.toString());
+      rethrow;
     }
   }
 }

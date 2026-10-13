@@ -101,6 +101,16 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     await _repository.deleteComplaintConversation(complaintId, messageId);
   }
 
+  Future<void> softDeleteComplaintConversation(
+      String complaintId, String messageId, String uid) async {
+    await _repository.softDeleteComplaintConversation(
+        complaintId, messageId, uid);
+  }
+
+  Future<void> softDeleteComplaint(String complaintId, String uid) async {
+    await _repository.softDeleteComplaint(complaintId, uid);
+  }
+
   Future<void> updateComplaintConversation(
     bool isChatPage,
     ComplaintConversation conversationConversation,
@@ -149,14 +159,36 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     await _repository.updateComplaintDateTime(
         updatedAt: DateTime.now(), id: complaint.complaintId);
 
+    String notifBody = conversationConversation.message;
+    if (notifBody.isEmpty) {
+      if (conversationConversation.voiceNoteUrl != null &&
+          conversationConversation.voiceNoteUrl!.isNotEmpty) {
+        final duration = conversationConversation.voiceNoteDurationSeconds;
+        if (duration != null && duration > 0) {
+          final m = duration ~/ 60;
+          final s = (duration % 60).toString().padLeft(2, '0');
+          notifBody = 'Voice note ($m:$s)';
+        } else {
+          notifBody = 'Voice note';
+        }
+      } else if (conversationConversation.imageUrls.isNotEmpty ||
+          conversationConversation.imageUrl.isNotEmpty) {
+        final photosCount = conversationConversation.imageUrls.isNotEmpty
+            ? conversationConversation.imageUrls.length
+            : 1;
+        notifBody = photosCount > 1 ? '$photosCount Photos' : 'Photo';
+      } else {
+        notifBody = 'New message';
+      }
+    }
+
     final notificationModel = NotificationModel(
         usersViewed: [],
         estateId: complaint.estateId,
         targetUid: [complaint.estateId],
-
         id: const Uuid().v4(),
-        title: 'Compliant Notification',
-        details: conversationConversation.message,
+        title: 'New Message',
+        details: notifBody,
         notificationType: NotificationType.complaint.name,
         createdDate: DateTime.now());
 

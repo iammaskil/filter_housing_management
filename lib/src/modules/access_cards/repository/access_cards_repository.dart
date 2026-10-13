@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/common/model/dependent.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/repository/push_notification_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,7 +82,11 @@ class AccessCardsRepository {
       throw 'Access cards are currently out of stock. Please check back later.';
     }
     tx.update(invRef, {'available_cards': FieldValue.increment(-1)});
-    return DateTime.now().add(const Duration(hours: 2));
+    final isAutomated =
+        _reader(estateProvider).estate.value?.isAutomatedPayments ?? true;
+    final holdDuration =
+        isAutomated ? const Duration(hours: 2) : const Duration(hours: 48);
+    return DateTime.now().add(holdDuration);
   }
 
   /// Streams dependents belonging to the current principal.

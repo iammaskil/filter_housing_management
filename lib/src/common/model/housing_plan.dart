@@ -4,6 +4,31 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 
+class PropertyFeature {
+  final String name;
+  final int count;
+
+  PropertyFeature({required this.name, required this.count});
+
+  Map<String, dynamic> toMap() => {'name': name, 'count': count};
+
+  factory PropertyFeature.fromMap(Map<String, dynamic> map) {
+    return PropertyFeature(
+      name: map['name'] as String? ?? '',
+      count: map['count'] as int? ?? 1,
+    );
+  }
+
+  @override
+  bool operator ==(covariant PropertyFeature other) {
+    if (identical(this, other)) return true;
+    return other.name == name && other.count == count;
+  }
+
+  @override
+  int get hashCode => name.hashCode ^ count.hashCode;
+}
+
 /// Estate-level billing plan that can carry dues, rent, or both.
 ///
 /// Admins create plans (e.g., "2-Bedroom Standard") and assign residents.
@@ -20,6 +45,20 @@ class HousingPlan {
 
   /// Human-readable plan name, e.g., "2-Bedroom Standard"
   final String planName;
+
+  // ── Property Details ─────────────────────────────────────────────────────
+
+  /// Type of property, e.g., "Bungalow", "Duplex", "Penthouse"
+  final String propertyType;
+
+  /// Number of bedrooms
+  final int bedroomCount;
+
+  /// Number of bathrooms
+  final int bathroomCount;
+
+  /// Extra features like ACs, Guest Toilets
+  final List<PropertyFeature> extraFeatures;
 
   // ── Dues Fields ──────────────────────────────────────────────────────────
 
@@ -59,6 +98,10 @@ class HousingPlan {
     required this.planId,
     required this.estateId,
     required this.planName,
+    this.propertyType = 'Standard',
+    this.bedroomCount = 0,
+    this.bathroomCount = 0,
+    this.extraFeatures = const [],
     this.duesAmount = 0,
     this.duesFrequency = BillingFrequency.monthly,
     this.duesGracePeriodDays = 7,
@@ -90,6 +133,10 @@ class HousingPlan {
     String? planId,
     String? estateId,
     String? planName,
+    String? propertyType,
+    int? bedroomCount,
+    int? bathroomCount,
+    List<PropertyFeature>? extraFeatures,
     int? duesAmount,
     BillingFrequency? duesFrequency,
     int? duesGracePeriodDays,
@@ -104,6 +151,10 @@ class HousingPlan {
       planId: planId ?? this.planId,
       estateId: estateId ?? this.estateId,
       planName: planName ?? this.planName,
+      propertyType: propertyType ?? this.propertyType,
+      bedroomCount: bedroomCount ?? this.bedroomCount,
+      bathroomCount: bathroomCount ?? this.bathroomCount,
+      extraFeatures: extraFeatures ?? this.extraFeatures,
       duesAmount: duesAmount ?? this.duesAmount,
       duesFrequency: duesFrequency ?? this.duesFrequency,
       duesGracePeriodDays: duesGracePeriodDays ?? this.duesGracePeriodDays,
@@ -121,6 +172,10 @@ class HousingPlan {
       'plan_id': planId,
       'estate_id': estateId,
       'plan_name': planName,
+      'property_type': propertyType,
+      'bedroom_count': bedroomCount,
+      'bathroom_count': bathroomCount,
+      'extra_features': extraFeatures.map((x) => x.toMap()).toList(),
       'dues_amount': duesAmount,
       'dues_frequency': duesFrequency.name,
       'dues_grace_period_days': duesGracePeriodDays,
@@ -184,6 +239,13 @@ class HousingPlan {
       planId: map['plan_id'] as String,
       estateId: map['estate_id'] as String,
       planName: map['plan_name'] as String? ?? 'Unnamed Plan',
+      propertyType: map['property_type'] as String? ?? 'Standard',
+      bedroomCount: (map['bedroom_count'] as num?)?.toInt() ?? 0,
+      bathroomCount: (map['bathroom_count'] as num?)?.toInt() ?? 0,
+      extraFeatures: map['extra_features'] != null
+          ? List<PropertyFeature>.from((map['extra_features'] as List).map(
+              (x) => PropertyFeature.fromMap(x as Map<String, dynamic>)))
+          : [],
       duesAmount: duesAmount,
       duesFrequency: duesFrequency,
       duesGracePeriodDays: duesGracePeriodDays,

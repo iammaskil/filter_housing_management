@@ -33,7 +33,6 @@ class ResidentBillsScreen extends ConsumerWidget {
     final isSubTenant = user?.isMember ?? false;
     final statusAsync = ref.watch(myPaymentStatusProvider);
     final duesStatus = ref.watch(duesOnlyStatusProvider);
-    final configAsync = ref.watch(estatePaymentConfigProvider);
     final planAsync = ref.watch(myHousingPlanProvider);
 
     return Scaffold(
@@ -56,11 +55,11 @@ class ResidentBillsScreen extends ConsumerWidget {
                 // if (isSubTenant) ...[_buildUnitBanner(ref), SizedBox(height: 2.h)],
 
                 // ── Estate Dues ──────────────────────────────────────────────
-                // Shown for owners & tenants who have a plan with dues (or legacy config).
+                // Shown for owners & tenants who have a plan with dues.
                 // Hidden for sub-tenants/members — they inherit their principal's status.
                 if (!isSubTenant)
                   _buildDuesSectionWrapper(
-                      context, ref, planAsync, configAsync, status, duesStatus),
+                      context, ref, planAsync, status, duesStatus),
 
                 // ── Rent ──────────────────────────────────────
                 _buildRentSectionWrapper(context, ref),
@@ -90,30 +89,24 @@ class ResidentBillsScreen extends ConsumerWidget {
 
   // ── Sections ────────────────────────────────────────────────────────────────
 
-  /// Resolves whether to show the dues card using plan (primary) or legacy config (fallback).
+  /// Resolves whether to show the dues card using resident status or assigned plan.
   Widget _buildDuesSectionWrapper(
     BuildContext context,
     WidgetRef ref,
     AsyncValue<HousingPlan?> planAsync,
-    AsyncValue<EstatePaymentConfig?> configAsync,
     ResidentBillingDoc? status,
     PaymentStatusType? duesStatus,
   ) {
     final plan = planAsync.asData?.value;
-    final config = configAsync.asData?.value;
+    final hasDues = (status?.duesAmount != null && status!.duesAmount! > 0) ||
+        (plan != null && plan.hasDues);
 
-    // Plan is primary — userProvider now reads estate-scoped users with housing_plan_id
-    if (plan != null && plan.hasDues) {
-      return _buildDuesSection(context, ref, config, plan, status, duesStatus);
+    if (hasDues) {
+      return _buildDuesSection(context, ref, plan, status, duesStatus);
     }
 
-    // // Legacy fallback
-    // if (config != null && config.isConfigured && config.duesAmount > 0) {
-    //   return _buildDuesSection(context, ref, config, null, status, duesStatus);
-    // }
-
     // Still loading
-    if (planAsync.isLoading || configAsync.isLoading) {
+    if (planAsync.isLoading) {
       return _buildLoader();
     }
 
@@ -191,27 +184,23 @@ class ResidentBillsScreen extends ConsumerWidget {
   Widget _buildDuesSection(
     BuildContext context,
     WidgetRef ref,
-    EstatePaymentConfig? config,
     HousingPlan? plan,
     ResidentBillingDoc? status,
     PaymentStatusType? duesStatus,
   ) {
-    // Plan is source of truth for amounts; config is legacy fallback
-    final duesAmount =
-        plan?.hasDues == true ? plan!.duesAmount : (config?.duesAmount ?? 0);
-    final duesFrequency = plan?.hasDues == true
-        ? plan!.duesFrequency
-        : (config?.billingFrequency ?? BillingFrequency.monthly);
+    // Resident billing doc is the individual source of truth; plan is fallback
+    final duesAmount = (status?.duesAmount != null && status!.duesAmount! > 0)
+        ? status.duesAmount!
+        : (plan?.hasDues == true ? plan!.duesAmount : 0);
+    final duesFrequency = status?.billingFrequency ??
+        (plan?.hasDues == true
+            ? plan!.duesFrequency
+            : BillingFrequency.monthly);
 
     final actualStatus = duesStatus ?? status?.status;
     // [MY UNIT FEATURE COMMENTED OUT] — unitMultiplier always 1
     const int unitMultiplier = 1;
-    final includeOneTimeBill = config?.oneTimeBillEnabled == true &&
-        status != null &&
-        !status.oneTimeBillPaid;
-    final displayAmount = includeOneTimeBill
-        ? (duesAmount * unitMultiplier) + (config?.oneTimeBillAmount ?? 0)
-        : (duesAmount * unitMultiplier);
+    final displayAmount = duesAmount * unitMultiplier;
     final props = _getStatusProps(actualStatus);
 
     return Column(

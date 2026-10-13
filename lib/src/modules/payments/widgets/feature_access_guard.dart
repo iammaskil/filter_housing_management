@@ -101,7 +101,7 @@ class _FeatureAccessGuardState extends ConsumerState<FeatureAccessGuard> {
 
         if (widget.showWarningBanner && isInGrace)
           Positioned(
-            top: 0,
+            bottom: 10,
             left: 0,
             right: 0,
             child: SafeArea(

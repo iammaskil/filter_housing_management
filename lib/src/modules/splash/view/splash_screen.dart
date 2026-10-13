@@ -50,6 +50,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       case AppDestination.dashboard:
         context.go(AppRoutes.dashboard);
         break;
+      case AppDestination.forceUpdate:
+        context.go(AppRoutes.forceUpdate);
+        break;
     }
 
     // Dismiss preserved native splash screen after destination routing!

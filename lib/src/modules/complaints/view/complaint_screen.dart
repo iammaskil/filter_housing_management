@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
+import 'package:filter_housing_management_app/src/utils/complaint_preview_helper.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
@@ -30,6 +31,7 @@ import 'package:filter_housing_management_app/src/modules/complaints/view/compla
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -117,7 +119,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
       );
     }
 
-    return Container(
+    final entryWidget = Container(
       margin: margin,
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -139,6 +141,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                   ),
                 ),
               ),
+              onLongPress: () => _confirmDeleteComplaintForMe(context, complaint),
               child: Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: 3.5.w,
@@ -184,17 +187,44 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                           ),
                           if (compConversations.isNotEmpty) ...[
                             SizedBox(height: 0.3.h),
-                            Text(
-                              compConversations.first.message.trim().isEmpty 
-                                  ? (compConversations.first.imageUrl.isNotEmpty ? '📷 Photo' : '') 
-                                  : compConversations.first.message,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 11.rf,
-                                  color: AppColors.textSecondary,
-                                  fontWeight: FontWeight.w400,
-                                  height: 1.4),
+                            Row(
+                              children: [
+                                if (compConversations.first.voiceNoteUrl != null &&
+                                    compConversations.first.voiceNoteUrl!.isNotEmpty) ...[
+                                  Icon(
+                                    Icons.mic,
+                                    size: 4.w,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  SizedBox(width: 1.w),
+                                ],
+                                if (compConversations.first.imageUrls.isNotEmpty ||
+                                    compConversations.first.imageUrl.isNotEmpty) ...[
+                                  Icon(
+                                    Icons.photo,
+                                    size: 4.w,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  SizedBox(width: 1.w),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    ComplaintPreviewHelper.formatLastMessage(compConversations.first),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontSize: 11.rf,
+                                        color: compConversations.first.message.startsWith('system:')
+                                            ? AppColors.textMuted
+                                            : AppColors.textSecondary,
+                                        fontStyle: compConversations.first.message.startsWith('system:')
+                                            ? FontStyle.italic
+                                            : FontStyle.normal,
+                                        fontWeight: FontWeight.w400,
+                                        height: 1.4),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                           SizedBox(height: 0.6.h),
@@ -262,6 +292,66 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         ),
       ),
     );
+
+    return Dismissible(
+      key: ValueKey('complaint_${complaint.complaintId}'),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (direction) async {
+        return await _confirmDeleteComplaintForMe(context, complaint);
+      },
+      background: Container(
+        margin: margin,
+        decoration: BoxDecoration(
+          color: Colors.red.shade400,
+          borderRadius: borderRadius,
+        ),
+        alignment: Alignment.centerRight,
+        padding: EdgeInsets.symmetric(horizontal: 5.w),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Delete Chat / Ticket',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 10.rf,
+              ),
+            ),
+            SizedBox(width: 2.w),
+            const Icon(Icons.delete_outline_rounded, color: Colors.white),
+          ],
+        ),
+      ),
+      child: entryWidget,
+    );
+  }
+
+  Future<bool> _confirmDeleteComplaintForMe(
+      BuildContext context, Complaint complaint) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => const ManagerActionConfirmDialog(
+        title: 'Delete Chat / Ticket',
+        subtitle: 'Hide this chat from your list?',
+        description:
+            'This ticket conversation will be hidden from your complaints list. Other participants and estate records will still retain it.',
+        confirmText: 'Delete Chat / Ticket',
+        cancelText: 'Cancel',
+        isDelete: true,
+      ),
+    );
+
+    if (confirm == true) {
+      final myUid = ref.read(userProvider).user.value?.uid;
+      if (myUid != null && myUid.isNotEmpty) {
+        await ref
+            .read(complainrControllerProvider.notifier)
+            .softDeleteComplaint(complaint.complaintId, myUid);
+      }
+      return true;
+    }
+    return false;
   }
 
   @override
@@ -350,10 +440,10 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                             .toList()
                         : <ComplaintConversation>[];
 
-                    _autoCloseOldNormalComplaints(
-                        complaints, conversations);
-
-                    List<Complaint> filteredComplaints = complaints;
+                    final myUid = ref.read(userProvider).user.value?.uid ?? '';
+                    List<Complaint> filteredComplaints = complaints
+                        .where((c) => !c.deletedForUids.contains(myUid))
+                        .toList();
                     if (_selectedDate != null) {
                       filteredComplaints = complaints.where((c) {
                         return Utils.isSameDay(
@@ -486,41 +576,6 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         ],
       ),
     );
-  }
-
-  void _autoCloseOldNormalComplaints(List<Complaint> complaints, List<ComplaintConversation> conversations) {
-    final now = DateTime.now();
-    for (final complaint in complaints) {
-      if (complaint.isFacilityMaintenance) continue;
-
-      final isActive = complaint.status == StatusType.open ||
-                       complaint.status == StatusType.unread ||
-                       complaint.status == StatusType.acknowledged;
-      if (!isActive) continue;
-
-      final compConversations = conversations
-          .where((c) => c.complaintId == complaint.complaintId)
-          .toList();
-      compConversations.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      
-      final lastMessageTime = compConversations.isNotEmpty
-          ? compConversations.first.createdAt
-          : complaint.updatedAt;
-
-      final diffFromOpen = now.difference(complaint.updatedAt).inHours;
-      final diffFromLastMsg = now.difference(lastMessageTime).inHours;
-
-      if (diffFromOpen >= 24 || diffFromLastMsg >= 24) {
-        FirebaseFirestore.instance
-            .collection('estates')
-            .doc(complaint.estateId)
-            .collection('complaints')
-            .doc(complaint.complaintId)
-            .update({'status': StatusType.close}).catchError((e) {
-          debugPrint('Failed to auto close normal complaint: $e');
-        });
-      }
-    }
   }
 }
 

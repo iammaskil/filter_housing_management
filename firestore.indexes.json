@@ -97,6 +97,15 @@
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "billing_type", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "login_challenges",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "uid", "order": "ASCENDING" },
+        { "fieldPath": "expires_at", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

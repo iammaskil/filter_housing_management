@@ -1,11 +1,7 @@
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
-// ══════════════════════════════════════════════════════════════════════════════
-// MY UNIT FEATURE — COMMENTED OUT
-// To re-enable, uncomment everything below this banner.
-// ══════════════════════════════════════════════════════════════════════════════
-
+import 'package:filter_housing_management_app/src/common/widgets/custom_hero_card.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
@@ -15,13 +11,13 @@ import 'package:filter_housing_management_app/src/modules/estate/provider/user_p
 import 'package:filter_housing_management_app/src/modules/unit/controller/unit_controller.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -56,10 +52,10 @@ class MyUnitScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
                             SizedBox(height: 3.h),
-              if (isMember)
-                _buildSubTenantView(context, ref, user)
-              else if (isPrincipal)
+              if (user.isOwner || user.isTenant || isPrincipal)
                 _buildPrincipalView(context, ref, user)
+              else if (isMember)
+                _buildSubTenantView(context, ref, user)
               else
                 _buildStandaloneView(context, ref, user),
               SizedBox(height: 4.h),
@@ -231,12 +227,12 @@ class MyUnitScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
-                colors: [AppColors.navy, AppColors.navyMid],
+                colors: [AppColors.primary, AppColors.tealDark],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
             ),
-            child: Icon(Icons.shield_moon_rounded,
+            child: Icon(Icons.house_rounded,
                 color: Colors.white, size: 10.w),
           ),
           SizedBox(height: 4.h),
@@ -413,67 +409,12 @@ class _PrincipalHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(5.w),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.navy, AppColors.navyMid],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 14.w,
-            height: 14.w,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.1),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-            ),
-            child: Icon(Icons.shield_rounded, color: Colors.white, size: 7.w),
-          ),
-          SizedBox(width: 4.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Unit Principal',
-                    style: TextStyle(
-                        fontSize: 15.rf,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -0.3)),
-                SizedBox(height: 0.4.h),
-                Text(
-                  '${user.unitSize} member${user.unitSize == 1 ? '' : 's'} in your unit',
-                  style: TextStyle(
-                      fontSize: 10.rf,
-                      color: Colors.white.withValues(alpha: 0.7),
-                      fontWeight: FontWeight.w500),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-            ),
-            child: Text('Principal',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 9.rf,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5)),
-          ),
-        ],
-      ),
+    return CustomHeroCard(
+      watermarkIcon: Icons.house_rounded,
+      pillIcon: Icons.house_rounded,
+      pillText: 'Principal',
+      title: 'YOUR UNIT',
+      value: '${user.unitSize} Member${user.unitSize == 1 ? '' : 's'}',
     );
   }
 }
@@ -494,179 +435,130 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final estateState = ref.watch(estateProvider);
     final isAutomatedPayments = estateState.estate.valueOrNull?.isAutomatedPayments ?? true;
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [AppColors.navy, AppColors.navyMid],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return CustomHeroCard(
+      watermarkIcon: Icons.house_rounded,
+      pillIcon: Icons.house_rounded,
+      pillText: 'Linked Principal',
+      title: 'LINKED PRINCIPAL',
+      valueWidget: principalAsync.when(
+        data: (principal) => Text(
+          principal?.name ?? 'Unknown',
+          style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 18.rf,
+              color: Colors.white,
+              letterSpacing: -0.3),
         ),
+        loading: () => Text('Loading...',
+            style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 16.rf,
+                color: Colors.white60)),
+        error: (_, __) => Text(user.principalResidentId ?? 'Unknown',
+            style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 18.rf,
+                color: Colors.white)),
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -20,
-            top: -20,
-            child: Icon(Icons.house_rounded,
-                size: 40.w, color: Colors.white.withValues(alpha: 0.04)),
-          ),
-          Padding(
-            padding: EdgeInsets.all(5.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Label
-                Row(
+      bottomWidget: isAutomatedPayments
+          ? principalStatusAsync.when(
+              data: (status) => Container(
+                padding:
+                    EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      padding: EdgeInsets.all(2.w),
-                      decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10)),
-                      child: Icon(Icons.account_balance_rounded,
-                          color: Colors.white, size: 4.5.w),
-                    ),
-                    SizedBox(width: 2.w),
-                    Text('LINKED PRINCIPAL',
-                        style: TextStyle(
-                            fontSize: 9.rf,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.5,
-                            color: Colors.white.withValues(alpha: 0.6))),
-                  ],
-                ),
-                SizedBox(height: 2.5.h),
-                // Name
-                principalAsync.when(
-                  data: (principal) => Text(
-                    principal?.name ?? 'Unknown',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 18.rf,
-                        color: Colors.white,
-                        letterSpacing: -0.3),
-                  ),
-                  loading: () => Text('Loading...',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16.rf,
-                          color: Colors.white60)),
-                  error: (_, __) => Text(user.principalResidentId ?? 'Unknown',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 18.rf,
-                          color: Colors.white)),
-                ),
-                SizedBox(height: 3.h),
-                // Payment status (automated) / Access status (manual)
-                if (isAutomatedPayments)
-                  principalStatusAsync.when(
-                  data: (status) => Container(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('NEXT PAYMENT DUE',
-                                style: TextStyle(
-                                    fontSize: 8.rf,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.2,
-                                    color: Colors.white60)),
-                            SizedBox(height: 0.4.h),
-                            Text(
-                              status != null
-                                  ? DateFormat('MMMM d, yyyy')
-                                      .format(status.nextDueDate)
-                                  : 'Not set',
-                              style: TextStyle(
-                                  fontSize: 13.rf,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white),
-                            ),
-                          ],
-                        ),
-                        Container(
-                          width: 9.w,
-                          height: 9.w,
-                          decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.1),
-                              shape: BoxShape.circle),
-                          child: Icon(Icons.calendar_month_rounded,
-                              color: Colors.white.withValues(alpha: 0.8),
-                              size: 4.5.w),
+                        Text('NEXT PAYMENT DUE',
+                            style: TextStyle(
+                                fontSize: 8.rf,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.2,
+                                color: Colors.white60)),
+                        SizedBox(height: 0.4.h),
+                        Text(
+                          status != null
+                              ? DateFormat('MMMM d, yyyy')
+                                  .format(status.nextDueDate)
+                              : 'Not set',
+                          style: TextStyle(
+                              fontSize: 13.rf,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white),
                         ),
                       ],
                     ),
-                  ),
-                  loading: () => Center(
-                      child: SizedBox(
-                          width: 5.w,
-                          height: 5.w,
-                          child: const CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2))),
-                  error: (_, __) => const SizedBox.shrink(),
-                )
-                else
-                  // Manual mode: show principal's access status badge
-                  principalStatusAsync.when(
-                    data: (status) {
-                      final isActive =
-                          status?.status == PaymentStatusType.active;
-                      return Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 4.w, vertical: 1.2.h),
-                        decoration: BoxDecoration(
+                    Container(
+                      width: 9.w,
+                      height: 9.w,
+                      decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                          border:
-                              Border.all(color: Colors.white.withValues(alpha: 0.15)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              isActive
-                                  ? Icons.check_circle_outline_rounded
-                                  : Icons.block_rounded,
-                              size: 4.w,
-                              color: isActive
-                                  ? const Color(0xFF4ADE80)
-                                  : const Color(0xFFF87171),
-                            ),
-                            SizedBox(width: 2.w),
-                            Text(
-                              isActive ? 'Access Granted' : 'Access Restricted',
-                              style: TextStyle(
-                                fontSize: 11.rf,
-                                fontWeight: FontWeight.w700,
-                                color: isActive
-                                    ? const Color(0xFF4ADE80)
-                                    : const Color(0xFFF87171),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                    loading: () => const SizedBox.shrink(),
-                    error: (_, __) => const SizedBox.shrink(),
+                          shape: BoxShape.circle),
+                      child: Icon(Icons.calendar_month_rounded,
+                          color: Colors.white.withValues(alpha: 0.8),
+                          size: 4.5.w),
+                    ),
+                  ],
+                ),
+              ),
+              loading: () => Center(
+                  child: SizedBox(
+                      width: 5.w,
+                      height: 5.w,
+                      child: const CircularProgressIndicator(
+                          color: Colors.white, strokeWidth: 2))),
+              error: (_, __) => const SizedBox.shrink(),
+            )
+          : principalStatusAsync.when(
+              data: (status) {
+                final isActive =
+                    status?.status == PaymentStatusType.active;
+                return Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: 4.w, vertical: 1.2.h),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border:
+                        Border.all(color: Colors.white.withValues(alpha: 0.15)),
                   ),
-              ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isActive
+                            ? Icons.check_circle_outline_rounded
+                            : Icons.block_rounded,
+                        size: 4.w,
+                        color: isActive
+                            ? const Color(0xFF4ADE80)
+                            : const Color(0xFFF87171),
+                      ),
+                      SizedBox(width: 2.w),
+                      Text(
+                        isActive ? 'Access Granted' : 'Access Restricted',
+                        style: TextStyle(
+                          fontSize: 11.rf,
+                          fontWeight: FontWeight.w700,
+                          color: isActive
+                              ? const Color(0xFF4ADE80)
+                              : const Color(0xFFF87171),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              loading: () => const SizedBox.shrink(),
+              error: (_, __) => const SizedBox.shrink(),
             ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -819,25 +711,22 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                         ),
                         SizedBox(width: 2.w),
                       ],
-                      Transform.scale(
-                        scale: 0.85,
-                        child: CupertinoSwitch(
-                          value: isRestricted,
-                          activeTrackColor: AppColors.statusBlocked,
-                          inactiveTrackColor: AppColors.statusActive,
-                          onChanged: _isToggling
-                              ? null
-                              : (value) async {
-                                  setState(() => _isToggling = true);
-                                  try {
-                                    await widget.onToggle(value);
-                                  } finally {
-                                    if (mounted) {
-                                      setState(() => _isToggling = false);
-                                    }
+                      CustomSwitch(
+                        value: !isRestricted,
+                        activeColor: AppColors.statusActive,
+                        trackColor: AppColors.statusBlocked,
+                        onChanged: _isToggling
+                            ? null
+                            : (value) async {
+                                setState(() => _isToggling = true);
+                                try {
+                                  await widget.onToggle(!value);
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _isToggling = false);
                                   }
-                                },
-                        ),
+                                }
+                              },
                       ),
                     ],
                   ),
@@ -1162,3 +1051,4 @@ class _DangerButton extends StatelessWidget {
     );
   }
 }
+

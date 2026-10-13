@@ -8,6 +8,7 @@ import 'package:filter_housing_management_app/src/modules/invitations/controller
 import 'package:filter_housing_management_app/src/modules/invitations/state/invitation_state.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/widget/invite_form_helpers.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -188,9 +189,8 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
                                   ],
                                 ),
                               ),
-                              Switch(
+                              CustomSwitch(
                                 value: _allowExitScan,
-                                activeThumbColor: AppColors.teal,
                                 onChanged: (v) =>
                                     setState(() => _allowExitScan = v),
                               ),

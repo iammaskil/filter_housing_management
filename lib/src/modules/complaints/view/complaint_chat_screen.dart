@@ -12,9 +12,18 @@ import 'package:filter_housing_management_app/src/modules/complaints/state/compl
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/user_bubble.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/manager_bubble.dart';
+import 'package:filter_housing_management_app/src/common/widgets/recording_bubble.dart';
+import 'package:filter_housing_management_app/src/modules/complaints/view/technician_bubble.dart';
+import 'package:filter_housing_management_app/src/common/widgets/voice_recording_bar.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'dart:io';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
+import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
+import 'package:filter_housing_management_app/src/utils/complaint_preview_helper.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -47,6 +56,18 @@ class ComplaintChatScreen extends ConsumerStatefulWidget {
       _ComplaintChatScreenState();
 }
 
+class _PendingUploadItem {
+  final ComplaintConversation conversation;
+  final List<UploadTask> uploadTasks;
+  double progress;
+
+  _PendingUploadItem({
+    required this.conversation,
+    required this.uploadTasks,
+    this.progress = 0.0,
+  });
+}
+
 class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   final messageController = TextEditingController();
   final formKey = GlobalKey<FormState>();
@@ -59,11 +80,56 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   int _messageLimit = 30;
   bool _showScrollToBottom = false;
   final focusNode = FocusNode();
+  List<File> _selectedImages = [];
+  bool _isRecordingVoice = false;
+  final Map<String, _PendingUploadItem> _pendingUploads = {};
+
+  void _cancelPendingUpload(String messageId) {
+    final item = _pendingUploads[messageId];
+    if (item != null) {
+      for (final task in item.uploadTasks) {
+        try {
+          task.cancel();
+        } catch (e) {
+          debugPrint('Error cancelling upload task: $e');
+        }
+      }
+      setState(() {
+        _pendingUploads.remove(messageId);
+      });
+    }
+  }
+
+  Future<void> _pickImages() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickMultiImage(imageQuality: 70);
+      if (!mounted) return;
+      if (picked.isNotEmpty) {
+        setState(() {
+          final availableSlots = 5 - _selectedImages.length;
+          if (availableSlots <= 0) {
+            showInfoSnack(context: context, message: 'Maximum 5 images allowed');
+            return;
+          }
+          final toAdd = picked.take(availableSlots).map((x) => File(x.path)).toList();
+          _selectedImages.addAll(toAdd);
+          if (picked.length > availableSlots) {
+            showInfoSnack(context: context, message: 'Only 5 images can be attached');
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('Error picking images: $e');
+    }
+  }
 
   // Typing indicator
   final TypingIndicatorService _typingService = TypingIndicatorService();
   bool _otherIsTyping = false;
+  bool _otherIsRecording = false;
   StreamSubscription<bool>? _typingSub;
+  StreamSubscription<bool>? _recordingSub;
   Timer? _typingDebounce;
 
   @override
@@ -94,8 +160,17 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       }
     });
 
+    _recordingSub = _typingService
+        .watchOtherRecording(complaintId: complaintId, myUid: myUid)
+        .listen((isRecording) {
+      if (mounted && _otherIsRecording != isRecording) {
+        setState(() => _otherIsRecording = isRecording);
+      }
+    });
+
     // Broadcast our own typing state on controller changes
     messageController.addListener(() {
+      if (mounted) setState(() {});
       _typingDebounce?.cancel();
       final text = messageController.text;
       if (text.isNotEmpty) {
@@ -124,6 +199,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   @override
   void dispose() {
     _typingSub?.cancel();
+    _recordingSub?.cancel();
     _typingDebounce?.cancel();
     // Clear our typing state on exit
     final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
@@ -132,11 +208,201 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       uid: myUid,
       isTyping: false,
     );
+    _typingService.setRecording(
+      complaintId: widget.complaint.complaintId,
+      uid: myUid,
+      isRecording: false,
+    );
     _typingService.dispose();
     _scrollController.dispose();
     messageController.dispose();
     focusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _sendVoiceNote(
+    File audioFile,
+    int durationSeconds,
+    Complaint complaint,
+    ComplaintController complaintNotifier,
+  ) async {
+    final messageId = const Uuid().v4();
+    final replyMsg = _replyingTo;
+    setState(() => _replyingTo = null);
+
+    final userState = ref.read(userProvider);
+    final residentUser = widget.users.firstWhere(
+      (element) => element.uid == complaint.userId,
+      orElse: () => userState.user.value!,
+    );
+
+    final optimisticConversation = ComplaintConversation(
+      id: messageId,
+      complaintId: complaint.complaintId,
+      createdAt: DateTime.now(),
+      message: '',
+      imageUrl: '',
+      voiceNoteUrl: audioFile.path,
+      voiceNoteDurationSeconds: durationSeconds,
+      isManger: false,
+      uid: FirebaseAuth.instance.currentUser?.uid ?? '',
+      authorRole: 'resident',
+      authorName: residentUser.name,
+      isPending: true,
+      repliedToMsgId: replyMsg?.id,
+      repliedToText: replyMsg != null
+          ? (replyMsg.message.isNotEmpty
+              ? replyMsg.message
+              : (replyMsg.voiceNoteUrl != null
+                  ? 'Voice note'
+                  : 'Photo'))
+          : null,
+      repliedToSenderName: replyMsg != null
+          ? (replyMsg.authorRole == 'technician'
+              ? 'Technician'
+              : (replyMsg.isManger ? 'Manager' : 'Resident'))
+          : null,
+      repliedToImageUrl: replyMsg?.imageUrl,
+    );
+
+    final storageRef = FirebaseStorage.instance
+        .ref()
+        .child('complaints/${complaint.complaintId}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a');
+    final uploadTask = storageRef.putFile(audioFile);
+
+    final pendingItem = _PendingUploadItem(
+      conversation: optimisticConversation,
+      uploadTasks: [uploadTask],
+      progress: 0.0,
+    );
+
+    setState(() {
+      _pendingUploads[messageId] = pendingItem;
+    });
+
+    _scrollController.animateTo(
+      0.0,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+
+    uploadTask.snapshotEvents.listen((snapshot) {
+      if (!mounted || !_pendingUploads.containsKey(messageId)) return;
+      if (snapshot.totalBytes > 0) {
+        setState(() {
+          _pendingUploads[messageId]?.progress =
+              snapshot.bytesTransferred / snapshot.totalBytes;
+        });
+      }
+    });
+
+    try {
+      final taskSnapshot = await uploadTask;
+      final voiceUrl = await taskSnapshot.ref.getDownloadURL();
+
+      if (!_pendingUploads.containsKey(messageId)) return;
+
+      final finalConversation = optimisticConversation.copyWith(
+        voiceNoteUrl: voiceUrl,
+        isPending: false,
+      );
+
+      if (!mounted) return;
+
+      await complaintNotifier.createComplaintConversation(
+        finalConversation,
+        complaint,
+        context,
+      );
+
+      if (mounted) {
+        setState(() {
+          _pendingUploads.remove(messageId);
+        });
+      }
+    } catch (e) {
+      debugPrint('Voice note upload failed or cancelled: $e');
+      if (mounted) {
+        setState(() {
+          _pendingUploads.remove(messageId);
+        });
+      }
+    }
+  }
+
+  Future<void> _uploadImagesAndSend({
+    required String messageId,
+    required List<File> images,
+    required ComplaintConversation optimisticConversation,
+    required Complaint complaint,
+    required ComplaintController complaintNotifier,
+  }) async {
+    final List<UploadTask> tasks = [];
+    final List<int> bytesTransferred = List.filled(images.length, 0);
+    final List<int> totalBytes = List.filled(images.length, 0);
+
+    for (int i = 0; i < images.length; i++) {
+      final storageRef = FirebaseStorage.instance
+          .ref()
+          .child('complaints/${complaint.complaintId}/image_${DateTime.now().millisecondsSinceEpoch}_$i.jpg');
+      final task = storageRef.putFile(images[i]);
+      tasks.add(task);
+
+      final index = i;
+      task.snapshotEvents.listen((snapshot) {
+        if (!mounted || !_pendingUploads.containsKey(messageId)) return;
+        bytesTransferred[index] = snapshot.bytesTransferred;
+        totalBytes[index] = snapshot.totalBytes;
+        final totalUploaded = bytesTransferred.fold<int>(0, (a, b) => a + b);
+        final totalSize = totalBytes.fold<int>(0, (a, b) => a + b);
+        if (totalSize > 0) {
+          final prog = (totalUploaded / totalSize).clamp(0.0, 1.0);
+          setState(() {
+            _pendingUploads[messageId]?.progress = prog;
+          });
+        }
+      });
+    }
+
+    _pendingUploads[messageId]?.uploadTasks.addAll(tasks);
+
+    try {
+      final List<String> uploadedUrls = [];
+      for (final task in tasks) {
+        final snap = await task;
+        final url = await snap.ref.getDownloadURL();
+        uploadedUrls.add(url);
+      }
+
+      if (!_pendingUploads.containsKey(messageId)) return;
+
+      final finalConversation = optimisticConversation.copyWith(
+        imageUrl: uploadedUrls.isNotEmpty ? uploadedUrls.first : '',
+        imageUrls: uploadedUrls,
+        isPending: false,
+      );
+
+      if (!mounted) return;
+
+      await complaintNotifier.createComplaintConversation(
+        finalConversation,
+        complaint,
+        context,
+      );
+
+      if (mounted) {
+        setState(() {
+          _pendingUploads.remove(messageId);
+        });
+      }
+    } catch (e) {
+      debugPrint('Error uploading images or cancelled: $e');
+      if (mounted) {
+        setState(() {
+          _pendingUploads.remove(messageId);
+        });
+      }
+    }
   }
 
   void _scrollToMessage(String msgId) {
@@ -453,9 +719,23 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    EstateUser estate = widget.users.firstWhere((element) =>
-        element.estateId == widget.complaint.estateId &&
-        element.userType == UserType.manager);
+    EstateUser estate = widget.users.firstWhere(
+      (element) =>
+          element.estateId == widget.complaint.estateId &&
+          element.userType == UserType.manager,
+      orElse: () => widget.users.isNotEmpty
+          ? widget.users.first
+          : EstateUser(
+              uid: 'manager',
+              phoneNumber: '',
+              name: 'Estate Manager',
+              estateId: widget.complaint.estateId,
+              userType: UserType.manager,
+              imageUrl: '',
+              address: '',
+              password: '',
+            ),
+    );
 
     final userState = ref.read(userProvider);
     final complaintNotifier = ref.read(complainrControllerProvider.notifier);
@@ -478,9 +758,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           }
         }
 
-        final isClosed = complaint.status == StatusType.close ||
-            complaint.status == StatusType.completed ||
-            complaint.status == 'Closed';
+        final isClosed = complaint.status.toLowerCase() ==
+                StatusType.close.toLowerCase() ||
+            complaint.status.toLowerCase() ==
+                StatusType.completed.toLowerCase() ||
+            complaint.status.toLowerCase() == 'closed';
 
         return Stack(
           children: [
@@ -583,9 +865,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 ),
                 actions: [
                   PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert_rounded),
+                    icon: Icon(Icons.more_vert_rounded,
+                        color: AppColors.textPrimary),
+                    color: AppColors.surface,
+                    elevation: 3,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: AppColors.border),
                     ),
                     position: PopupMenuPosition.under,
                     onSelected: (value) {
@@ -603,30 +889,27 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                       }
                     },
                     itemBuilder: (BuildContext context) => [
-                      const PopupMenuItem<String>(
+                      PopupMenuItem<String>(
                         value: 'info',
-                        child: Row(
-                          children: [
-                            Icon(Icons.info_outline_rounded, size: 20),
-                            SizedBox(width: 8),
-                            Text('Ticket Details',
-                                style: TextStyle(fontWeight: FontWeight.w600)),
-                          ],
+                        child: Text(
+                          'Ticket Details',
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12.rf,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                       if (!isClosed)
-                        const PopupMenuItem<String>(
+                        PopupMenuItem<String>(
                           value: 'close',
-                          child: Row(
-                            children: [
-                              Icon(Icons.lock_outline_rounded,
-                                  color: Colors.red, size: 20),
-                              SizedBox(width: 8),
-                              Text('Close Ticket',
-                                  style: TextStyle(
-                                      color: Colors.red,
-                                      fontWeight: FontWeight.w600)),
-                            ],
+                          child: Text(
+                            'Close Ticket',
+                            style: TextStyle(
+                              color: AppColors.statusError,
+                              fontSize: 12.rf,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                     ],
@@ -756,22 +1039,41 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                 label: "Sign-off (Job Completed)",
                                 icon: Icons.verified_outlined,
                                 color: AppColors.teal,
-                                onPressed: () {
+                                onPressed: () async {
+                                  final confirm = await showDialog<bool>(
+                                    context: context,
+                                    builder: (context) => const ManagerActionConfirmDialog(
+                                      title: 'Sign-off & Close Ticket',
+                                      subtitle: 'Are you sure you want to sign off on this job?',
+                                      description:
+                                          'Signing off confirms that the work has been satisfactorily completed and will close this complaint ticket. You will not be able to send further messages.',
+                                      confirmText: 'Sign-off & Close',
+                                      cancelText: 'Cancel',
+                                      isDelete: false,
+                                    ),
+                                  );
+
+                                  if (confirm != true) return;
+
                                   setState(() {
                                     _isSigningOff = true;
                                   });
-                                  complaintNotifier
-                                      .signOffComplaint(complaint.complaintId,
-                                          userState.user.value!.uid)
-                                      .then((_) {
+                                  try {
+                                    await complaintNotifier.signOffComplaint(
+                                      complaint.complaintId,
+                                      userState.user.value!.uid,
+                                    );
                                     if (mounted) {
                                       setState(() => _isSigningOff = false);
                                     }
-                                  }).catchError((_) {
+                                    if (context.mounted) {
+                                      Navigator.of(context).pop();
+                                    }
+                                  } catch (_) {
                                     if (mounted) {
                                       setState(() => _isSigningOff = false);
                                     }
-                                  });
+                                  }
                                 },
                               ),
                             ],
@@ -797,32 +1099,55 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                     limit: _messageLimit),
                             builder: (context, snapshot) {
                               if (snapshot.hasData) {
+                                final myUid = userState.user.value?.uid ?? '';
                                 List<ComplaintConversation> conversations =
                                     snapshot.data!.docs.map((e) {
                                   final data = e.data();
                                   data.isPending = e.metadata.hasPendingWrites;
                                   return data;
-                                }).toList();
+                                }).where((c) => !c.deletedForUids.contains(myUid)).toList();
 
-                                conversations.sort(
+                                final serverIds = conversations.map((c) => c.id).toSet();
+                                _pendingUploads.removeWhere((id, _) => serverIds.contains(id));
+
+                                final allConversations = [
+                                  ...conversations,
+                                  ..._pendingUploads.values.map((item) => item.conversation),
+                                ];
+
+                                allConversations.sort(
                                   (a, b) => b.createdAt.compareTo(a.createdAt),
                                 );
 
-                                _markMessagesAsRead(conversations,
+                                _markMessagesAsRead(allConversations,
                                     isManager: false);
 
                                 return _buildMessageList(context, userState,
-                                    conversations, complaint, estate);
+                                    allConversations, complaint, estate,
+                                    isClosed: isClosed);
                               } else {
+                                final myUid = userState.user.value?.uid ?? '';
                                 final reverseData =
                                     List<ComplaintConversation>.from(
-                                        widget.complaintConversation);
-                                reverseData.sort(
+                                        widget.complaintConversation)
+                                    .where((c) => !c.deletedForUids.contains(myUid))
+                                    .toList();
+
+                                final serverIds = reverseData.map((c) => c.id).toSet();
+                                _pendingUploads.removeWhere((id, _) => serverIds.contains(id));
+
+                                final allConversations = [
+                                  ...reverseData,
+                                  ..._pendingUploads.values.map((item) => item.conversation),
+                                ];
+
+                                allConversations.sort(
                                   (a, b) => b.createdAt.compareTo(a.createdAt),
                                 );
 
                                 return _buildMessageList(context, userState,
-                                    reverseData, complaint, estate);
+                                    allConversations, complaint, estate,
+                                    isClosed: isClosed);
                               }
                             },
                           ),
@@ -855,6 +1180,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                         const Padding(
                           padding: EdgeInsets.only(top: 8.0, bottom: 4.0),
                           child: TypingBubble(isManager: true),
+                        )
+                      else if (_otherIsRecording)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8.0, bottom: 4.0),
+                          child: RecordingBubble(isManager: true),
                         ),
 
                       // Input Area
@@ -905,75 +1235,124 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (complaintState.file != null) ...[
+                                if (_selectedImages.isNotEmpty) ...[
                                   Container(
-                                    margin: EdgeInsets.only(bottom: 1.2.h),
-                                    height: 12.h,
+                                    margin: EdgeInsets.only(bottom: 1.h),
+                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                                     decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(14),
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
                                     ),
-                                    child: Stack(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          child: Image.file(
-                                            complaintState.file!,
-                                            fit: BoxFit.cover,
-                                            width: double.infinity,
-                                          ),
-                                        ),
-                                        Positioned(
-                                          left: 8,
-                                          bottom: 8,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 4),
-                                            decoration: BoxDecoration(
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.55),
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                const Icon(Icons.image_outlined,
-                                                    color: Colors.white,
-                                                    size: 12),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  'Photo attached',
-                                                  style: TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 9.rf,
-                                                      fontWeight:
-                                                          FontWeight.w600),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                          child: Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                '${_selectedImages.length}/5 photos attached',
+                                                style: TextStyle(
+                                                  fontSize: 10.rf,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: AppColors.textSecondary,
                                                 ),
-                                              ],
-                                            ),
+                                              ),
+                                              GestureDetector(
+                                                onTap: () => setState(() => _selectedImages.clear()),
+                                                child: Text(
+                                                  'Remove all',
+                                                  style: TextStyle(
+                                                    fontSize: 10.rf,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Colors.red.shade600,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                        Positioned(
-                                          top: 8,
-                                          right: 8,
-                                          child: InkWell(
-                                            onTap: () {
-                                              complaintNotifier.removeImage();
+                                        const SizedBox(height: 6),
+                                        SizedBox(
+                                          height: 70,
+                                          child: ListView.separated(
+                                            scrollDirection: Axis.horizontal,
+                                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                                            itemCount: _selectedImages.length + (_selectedImages.length < 5 ? 1 : 0),
+                                            separatorBuilder: (_, __) => const SizedBox(width: 8),
+                                            itemBuilder: (context, index) {
+                                              if (index == _selectedImages.length) {
+                                                return GestureDetector(
+                                                  onTap: _pickImages,
+                                                  child: Container(
+                                                    width: 70,
+                                                    height: 70,
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.grey.shade50,
+                                                      borderRadius: BorderRadius.circular(10),
+                                                      border: Border.all(
+                                                        color: AppColors.border,
+                                                      ),
+                                                    ),
+                                                    child: Column(
+                                                      mainAxisAlignment: MainAxisAlignment.center,
+                                                      children: [
+                                                        Icon(Icons.add_photo_alternate_outlined,
+                                                            color: AppColors.primary, size: 22),
+                                                        const SizedBox(height: 2),
+                                                        Text(
+                                                          'Add',
+                                                          style: TextStyle(
+                                                            fontSize: 9.rf,
+                                                            fontWeight: FontWeight.w600,
+                                                            color: AppColors.primary,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                );
+                                              }
+                                              final file = _selectedImages[index];
+                                              return Stack(
+                                                children: [
+                                                  ClipRRect(
+                                                    borderRadius: BorderRadius.circular(10),
+                                                    child: Image.file(
+                                                      file,
+                                                      width: 70,
+                                                      height: 70,
+                                                      fit: BoxFit.cover,
+                                                    ),
+                                                  ),
+                                                  Positioned(
+                                                    top: 4,
+                                                    right: 4,
+                                                    child: GestureDetector(
+                                                      onTap: () {
+                                                        setState(() {
+                                                          _selectedImages.removeAt(index);
+                                                        });
+                                                      },
+                                                      child: Container(
+                                                        padding: const EdgeInsets.all(3),
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.black.withValues(alpha: 0.65),
+                                                          shape: BoxShape.circle,
+                                                        ),
+                                                        child: const Icon(
+                                                          Icons.close,
+                                                          size: 12,
+                                                          color: Colors.white,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              );
                                             },
-                                            child: Container(
-                                              padding: const EdgeInsets.all(6),
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: Colors.black
-                                                    .withValues(alpha: 0.6),
-                                              ),
-                                              child: const Icon(
-                                                Icons.close,
-                                                color: Colors.white,
-                                                size: 18,
-                                              ),
-                                            ),
                                           ),
                                         ),
                                       ],
@@ -1015,15 +1394,38 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                   ),
                                                 ),
                                                 const SizedBox(height: 2),
-                                                Text(
-                                                  _replyingTo!.message,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 9.rf,
-                                                    color: AppColors.textSecondary,
-                                                  ),
+                                                Row(
+                                                  children: [
+                                                    if (_replyingTo!.voiceNoteUrl != null &&
+                                                        _replyingTo!.voiceNoteUrl!.isNotEmpty) ...[
+                                                      Icon(
+                                                        Icons.mic,
+                                                        size: 4.w,
+                                                        color: AppColors.textSecondary,
+                                                      ),
+                                                      SizedBox(width: 1.w),
+                                                    ],
+                                                    if (_replyingTo!.imageUrls.isNotEmpty ||
+                                                        _replyingTo!.imageUrl.isNotEmpty) ...[
+                                                      Icon(
+                                                        Icons.photo,
+                                                        size: 4.w,
+                                                        color: AppColors.textSecondary,
+                                                      ),
+                                                      SizedBox(width: 1.w),
+                                                    ],
+                                                    Expanded(
+                                                      child: Text(
+                                                        ComplaintPreviewHelper.formatLastMessage(_replyingTo),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 9.rf,
+                                                          color: AppColors.textSecondary,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                                 const SizedBox(height: 8),
                                               ],
@@ -1117,178 +1519,305 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                     ),
                                   ),
                                 ],
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Expanded(
-                                      child: Container(
+                                if (_isRecordingVoice)
+                                  VoiceRecordingBar(
+                                    primaryColor: AppColors.primary,
+                                    onCancel: () {
+                                      setState(() => _isRecordingVoice = false);
+                                      _typingService.setRecording(
+                                        complaintId: complaint.complaintId,
+                                        uid: FirebaseAuth.instance.currentUser?.uid ?? '',
+                                        isRecording: false,
+                                      );
+                                    },
+                                    onSend: (file, duration) async {
+                                      _typingService.setRecording(
+                                        complaintId: complaint.complaintId,
+                                        uid: FirebaseAuth.instance.currentUser?.uid ?? '',
+                                        isRecording: false,
+                                      );
+                                      await _sendVoiceNote(file, duration, complaint, complaintNotifier);
+                                      if (mounted) setState(() => _isRecordingVoice = false);
+                                    },
+                                  )
+                                else
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      Container(
+                                        margin: const EdgeInsets.only(right: 6),
                                         decoration: BoxDecoration(
                                           color: Colors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(28),
+                                          shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: AppColors.border
-                                                .withValues(alpha: 0.5),
+                                            color: AppColors.border.withValues(alpha: 0.5),
                                           ),
                                         ),
-                                        child: Form(
-                                          key: formKey,
-                                          child: TextFormField(
-                                            focusNode: focusNode,
-                                            style: TextStyle(
-                                              color: AppColors.textPrimary,
-                                              fontSize: 11.rf,
-                                              fontWeight: FontWeight.w500,
+                                        child: IconButton(
+                                          onPressed: _pickImages,
+                                          icon: Icon(
+                                            Icons.image_outlined,
+                                            color: AppColors.primary,
+                                            size: 22,
+                                          ),
+                                          tooltip: 'Attach photos (up to 5)',
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius:
+                                                BorderRadius.circular(28),
+                                            border: Border.all(
+                                              color: AppColors.border
+                                                  .withValues(alpha: 0.5),
                                             ),
-                                            controller: messageController,
-                                            minLines: 1,
-                                            maxLines: 4,
-                                            textInputAction:
-                                                TextInputAction.newline,
-                                            decoration: InputDecoration(
-                                              filled: true,
-                                              fillColor: Colors.transparent,
-                                              suffixIcon: IconButton(
-                                                onPressed: () {
-                                                  complaintNotifier.pickImage();
-                                                },
-                                                icon: Icon(
-                                                  Icons.image_outlined,
-                                                  color: AppColors.textMuted,
-                                                  size: 22,
-                                                ),
-                                              ),
-                                              border: InputBorder.none,
-                                              enabledBorder: InputBorder.none,
-                                              focusedBorder: InputBorder.none,
-                                              errorBorder: InputBorder.none,
-                                              focusedErrorBorder:
-                                                  InputBorder.none,
-                                              contentPadding:
-                                                  EdgeInsets.symmetric(
-                                                horizontal: 4.w,
-                                                vertical: 1.4.h,
-                                              ),
-                                              hintStyle: TextStyle(
+                                          ),
+                                          child: Form(
+                                            key: formKey,
+                                            child: TextFormField(
+                                              focusNode: focusNode,
+                                              style: TextStyle(
+                                                color: AppColors.textPrimary,
                                                 fontSize: 11.rf,
-                                                color: AppColors.textMuted,
-                                                fontWeight: FontWeight.w400,
+                                                fontWeight: FontWeight.w500,
                                               ),
-                                              hintText: 'Type a message...',
-                                            ),
-                                            validator: (value) {
-                                              if (value!.isEmpty &&
-                                                  complaintState.file == null) {
-                                                return 'Message cannot be empty';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(width: 2.w),
-                                    Container(
-                                      height: 48,
-                                      width: 48,
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            AppColors.primary,
-                                            AppColors.primary.withValues(alpha: 0.8)
-                                          ],
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                        ),
-                                        shape: BoxShape.circle,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: AppColors.primary.withValues(alpha: 0.3),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 3),
-                                          ),
-                                        ],
-                                      ),
-                                      child: IconButton(
-                                        onPressed: () async {
-                                          closeKeyboard(context);
-                                          if (formKey.currentState!
-                                              .validate()) {
-                                            final messageText =
-                                                messageController.text;
-                                            messageController.clear();
-                                            _scrollController.animateTo(
-                                              0.0,
-                                              duration: const Duration(
-                                                  milliseconds: 300),
-                                              curve: Curves.easeOut,
-                                            );
-                                            if (_editingMsg != null) {
-                                              final updated =
-                                                  _editingMsg!.copyWith(
-                                                message: messageText,
-                                                isEdited: true,
-                                                createdAt: DateTime.now(),
-                                              );
-                                              setState(() {
-                                                _editingMsg = null;
-                                              });
-                                              await complaintNotifier
-                                                  .updateComplaintConversation(
-                                                      true, updated, context);
-                                            } else {
-                                              final replyMsg = _replyingTo;
-                                              setState(() {
-                                                _replyingTo = null;
-                                              });
-                                              await complaintNotifier
-                                                  .createComplaintConversation(
-                                                ComplaintConversation(
-                                                  id: const Uuid().v4(),
-                                                  complaintId:
-                                                      complaint.complaintId,
-                                                  createdAt: DateTime.now(),
-                                                  message: messageText,
-                                                  imageUrl: '',
-                                                  isManger: false,
-                                                  uid:
-                                                      userState.user.value!.uid,
-                                                  repliedToMsgId: replyMsg?.id,
-                                                  repliedToText:
-                                                      replyMsg != null
-                                                          ? (replyMsg.message
-                                                                  .isNotEmpty
-                                                              ? replyMsg.message
-                                                              : 'Photo')
-                                                          : null,
-                                                  repliedToSenderName:
-                                                      replyMsg != null
-                                                          ? (replyMsg.isManger
-                                                              ? 'Manager'
-                                                              : (userState
-                                                                      .user
-                                                                      .value
-                                                                      ?.name ??
-                                                                  'Resident'))
-                                                          : null,
-                                                  repliedToImageUrl:
-                                                      replyMsg?.imageUrl,
+                                              controller: messageController,
+                                              minLines: 1,
+                                              maxLines: 4,
+                                              textInputAction:
+                                                  TextInputAction.newline,
+                                              decoration: InputDecoration(
+                                                filled: true,
+                                                fillColor: Colors.transparent,
+                                                border: InputBorder.none,
+                                                enabledBorder: InputBorder.none,
+                                                focusedBorder: InputBorder.none,
+                                                errorBorder: InputBorder.none,
+                                                focusedErrorBorder:
+                                                    InputBorder.none,
+                                                contentPadding:
+                                                    EdgeInsets.symmetric(
+                                                  horizontal: 4.w,
+                                                  vertical: 1.4.h,
                                                 ),
-                                                complaint,
-                                                context,
-                                              );
-                                            }
-                                          }
-                                        },
-                                        icon: const Icon(
-                                          Icons.send_rounded,
-                                          color: Colors.white,
-                                          size: 20,
+                                                hintStyle: TextStyle(
+                                                  fontSize: 11.rf,
+                                                  color: AppColors.textMuted,
+                                                  fontWeight: FontWeight.w400,
+                                                ),
+                                                hintText: 'Type a message...',
+                                              ),
+                                              validator: (value) {
+                                                if ((value == null || value.trim().isEmpty) &&
+                                                    _selectedImages.isEmpty) {
+                                                  return 'Message cannot be empty';
+                                                }
+                                                return null;
+                                              },
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                    )
-                                  ],
-                                ),
+                                      const SizedBox(width: 8),
+                                      if (messageController.text.trim().isNotEmpty ||
+                                          _selectedImages.isNotEmpty ||
+                                          _editingMsg != null)
+                                        Container(
+                                          height: 48,
+                                          width: 48,
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              colors: [
+                                                AppColors.primary,
+                                                AppColors.primary.withValues(alpha: 0.8)
+                                              ],
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                            ),
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: AppColors.primary.withValues(alpha: 0.3),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 3),
+                                              ),
+                                            ],
+                                          ),
+                                          child: IconButton(
+                                            onPressed: () async {
+                                              closeKeyboard(context);
+                                              if (formKey.currentState!.validate() ||
+                                                  _selectedImages.isNotEmpty) {
+                                                final messageText =
+                                                    messageController.text;
+                                                messageController.clear();
+                                                _scrollController.animateTo(
+                                                  0.0,
+                                                  duration: const Duration(
+                                                      milliseconds: 300),
+                                                  curve: Curves.easeOut,
+                                                );
+                                                if (_editingMsg != null) {
+                                                  final updated =
+                                                      _editingMsg!.copyWith(
+                                                    message: messageText,
+                                                    isEdited: true,
+                                                    createdAt: DateTime.now(),
+                                                  );
+                                                  setState(() {
+                                                    _editingMsg = null;
+                                                  });
+                                                  await complaintNotifier
+                                                      .updateComplaintConversation(
+                                                          true, updated, context);
+                                                } else {
+                                                  final imagesToUpload =
+                                                      List<File>.from(_selectedImages);
+                                                  final replyMsg = _replyingTo;
+                                                  setState(() {
+                                                    _selectedImages.clear();
+                                                    _replyingTo = null;
+                                                  });
+
+                                                  final residentUser = widget.users.firstWhere(
+                                                    (element) => element.uid == complaint.userId,
+                                                    orElse: () => userState.user.value!,
+                                                  );
+
+                                                  final messageId = const Uuid().v4();
+
+                                                  if (imagesToUpload.isEmpty) {
+                                                    await complaintNotifier
+                                                        .createComplaintConversation(
+                                                      ComplaintConversation(
+                                                        id: messageId,
+                                                        complaintId:
+                                                            complaint.complaintId,
+                                                        createdAt: DateTime.now(),
+                                                        message: messageText,
+                                                        imageUrl: '',
+                                                        imageUrls: const [],
+                                                        isManger: false,
+                                                        uid:
+                                                            userState.user.value!.uid,
+                                                        authorRole: 'resident',
+                                                        authorName: residentUser.name,
+                                                        repliedToMsgId: replyMsg?.id,
+                                                        repliedToText:
+                                                            replyMsg != null
+                                                                ? (replyMsg.message
+                                                                        .isNotEmpty
+                                                                    ? replyMsg.message
+                                                                    : (replyMsg.voiceNoteUrl != null
+                                                                        ? 'Voice note'
+                                                                        : 'Photo'))
+                                                                : null,
+                                                        repliedToSenderName:
+                                                            replyMsg != null
+                                                                ? (replyMsg.authorRole == 'technician'
+                                                                    ? 'Technician'
+                                                                    : (replyMsg.isManger
+                                                                        ? 'Manager'
+                                                                        : 'Resident'))
+                                                                : null,
+                                                        repliedToImageUrl:
+                                                            replyMsg?.imageUrl,
+                                                      ),
+                                                      complaint,
+                                                      context,
+                                                    );
+                                                  } else {
+                                                    final localPaths = imagesToUpload.map((f) => f.path).toList();
+                                                    final optimisticConversation = ComplaintConversation(
+                                                      id: messageId,
+                                                      complaintId: complaint.complaintId,
+                                                      createdAt: DateTime.now(),
+                                                      message: messageText,
+                                                      imageUrl: localPaths.first,
+                                                      imageUrls: localPaths,
+                                                      isManger: false,
+                                                      uid: userState.user.value!.uid,
+                                                      authorRole: 'resident',
+                                                      authorName: residentUser.name,
+                                                      isPending: true,
+                                                      repliedToMsgId: replyMsg?.id,
+                                                      repliedToText: replyMsg != null
+                                                          ? (replyMsg.message.isNotEmpty
+                                                              ? replyMsg.message
+                                                              : (replyMsg.voiceNoteUrl != null
+                                                                  ? 'Voice note'
+                                                                  : 'Photo'))
+                                                          : null,
+                                                      repliedToSenderName: replyMsg != null
+                                                          ? (replyMsg.authorRole == 'technician'
+                                                              ? 'Technician'
+                                                              : (replyMsg.isManger
+                                                                  ? 'Manager'
+                                                                  : 'Resident'))
+                                                          : null,
+                                                      repliedToImageUrl: replyMsg?.imageUrl,
+                                                    );
+
+                                                    final pendingItem = _PendingUploadItem(
+                                                      conversation: optimisticConversation,
+                                                      uploadTasks: [],
+                                                      progress: 0.0,
+                                                    );
+
+                                                    setState(() {
+                                                      _pendingUploads[messageId] = pendingItem;
+                                                    });
+
+                                                    _uploadImagesAndSend(
+                                                      messageId: messageId,
+                                                      images: imagesToUpload,
+                                                      optimisticConversation: optimisticConversation,
+                                                      complaint: complaint,
+                                                      complaintNotifier: complaintNotifier,
+                                                    );
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            icon: const Icon(
+                                              Icons.send_rounded,
+                                              color: Colors.white,
+                                              size: 20,
+                                            ),
+                                          ),
+                                        )
+                                      else if (!isClosed)
+                                        Container(
+                                          height: 48,
+                                          width: 48,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primary.withValues(alpha: 0.12),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: IconButton(
+                                            onPressed: () {
+                                              closeKeyboard(context);
+                                              setState(() {
+                                                _isRecordingVoice = true;
+                                              });
+                                              _typingService.setRecording(
+                                                complaintId: complaint.complaintId,
+                                                uid: FirebaseAuth.instance.currentUser?.uid ?? '',
+                                                isRecording: true,
+                                              );
+                                            },
+                                            icon: Icon(
+                                              Icons.mic_rounded,
+                                              color: AppColors.primary,
+                                              size: 24,
+                                            ),
+                                            tooltip: 'Record voice note',
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                               ],
                             ),
                           ),
@@ -1312,87 +1841,80 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     );
   }
 
-  void _showMessageOptions(BuildContext context, ComplaintConversation msg) {
+  void _showMessageOptions(BuildContext context, ComplaintConversation msg,
+      {bool isClosed = false}) {
+    HapticFeedback.mediumImpact();
     setState(() => _selectedMsgId = msg.id);
-    final isOwnMessage = !msg.isManger;
+    final myUid = ref.read(userProvider).user.value?.uid ?? '';
+    final isOwnMessage =
+        !msg.isManger && (msg.uid == myUid || myUid.isNotEmpty);
     final isWithinTimeLimit =
         DateTime.now().difference(msg.createdAt).inMinutes < 5;
     final hasText = msg.message.trim().isNotEmpty;
-    final isEditable = isOwnMessage && isWithinTimeLimit && hasText;
+    final isEditable =
+        isOwnMessage && isWithinTimeLimit && hasText && !isClosed;
+    final isUnsendable = isOwnMessage && isWithinTimeLimit && !isClosed;
+    final canReply = !isClosed;
 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (context) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
           ),
+          padding: EdgeInsets.fromLTRB(4.w, 1.2.h, 4.w, 2.5.h),
           child: SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Center(
                   child: Container(
-                    margin: EdgeInsets.only(top: 1.5.h, bottom: 1.h),
                     height: 4,
-                    width: 40,
+                    width: 36,
+                    margin: EdgeInsets.only(bottom: 1.5.h),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                // Message preview chip
-                if (msg.message.trim().isNotEmpty)
-                  Padding(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 5.w, vertical: 0.8.h),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF4F6FB),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        msg.message,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.rf,
-                          color: AppColors.textSecondary,
-                          height: 1.4,
-                        ),
-                      ),
-                    ),
+                if (canReply)
+                  _sheetActionTile(
+                    icon: Icons.reply_rounded,
+                    label: 'Reply',
+                    subtitle: 'Quote this message in your reply',
+                    onTap: () {
+                      Navigator.pop(context);
+                      setState(() {
+                        _replyingTo = msg;
+                        _editingMsg = null;
+                      });
+                      focusNode.requestFocus();
+                    },
                   ),
-                Divider(
-                    height: 1,
-                    color: AppColors.border.withValues(alpha: 0.5)),
-                _sheetActionTile(
-                  icon: Icons.reply_rounded,
-                  label: 'Reply',
-                  color: AppColors.primary,
-                  onTap: () {
-                    Navigator.pop(context);
-                    setState(() {
-                      _replyingTo = msg;
-                      _editingMsg = null;
-                    });
-                    focusNode.requestFocus();
-                  },
-                ),
+                if (hasText)
+                  _sheetActionTile(
+                    icon: Icons.copy_rounded,
+                    label: 'Copy Text',
+                    subtitle: 'Copy message content to clipboard',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Clipboard.setData(ClipboardData(text: msg.message));
+                      showSuccessSnack(
+                        context: context,
+                        message: 'Copied to clipboard',
+                      );
+                    },
+                  ),
                 if (isEditable)
                   _sheetActionTile(
-                    icon: Icons.edit_rounded,
-                    label: 'Edit',
-                    color: Colors.orange.shade700,
+                    icon: Icons.edit_outlined,
+                    label: 'Edit Message',
+                    subtitle:
+                        'Available for ${5 - DateTime.now().difference(msg.createdAt).inMinutes}m',
                     onTap: () {
                       Navigator.pop(context);
                       setState(() {
@@ -1403,11 +1925,12 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                       focusNode.requestFocus();
                     },
                   ),
-                if (isOwnMessage)
+                if (isUnsendable)
                   _sheetActionTile(
                     icon: Icons.delete_outline_rounded,
-                    label: 'Unsend',
-                    color: Colors.red,
+                    label: 'Unsend Message',
+                    subtitle: 'Remove this message for everyone',
+                    isDestructive: true,
                     onTap: () {
                       Navigator.pop(context);
                       ref
@@ -1418,7 +1941,25 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           );
                     },
                   ),
-                SizedBox(height: 0.5.h),
+                _sheetActionTile(
+                  icon: Icons.delete_sweep_outlined,
+                  label: 'Delete for me',
+                  subtitle: 'Hide this message from your device only',
+                  isDestructive: true,
+                  onTap: () {
+                    Navigator.pop(context);
+                    final myUid = ref.read(userProvider).user.value?.uid;
+                    if (myUid != null && myUid.isNotEmpty) {
+                      ref
+                          .read(complainrControllerProvider.notifier)
+                          .softDeleteComplaintConversation(
+                            widget.complaint.complaintId,
+                            msg.id,
+                            myUid,
+                          );
+                    }
+                  },
+                ),
               ],
             ),
           ),
@@ -1432,31 +1973,60 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   Widget _sheetActionTile({
     required IconData icon,
     required String label,
-    required Color color,
+    String? subtitle,
     required VoidCallback onTap,
+    bool isDestructive = false,
   }) {
+    final iconColor =
+        isDestructive ? const Color(0xFFDC2626) : const Color(0xFF374151);
+    final iconBg =
+        isDestructive ? const Color(0xFFFEE2E2) : const Color(0xFFF3F4F6);
+
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.4.h),
+        padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.2.h),
         child: Row(
           children: [
             Container(
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(11),
+                color: iconBg,
+                shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: color, size: 18),
+              child: Icon(icon, color: iconColor, size: 19),
             ),
             SizedBox(width: 3.5.w),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13.rf,
-                fontWeight: FontWeight.w600,
-                color: color == Colors.red ? Colors.red : AppColors.textPrimary,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11.5.rf,
+                      fontWeight: FontWeight.w600,
+                      color: isDestructive
+                          ? const Color(0xFFDC2626)
+                          : const Color(0xFF1F2937),
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    SizedBox(height: 0.2.h),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 9.5.rf,
+                        color: isDestructive
+                            ? const Color(0xFFDC2626).withValues(alpha: 0.7)
+                            : const Color(0xFF6B7280),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
@@ -1470,8 +2040,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     dynamic userState,
     List<ComplaintConversation> reverseData,
     Complaint complaint,
-    EstateUser estate,
-  ) {
+    EstateUser estate, {
+    bool isClosed = false,
+  }) {
     bool isSameDay(DateTime date1, DateTime date2) {
       return date1.year == date2.year &&
           date1.month == date2.month &&
@@ -1582,14 +2153,23 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           isFirstOfDay = !isSameDay(msg.createdAt, olderMsg.createdAt);
         }
 
+        bool isSameSender(ComplaintConversation a, ComplaintConversation b) {
+          if (a.message.startsWith('system:') || b.message.startsWith('system:')) {
+            return false;
+          }
+          if (a.uid != b.uid) return false;
+          final aRole = a.authorRole ?? (a.isManger ? 'manager' : 'resident');
+          final bRole = b.authorRole ?? (b.isManger ? 'manager' : 'resident');
+          return aRole == bRole;
+        }
+
         final bool isFirstInGroup;
         if (index == reverseData.length - 1) {
           isFirstInGroup = true;
         } else {
           final olderMsg = reverseData[index + 1];
-          isFirstInGroup = (msg.isManger != olderMsg.isManger) ||
-              !isSameDay(msg.createdAt, olderMsg.createdAt) ||
-              olderMsg.message.startsWith('system:');
+          isFirstInGroup = !isSameSender(msg, olderMsg) ||
+              !isSameDay(msg.createdAt, olderMsg.createdAt);
         }
 
         final bool isLastInGroup;
@@ -1597,58 +2177,83 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           isLastInGroup = true;
         } else {
           final newerMsg = reverseData[index - 1];
-          isLastInGroup = (msg.isManger != newerMsg.isManger) ||
-              !isSameDay(msg.createdAt, newerMsg.createdAt) ||
-              newerMsg.message.startsWith('system:');
+          isLastInGroup = !isSameSender(msg, newerMsg) ||
+              !isSameDay(msg.createdAt, newerMsg.createdAt);
         }
 
         Widget messageWidget;
 
         if (msg.message.startsWith('system:')) {
-          var displayMsg = msg.message.replaceFirst('system:', '').trim();
-          if (displayMsg ==
-              'Resident successfully signed off this complaint as completed.') {
-            displayMsg =
-                'You successfully signed off this complaint as completed.';
-          } else if (displayMsg == 'opened_by_management') {
-            displayMsg = 'Management opened your complaint';
-          } else if (displayMsg == 'closed_by_manager') {
-            displayMsg = 'Management manually closed this ticket';
-          } else if (displayMsg == 'closed_by_resident') {
-            displayMsg = 'You manually closed this ticket';
+          final displayMsg = ComplaintPreviewHelper.formatSystemMessage(msg.message, isManager: false);
+          IconData systemIcon = Icons.info_outline_rounded;
+          if (displayMsg.contains('signed off') || displayMsg.contains('completed') || displayMsg.contains('resolved')) {
+            systemIcon = Icons.check_circle_outline_rounded;
+          } else if (displayMsg.contains('opened')) {
+            systemIcon = Icons.visibility_outlined;
+          } else if (displayMsg.contains('closed') || displayMsg.contains('cancelled')) {
+            systemIcon = Icons.lock_outline_rounded;
+          } else if (displayMsg.contains('technician') || displayMsg.contains('assigned') || displayMsg.contains('work')) {
+            systemIcon = Icons.engineering_outlined;
           }
           messageWidget = Center(
             child: Container(
-              margin: EdgeInsets.symmetric(vertical: 1.h),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              margin: EdgeInsets.symmetric(vertical: 0.8.h),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade200),
+                color: const Color(0xFFECEFF4),
+                borderRadius: BorderRadius.circular(20),
               ),
-              child: Text(
-                displayMsg,
-                style: TextStyle(
-                  fontSize: 11.rf,
-                  color: Colors.grey.shade600,
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(systemIcon, size: 13,
+                      color: const Color(0xFF6B7280)),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      displayMsg,
+                      style: TextStyle(
+                        fontSize: 10.rf,
+                        color: const Color(0xFF4B5563),
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.1,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
               ),
             ),
+          );
+        } else if (msg.authorRole == 'technician') {
+          messageWidget = TechnicianBubble(
+            complaint: complaint,
+            conversation: msg,
+            isFirstInGroup: isFirstInGroup,
+            isLastInGroup: isLastInGroup,
+            onLongPress: () =>
+                _showMessageOptions(context, msg, isClosed: isClosed),
+            onReplyTap: _scrollToMessage,
           );
         } else if (!msg.isManger) {
           final residentUser = widget.users.firstWhere(
             (element) => element.uid == complaint.userId,
             orElse: () => userState.user.value!,
           );
+          final pendingItem = _pendingUploads[msg.id];
           messageWidget = UserBubble(
             user: residentUser,
             complaint: complaint,
             conversation: msg,
             isFirstInGroup: isFirstInGroup,
             isLastInGroup: isLastInGroup,
-            onLongPress: () => _showMessageOptions(context, msg),
+            uploadProgress: pendingItem?.progress,
+            onCancelUpload: pendingItem != null
+                ? () => _cancelPendingUpload(msg.id)
+                : null,
+            onLongPress: () =>
+                _showMessageOptions(context, msg, isClosed: isClosed),
             onReplyTap: _scrollToMessage,
           );
         } else {
@@ -1662,45 +2267,56 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             conversation: msg,
             isFirstInGroup: isFirstInGroup,
             isLastInGroup: isLastInGroup,
-            onLongPress: () => _showMessageOptions(context, msg),
+            onLongPress: () =>
+                _showMessageOptions(context, msg, isClosed: isClosed),
             onReplyTap: _scrollToMessage,
           );
         }
 
-        final isSelected = _selectedMsgId == msg.id ||
-            _replyingTo?.id == msg.id ||
-            _editingMsg?.id == msg.id;
+        // System messages are non-interactive — no swipe, no highlight, no selection.
+        final isSystemMessage = msg.message.startsWith('system:');
 
         if (!_messageKeys.containsKey(msg.id)) {
           _messageKeys[msg.id] = GlobalKey();
         }
         final itemKey = _messageKeys[msg.id]!;
 
-        Widget wrappedMessage = KeyedSubtree(
-            key: itemKey,
-            child: Dismissible(
-              key: ValueKey(msg.id),
-              direction: DismissDirection.startToEnd,
-              confirmDismiss: (direction) async {
-                setState(() {
-                  _replyingTo = msg;
-                  _editingMsg = null;
-                });
-                return false;
-              },
-              background: Container(
-                alignment: Alignment.centerLeft,
-                padding: EdgeInsets.only(left: 4.w),
-                child: Icon(Icons.reply_rounded, color: AppColors.primary),
-              ),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                color: isSelected
-                    ? AppColors.primary.withValues(alpha: 0.1)
-                    : Colors.transparent,
-                child: messageWidget,
-              ),
-            ));
+        Widget wrappedMessage;
+        if (isSystemMessage) {
+          wrappedMessage = KeyedSubtree(key: itemKey, child: messageWidget);
+        } else {
+          final isSelected = _selectedMsgId == msg.id ||
+              _replyingTo?.id == msg.id ||
+              _editingMsg?.id == msg.id;
+
+          wrappedMessage = KeyedSubtree(
+              key: itemKey,
+              child: Dismissible(
+                key: ValueKey(msg.id),
+                direction: isClosed
+                    ? DismissDirection.none
+                    : DismissDirection.startToEnd,
+                confirmDismiss: (direction) async {
+                  setState(() {
+                    _replyingTo = msg;
+                    _editingMsg = null;
+                  });
+                  return false;
+                },
+                background: Container(
+                  alignment: Alignment.centerLeft,
+                  padding: EdgeInsets.only(left: 4.w),
+                  child: Icon(Icons.reply_rounded, color: AppColors.primary),
+                ),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  color: isSelected
+                      ? AppColors.primary.withValues(alpha: 0.1)
+                      : Colors.transparent,
+                  child: messageWidget,
+                ),
+              ));
+        }
 
         if (isFirstOfDay) {
           return Column(
@@ -1793,29 +2409,14 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           ),
                           SizedBox(height: 2.8.h),
 
-                          // Category & Priority
+                          // Priority
                           if (complaint.isFacilityMaintenance) ...[
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _buildBadgeDetailCard(
-                                    title: "Category",
-                                    value: complaint.category ?? "N/A",
-                                    icon: Icons.category_outlined,
-                                    valueColor: AppColors.primary,
-                                  ),
-                                ),
-                                SizedBox(width: 4.w),
-                                Expanded(
-                                  child: _buildBadgeDetailCard(
-                                    title: "Priority",
-                                    value: complaint.priority ?? "N/A",
-                                    icon: Icons.flag_outlined,
-                                    valueColor:
-                                        _getPriorityColor(complaint.priority),
-                                  ),
-                                ),
-                              ],
+                            _buildBadgeDetailCard(
+                              title: "Priority",
+                              value: complaint.priority ?? "N/A",
+                              icon: Icons.priority_high_outlined,
+                              valueColor:
+                                  _getPriorityColor(complaint.priority),
                             ),
                             SizedBox(height: 2.8.h),
 
