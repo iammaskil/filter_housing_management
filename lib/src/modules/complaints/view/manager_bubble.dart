@@ -54,6 +54,10 @@ class ManagerBubble extends StatelessWidget {
             ? conversation.authorName!
             : (manager.name.isNotEmpty ? manager.name : 'Estate Management');
 
+    final bool hasTechnician = complaint.assignedTechnicianId != null &&
+        complaint.assignedTechnicianId!.trim().isNotEmpty;
+    final bool showIdentifier = hasTechnician && isFirstInGroup;
+
     const topRight = 18.0;
     const bottomRight = 18.0;
 
@@ -75,6 +79,23 @@ class ManagerBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // ── Manager Header (only when technician is assigned and first in group) ──
+                  if (showIdentifier)
+                    Padding(
+                      padding: EdgeInsets.only(left: 2.w, bottom: 0.4.h),
+                      child: Text(
+                        managerName,
+                        style: TextStyle(
+                          fontSize: 10.rf,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                          letterSpacing: 0.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+
                   // ── Bubble (long-press for options) ──
                   GestureDetector(
                     onLongPress: onLongPress,
@@ -91,36 +112,6 @@ class ManagerBubble extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // ── Manager Header (only first in group) ──
-                            if (isFirstInGroup)
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 3.5.w,
-                                  vertical: 0.5.h,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.04),
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.05),
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                ),
-                                child: Text(
-                                  managerName,
-                                  style: TextStyle(
-                                    fontSize: 9.5.rf,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.primary,
-                                    letterSpacing: 0.2,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-
                             // ── Reply strip (tap = scroll to quoted msg) ──
                             if (hasReply)
                               GestureDetector(

@@ -78,6 +78,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   final ScrollController _scrollController = ScrollController();
   int _messageLimit = 30;
   bool _showScrollToBottom = false;
+  int _lastMessageCount = 0;
+  List<ComplaintConversation> _latestConversations = [];
   final focusNode = FocusNode();
   List<File> _selectedImages = [];
   bool _isRecordingVoice = false;
@@ -139,10 +141,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           _messageLimit += 30;
         });
       }
-      if (_scrollController.offset > 300 && !_showScrollToBottom) {
+      if (_scrollController.offset > 200 && !_showScrollToBottom) {
         setState(() => _showScrollToBottom = true);
-      } else if (_scrollController.offset <= 300 && _showScrollToBottom) {
+      } else if (_scrollController.offset <= 200 && _showScrollToBottom) {
         setState(() => _showScrollToBottom = false);
+      }
+      if (_scrollController.hasClients && _scrollController.offset <= 60) {
+        _markMessagesAsRead(_latestConversations, isManager: false);
       }
     });
 
@@ -169,7 +174,18 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         )
         .listen((participants) {
       if (mounted) {
+        final wasEmpty = _activeParticipants.isEmpty;
         setState(() => _activeParticipants = participants);
+        if (wasEmpty &&
+            participants.isNotEmpty &&
+            _scrollController.hasClients &&
+            _scrollController.offset <= 60) {
+          _scrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+          );
+        }
       }
     });
 
@@ -437,6 +453,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       {required bool isManager}) {
     final estateId = widget.complaint.estateId;
     final complaintId = widget.complaint.complaintId;
+    final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
     bool hasUnread = false;
     for (final convo in conversations) {
@@ -446,7 +463,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           break;
         }
       } else {
-        if (convo.isManger && !convo.isRead) {
+        final isIncoming = convo.isManger ||
+            convo.authorRole == 'manager' ||
+            convo.authorRole == 'technician' ||
+            (convo.uid.isNotEmpty && convo.uid != myUid);
+        if (isIncoming && !convo.isRead) {
           hasUnread = true;
           break;
         }
@@ -482,7 +503,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             });
           }
         } else {
-          if (convo.isManger && !convo.isRead) {
+          final isIncoming = convo.isManger ||
+              convo.authorRole == 'manager' ||
+              convo.authorRole == 'technician' ||
+              (convo.uid.isNotEmpty && convo.uid != myUid);
+          if (isIncoming && !convo.isRead) {
             FirebaseFirestore.instance
                 .collection('estates')
                 .doc(estateId)
@@ -500,6 +525,16 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   }
 
   Future<void> _manuallyCloseTicket(String estateId, String complaintId) async {
+    if (widget.complaint.status == StatusType.pendingApproval ||
+        widget.complaint.status == StatusType.pendingSignoff) {
+      showInfoSnack(
+        context: context,
+        message:
+            'Cannot close ticket while pending approval or sign-off. Please review and resolve the pending items first.',
+      );
+      return;
+    }
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => ManagerActionConfirmDialog(
@@ -1126,9 +1161,29 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                 allConversations.sort(
                                   (a, b) => b.createdAt.compareTo(a.createdAt),
                                 );
+                                _latestConversations = allConversations;
 
-                                _markMessagesAsRead(allConversations,
-                                    isManager: false);
+                                if (_lastMessageCount > 0 &&
+                                    allConversations.length > _lastMessageCount) {
+                                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                                    if (_scrollController.hasClients &&
+                                        _scrollController.offset <= 60) {
+                                      _scrollController.animateTo(
+                                        0.0,
+                                        duration: const Duration(milliseconds: 250),
+                                        curve: Curves.easeOutCubic,
+                                      );
+                                    }
+                                  });
+                                }
+                                _lastMessageCount = allConversations.length;
+
+                                final isAtBottom = !_scrollController.hasClients ||
+                                    _scrollController.offset <= 60;
+                                if (isAtBottom) {
+                                  _markMessagesAsRead(allConversations,
+                                      isManager: false);
+                                }
 
                                 return _buildMessageList(context, userState,
                                     allConversations, complaint, estate,
@@ -1152,6 +1207,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                 allConversations.sort(
                                   (a, b) => b.createdAt.compareTo(a.createdAt),
                                 );
+                                _latestConversations = allConversations;
 
                                 return _buildMessageList(context, userState,
                                     allConversations, complaint, estate,
@@ -1161,31 +1217,57 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           ),
                         ),
                         if (_showScrollToBottom)
-                          Positioned(
-                            right: 16,
-                            bottom: 16,
-                            child: FloatingActionButton(
-                              mini: true,
-                              elevation: 2,
-                              backgroundColor: AppColors.primary,
-                              child: const Icon(Icons.keyboard_arrow_down_rounded,
-                                  color: Colors.white, size: 22),
-                              onPressed: () {
-                                _scrollController.animateTo(
-                                  0,
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeOut,
-                                );
-                              },
-                            ),
-                          ),
+                          Builder(builder: (context) {
+                            final myUid = userState.user.value?.uid ?? '';
+                            final unreadBelowCount =
+                                _latestConversations.where((msg) {
+                              final isIncoming = msg.isManger ||
+                                  msg.authorRole == 'manager' ||
+                                  msg.authorRole == 'technician' ||
+                                  (msg.uid.isNotEmpty && msg.uid != myUid);
+                              return isIncoming && !msg.isRead;
+                            }).length;
+
+                            return Positioned(
+                              right: 16,
+                              bottom: 16,
+                              child: Badge(
+                                label: Text(
+                                  '$unreadBelowCount',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                                isLabelVisible: unreadBelowCount > 0,
+                                backgroundColor: const Color(0xFFEF4444),
+                                child: FloatingActionButton(
+                                  mini: true,
+                                  elevation: 2,
+                                  backgroundColor: AppColors.primary,
+                                  child: const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      color: Colors.white,
+                                      size: 22),
+                                  onPressed: () {
+                                    _scrollController.animateTo(
+                                      0,
+                                      duration:
+                                          const Duration(milliseconds: 300),
+                                      curve: Curves.easeOutCubic,
+                                    );
+                                    _markMessagesAsRead(
+                                        _latestConversations,
+                                        isManager: false);
+                                  },
+                                ),
+                              ),
+                            );
+                          }),
                       ],
                     ),
                   ),
-
-                      // Typing Indicator
-                      if (_activeParticipants.isNotEmpty)
-                        TypingChatPill(participants: _activeParticipants),
 
                       // Input Area
                       if (isClosed)
@@ -2053,6 +2135,42 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     EstateUser estate, {
     bool isClosed = false,
   }) {
+    if (reverseData.isEmpty && _activeParticipants.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: EdgeInsets.all(6.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.06),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.forum_outlined,
+                    size: 30, color: AppColors.primary.withValues(alpha: 0.5)),
+              ),
+              SizedBox(height: 1.5.h),
+              Text(
+                "No messages yet",
+                style: TextStyle(
+                  fontSize: 12.5.rf,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textMuted,
+                ),
+              ),
+              SizedBox(height: 0.5.h),
+              Text(
+                "Start the conversation below",
+                style: TextStyle(fontSize: 10.5.rf, color: AppColors.textMuted),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     bool isSameDay(DateTime date1, DateTime date2) {
       return date1.year == date2.year &&
           date1.month == date2.month &&
@@ -2116,6 +2234,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     final hasManagerReplied = reverseData
         .any((msg) => msg.isManger && !msg.message.startsWith('system:'));
     final showWelcome = !isManagerUser && !hasManagerReplied;
+    final hasTyping = _activeParticipants.isNotEmpty;
+    final extraCount = (showWelcome ? 1 : 0) + (hasTyping ? 1 : 0);
 
     return ListView.separated(
       controller: _scrollController,
@@ -2123,9 +2243,15 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       shrinkWrap: true,
       reverse: true,
       separatorBuilder: (context, index) => 1.5.sH(),
-      itemCount: reverseData.length + (showWelcome ? 1 : 0),
+      itemCount: reverseData.length + extraCount,
       itemBuilder: (context, index) {
-        if (showWelcome && index == reverseData.length) {
+        if (hasTyping && index == 0) {
+          return TypingChatPill(participants: _activeParticipants);
+        }
+
+        final messageIndex = hasTyping ? index - 1 : index;
+
+        if (showWelcome && messageIndex == reverseData.length) {
           return Padding(
             padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 4.w),
             child: Container(
@@ -2154,12 +2280,12 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           );
         }
 
-        final msg = reverseData[index];
+        final msg = reverseData[messageIndex];
         final bool isFirstOfDay;
-        if (index == reverseData.length - 1) {
+        if (messageIndex == reverseData.length - 1) {
           isFirstOfDay = true;
         } else {
-          final olderMsg = reverseData[index + 1];
+          final olderMsg = reverseData[messageIndex + 1];
           isFirstOfDay = !isSameDay(msg.createdAt, olderMsg.createdAt);
         }
 
@@ -2174,19 +2300,19 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         }
 
         final bool isFirstInGroup;
-        if (index == reverseData.length - 1) {
+        if (messageIndex == reverseData.length - 1) {
           isFirstInGroup = true;
         } else {
-          final olderMsg = reverseData[index + 1];
+          final olderMsg = reverseData[messageIndex + 1];
           isFirstInGroup = !isSameSender(msg, olderMsg) ||
               !isSameDay(msg.createdAt, olderMsg.createdAt);
         }
 
         final bool isLastInGroup;
-        if (index == 0) {
+        if (messageIndex == 0) {
           isLastInGroup = true;
         } else {
-          final newerMsg = reverseData[index - 1];
+          final newerMsg = reverseData[messageIndex - 1];
           isLastInGroup = !isSameSender(msg, newerMsg) ||
               !isSameDay(msg.createdAt, newerMsg.createdAt);
         }

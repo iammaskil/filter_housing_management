@@ -68,6 +68,36 @@ class TechnicianBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // ── Technician Header / Badge (above bubble) ──
+                  if (isFirstInGroup)
+                    Padding(
+                      padding: EdgeInsets.only(left: 2.w, bottom: 0.4.h),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.handyman_rounded,
+                            size: 13,
+                            color: accentColor,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              'Technician • $techName',
+                              style: TextStyle(
+                                fontSize: 10.rf,
+                                fontWeight: FontWeight.w700,
+                                color: accentColor,
+                                letterSpacing: 0.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
                   GestureDetector(
                     onLongPress: onLongPress,
                     child: ClipRRect(
@@ -83,49 +113,6 @@ class TechnicianBubble extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // ── Technician Header / Badge ──
-                            if (isFirstInGroup)
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 3.5.w,
-                                  vertical: 0.5.h,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.04),
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.05),
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.handyman_rounded,
-                                      size: 13,
-                                      color: accentColor,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Flexible(
-                                      child: Text(
-                                        'Technician • $techName',
-                                        style: TextStyle(
-                                          fontSize: 9.5.rf,
-                                          fontWeight: FontWeight.w700,
-                                          color: accentColor,
-                                          letterSpacing: 0.2,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
                             // ── Reply strip ──
                             if (hasReply)
                               GestureDetector(
