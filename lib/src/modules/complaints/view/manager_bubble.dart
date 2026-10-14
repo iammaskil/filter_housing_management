@@ -33,24 +33,26 @@ class ManagerBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImages = conversation.imageUrls.isNotEmpty || conversation.imageUrl.isNotEmpty;
+    final hasImages =
+        conversation.imageUrls.isNotEmpty || conversation.imageUrl.isNotEmpty;
     final validImages = conversation.imageUrls.isNotEmpty
         ? conversation.imageUrls
-        : (conversation.imageUrl.isNotEmpty ? [conversation.imageUrl] : const <String>[]);
+        : (conversation.imageUrl.isNotEmpty
+            ? [conversation.imageUrl]
+            : const <String>[]);
     final hasVoiceNote = conversation.voiceNoteUrl != null &&
         conversation.voiceNoteUrl!.isNotEmpty;
-    final isUploadingImage = !hasImages && conversation.message.isEmpty && !hasVoiceNote;
-    final showImage = hasImages || isUploadingImage;
+    final showImage = hasImages;
     final hasMessage = conversation.message.isNotEmpty;
     final hasReply = conversation.repliedToMsgId != null;
 
     // Dynamic cluster corners — left side adapts, right always round
     final topLeft = isFirstInGroup ? 18.0 : 4.0;
     final bottomLeft = isLastInGroup ? 18.0 : 4.0;
-    final managerName = conversation.authorName != null &&
-            conversation.authorName!.isNotEmpty
-        ? conversation.authorName!
-        : (manager.name.isNotEmpty ? manager.name : 'Estate Management');
+    final managerName =
+        conversation.authorName != null && conversation.authorName!.isNotEmpty
+            ? conversation.authorName!
+            : (manager.name.isNotEmpty ? manager.name : 'Estate Management');
 
     const topRight = 18.0;
     const bottomRight = 18.0;
@@ -62,13 +64,11 @@ class ManagerBubble extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-
           // IntrinsicWidth: bubble is only as wide as content (WhatsApp-style)
           IntrinsicWidth(
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                // leave ~40px for avatar+gap, and ~12% right breathing room
-                maxWidth: 68.w,
+                maxWidth: 72.w,
                 minWidth: 0,
               ),
               child: Column(
@@ -108,18 +108,16 @@ class ManagerBubble extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                child: Flexible(
-                                  child: Text(
-                                    managerName,
-                                    style: TextStyle(
-                                      fontSize: 9.5.rf,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
-                                      letterSpacing: 0.2,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                child: Text(
+                                  managerName,
+                                  style: TextStyle(
+                                    fontSize: 9.5.rf,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                    letterSpacing: 0.2,
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
 
@@ -133,8 +131,7 @@ class ManagerBubble extends StatelessWidget {
                                       conversation.repliedToSenderName ==
                                               'Manager'
                                           ? 'Manager'
-                                          : (conversation
-                                                  .repliedToSenderName ??
+                                          : (conversation.repliedToSenderName ??
                                               ''),
                                   text: conversation.repliedToText,
                                   imageUrl: conversation.repliedToImageUrl,
@@ -153,7 +150,7 @@ class ManagerBubble extends StatelessWidget {
                                 imageUrls: validImages,
                                 timestamp: conversation.createdAt,
                                 description: conversation.message,
-                                isUploading: isUploadingImage,
+                                isUploading: false,
                                 loadingColor: const Color(0xFFDDE1E9),
                               ),
 
@@ -172,7 +169,7 @@ class ManagerBubble extends StatelessWidget {
                                       conversation.voiceNoteDurationSeconds,
                                   primaryColor: AppColors.primary,
                                   buttonColor: AppColors.primary,
-                                  iconColor: Colors.white,
+                                  iconColor: AppColors.primary,
                                   trackColor: const Color(0xFFD1D5DB),
                                   textColor: const Color(0xFF1F2937),
                                 ),
@@ -182,22 +179,21 @@ class ManagerBubble extends StatelessWidget {
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
                                   3.5.w,
-                                  showImage
-                                      ? 0.8.h
-                                      : (hasReply ? 0.6.h : 1.h),
+                                  showImage ? 0.8.h : (hasReply ? 0.6.h : 1.h),
                                   5.w,
                                   0,
                                 ),
                                 child: _MessageText(
                                   text: conversation.message,
                                   color: const Color(0xFF1C1E24),
+                                  maxTextWidth: 72.w - 8.5.w,
                                 ),
                               ),
 
-                            // â”€â”€ Timestamp (inside bubble, right-aligned) â”€â”€
+                            //  Timestamp (inside bubble, right-aligned)
                             Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                  8.w, 0.3.h, 2.5.w, 0.8.h),
+                              padding:
+                                  EdgeInsets.fromLTRB(8.w, 0.3.h, 2.5.w, 0.8.h),
                               child: Align(
                                 alignment: Alignment.centerRight,
                                 child: Row(
@@ -213,8 +209,7 @@ class ManagerBubble extends StatelessWidget {
                                         ),
                                       ),
                                     Text(
-                                      conversation.createdAt
-                                          .getTimeInAmAndPm(),
+                                      conversation.createdAt.getTimeInAmAndPm(),
                                       style: TextStyle(
                                         color: const Color(0xFF9CA3AF),
                                         fontSize: 8.rf,
@@ -234,16 +229,12 @@ class ManagerBubble extends StatelessWidget {
               ),
             ),
           ),
-          // No trailing SizedBox â€” Align handles the left positioning
+          // No trailing SizedBox   Align handles the left positioning
         ],
       ),
     );
   }
 }
-
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-// ────────────────────────────────────────────────────────────────────────
 
 class _ReplyStrip extends StatelessWidget {
   final String senderLabel;
@@ -288,7 +279,8 @@ class _ReplyStrip extends StatelessWidget {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -311,13 +303,15 @@ class _ReplyStrip extends StatelessWidget {
                             children: [
                               if (_isVoiceNoteReply(text))
                                 Padding(
-                                  padding: const EdgeInsets.only(right: 4, top: 1),
+                                  padding:
+                                      const EdgeInsets.only(right: 4, top: 1),
                                   child: Icon(Icons.mic_rounded,
                                       size: 12, color: textColor),
                                 )
                               else if (_isPhotoReply(text, imageUrl))
                                 Padding(
-                                  padding: const EdgeInsets.only(right: 4, top: 1),
+                                  padding:
+                                      const EdgeInsets.only(right: 4, top: 1),
                                   child: Icon(Icons.photo_rounded,
                                       size: 12, color: textColor),
                                 ),
@@ -367,7 +361,8 @@ bool _isVoiceNoteReply(String? text) =>
 
 bool _isPhotoReply(String? text, String? imageUrl) =>
     (imageUrl != null && imageUrl.isNotEmpty) ||
-    (text != null && (text == 'Photo' || RegExp(r'^\d+ Photos$').hasMatch(text)));
+    (text != null &&
+        (text == 'Photo' || RegExp(r'^\d+ Photos$').hasMatch(text)));
 
 String _replyPreviewText(String? text, String? imageUrl) {
   if (_isVoiceNoteReply(text)) return text!;
@@ -382,7 +377,9 @@ String _replyPreviewText(String? text, String? imageUrl) {
 class _MessageText extends StatefulWidget {
   final String text;
   final Color color;
-  const _MessageText({required this.text, required this.color});
+  final double? maxTextWidth;
+  const _MessageText(
+      {required this.text, required this.color, this.maxTextWidth});
 
   @override
   State<_MessageText> createState() => _MessageTextState();
@@ -401,51 +398,46 @@ class _MessageTextState extends State<_MessageText> {
       fontWeight: FontWeight.w400,
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : MediaQuery.of(context).size.width * 0.75;
+    final availableWidth = widget.maxTextWidth ?? (72.w - 8.5.w);
 
-        final textPainter = TextPainter(
-          text: TextSpan(text: widget.text, style: style),
-          maxLines: _collapseThreshold,
-          textDirection: ui.TextDirection.ltr,
-        )..layout(maxWidth: availableWidth);
+    final textPainter = TextPainter(
+      text: TextSpan(text: widget.text, style: style),
+      maxLines: _collapseThreshold,
+      textDirection: ui.TextDirection.ltr,
+    )..layout(maxWidth: availableWidth);
 
-        if (!textPainter.didExceedMaxLines) {
-          return Text(widget.text, style: style);
-        }
+    if (!textPainter.didExceedMaxLines) {
+      return Text(widget.text, style: style);
+    }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.text,
-              style: style,
-              maxLines: _expanded ? null : _collapseThreshold,
-              overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 6),
-            GestureDetector(
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text(
-                  _expanded ? 'See less' : 'Read more',
-                  style: TextStyle(
-                    fontSize: 10.rf,
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
-                    decoration: TextDecoration.underline,
-                    decorationColor: AppColors.primary.withValues(alpha: 0.5),
-                  ),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          widget.text,
+          style: style,
+          maxLines: _expanded ? null : _collapseThreshold,
+          overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 6),
+        GestureDetector(
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Text(
+              _expanded ? 'See less' : 'Read more',
+              style: TextStyle(
+                fontSize: 10.rf,
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+                decoration: TextDecoration.underline,
+                decorationColor: AppColors.primary.withValues(alpha: 0.5),
               ),
             ),
-          ],
-        );
-      },
+          ),
+        ),
+      ],
     );
   }
 }

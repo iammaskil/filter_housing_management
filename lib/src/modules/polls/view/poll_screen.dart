@@ -256,7 +256,7 @@ class _PollScreenState extends ConsumerState<PollScreen> {
                       List<Poll> polls = snapshot.data!.docs
                           .map((d) => Poll.fromMap(d.data() as Map<String, dynamic>))
                           .toList()
-                        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+                        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
                       if (_selectedDate != null) {
                         polls = polls.where((p) {

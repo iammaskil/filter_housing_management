@@ -28,16 +28,6 @@ class ResidentResult {
       {required this.estate, required this.user, this.failure, this.email});
 }
 
-/// Signals that a resident's account is deactivated and awaiting deletion.
-/// If [canRestore] is true, the logged-in user themselves deactivated their
-/// account and can restore it in the prompt. If false, their principal
-/// deactivated the household and only the principal can restore it.
-class DeactivatedResult {
-  final EstateUser user;
-  final bool canRestore;
-  DeactivatedResult({required this.user, required this.canRestore});
-}
-
 class AuthRepository {
   const AuthRepository(this._reader);
 
@@ -125,31 +115,9 @@ class AuthRepository {
 
       // ── Deactivation check ─────────────────────────────────────────────
       if (user.isDeactivated) {
-        bool canRestore;
-        if (!user.isMember) {
-          // Principal or standalone — they triggered it themselves
-          canRestore = true;
-        } else {
-          // Member — check if their principal also deactivated
-          final principalDoc = await _db
-              .collection(FP.users(user.estateId))
-              .doc(user.principalResidentId)
-              .get();
-          final principalDeactivated = principalDoc.exists &&
-              (principalDoc.data()!['is_deactivated'] as bool? ?? false);
-          canRestore = !principalDeactivated;
-        }
-        final estate = estates.firstWhere((e) => e.estateId == user!.estateId);
-        return Left(ResidentResult(
-          estate: estate,
-          user: user,
-          email: email,
-          failure: Failure(
-            message: canRestore
-                ? 'account_deactivated_restorable'
-                : 'account_deactivated_principal',
-          ),
-        ));
+        return Right(Failure(
+            message:
+                'Your account has been deactivated. Please contact your estate management.'));
       }
       // ──────────────────────────────────────────────────────────────────
 

@@ -38,13 +38,17 @@ class UserBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImages = conversation.imageUrls.isNotEmpty || conversation.imageUrl.isNotEmpty;
+    final hasImages =
+        conversation.imageUrls.isNotEmpty || conversation.imageUrl.isNotEmpty;
     final validImages = conversation.imageUrls.isNotEmpty
         ? conversation.imageUrls
-        : (conversation.imageUrl.isNotEmpty ? [conversation.imageUrl] : const <String>[]);
+        : (conversation.imageUrl.isNotEmpty
+            ? [conversation.imageUrl]
+            : const <String>[]);
     final hasVoiceNote = conversation.voiceNoteUrl != null &&
         conversation.voiceNoteUrl!.isNotEmpty;
-    final isUploadingImage = !hasImages && conversation.message.isEmpty && !hasVoiceNote;
+    final isUploadingImage =
+        !hasImages && conversation.message.isEmpty && !hasVoiceNote;
     final showImage = hasImages || isUploadingImage;
     final hasMessage = conversation.message.isNotEmpty;
     final hasReply = conversation.repliedToMsgId != null;
@@ -62,10 +66,10 @@ class UserBubble extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // IntrinsicWidth: bubble wraps to content, max 68% of screen
+          // IntrinsicWidth: bubble wraps to content, max 72% of screen
           IntrinsicWidth(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 68.w, minWidth: 0),
+              constraints: BoxConstraints(maxWidth: 72.w, minWidth: 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
@@ -96,14 +100,15 @@ class UserBubble extends StatelessWidget {
                                       conversation.repliedToSenderName ==
                                               'Manager'
                                           ? 'You'
-                                          : (conversation
-                                                  .repliedToSenderName ??
+                                          : (conversation.repliedToSenderName ??
                                               ''),
                                   text: conversation.repliedToText,
                                   imageUrl: conversation.repliedToImageUrl,
-                                  accentColor: Colors.white.withValues(alpha: 0.5),
+                                  accentColor:
+                                      Colors.white.withValues(alpha: 0.5),
                                   nameColor: Colors.white,
-                                  textColor: Colors.white.withValues(alpha: 0.72),
+                                  textColor:
+                                      Colors.white.withValues(alpha: 0.72),
                                   bgColor: Colors.black.withValues(alpha: 0.18),
                                   topLeftRadius: topLeft,
                                 ),
@@ -115,10 +120,14 @@ class UserBubble extends StatelessWidget {
                                 imageUrls: validImages,
                                 timestamp: conversation.createdAt,
                                 description: conversation.message,
-                                isUploading: conversation.isPending && (isUploadingImage || validImages.any((u) => !u.startsWith('http'))),
+                                isUploading: conversation.isPending &&
+                                    (isUploadingImage ||
+                                        validImages
+                                            .any((u) => !u.startsWith('http'))),
                                 uploadProgress: uploadProgress,
                                 onCancelUpload: onCancelUpload,
-                                loadingColor: Colors.white.withValues(alpha: 0.14),
+                                loadingColor:
+                                    Colors.white.withValues(alpha: 0.14),
                               ),
 
                             // ── Voice Note ──
@@ -137,7 +146,8 @@ class UserBubble extends StatelessWidget {
                                   primaryColor: Colors.white,
                                   buttonColor: Colors.white,
                                   iconColor: Colors.white,
-                                  trackColor: Colors.white.withValues(alpha: 0.35),
+                                  trackColor:
+                                      Colors.white.withValues(alpha: 0.35),
                                   textColor: Colors.white,
                                 ),
                               ),
@@ -146,22 +156,21 @@ class UserBubble extends StatelessWidget {
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
                                   3.5.w,
-                                  showImage
-                                      ? 0.8.h
-                                      : (hasReply ? 0.6.h : 1.h),
+                                  showImage ? 0.8.h : (hasReply ? 0.6.h : 1.h),
                                   5.w,
                                   0,
                                 ),
                                 child: _MessageText(
                                   text: conversation.message,
                                   color: Colors.white,
+                                  maxTextWidth: 72.w - 8.5.w,
                                 ),
                               ),
 
-                            // â”€â”€ Timestamp + ticks (inside bubble) â”€â”€
+                            //  Timestamp + ticks (inside bubble)
                             Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                  8.w, 0.3.h, 2.5.w, 0.8.h),
+                              padding:
+                                  EdgeInsets.fromLTRB(8.w, 0.3.h, 2.5.w, 0.8.h),
                               child: Align(
                                 alignment: Alignment.centerRight,
                                 child: Row(
@@ -171,17 +180,17 @@ class UserBubble extends StatelessWidget {
                                       Text(
                                         'edited Â· ',
                                         style: TextStyle(
-                                          color:
-                                              Colors.white.withValues(alpha: 0.6),
+                                          color: Colors.white
+                                              .withValues(alpha: 0.6),
                                           fontSize: 7.rf,
                                           fontStyle: FontStyle.italic,
                                         ),
                                       ),
                                     Text(
-                                      conversation.createdAt
-                                          .getTimeInAmAndPm(),
+                                      conversation.createdAt.getTimeInAmAndPm(),
                                       style: TextStyle(
-                                        color: Colors.white.withValues(alpha: 0.65),
+                                        color: Colors.white
+                                            .withValues(alpha: 0.65),
                                         fontSize: 8.rf,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -198,7 +207,8 @@ class UserBubble extends StatelessWidget {
                                           ? Colors.white.withValues(alpha: 0.4)
                                           : (conversation.isRead
                                               ? Colors.white
-                                              : Colors.white.withValues(alpha: 0.5)),
+                                              : Colors.white
+                                                  .withValues(alpha: 0.5)),
                                     ),
                                   ],
                                 ),
@@ -213,14 +223,12 @@ class UserBubble extends StatelessWidget {
               ),
             ),
           ),
-          // No leading SizedBox â€” Align(centerRight) handles positioning
+          // No leading SizedBox   Align(centerRight) handles positioning
         ],
       ),
     );
   }
 }
-
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _ReplyStrip extends StatelessWidget {
   final String senderLabel;
@@ -265,7 +273,8 @@ class _ReplyStrip extends StatelessWidget {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -288,13 +297,15 @@ class _ReplyStrip extends StatelessWidget {
                             children: [
                               if (_isVoiceNoteReply(text))
                                 Padding(
-                                  padding: const EdgeInsets.only(right: 4, top: 1),
+                                  padding:
+                                      const EdgeInsets.only(right: 4, top: 1),
                                   child: Icon(Icons.mic_rounded,
                                       size: 12, color: textColor),
                                 )
                               else if (_isPhotoReply(text, imageUrl))
                                 Padding(
-                                  padding: const EdgeInsets.only(right: 4, top: 1),
+                                  padding:
+                                      const EdgeInsets.only(right: 4, top: 1),
                                   child: Icon(Icons.photo_rounded,
                                       size: 12, color: textColor),
                                 ),
@@ -337,18 +348,13 @@ class _ReplyStrip extends StatelessWidget {
   }
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-
-
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
 bool _isVoiceNoteReply(String? text) =>
     text != null && (text == 'Voice note' || text.startsWith('Voice note ('));
 
 bool _isPhotoReply(String? text, String? imageUrl) =>
     (imageUrl != null && imageUrl.isNotEmpty) ||
-    (text != null && (text == 'Photo' || RegExp(r'^\d+ Photos$').hasMatch(text)));
+    (text != null &&
+        (text == 'Photo' || RegExp(r'^\d+ Photos$').hasMatch(text)));
 
 String _replyPreviewText(String? text, String? imageUrl) {
   if (_isVoiceNoteReply(text)) return text!;
@@ -363,7 +369,9 @@ String _replyPreviewText(String? text, String? imageUrl) {
 class _MessageText extends StatefulWidget {
   final String text;
   final Color color;
-  const _MessageText({required this.text, required this.color});
+  final double? maxTextWidth;
+  const _MessageText(
+      {required this.text, required this.color, this.maxTextWidth});
 
   @override
   State<_MessageText> createState() => _MessageTextState();
@@ -382,51 +390,46 @@ class _MessageTextState extends State<_MessageText> {
       fontWeight: FontWeight.w500,
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : MediaQuery.of(context).size.width * 0.75;
+    final availableWidth = widget.maxTextWidth ?? (72.w - 8.5.w);
 
-        final textPainter = TextPainter(
-          text: TextSpan(text: widget.text, style: style),
-          maxLines: _collapseThreshold,
-          textDirection: ui.TextDirection.ltr,
-        )..layout(maxWidth: availableWidth);
+    final textPainter = TextPainter(
+      text: TextSpan(text: widget.text, style: style),
+      maxLines: _collapseThreshold,
+      textDirection: ui.TextDirection.ltr,
+    )..layout(maxWidth: availableWidth);
 
-        if (!textPainter.didExceedMaxLines) {
-          return Text(widget.text, style: style);
-        }
+    if (!textPainter.didExceedMaxLines) {
+      return Text(widget.text, style: style);
+    }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.text,
-              style: style,
-              maxLines: _expanded ? null : _collapseThreshold,
-              overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 6),
-            GestureDetector(
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text(
-                  _expanded ? 'See less' : 'Read more',
-                  style: TextStyle(
-                    fontSize: 10.rf,
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontWeight: FontWeight.w700,
-                    decoration: TextDecoration.underline,
-                    decorationColor: Colors.white.withValues(alpha: 0.5),
-                  ),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          widget.text,
+          style: style,
+          maxLines: _expanded ? null : _collapseThreshold,
+          overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 6),
+        GestureDetector(
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Text(
+              _expanded ? 'See less' : 'Read more',
+              style: TextStyle(
+                fontSize: 10.rf,
+                color: Colors.white.withValues(alpha: 0.9),
+                fontWeight: FontWeight.w700,
+                decoration: TextDecoration.underline,
+                decorationColor: Colors.white.withValues(alpha: 0.5),
               ),
             ),
-          ],
-        );
-      },
+          ),
+        ),
+      ],
     );
   }
 }

@@ -36,6 +36,7 @@ class FeatureAccessGuard extends ConsumerStatefulWidget {
     required this.feature,
     required this.child,
     this.showWarningBanner = true,
+    this.bannerAtTop = false,
     this.restrictedMessage,
     this.gracePeriodMessage,
     required this.isMember,
@@ -44,6 +45,7 @@ class FeatureAccessGuard extends ConsumerStatefulWidget {
   final FeatureName feature;
   final Widget child;
   final bool showWarningBanner;
+  final bool bannerAtTop;
 
   /// Overrides the detail line in the restricted dock.
   final String? restrictedMessage;
@@ -81,44 +83,78 @@ class _FeatureAccessGuardState extends ConsumerState<FeatureAccessGuard> {
     final canPay = isAutomated && !widget.isMember;
     void goPay() => context.push('/payments');
 
-    return SizedBox.expand(
-      child: Stack(
+    final showTopGrace =
+        widget.showWarningBanner && isInGrace && widget.bannerAtTop;
+    final showBottomGrace =
+        widget.showWarningBanner && isInGrace && !widget.bannerAtTop;
+
+    Widget content = widget.child;
+    if (showTopGrace) {
+      content = Column(
         children: [
-        widget.child,
-
-        // Blocks all touches (taps, swipes, scrolls) and nudges the dock.
-        if (isReadOnly)
-          Positioned.fill(
-            child: Listener(
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: (_) {
-                HapticFeedback.heavyImpact();
-                _dockKey.currentState?.nudge();
-              },
-              child: const AbsorbPointer(),
-            ),
-          ),
-
-        if (widget.showWarningBanner && isInGrace)
-          Positioned(
-            bottom: 10,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: _GraceNotice(
-                  title: PaymentAccessControl.getGraceTitle(isAutomated, widget.isMember, _daysLeft(closestGraceEndDate)),
-                  detail: widget.gracePeriodMessage ?? PaymentAccessControl.getGraceDetail(isAutomated, widget.isMember),
-                  countdownTo: _showCountdown(isAutomated, closestGraceEndDate)
-                      ? closestGraceEndDate
-                      : null,
-                  onPay: canPay ? goPay : null,
-                ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: _GraceNotice(
+                title: PaymentAccessControl.getGraceTitle(
+                    isAutomated, widget.isMember, _daysLeft(closestGraceEndDate)),
+                detail: widget.gracePeriodMessage ??
+                    PaymentAccessControl.getGraceDetail(
+                        isAutomated, widget.isMember),
+                countdownTo: _showCountdown(isAutomated, closestGraceEndDate)
+                    ? closestGraceEndDate
+                    : null,
+                onPay: canPay ? goPay : null,
               ),
             ),
           ),
+          Expanded(child: widget.child),
+        ],
+      );
+    }
+
+    return SizedBox.expand(
+      child: Stack(
+        children: [
+          content,
+
+          // Blocks all touches (taps, swipes, scrolls) and nudges the dock.
+          if (isReadOnly)
+            Positioned.fill(
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (_) {
+                  HapticFeedback.heavyImpact();
+                  _dockKey.currentState?.nudge();
+                },
+                child: const AbsorbPointer(),
+              ),
+            ),
+
+          if (showBottomGrace)
+            Positioned(
+              bottom: 10,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: _GraceNotice(
+                    title: PaymentAccessControl.getGraceTitle(isAutomated,
+                        widget.isMember, _daysLeft(closestGraceEndDate)),
+                    detail: widget.gracePeriodMessage ??
+                        PaymentAccessControl.getGraceDetail(
+                            isAutomated, widget.isMember),
+                    countdownTo: _showCountdown(isAutomated, closestGraceEndDate)
+                        ? closestGraceEndDate
+                        : null,
+                    onPay: canPay ? goPay : null,
+                  ),
+                ),
+              ),
+            ),
 
         if (widget.showWarningBanner && isRestricted && isReadOnly)
           Positioned(

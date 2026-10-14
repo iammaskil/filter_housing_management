@@ -82,7 +82,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                     ),
                     SizedBox(width: 2.w),
                     Text(
-                      'Closes ${widget.poll.createdAt.formatDateExt()}',
+                      'Closes ${widget.poll.endDate.formatDateExt()}',
                       style: TextStyle(
                           fontSize: 10.rf,
                           color: AppColors.textSecondary,
@@ -129,7 +129,8 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Poll image
-                          if (displayPoll.imageUrl!.isNotEmpty) ...[
+                          if (displayPoll.imageUrl != null &&
+                              displayPoll.imageUrl!.isNotEmpty) ...[
                             SizedBox(height: 2.h),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(16),
@@ -275,7 +276,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                         ];
                         final userIds = polldata.usersVotedId
                           ..add(userId);
-                        final newPoll = widget.poll
+                        final newPoll = polldata
                             .copyWith(options: options, usersVotedId: userIds);
                         showSnackBar(context: context, ref: ref, poll: newPoll);
                       } else {

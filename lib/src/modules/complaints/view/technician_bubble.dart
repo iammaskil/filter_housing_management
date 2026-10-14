@@ -27,21 +27,23 @@ class TechnicianBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImages = conversation.imageUrls.isNotEmpty || conversation.imageUrl.isNotEmpty;
+    final hasImages =
+        conversation.imageUrls.isNotEmpty || conversation.imageUrl.isNotEmpty;
     final validImages = conversation.imageUrls.isNotEmpty
         ? conversation.imageUrls
-        : (conversation.imageUrl.isNotEmpty ? [conversation.imageUrl] : const <String>[]);
+        : (conversation.imageUrl.isNotEmpty
+            ? [conversation.imageUrl]
+            : const <String>[]);
     final hasVoiceNote = conversation.voiceNoteUrl != null &&
         conversation.voiceNoteUrl!.isNotEmpty;
-    final isUploadingImage = !hasImages && conversation.message.isEmpty && !hasVoiceNote;
-    final showImage = hasImages || isUploadingImage;
+    final showImage = hasImages;
     final hasMessage = conversation.message.isNotEmpty;
     final hasReply = conversation.repliedToMsgId != null;
 
-    final techName = conversation.authorName != null &&
-            conversation.authorName!.isNotEmpty
-        ? conversation.authorName!
-        : (complaint.assignedTechnicianName ?? 'Technician');
+    final techName =
+        conversation.authorName != null && conversation.authorName!.isNotEmpty
+            ? conversation.authorName!
+            : (complaint.assignedTechnicianName ?? 'Technician');
 
     final topLeft = isFirstInGroup ? 18.0 : 4.0;
     final bottomLeft = isLastInGroup ? 18.0 : 4.0;
@@ -88,40 +90,41 @@ class TechnicianBubble extends StatelessWidget {
                                   horizontal: 3.5.w,
                                   vertical: 0.5.h,
                                 ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                border: Border(
-                                  bottom: BorderSide(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    width: 0.8,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.handyman_rounded,
-                                    size: 13,
-                                    color: accentColor,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      'Technician • $techName',
-                                      style: TextStyle(
-                                        fontSize: 9.5.rf,
-                                        fontWeight: FontWeight.w700,
-                                        color: accentColor,
-                                        letterSpacing: 0.2,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.04),
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.05),
+                                      width: 0.8,
                                     ),
                                   ),
-                                ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.handyman_rounded,
+                                      size: 13,
+                                      color: accentColor,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        'Technician • $techName',
+                                        style: TextStyle(
+                                          fontSize: 9.5.rf,
+                                          fontWeight: FontWeight.w700,
+                                          color: accentColor,
+                                          letterSpacing: 0.2,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
 
                             // ── Reply strip ──
                             if (hasReply)
@@ -143,7 +146,8 @@ class TechnicianBubble extends StatelessWidget {
                                     ),
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         conversation.repliedToSenderName ?? '',
@@ -174,7 +178,7 @@ class TechnicianBubble extends StatelessWidget {
                                 imageUrls: validImages,
                                 timestamp: conversation.createdAt,
                                 description: conversation.message,
-                                isUploading: isUploadingImage,
+                                isUploading: false,
                                 loadingColor: Colors.amber.shade50,
                               ),
 
@@ -211,13 +215,14 @@ class TechnicianBubble extends StatelessWidget {
                                 child: _MessageText(
                                   text: conversation.message,
                                   accentColor: accentColor,
+                                  maxTextWidth: 72.w - 7.w,
                                 ),
                               ),
 
                             // ── Timestamp ──
                             Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                  8.w, 0.4.h, 2.5.w, 0.8.h),
+                              padding:
+                                  EdgeInsets.fromLTRB(8.w, 0.4.h, 2.5.w, 0.8.h),
                               child: Align(
                                 alignment: Alignment.centerRight,
                                 child: Row(
@@ -233,8 +238,7 @@ class TechnicianBubble extends StatelessWidget {
                                         ),
                                       ),
                                     Text(
-                                      conversation.createdAt
-                                          .getTimeInAmAndPm(),
+                                      conversation.createdAt.getTimeInAmAndPm(),
                                       style: TextStyle(
                                         color: Colors.grey.shade500,
                                         fontSize: 8.rf,
@@ -263,7 +267,8 @@ class TechnicianBubble extends StatelessWidget {
 class _MessageText extends StatefulWidget {
   final String text;
   final Color accentColor;
-  const _MessageText({required this.text, required this.accentColor});
+  final double? maxTextWidth;
+  const _MessageText({required this.text, required this.accentColor, this.maxTextWidth});
 
   @override
   State<_MessageText> createState() => _MessageTextState();
@@ -281,51 +286,47 @@ class _MessageTextState extends State<_MessageText> {
       height: 1.4,
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : MediaQuery.of(context).size.width * 0.75;
+    final availableWidth = widget.maxTextWidth ?? (72.w - 7.w);
 
-        final textPainter = TextPainter(
-          text: TextSpan(text: widget.text, style: style),
-          maxLines: _collapseThreshold,
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: availableWidth);
+    final textPainter = TextPainter(
+      text: TextSpan(text: widget.text, style: style),
+      maxLines: _collapseThreshold,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: availableWidth);
 
-        if (!textPainter.didExceedMaxLines) {
-          return Text(widget.text, style: style);
-        }
+    if (!textPainter.didExceedMaxLines) {
+      return Text(widget.text, style: style);
+    }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.text,
-              style: style,
-              maxLines: _expanded ? null : _collapseThreshold,
-              overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 6),
-            GestureDetector(
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text(
-                  _expanded ? 'See less' : 'Read more',
-                  style: TextStyle(
-                    fontSize: 10.rf,
-                    color: widget.accentColor,
-                    fontWeight: FontWeight.w700,
-                    decoration: TextDecoration.underline,
-                    decorationColor: widget.accentColor.withValues(alpha: 0.5),
-                  ),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          widget.text,
+          style: style,
+          maxLines: _expanded ? null : _collapseThreshold,
+          overflow:
+              _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 6),
+        GestureDetector(
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Text(
+              _expanded ? 'See less' : 'Read more',
+              style: TextStyle(
+                fontSize: 10.rf,
+                color: widget.accentColor,
+                fontWeight: FontWeight.w700,
+                decoration: TextDecoration.underline,
+                decorationColor: widget.accentColor.withValues(alpha: 0.5),
               ),
             ),
-          ],
-        );
-      },
+          ),
+        ),
+      ],
     );
   }
 }

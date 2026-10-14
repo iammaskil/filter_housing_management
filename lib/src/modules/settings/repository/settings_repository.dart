@@ -1,9 +1,7 @@
 // ignore_for_file: avoid_print
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 // import 'package:firebase_storage/firebase_storage.dart' as str;
@@ -157,85 +155,6 @@ class SettingsRepository {
         print("$e🔴");
       }
       return Left(Failure(message: 'Failed to update password'));
-    }
-  }
-
-  // Request account deletion (30-day grace period, resident-initiated)
-  Future<Either<Failure, void>> requestAccountDeletion() async {
-    try {
-      final user = _auth.currentUser;
-      if (user == null) return Left(Failure(message: 'No user logged in'));
-
-      final estateUser = _reader(userProvider).user.value!;
-      final estateId = _eIdRequired;
-
-      // ── Client-side validation: Check unpaid dues & rent before calling function ──
-      final paymentDoc = await _db.collection(FP.residentBilling(estateId)).doc('${user.uid}_dues').get();
-      if (paymentDoc.exists && paymentDoc.data() != null) {
-        final status = paymentDoc.data()!['payment_status'] as String?;
-        if (status == 'unpaid' || status == 'restricted' || status == 'overdue') {
-          return Left(Failure(message: 'Please settle your outstanding estate dues before requesting account deletion.'));
-        }
-      }
-
-      final rentDoc = await _db.collection(FP.residentBilling(estateId)).doc('${user.uid}_rent').get();
-      if (rentDoc.exists && rentDoc.data() != null) {
-        final status = rentDoc.data()!['payment_status'] as String?;
-        if (status == 'unpaid' || status == 'restricted' || status == 'overdue') {
-          return Left(Failure(message: 'Please settle your outstanding rent dues before requesting account deletion.'));
-        }
-      }
-
-      try {
-        final billsSnap = await _db.collection(FP.oneTimeBills(estateId)).get();
-        for (final doc in billsSnap.docs) {
-          final bill = OneTimeBill.fromMap(doc.data());
-          if (bill.isActive &&
-              bill.appliesToResident(
-                  residentId: user.uid, streetName: estateUser.blockOrStreetName) &&
-              !bill.isPaidByResident(user.uid)) {
-            return Left(Failure(
-                message:
-                    'Please settle your outstanding bill ("${bill.title}") before requesting account deletion.'));
-          }
-        }
-      } catch (e) {
-        if (kDebugMode) print('Error checking bills: $e🔴');
-      }
-
-      final callable = FirebaseFunctions.instance.httpsCallable('requestResidentSelfDeactivation');
-      await callable.call({'estateId': estateId});
-
-      await _auth.signOut();
-      return const Right(null);
-    } on FirebaseFunctionsException catch (e) {
-      return Left(Failure(message: e.message ?? 'Failed to request account deletion.'));
-    } catch (e) {
-      if (kDebugMode) print('$e🔴');
-      return Left(Failure(message: 'Failed to submit deletion request'));
-    }
-  }
-
-  // Restore a deactivated account (resident logs back in within 30 days)
-  Future<Either<Failure, void>> restoreDeactivatedAccount({
-    required String uid,
-    String? estateId,
-  }) async {
-    try {
-      final targetEstateId = estateId ?? _eId;
-      if (targetEstateId == null || targetEstateId.isEmpty) {
-        return Left(Failure(message: 'Estate ID not provided for account restoration.'));
-      }
-
-      final callable = FirebaseFunctions.instance.httpsCallable('restoreDeactivatedAccount');
-      await callable.call({'estateId': targetEstateId});
-
-      return const Right(null);
-    } on FirebaseFunctionsException catch (e) {
-      return Left(Failure(message: e.message ?? 'Failed to restore account.'));
-    } catch (e) {
-      if (kDebugMode) print('$e🔴');
-      return Left(Failure(message: 'Failed to restore account'));
     }
   }
 }

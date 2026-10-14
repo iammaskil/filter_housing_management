@@ -14,6 +14,9 @@ class StackedImageGrid extends StatelessWidget {
   final double? uploadProgress;
   final VoidCallback? onCancelUpload;
   final Color loadingColor;
+  final double? width;
+  final double? height;
+  final BorderRadius? borderRadius;
 
   const StackedImageGrid({
     super.key,
@@ -24,6 +27,9 @@ class StackedImageGrid extends StatelessWidget {
     this.uploadProgress,
     this.onCancelUpload,
     this.loadingColor = const Color(0xFFDDE1E9),
+    this.width,
+    this.height,
+    this.borderRadius,
   });
 
   bool _isLocal(String path) {
@@ -60,7 +66,8 @@ class StackedImageGrid extends StatelessWidget {
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(
                 color: loadingColor,
-                child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
+                child:
+                    const Icon(Icons.broken_image_outlined, color: Colors.grey),
               ),
             )
           else
@@ -73,10 +80,10 @@ class StackedImageGrid extends StatelessWidget {
               ),
               errorWidget: (_, __, ___) => Container(
                 color: loadingColor,
-                child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
+                child:
+                    const Icon(Icons.broken_image_outlined, color: Colors.grey),
               ),
             ),
-
           if (!isUploading && remainingCount != null && remainingCount > 0)
             Container(
               color: Colors.black.withValues(alpha: 0.58),
@@ -133,15 +140,16 @@ class StackedImageGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = 66.w;
-    final height = 22.h;
-
+    final effectiveWidth = width ?? 66.w;
     final validUrls = imageUrls.where((u) => u.trim().isNotEmpty).toList();
+    final effectiveHeight =
+        height ?? (validUrls.length == 2 ? 17.h : 22.h);
+
     if (validUrls.isEmpty) {
       if (isUploading) {
         return Container(
-          width: width,
-          height: height,
+          width: effectiveWidth,
+          height: effectiveHeight,
           color: loadingColor,
           child: Center(
             child: _buildCancelLoader(),
@@ -151,7 +159,6 @@ class StackedImageGrid extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final double totalHeight = validUrls.length == 2 ? 17.h : height;
     Widget gridContent;
 
     // 1 Image
@@ -250,9 +257,9 @@ class StackedImageGrid extends StatelessWidget {
       );
     }
 
-    return SizedBox(
-      width: width,
-      height: totalHeight,
+    final box = SizedBox(
+      width: effectiveWidth,
+      height: effectiveHeight,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -267,5 +274,13 @@ class StackedImageGrid extends StatelessWidget {
         ],
       ),
     );
+
+    if (borderRadius != null) {
+      return ClipRRect(
+        borderRadius: borderRadius!,
+        child: box,
+      );
+    }
+    return box;
   }
 }

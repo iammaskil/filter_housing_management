@@ -6,9 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/services/device_session_service.dart';
 import 'package:filter_housing_management_app/src/modules/splash/resolve_app_destination.dart';
 import 'package:filter_housing_management_app/src/modules/terms/repository/terms_repository.dart';
-import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
-import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/token/controller/token_controller.dart';
@@ -22,8 +20,6 @@ import '../../../routes/app_routes.dart';
 // import '../../../utils/app_snackbar.dart';
 import '../repository/auth_repository.dart';
 import '../state/auth_state.dart';
-import 'package:filter_housing_management_app/src/modules/settings/repository/settings_repository.dart'
-    as filter_settings;
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/common/services/device_session_monitor.dart';
@@ -79,28 +75,6 @@ class AuthController extends StateNotifier<AuthState> {
     try {
       await result.fold(
         (residentResult) async {
-          // ── Deactivation intercept ────────────────────────────────────
-          final sentinelMsg = residentResult.failure?.message;
-          if (sentinelMsg == 'account_deactivated_restorable') {
-            state =
-                AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
-            if (context.mounted) {
-              _showRestoreDialog(
-                  context, ref, residentResult.user.uid, token, residentResult);
-            }
-            return;
-          } else if (sentinelMsg == 'account_deactivated_principal') {
-            state = AuthState(
-              AsyncValue.error('Deactivated by principal', StackTrace.current),
-              AuthLoadingState.idle,
-            );
-            if (context.mounted) {
-              _showBlockedDialog(context);
-            }
-            return;
-          }
-          // ─────────────────────────────────────────────────────────────
-
           // ── Single-Device Challenge Check ────────────────────────────
           try {
             final deviceService = ref.read(deviceSessionServiceProvider);
@@ -266,105 +240,6 @@ class AuthController extends StateNotifier<AuthState> {
         AuthLoadingState.idle,
       );
     }
-  }
-
-  void _showRestoreDialog(BuildContext context, WidgetRef ref, String uid,
-      String? token, dynamic residentResult) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => ManagerActionConfirmDialog(
-        title: 'ACCOUNT DEACTIVATED',
-        subtitle: 'Account Restoration',
-        description:
-            'Your account is currently deactivated and scheduled for permanent deletion.\n\nDo you want to restore your account now to continue logging in?',
-        confirmText: 'Restore Account',
-        cancelText: 'Cancel',
-        headerBgColor: const Color(0xFFFFF8E1),
-        iconBoxColor: const Color(0xFFFFECB3),
-        iconColor: const Color(0xFFFFA000),
-        iconData: Icons.history_rounded,
-        confirmBtnColor: AppColors.teal,
-        onConfirm: () async {
-          Navigator.pop(ctx);
-          state =
-              AuthState(const AsyncValue.loading(), AuthLoadingState.loading);
-
-          final repo = ref.read(filter_settings.settingRepositoryProvider);
-
-          final restoreResult = await repo.restoreDeactivatedAccount(
-            uid: uid,
-            estateId: residentResult.estate.estateId,
-          );
-          restoreResult.fold(
-            (failure) {
-              showErrorSnack(context: context, errorMessage: failure.message);
-              state =
-                  AuthState(const AsyncValue.loading(), AuthLoadingState.idle);
-            },
-            (_) async {
-              await _authRepository.saveToken(
-                  residentResult.estate.estateId, uid);
-              await _userProvider.getUser();
-
-              final destination = await resolveAppDestination(ref);
-
-              // Invalidate stale data providers for the restored account
-              _invalidateDataProviders();
-              // Re-bind OneSignal on account restore
-              OneSignal.login(uid);
-              // Re-start continuous session monitor
-              _ref.read(deviceSessionMonitorProvider).startMonitoring(
-                    uid: uid,
-                    onSessionRevoked: () => signOut(),
-                  );
-              // Load estate before registering the FCM token.
-              await ref
-                  .read(estateProvider.notifier)
-                  .getEstateById(residentResult.estate.estateId);
-
-              if (token != null) {
-                ref
-                    .read(tokenControllerProvider)
-                    .addTokenIfNotExists(uid: uid, fcmToken: token);
-              }
-              if (context.mounted) {
-                switch (destination) {
-                  case AppDestination.welcomeTerms:
-                    context.go(AppRoutes.welcomeTerms);
-                    break;
-                  default:
-                    context.go(AppRoutes.dashboard);
-                    break;
-                }
-              }
-              state = AuthState(AsyncValue.data(residentResult.estate),
-                  AuthLoadingState.idle);
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  void _showBlockedDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => ManagerActionConfirmDialog(
-        title: 'ACCOUNT UNAVAILABLE',
-        subtitle: 'Deactivated by Principal',
-        description:
-            'Your account is currently deactivated because the principal resident in your unit has requested account deletion.\n\nPlease ask the principal resident to log in and restore the unit account.',
-        confirmText: 'OK',
-        cancelText: 'Close',
-        headerBgColor: const Color(0xFFFFF5F5),
-        iconBoxColor: Colors.red.shade100,
-        iconColor: Colors.red.shade700,
-        iconData: Icons.block_rounded,
-        confirmBtnColor: AppColors.teal,
-        onConfirm: () => Navigator.pop(ctx),
-      ),
-    );
   }
 
   Future<void> signOut() async {

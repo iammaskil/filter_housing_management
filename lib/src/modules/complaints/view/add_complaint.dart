@@ -70,6 +70,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
           body: FeatureAccessGuard(
             feature: FeatureName.complaints,
             isMember: isMember,
+            bannerAtTop: true,
             child: SafeArea(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

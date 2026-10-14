@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/modules/polls/repository/poll_repository.dart';
 import 'package:filter_housing_management_app/src/modules/polls/state/poll_state.dart';
-import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -103,12 +102,7 @@ class PollController extends StateNotifier<PollState> {
 
     state = PollState(
       poll: result.fold(
-        (_) {
-          if (context.mounted) {
-            context.pushReplacement(AppRoutes.poll);
-          }
-          return AsyncData(poll);
-        },
+        (_) => AsyncData(poll),
         (failure) => AsyncError(failure.message, StackTrace.current),
       ),
       file: state.file,

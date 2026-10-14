@@ -65,7 +65,7 @@ class PollResultScreen extends ConsumerWidget {
                                   size: 4.w, color: AppColors.teal),
                               SizedBox(width: 1.w),
                               Text(
-                                'Closes ${poll.createdAt.formatDateExt()}',
+                                'Closes ${poll.endDate.formatDateExt()}',
                                 style: TextStyle(
                                     fontSize: 9.5.rf,
                                     color: AppColors.teal,
@@ -113,7 +113,8 @@ class PollResultScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Poll image
-                        if (poll.imageUrl!.isNotEmpty) ...[
+                        if (poll.imageUrl != null &&
+                            poll.imageUrl!.isNotEmpty) ...[
                           SizedBox(height: 2.h),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(16),

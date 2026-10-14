@@ -55,19 +55,6 @@ class SettingsController extends StateNotifier<SettingsState> {
       SettingsLoadingState.idle,
     );
   }
-
-  Future<bool> requestAccountDeletion(BuildContext context) async {
-    state = SettingsState(state.user, SettingsLoadingState.loading);
-    final result = await _repository.requestAccountDeletion();
-    state = SettingsState(state.user, SettingsLoadingState.idle);
-    return result.fold(
-      (failure) {
-        showErrorSnack(context: context, errorMessage: failure.message);
-        return false;
-      },
-      (_) => true,
-    );
-  }
 }
 
 class PasswordResetController extends StateNotifier<PasswordResetState> {

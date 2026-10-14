@@ -11,7 +11,6 @@ import 'package:filter_housing_management_app/src/modules/auth/controller/auth_c
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/account_information.dart';
-import 'package:filter_housing_management_app/src/modules/settings/view/delete_account_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/edit_password_screen.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/facility_rules_screen.dart';
 import 'package:filter_housing_management_app/src/modules/terms/view/terms_of_service_screen.dart';
@@ -352,16 +351,8 @@ class SettingsScreen extends ConsumerWidget {
                       _SettingsItem(
                         icon: Icons.logout_rounded,
                         label: 'Log Out',
-                        onTap: () => authNotifier.signOut(),
-                      ),
-                      _SettingsItem(
-                        icon: Icons.delete_forever_rounded,
-                        label: 'Delete Account',
                         isDestructive: true,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => const DeleteAccountScreen()),
-                        ),
+                        onTap: () => authNotifier.signOut(),
                       ),
                     ],
                   ),

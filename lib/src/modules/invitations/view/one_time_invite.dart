@@ -14,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
-import 'package:uuid/uuid.dart';
 
 class OneTimeInvite extends ConsumerStatefulWidget {
   const OneTimeInvite({super.key});
@@ -260,9 +259,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                       estateId: ref.read(userProvider).user.value!.estateId,
                       createdAt: DateTime.now(),
                       allowExitScan: _allowExitScan,
-                      guests: [
-                        InviteGuest(id: const Uuid().v4(), name: guestName.text)
-                      ],
+                      guests: null,
                     ),
                     context,
                     ref,

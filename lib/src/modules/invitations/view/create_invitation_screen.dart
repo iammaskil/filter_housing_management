@@ -49,6 +49,7 @@ class _CreateInvitationScreenState extends ConsumerState<CreateInvitationScreen>
             child: FeatureAccessGuard(
               feature: FeatureName.invitations,
               isMember: isMember,
+              bannerAtTop: true,
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 5.w),
                 child: Column(

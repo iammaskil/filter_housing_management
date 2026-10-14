@@ -12,7 +12,6 @@ import 'package:filter_housing_management_app/src/modules/complaints/state/compl
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/user_bubble.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/manager_bubble.dart';
-import 'package:filter_housing_management_app/src/common/widgets/recording_bubble.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/technician_bubble.dart';
 import 'package:filter_housing_management_app/src/common/widgets/voice_recording_bar.dart';
 import 'package:image_picker/image_picker.dart';
@@ -37,7 +36,7 @@ import 'package:uuid/uuid.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'dart:async';
 import 'package:filter_housing_management_app/src/common/services/typing_indicator_service.dart';
-import 'package:filter_housing_management_app/src/common/widgets/typing_bubble.dart';
+import 'package:filter_housing_management_app/src/common/widgets/typing_status_widget.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/optional_bill_payment_sheet.dart';
 
 class ComplaintChatScreen extends ConsumerStatefulWidget {
@@ -126,10 +125,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
   // Typing indicator
   final TypingIndicatorService _typingService = TypingIndicatorService();
-  bool _otherIsTyping = false;
-  bool _otherIsRecording = false;
-  StreamSubscription<bool>? _typingSub;
-  StreamSubscription<bool>? _recordingSub;
+  List<TypingParticipant> _activeParticipants = [];
+  StreamSubscription<List<TypingParticipant>>? _participantsSub;
   Timer? _typingDebounce;
 
   @override
@@ -149,22 +146,30 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       }
     });
 
-    // Start watching typing indicator from the other party
+    // Start watching typing / recording participants
     final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
     final complaintId = widget.complaint.complaintId;
-    _typingSub = _typingService
-        .watchOtherTyping(complaintId: complaintId, myUid: myUid)
-        .listen((isTyping) {
-      if (mounted && _otherIsTyping != isTyping) {
-        setState(() => _otherIsTyping = isTyping);
-      }
-    });
-
-    _recordingSub = _typingService
-        .watchOtherRecording(complaintId: complaintId, myUid: myUid)
-        .listen((isRecording) {
-      if (mounted && _otherIsRecording != isRecording) {
-        setState(() => _otherIsRecording = isRecording);
+    _participantsSub = _typingService
+        .watchActiveParticipants(
+          complaintId: complaintId,
+          myUid: myUid,
+          nameResolver: (uid, role) {
+            final u = widget.users.where((x) => x.uid == uid).firstOrNull;
+            if (u != null && u.name.isNotEmpty) return u.name;
+            if (uid == widget.complaint.userId) {
+              return ref.read(userProvider).user.value?.name ?? 'Resident';
+            }
+            if (uid == widget.complaint.assignedTechnicianId) {
+              return widget.complaint.assignedTechnicianName ?? 'Technician';
+            }
+            if (role == 'manager') return 'Manager';
+            if (role == 'technician') return 'Technician';
+            return 'Resident';
+          },
+        )
+        .listen((participants) {
+      if (mounted) {
+        setState(() => _activeParticipants = participants);
       }
     });
 
@@ -173,11 +178,15 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       if (mounted) setState(() {});
       _typingDebounce?.cancel();
       final text = messageController.text;
+      final residentName =
+          ref.read(userProvider).user.value?.name ?? 'Resident';
       if (text.isNotEmpty) {
         _typingService.setTyping(
           complaintId: complaintId,
           uid: myUid,
           isTyping: true,
+          name: residentName,
+          role: 'resident',
         );
         _typingDebounce = Timer(const Duration(seconds: 3), () {
           _typingService.setTyping(
@@ -198,8 +207,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
   @override
   void dispose() {
-    _typingSub?.cancel();
-    _recordingSub?.cancel();
+    _participantsSub?.cancel();
     _typingDebounce?.cancel();
     // Clear our typing state on exit
     final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
@@ -1176,16 +1184,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                   ),
 
                       // Typing Indicator
-                      if (_otherIsTyping)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8.0, bottom: 4.0),
-                          child: TypingBubble(isManager: true),
-                        )
-                      else if (_otherIsRecording)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8.0, bottom: 4.0),
-                          child: RecordingBubble(isManager: true),
-                        ),
+                      if (_activeParticipants.isNotEmpty)
+                        TypingChatPill(participants: _activeParticipants),
 
                       // Input Area
                       if (isClosed)
@@ -1522,6 +1522,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                 if (_isRecordingVoice)
                                   VoiceRecordingBar(
                                     primaryColor: AppColors.primary,
+                                    onRecordingStopped: () {
+                                      _typingService.setRecording(
+                                        complaintId: complaint.complaintId,
+                                        uid: FirebaseAuth.instance.currentUser?.uid ?? '',
+                                        isRecording: false,
+                                      );
+                                    },
                                     onCancel: () {
                                       setState(() => _isRecordingVoice = false);
                                       _typingService.setRecording(
@@ -1802,10 +1809,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                               setState(() {
                                                 _isRecordingVoice = true;
                                               });
+                                              final myName = ref.read(userProvider).user.value?.name ?? 'Resident';
                                               _typingService.setRecording(
                                                 complaintId: complaint.complaintId,
                                                 uid: FirebaseAuth.instance.currentUser?.uid ?? '',
                                                 isRecording: true,
+                                                name: myName,
+                                                role: 'resident',
                                               );
                                             },
                                             icon: Icon(
