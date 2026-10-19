@@ -869,8 +869,15 @@ class _ContactUsFooterState extends State<_ContactUsFooter> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const SizedBox(
-          height: 50, child: Center(child: CircularProgressIndicator()));
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: 2.h),
+        child: Center(
+          child: LoadingWidget.small(
+            color: AppColors.primary,
+            size: 14.0,
+          ),
+        ),
+      );
     }
 
     final facebook = _supportConfig['facebook'] as String?;

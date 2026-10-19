@@ -208,7 +208,14 @@ class OneSignalService {
 
     final route = data['route'] as String?;
     if (route != null && route.isNotEmpty && route != '/device-challenge-approval') {
-      context.push(route);
+      try {
+        context.push(route);
+      } catch (e) {
+        log("Route push failed for $route: $e, falling back to notification screen");
+        try {
+          context.push(AppRoutes.notifiaction);
+        } catch (_) {}
+      }
     }
   }
 

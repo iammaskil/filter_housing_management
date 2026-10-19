@@ -142,52 +142,121 @@ class StackedImageGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveWidth = width ?? 66.w;
     final validUrls = imageUrls.where((u) => u.trim().isNotEmpty).toList();
-    final effectiveHeight =
-        height ?? (validUrls.length == 2 ? 17.h : 22.h);
 
     if (validUrls.isEmpty) {
       if (isUploading) {
-        return Container(
+        final loader = Container(
           width: effectiveWidth,
-          height: effectiveHeight,
+          height: height ?? 22.h,
           color: loadingColor,
           child: Center(
             child: _buildCancelLoader(),
           ),
         );
+        return borderRadius != null
+            ? ClipRRect(borderRadius: borderRadius!, child: loader)
+            : loader;
       }
       return const SizedBox.shrink();
     }
 
-    Widget gridContent;
-
-    // 1 Image
+    // ── 1 Image: Adaptive aspect ratio clamped between 0.6 and 1.8 ──
     if (validUrls.length == 1) {
-      gridContent = Stack(
-        fit: StackFit.expand,
-        children: [
-          _buildSingleTile(context, validUrls.first, 0),
-          if (!isUploading)
-            Positioned(
-              right: 8,
-              bottom: 8,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.4),
-                  shape: BoxShape.circle,
+      final singleUrl = validUrls.first;
+      final isLocal = _isLocal(singleUrl);
+
+      Widget singleBubble;
+      if (height != null) {
+        singleBubble = SizedBox(
+          width: effectiveWidth,
+          height: height,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _buildSingleTile(context, singleUrl, 0),
+              if (!isUploading)
+                Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.4),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.zoom_out_map_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
-                child: const Icon(
-                  Icons.zoom_out_map_rounded,
-                  size: 14,
-                  color: Colors.white,
+              if (isUploading)
+                Container(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  child: Center(child: _buildCancelLoader()),
+                ),
+            ],
+          ),
+        );
+      } else {
+        singleBubble = _AdaptiveAspectImage(
+          url: singleUrl,
+          isLocal: isLocal,
+          builder: (context, ratio) {
+            return SizedBox(
+              width: effectiveWidth,
+              child: AspectRatio(
+                aspectRatio: ratio,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _buildSingleTile(context, singleUrl, 0),
+                    if (!isUploading)
+                      Positioned(
+                        right: 8,
+                        bottom: 8,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.4),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.zoom_out_map_rounded,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    if (isUploading)
+                      Container(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        child: Center(child: _buildCancelLoader()),
+                      ),
+                  ],
                 ),
               ),
-            ),
-        ],
-      );
-    } else if (validUrls.length == 2) {
-      // 2 Images
+            );
+          },
+        );
+      }
+
+      if (borderRadius != null) {
+        return ClipRRect(
+          borderRadius: borderRadius!,
+          child: singleBubble,
+        );
+      }
+      return singleBubble;
+    }
+
+    // ── Multi-image layouts (2, 3, 4+ images) ──
+    final effectiveHeight =
+        height ?? (validUrls.length == 2 ? 17.h : 22.h);
+
+    Widget gridContent;
+    if (validUrls.length == 2) {
       gridContent = Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -197,7 +266,6 @@ class StackedImageGrid extends StatelessWidget {
         ],
       );
     } else if (validUrls.length == 3) {
-      // 3 Images
       gridContent = Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -220,7 +288,6 @@ class StackedImageGrid extends StatelessWidget {
         ],
       );
     } else {
-      // 4 or More Images
       final remaining = validUrls.length > 4 ? validUrls.length - 3 : null;
       gridContent = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -282,5 +349,117 @@ class StackedImageGrid extends StatelessWidget {
       );
     }
     return box;
+  }
+}
+
+class _AdaptiveAspectImage extends StatefulWidget {
+  final String url;
+  final bool isLocal;
+  final Widget Function(BuildContext context, double ratio) builder;
+
+  const _AdaptiveAspectImage({
+    required this.url,
+    required this.isLocal,
+    required this.builder,
+  });
+
+  static const double defaultRatio = 4 / 3;
+  static final Map<String, double> _ratioCache = {};
+
+  static void _cacheRatio(String url, double ratio) {
+    if (_ratioCache.length > 500) {
+      _ratioCache.remove(_ratioCache.keys.first);
+    }
+    _ratioCache[url] = ratio;
+  }
+
+  @override
+  State<_AdaptiveAspectImage> createState() => _AdaptiveAspectImageState();
+}
+
+class _AdaptiveAspectImageState extends State<_AdaptiveAspectImage> {
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+  late double _ratio;
+
+  @override
+  void initState() {
+    super.initState();
+    _ratio = _AdaptiveAspectImage._ratioCache[widget.url] ??
+        _AdaptiveAspectImage.defaultRatio;
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AdaptiveAspectImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _cleanup();
+      _ratio = _AdaptiveAspectImage._ratioCache[widget.url] ??
+          _AdaptiveAspectImage.defaultRatio;
+      _resolve();
+    }
+  }
+
+  void _cleanup() {
+    if (_stream != null && _listener != null) {
+      _stream!.removeListener(_listener!);
+    }
+    _stream = null;
+    _listener = null;
+  }
+
+  @override
+  void dispose() {
+    _cleanup();
+    super.dispose();
+  }
+
+  void _resolve() {
+    if (_AdaptiveAspectImage._ratioCache.containsKey(widget.url)) {
+      _ratio = _AdaptiveAspectImage._ratioCache[widget.url]!;
+      return;
+    }
+    try {
+      final ImageProvider<Object> provider;
+      if (widget.isLocal) {
+        provider = FileImage(File(widget.url));
+      } else {
+        provider = CachedNetworkImageProvider(widget.url);
+      }
+
+      final stream = provider.resolve(const ImageConfiguration());
+      _stream = stream;
+      _listener = ImageStreamListener(
+        (ImageInfo info, bool synchronousCall) {
+          final w = info.image.width;
+          final h = info.image.height;
+          if (h > 0) {
+            final raw = w / h;
+            final clamped = raw.clamp(0.6, 1.8).toDouble();
+            _AdaptiveAspectImage._cacheRatio(widget.url, clamped);
+            if (synchronousCall) {
+              _ratio = clamped;
+            } else if (mounted) {
+              setState(() {
+                _ratio = clamped;
+              });
+            }
+          }
+          _cleanup();
+        },
+        onError: (_, __) {
+          _cleanup();
+        },
+      );
+      stream.addListener(_listener!);
+    } catch (_) {
+      // Graceful fallback to defaultRatio
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.builder(context, _ratio);
   }
 }

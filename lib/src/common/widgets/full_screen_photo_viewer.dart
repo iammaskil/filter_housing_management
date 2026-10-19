@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
@@ -126,29 +127,44 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
                         setState(() => _currentIndex = idx);
                       },
                       itemBuilder: (context, index) {
+                        final url = widget.imageUrls![index];
+                        final isLocal = !url.startsWith('http://') &&
+                            !url.startsWith('https://');
+
                         return InteractiveViewer(
                           clipBehavior: Clip.none,
                           minScale: 1.0,
                           maxScale: 5.0,
                           child: Center(
-                            child: CachedNetworkImage(
-                              imageUrl: widget.imageUrls![index],
-                              fit: BoxFit.contain,
-                              width: double.infinity,
-                              height: double.infinity,
-                              placeholder: (_, __) => const Center(
-                                child: AppShimmer(
-                                  child: SizedBox(
+                            child: isLocal
+                                ? Image.file(
+                                    File(url),
+                                    fit: BoxFit.contain,
                                     width: double.infinity,
                                     height: double.infinity,
+                                    errorBuilder: (_, __, ___) => const Center(
+                                      child: Icon(Icons.broken_image_rounded,
+                                          color: Colors.white38, size: 56),
+                                    ),
+                                  )
+                                : CachedNetworkImage(
+                                    imageUrl: url,
+                                    fit: BoxFit.contain,
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    placeholder: (_, __) => const Center(
+                                      child: AppShimmer(
+                                        child: SizedBox(
+                                          width: double.infinity,
+                                          height: double.infinity,
+                                        ),
+                                      ),
+                                    ),
+                                    errorWidget: (_, __, ___) => const Center(
+                                      child: Icon(Icons.broken_image_rounded,
+                                          color: Colors.white38, size: 56),
+                                    ),
                                   ),
-                                ),
-                              ),
-                              errorWidget: (_, __, ___) => const Center(
-                                child: Icon(Icons.broken_image_rounded,
-                                    color: Colors.white38, size: 56),
-                              ),
-                            ),
                           ),
                         );
                       },

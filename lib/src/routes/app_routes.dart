@@ -228,5 +228,15 @@ final router = GoRouter(
         );
       },
     ),
+    // ── Resilient Push Notification Aliases ──
+    GoRoute(path: '/home', redirect: (_, __) => _dashboard),
+    GoRoute(path: '/notifications', redirect: (_, __) => _notification),
+    GoRoute(path: _addNotification, redirect: (_, __) => _notification),
+    GoRoute(path: '/notice/detail', redirect: (_, __) => _notification),
+    GoRoute(path: '/access-log', redirect: (_, __) => _notification),
+    GoRoute(path: '/panic_details', redirect: (_, __) => _dashboard),
+    GoRoute(path: '/panic', redirect: (_, __) => _dashboard),
+    GoRoute(path: '/maintenance', redirect: (_, __) => _dashboard),
   ],
+  errorBuilder: (context, state) => const DashboardScreen(),
 );

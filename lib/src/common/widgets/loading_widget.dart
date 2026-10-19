@@ -103,12 +103,15 @@ class LoadingWidget extends StatelessWidget {
   /// Exposes a compact SpinKit spinner for list tiles, inline cards, or small spaces.
   static Widget small({Color? color, double size = 18.0}) {
     return SizedBox(
-      width: size * 2.0,
+      width: size * 3.0,
       height: size,
       child: Center(
-        child: SpinKitThreeBounce(
-          color: color ?? AppColors.primary,
-          size: size,
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: SpinKitThreeBounce(
+            color: color ?? AppColors.primary,
+            size: size,
+          ),
         ),
       ),
     );

@@ -276,7 +276,7 @@ class PaymentInfoBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.accentLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border(left: BorderSide(color: AppColors.accent, width: 3)),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
@@ -352,87 +352,74 @@ class PaymentReceiptCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 4, color: AppColors.teal),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 18, 18),
-                child: Column(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        children: [
+          ...rows.map((r) {
+            final isLast = r == rows.last;
+            return Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    ...rows.map((r) {
-                      final isLast = r == rows.last;
-                      return Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                r.label,
-                                style: TextStyle(
-                                  fontSize: 12.5.rf,
-                                  color: AppColors.textSecondary,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Flexible(
-                                child: Text(
-                                  r.value,
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    fontSize: 12.5.rf,
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (!isLast || showTotal)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Divider(height: 1, thickness: 1, color: AppColors.border),
-                            ),
-                        ],
-                      );
-                    }),
-                    if (showTotal && totalLabel != null && totalValue != null)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            totalLabel!,
-                            style: TextStyle(
-                              fontSize: 14.rf,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          Flexible(
-                            child: Text(
-                              totalValue!,
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                fontSize: 17.rf,
-                                fontWeight: FontWeight.w900,
-                                color: AppColors.teal,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      r.label,
+                      style: TextStyle(
+                        fontSize: 12.5.rf,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
                       ),
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        r.value,
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          fontSize: 12.5.rf,
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
-              ),
+                if (!isLast || showTotal)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Divider(height: 1, thickness: 1, color: AppColors.border),
+                  ),
+              ],
+            );
+          }),
+          if (showTotal && totalLabel != null && totalValue != null)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  totalLabel!,
+                  style: TextStyle(
+                    fontSize: 14.rf,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Flexible(
+                  child: Text(
+                    totalValue!,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: 17.rf,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.teal,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -452,7 +439,7 @@ class PaymentErrorBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.statusErrorLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border(left: BorderSide(color: AppColors.statusError, width: 3)),
+        border: Border.all(color: AppColors.statusError.withValues(alpha: 0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

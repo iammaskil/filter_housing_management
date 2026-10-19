@@ -52,7 +52,7 @@ Future<AppDestination> resolveAppDestination(WidgetRef ref) async {
           .doc('platform_support')
           .get();
       if (doc.exists && doc.data() != null) {
-        final minVersion = doc.data()?['version'] as String?;
+        final minVersion = doc.data()?['housing_version'] as String?;
         if (minVersion != null && minVersion.isNotEmpty) {
           final packageInfo = await PackageInfo.fromPlatform();
           if (_isVersionLower(packageInfo.version, minVersion)) {
@@ -91,7 +91,7 @@ Future<AppDestination> resolveAppDestination(WidgetRef ref) async {
             .doc(firebaseUser.uid)
             .get(const GetOptions(source: Source.cache));
       }
-      if (globalUserDoc != null && globalUserDoc.exists) {
+      if (globalUserDoc.exists) {
         final serverActiveDeviceId =
             globalUserDoc.data()?['active_device_id'] as String?;
         if (serverActiveDeviceId != null && serverActiveDeviceId.isNotEmpty) {

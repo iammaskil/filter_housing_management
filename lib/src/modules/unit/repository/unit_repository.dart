@@ -13,6 +13,7 @@ import 'package:filter_housing_management_app/src/common/model/unit_invite.dart'
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/repository/push_notification_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rxdart/rxdart.dart';
 
 import '../../../common/providers.dart';
 import '../../../utils/utils.dart' as reader;
@@ -109,7 +110,7 @@ class UnitRepository {
           title: title,
           body: body,
           notificationId: notificationId,
-          route: '/notifications',
+          route: '/myUnit',
         );
       }
     } catch (e) {
@@ -140,8 +141,13 @@ class UnitRepository {
     }
     final memberData = memberDoc.data()!;
 
-    // Guard: member must be assigned to this principal
-    if (memberData['linked_principal_id'] != principalId) {
+    // Guard: member must be assigned to this principal or be a member at the same address
+    final isLinked = memberData['linked_principal_id'] == principalId;
+    final isSameAddressMember = memberData['occupancy_type'] == 'member' &&
+        memberData['address'] == principal.address &&
+        principal.address.isNotEmpty;
+
+    if (!isLinked && !isSameAddressMember) {
       throw Exception('This resident is not assigned to your unit');
     }
 
@@ -160,6 +166,7 @@ class UnitRepository {
     // 1. Update member's user record
     final memberUpdate = <String, dynamic>{
       'principal_resident_id': principalId,
+      'linked_principal_id': principalId,
       'unit_join_date': now,
       'unit_invite_status':
           'accepted', // legacy field for backward compatibility
@@ -467,11 +474,12 @@ class UnitRepository {
       'unit_size': FieldValue.increment(-1),
     });
 
-    // Clear sub-tenant's unit fields
+    // Clear sub-tenant's unit fields but keep linked_principal_id so principal can re-accept
     batch.update(_usersCollection.doc(residentId), {
       'principal_resident_id': null,
+      'linked_principal_id': userId,
       'unit_join_date': null,
-      'unit_invite_status': 'none',
+      'unit_invite_status': 'pending',
       'restricted_by_principal': false,
     });
 
@@ -572,11 +580,12 @@ class UnitRepository {
       'unit_size': FieldValue.increment(-1),
     });
 
-    // Clear own unit fields
+    // Clear own unit fields but keep linked_principal_id so principal can re-accept
     batch.update(_usersCollection.doc(userId), {
       'principal_resident_id': null,
+      'linked_principal_id': principalId,
       'unit_join_date': null,
-      'unit_invite_status': 'none',
+      'unit_invite_status': 'pending',
       'restricted_by_principal': false,
     });
 
@@ -605,9 +614,9 @@ class UnitRepository {
 
     // Create Notification
     createNotification(
-      notificationId: user.principalResidentId!,
+      notificationId: 'unit_member_left_${user.uid}_${DateTime.now().millisecondsSinceEpoch}',
       title: 'Unit Member Left',
-      details: '${user.name} has left their unit.',
+      details: '${user.name} has left your unit.',
       notificationType: NotificationType.resident,
       targetUid: principalId,
       estateId: user.estateId,
@@ -620,7 +629,7 @@ class UnitRepository {
       user,
       'unit_member_left_${user.uid}',
       'Unit Member Left',
-      '${user.name} has left their unit.',
+      '${user.name} has left your unit.',
     );
 
     await batch.commit();
@@ -684,17 +693,52 @@ class UnitRepository {
   /// Streams residents linked to the principal who haven't officially joined yet.
   Stream<List<EstateUser>> watchSuggestedMembers() {
     final userId = _currentUserId;
+    final user = _currentUser;
     if (userId == null) return Stream.value([]);
 
-    return _usersCollection
+    final linkedStream = _usersCollection
         .where('linked_principal_id', isEqualTo: userId)
         .snapshots()
         .map((snapshot) {
       return snapshot.docs
           .map((doc) => EstateUser.fromMap(doc.data()))
-          .where((user) => user.principalResidentId == null)
+          .where((u) => u.principalResidentId == null && u.uid != userId)
           .toList();
     });
+
+    if (user == null || user.address.isEmpty) {
+      return linkedStream;
+    }
+
+    final addressStream = _usersCollection
+        .where('estate_id', isEqualTo: user.estateId)
+        .where('address', isEqualTo: user.address)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => EstateUser.fromMap(doc.data()))
+          .where((u) =>
+              u.principalResidentId == null &&
+              u.uid != userId &&
+              u.occupancyType == OccupancyType.member)
+          .toList();
+    });
+
+    return Rx.combineLatest2<List<EstateUser>, List<EstateUser>,
+        List<EstateUser>>(
+      linkedStream,
+      addressStream,
+      (linkedList, addressList) {
+        final Map<String, EstateUser> merged = {};
+        for (final u in linkedList) {
+          merged[u.uid] = u;
+        }
+        for (final u in addressList) {
+          merged[u.uid] = u;
+        }
+        return merged.values.toList();
+      },
+    );
   }
 
   /// Searches for residents in the same estate who can be invited to a unit.

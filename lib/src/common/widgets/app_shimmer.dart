@@ -520,61 +520,45 @@ class ShimmerBillCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        padding: EdgeInsets.all(4.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header row
+            Row(
               children: [
-                // Status accent bar
-                Container(width: 4, color: AppColors.border),
+                ShimmerBox(width: 11.w, height: 11.w, radius: 12),
+                SizedBox(width: 3.w),
                 Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.all(4.w),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Header row
-                        Row(
-                          children: [
-                            ShimmerBox(width: 11.w, height: 11.w, radius: 12),
-                            SizedBox(width: 3.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  ShimmerBox(width: 30.w, height: 1.8.h, radius: 6),
-                                  SizedBox(height: 0.6.h),
-                                  ShimmerBox(width: 22.w, height: 1.3.h, radius: 6),
-                                ],
-                              ),
-                            ),
-                            ShimmerBox(width: 18.w, height: 3.h, radius: 20),
-                          ],
-                        ),
-                        SizedBox(height: 2.h),
-                        // Amount row
-                        Container(
-                          padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
-                          decoration: BoxDecoration(
-                            color: AppColors.bgBase,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              ShimmerBox(width: 28.w, height: 2.h, radius: 6),
-                              ShimmerBox(width: 24.w, height: 1.5.h, radius: 6),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ShimmerBox(width: 30.w, height: 1.8.h, radius: 6),
+                      SizedBox(height: 0.6.h),
+                      ShimmerBox(width: 22.w, height: 1.3.h, radius: 6),
+                    ],
                   ),
                 ),
+                ShimmerBox(width: 18.w, height: 3.h, radius: 20),
               ],
             ),
-          ),
+            SizedBox(height: 2.h),
+            // Amount row
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
+              decoration: BoxDecoration(
+                color: AppColors.bgBase,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  ShimmerBox(width: 28.w, height: 2.h, radius: 6),
+                  ShimmerBox(width: 24.w, height: 1.5.h, radius: 6),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

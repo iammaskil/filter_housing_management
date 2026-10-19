@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/polls.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
+import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/modules/polls/controller/poll_controller.dart';
@@ -116,18 +117,53 @@ class PollResultScreen extends ConsumerWidget {
                         if (poll.imageUrl != null &&
                             poll.imageUrl!.isNotEmpty) ...[
                           SizedBox(height: 2.h),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: SizedBox(
-                              height: 20.h,
-                              width: double.infinity,
-                              child: CachedNetworkImage(
-                                imageUrl: poll.imageUrl!,
-                                fit: BoxFit.cover,
-                                placeholder: (_, __) => const LoadingImage(),
-                                errorWidget: (_, __, ___) =>
-                                    const Icon(Icons.error),
-                              ),
+                          GestureDetector(
+                            onTap: () {
+                              DateTime timestamp = DateTime.now();
+                              try {
+                                timestamp = DateTime.parse(poll.createdAt);
+                              } catch (_) {}
+                              FullScreenPhotoViewer.openGallery(
+                                context,
+                                imageUrls: [poll.imageUrl!],
+                                description: poll.question,
+                                timestamp: timestamp,
+                              );
+                            },
+                            child: Stack(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: SizedBox(
+                                    height: 20.h,
+                                    width: double.infinity,
+                                    child: CachedNetworkImage(
+                                      imageUrl: poll.imageUrl!,
+                                      fit: BoxFit.cover,
+                                      placeholder: (_, __) =>
+                                          const LoadingImage(),
+                                      errorWidget: (_, __, ___) =>
+                                          const Icon(Icons.error),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  right: 10,
+                                  bottom: 10,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.5),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.zoom_out_map_rounded,
+                                      size: 15,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],

@@ -355,6 +355,9 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
           SizedBox(height: 0.8.h),
+           Text('Click the + icon above to create new invites',
+              style:
+                  TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
         ],
       ),
     );

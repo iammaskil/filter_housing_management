@@ -271,12 +271,12 @@ class NotificationModel {
       );
     } else if (notificationType == 'access') {
       navPayload = NotificationNavigationPayload(
-        route: '/access-log',
+        route: '/notification',
         entityId: (map['target_id'] as String?) ?? '',
       );
     } else if (notificationType == 'notice') {
       navPayload = NotificationNavigationPayload(
-        route: '/notice/detail',
+        route: '/notification',
         entityId: (map['id'] as String?) ?? '',
       );
     }

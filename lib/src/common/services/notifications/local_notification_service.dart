@@ -117,21 +117,21 @@ class LocalNotificationService {
       final residentId = data['residentId'] as String?;
 
       if (notificationId != null || direction != null) {
-        context.push(
-          '/access-log',
-          extra: {
-            'notification_id': notificationId,
-            'direction': direction,
-            'estate_id': estateId,
-            'resident_id': residentId,
-          },
-        );
+        try {
+          context.push(AppRoutes.notifiaction);
+        } catch (_) {}
         return;
       }
 
       final route = data['route'] as String?;
       if (route != null && route.isNotEmpty) {
-        context.push(route);
+        try {
+          context.push(route);
+        } catch (_) {
+          try {
+            context.push(AppRoutes.notifiaction);
+          } catch (_) {}
+        }
       }
     } catch (_) {}
   }
