@@ -188,10 +188,7 @@ class ResidentBillsScreen extends ConsumerWidget {
     ResidentBillingDoc? status,
     PaymentStatusType? duesStatus,
   ) {
-    // Resident billing doc is the individual source of truth; plan is fallback
-    final duesAmount = (status?.duesAmount != null && status!.duesAmount! > 0)
-        ? status.duesAmount!
-        : (plan?.hasDues == true ? plan!.duesAmount : 0);
+    final duesAmount = status?.duesAmount ?? 0;
     final duesFrequency = status?.billingFrequency ??
         (plan?.hasDues == true
             ? plan!.duesFrequency
@@ -242,7 +239,8 @@ class ResidentBillsScreen extends ConsumerWidget {
                         SizedBox(height: 0.3.h),
                         Text(
                           status.nextDueDate != null
-                              ? DateFormat('MMM d, yyyy').format(status.nextDueDate!)
+                              ? DateFormat('MMM d, yyyy')
+                                  .format(status.nextDueDate!)
                               : 'Not set',
                           style: TextStyle(
                               fontSize: 12.rf,
@@ -260,8 +258,7 @@ class ResidentBillsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildOptionalBillsSection(
-      WidgetRef ref, ResidentBillingDoc? status,
+  Widget _buildOptionalBillsSection(WidgetRef ref, ResidentBillingDoc? status,
       {bool isPersonal = false}) {
     final billsAsync = ref.watch(myOptionalBillsProvider);
     final user = ref.read(userProvider).user.value;
@@ -845,7 +842,8 @@ class _BillExpiryBadgeState extends State<_BillExpiryBadge> {
         decoration: BoxDecoration(
           color: AppColors.statusErrorLight,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: AppColors.statusError.withValues(alpha: 0.2)),
+          border:
+              Border.all(color: AppColors.statusError.withValues(alpha: 0.2)),
         ),
         child: Text(
           'Expired',

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import '../../../common/widgets/app_button.dart';
+import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/colors.dart';
 import '../../../common/theme/text_style.dart';
 import '../../../common/widgets/loading_widget.dart';
@@ -22,7 +23,6 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController _phoneNumberController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  bool passwordHidden = true;
   final _formkey = GlobalKey<FormState>();
 
   @override
@@ -73,44 +73,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   style: AppTextStyles.subHeadings,
                                 ),
                                 3.sH(),
-                                TextFormField(
+                                AppTextFormField(
+                                  title: 'Phone number',
+                                  hint: 'Enter your phone number',
                                   controller: _phoneNumberController,
                                   keyboardType: TextInputType.number,
                                   inputFormatters: [
                                     FilteringTextInputFormatter.digitsOnly,
                                   ],
-                                  decoration: const InputDecoration(
-                                    label: Text('Phone number'),
-                                  ),
                                   validator: (value) {
-                                    if (value!.length < 10) {
+                                    if (value == null || value.length < 10) {
                                       return 'Enter a valid number';
                                     }
                                     return null;
                                   },
                                 ),
-                                2.5.sH(),
-                                TextFormField(
+                                2.sH(),
+                                AppTextFormField(
+                                  title: 'Password',
+                                  hint: 'Enter your password',
                                   controller: _passwordController,
-                                  obscureText: passwordHidden,
-                                  decoration: InputDecoration(
-                                    suffixIcon: InkWell(
-                                      onTap: () {
-                                        setState(() {
-                                          passwordHidden = !passwordHidden;
-                                        });
-                                      },
-                                      child: Icon(
-                                        passwordHidden == true
-                                            ? Icons.visibility
-                                            : Icons.visibility_off,
-                                        size: 20,
-                                      ),
-                                    ),
-                                    label: const Text('Password'),
-                                  ),
+                                  obscureText: true,
                                   validator: (value) {
-                                    if (value!.isEmpty) {
+                                    if (value == null || value.isEmpty) {
                                       return 'Password can not be empty';
                                     }
                                     return null;

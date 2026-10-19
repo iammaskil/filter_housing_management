@@ -26,6 +26,8 @@ class ComplaintConversation {
   String? authorName;
   String? voiceNoteUrl;
   int? voiceNoteDurationSeconds;
+  bool isInternal;
+  List<String> repliedToImageUrls;
 
   ComplaintConversation({
     required this.id,
@@ -41,6 +43,7 @@ class ComplaintConversation {
     this.repliedToText,
     this.repliedToSenderName,
     this.repliedToImageUrl,
+    this.repliedToImageUrls = const [],
     this.isEdited = false,
     this.editedAt,
     this.isPending = false,
@@ -50,6 +53,7 @@ class ComplaintConversation {
     this.authorName,
     this.voiceNoteUrl,
     this.voiceNoteDurationSeconds,
+    this.isInternal = false,
   });
 
   ComplaintConversation copyWith({
@@ -66,6 +70,7 @@ class ComplaintConversation {
     String? repliedToText,
     String? repliedToSenderName,
     String? repliedToImageUrl,
+    List<String>? repliedToImageUrls,
     bool? isEdited,
     DateTime? editedAt,
     List<String>? deletedForUids,
@@ -75,6 +80,7 @@ class ComplaintConversation {
     int? voiceNoteDurationSeconds,
     bool? isPending,
     bool? isFailed,
+    bool? isInternal,
   }) {
     return ComplaintConversation(
       id: id ?? this.id,
@@ -90,6 +96,7 @@ class ComplaintConversation {
       repliedToText: repliedToText ?? this.repliedToText,
       repliedToSenderName: repliedToSenderName ?? this.repliedToSenderName,
       repliedToImageUrl: repliedToImageUrl ?? this.repliedToImageUrl,
+      repliedToImageUrls: repliedToImageUrls ?? this.repliedToImageUrls,
       isEdited: isEdited ?? this.isEdited,
       editedAt: editedAt ?? this.editedAt,
       isPending: isPending ?? this.isPending,
@@ -100,6 +107,7 @@ class ComplaintConversation {
       voiceNoteUrl: voiceNoteUrl ?? this.voiceNoteUrl,
       voiceNoteDurationSeconds:
           voiceNoteDurationSeconds ?? this.voiceNoteDurationSeconds,
+      isInternal: isInternal ?? this.isInternal,
     );
   }
 
@@ -119,7 +127,14 @@ class ComplaintConversation {
       'replied_to_msg_id': repliedToMsgId,
       'replied_to_text': repliedToText,
       'replied_to_sender_name': repliedToSenderName,
-      'replied_to_image_url': repliedToImageUrl,
+      'replied_to_image_url': repliedToImageUrls.isNotEmpty
+          ? repliedToImageUrls.first
+          : (repliedToImageUrl ?? ''),
+      'replied_to_image_urls': repliedToImageUrls.isNotEmpty
+          ? repliedToImageUrls
+          : (repliedToImageUrl != null && repliedToImageUrl!.isNotEmpty
+              ? [repliedToImageUrl!]
+              : const []),
       'is_edited': isEdited,
       'edited_at': editedAt,
       'deleted_for_uids': deletedForUids,
@@ -127,6 +142,7 @@ class ComplaintConversation {
       'author_name': authorName,
       'voice_note_url': voiceNoteUrl,
       'voice_note_duration_seconds': voiceNoteDurationSeconds,
+      'is_internal': isInternal,
     };
   }
 
@@ -136,6 +152,13 @@ class ComplaintConversation {
             ?.map((e) => e.toString())
             .toList() ??
         (rawUrl.isNotEmpty ? [rawUrl] : const <String>[]);
+    final rawRepliedUrl = map['replied_to_image_url'] as String?;
+    final rawRepliedUrls = (map['replied_to_image_urls'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        (rawRepliedUrl != null && rawRepliedUrl.isNotEmpty
+            ? [rawRepliedUrl]
+            : const <String>[]);
     return ComplaintConversation(
       complaintId: map['complaint_id'] as String? ?? '',
       createdAt: map['created_at'] != null ? (map['created_at'] as Timestamp).toDate() : DateTime.now(),
@@ -149,7 +172,8 @@ class ComplaintConversation {
       repliedToMsgId: map['replied_to_msg_id'] as String?,
       repliedToText: map['replied_to_text'] as String?,
       repliedToSenderName: map['replied_to_sender_name'] as String?,
-      repliedToImageUrl: map['replied_to_image_url'] as String?,
+      repliedToImageUrl: rawRepliedUrl,
+      repliedToImageUrls: rawRepliedUrls,
       isEdited: map['is_edited'] as bool? ?? false,
       editedAt: map['edited_at'] != null ? (map['edited_at'] as Timestamp).toDate() : null,
       deletedForUids: (map['deleted_for_uids'] as List?)?.map((e) => e.toString()).toList() ?? const [],
@@ -157,6 +181,7 @@ class ComplaintConversation {
       authorName: map['author_name'] as String?,
       voiceNoteUrl: map['voice_note_url'] as String?,
       voiceNoteDurationSeconds: map['voice_note_duration_seconds'] as int?,
+      isInternal: map['is_internal'] as bool? ?? false,
     );
   }
 

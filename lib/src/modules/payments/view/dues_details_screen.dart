@@ -60,10 +60,7 @@ class DuesDetailsScreen extends ConsumerWidget {
     ResidentBillingDoc? status,
     PaymentStatusType? computedStatus,
   ) {
-    // Resident billing doc is the individual source of truth; plan is fallback
-    final duesAmount     = (status?.duesAmount != null && status!.duesAmount! > 0)
-        ? status.duesAmount!
-        : (plan?.hasDues == true ? plan!.duesAmount : 0);
+    final duesAmount = status?.duesAmount ?? 0;
     final duesFrequency  = status?.billingFrequency ??
         (plan?.hasDues == true ? plan!.duesFrequency : BillingFrequency.monthly);
     final gracePeriodDays = (status != null && status.gracePeriodDays > 0)

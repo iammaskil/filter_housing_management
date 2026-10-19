@@ -1,8 +1,8 @@
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'dart:io';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
@@ -106,33 +106,23 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
                 SizedBox(height: 1.5.h),
                 _FieldCard(
                   children: [
-                    TextFormField(
+                    AppTextFormField(
+                      title: 'Full Name',
+                      hint: 'e.g. John Doe Jr.',
                       controller: _nameController,
-                      style: TextStyle(
-                          fontSize: 12.rf,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w500),
-                      decoration: AppTextStyles.inputDecoration(
-                        label: 'Full Name',
-                        hint: 'e.g. John Doe Jr.',
-                        icon: Icons.person_outline_rounded,
-                      ),
+                      prefixIcon: Icon(Icons.person_outline_rounded,
+                          color: AppColors.textMuted, size: 20),
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Please enter a name'
                           : null,
                     ),
                     SizedBox(height: 2.h),
-                    TextFormField(
+                    AppTextFormField(
+                      title: 'Relationship / Role',
+                      hint: 'e.g. Child, Nanny, Driver',
                       controller: _roleController,
-                      style: TextStyle(
-                          fontSize: 12.rf,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w500),
-                      decoration: AppTextStyles.inputDecoration(
-                        label: 'Relationship / Role',
-                        hint: 'e.g. Child, Nanny, Driver',
-                        icon: Icons.badge_outlined,
-                      ),
+                      prefixIcon: Icon(Icons.badge_outlined,
+                          color: AppColors.textMuted, size: 20),
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Please enter a role'
                           : null,

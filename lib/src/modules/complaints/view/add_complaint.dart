@@ -12,6 +12,7 @@ import 'package:filter_housing_management_app/src/modules/payments/widgets/featu
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
@@ -55,8 +56,8 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
   Widget build(BuildContext context) {
     final complaintNotifier = ref.read(complainrControllerProvider.notifier);
     final complaintState = ref.watch(complainrControllerProvider);
-    final user = ref.watch(userProvider).user.value;
-    final isFMEnabled = user?.features?.facilityManagement ?? false;
+    final estate = ref.watch(estateProvider).estate.valueOrNull;
+    final isFMEnabled = estate?.features.facilityManagement ?? false;
     final isMember = ref.read(isMemberProvider);
 
     return Stack(

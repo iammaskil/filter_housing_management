@@ -287,7 +287,6 @@ class EstateUser {
       'email': email,
       'house_number': houseNumber,
       'block_or_street_name': blockOrStreetName,
-      'features': features?.toMap() ?? Features.basePlan().toMap(),
       'tokens': tokens,
       'occupancy_type': occupancyType.name,
       'housing_plan_id': housingPlanId,
@@ -351,7 +350,7 @@ class EstateUser {
       blockOrStreetName: map['block_or_street_name'],
       features: map.containsKey('features') && map['features'] != null
           ? Features.fromMap(map['features'] as Map<String, dynamic>)
-          : Features.basePlan(),
+          : null,
       tokens: (map['tokens'] is Iterable)
           ? List<String>.from(map['tokens'] as Iterable)
           : null,

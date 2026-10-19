@@ -1,5 +1,4 @@
 // ignore_for_file: avoid_print
-import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/features.dart';
@@ -16,8 +15,6 @@ class FeaturesRepository {
   final reader.Reader _reader;
 
   FirebaseFirestore get _db => _reader(Dependency.database);
-
-  String get _eId => _reader(userProvider).user.value!.estateId;
 
   /// Stream to watch a specific estate's features in real-time
   /// Returns a stream of [Features] that updates whenever the estate's features change

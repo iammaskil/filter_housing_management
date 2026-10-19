@@ -58,7 +58,7 @@ class AppDrawer extends ConsumerWidget {
         isPilotModeEnabled && (pilotSettings?.paymentsLocked ?? false);
 
     final estateFeatures = estateState.estate.valueOrNull?.features;
-    final isAccessCardsFeatureOn = estateFeatures?.accessCards ?? liveUser?.features?.accessCards ?? true;
+    final isAccessCardsFeatureOn = estateFeatures?.accessCards ?? true;
     final accessCardsEnabled = isAccessCardsFeatureOn && !accessCardsLocked;
 
     return Padding(

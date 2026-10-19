@@ -32,7 +32,9 @@ class RentInfoCard extends ConsumerWidget {
     final userState = ref.watch(userProvider);
     final liveUser =
         ref.watch(unitUserStreamProvider).value ?? userState.user.value;
-    if (liveUser == null || !liveUser.isTenant || liveUser.housingPlanId == null) {
+    if (liveUser == null ||
+        !liveUser.isTenant ||
+        liveUser.housingPlanId == null) {
       return const SizedBox.shrink();
     }
 
@@ -78,7 +80,9 @@ class RentInfoCard extends ConsumerWidget {
 
     if (isRestricted) {
       statusColor = AppColors.error;
-      statusLabel = config.status == PaymentStatusType.suspended ? 'Suspended' : 'Overdue';
+      statusLabel = config.status == PaymentStatusType.suspended
+          ? 'Suspended'
+          : 'Overdue';
       statusIcon = Icons.warning_amber_rounded;
     } else if (isGrace) {
       final daysLeft = nextDue != null
@@ -92,9 +96,9 @@ class RentInfoCard extends ConsumerWidget {
       statusLabel = 'Suspended';
       statusIcon = Icons.block_rounded;
     } else {
-        statusColor = AppColors.primary;
-        statusLabel = 'Paid';
-        statusIcon = Icons.check_circle_outline_rounded;
+      statusColor = AppColors.primary;
+      statusLabel = 'Paid';
+      statusIcon = Icons.check_circle_outline_rounded;
     }
 
     return Container(
@@ -128,7 +132,8 @@ class RentInfoCard extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(13),
-                      border: Border.all(color: statusColor.withValues(alpha: 0.20)),
+                      border: Border.all(
+                          color: statusColor.withValues(alpha: 0.20)),
                     ),
                     child: Icon(
                       Icons.home_work_outlined,

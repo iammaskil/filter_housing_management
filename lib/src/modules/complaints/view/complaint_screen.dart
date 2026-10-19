@@ -85,7 +85,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
     required bool isLastInGroup,
   }) {
     final compConversations = conversations
-        .where((e) => e.complaintId == complaint.complaintId)
+        .where((e) => e.complaintId == complaint.complaintId && !e.isInternal)
         .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 

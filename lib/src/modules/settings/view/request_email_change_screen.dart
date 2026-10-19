@@ -7,6 +7,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_button.dart
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/email_change_controller.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -34,6 +35,7 @@ class _RequestEmailChangeScreenState
   late TextEditingController _newEmailController;
   late TextEditingController _confirmEmailController;
   late TextEditingController _reasonController;
+  late TextEditingController _passwordController;
   bool _isEditing = false;
 
   @override
@@ -44,6 +46,7 @@ class _RequestEmailChangeScreenState
     _newEmailController = TextEditingController();
     _confirmEmailController = TextEditingController();
     _reasonController = TextEditingController();
+    _passwordController = TextEditingController();
   }
 
   @override
@@ -52,6 +55,7 @@ class _RequestEmailChangeScreenState
     _newEmailController.dispose();
     _confirmEmailController.dispose();
     _reasonController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -59,10 +63,55 @@ class _RequestEmailChangeScreenState
     _newEmailController.text = request.newEmail;
     _confirmEmailController.text = request.newEmail;
     _reasonController.text = request.reason;
+    _passwordController.clear();
   }
 
   Future<void> _submitRequest() async {
     if (!_formKey.currentState!.validate()) return;
+
+    // Verify current password first
+    try {
+      final authUser = FirebaseAuth.instance.currentUser;
+      if (authUser == null || authUser.email == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('No active session found. Please re-login.'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+        return;
+      }
+      final cred = EmailAuthProvider.credential(
+        email: authUser.email!,
+        password: _passwordController.text.trim(),
+      );
+      await authUser.reauthenticateWithCredential(cred);
+    } on FirebaseAuthException catch (e) {
+      final msg = (e.code == 'wrong-password' || e.code == 'invalid-credential')
+          ? 'Current password is incorrect. Please check and try again.'
+          : (e.message ?? 'Password verification failed.');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Password verification failed: $e'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
 
     final controller = ref.read(emailChangeControllerProvider.notifier);
     final result = await controller.submitEmailChangeRequest(
@@ -694,6 +743,21 @@ class _RequestEmailChangeScreenState
               validator: (val) {
                 if (val == null || val.trim().isEmpty) {
                   return 'Please provide a brief reason for this change';
+                }
+                return null;
+              },
+            ),
+            SizedBox(height: 2.h),
+
+            // ── Current Password ─────────────────────────────
+            AppTextFormField(
+              title: 'Current Password',
+              hint: 'Enter your password to authorize',
+              controller: _passwordController,
+              obscureText: true,
+              validator: (val) {
+                if (val == null || val.trim().isEmpty) {
+                  return 'Password is required to request email change';
                 }
                 return null;
               },

@@ -104,6 +104,7 @@ class UserBubble extends StatelessWidget {
                                               ''),
                                   text: conversation.repliedToText,
                                   imageUrl: conversation.repliedToImageUrl,
+                                  imageUrls: conversation.repliedToImageUrls,
                                   accentColor:
                                       Colors.white.withValues(alpha: 0.5),
                                   nameColor: Colors.white,
@@ -234,6 +235,7 @@ class _ReplyStrip extends StatelessWidget {
   final String senderLabel;
   final String? text;
   final String? imageUrl;
+  final List<String> imageUrls;
   final Color accentColor;
   final Color nameColor;
   final Color textColor;
@@ -244,6 +246,7 @@ class _ReplyStrip extends StatelessWidget {
     required this.senderLabel,
     required this.text,
     required this.imageUrl,
+    this.imageUrls = const [],
     required this.accentColor,
     required this.nameColor,
     required this.textColor,
@@ -253,7 +256,9 @@ class _ReplyStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImg = imageUrl != null && imageUrl!.isNotEmpty;
+    final allImages = imageUrls.isNotEmpty ? imageUrls : (imageUrl != null && imageUrl!.isNotEmpty ? [imageUrl!] : <String>[]);
+    final hasImg = allImages.isNotEmpty;
+    final previewUrl = allImages.isNotEmpty ? allImages.first : '';
     return Container(
       decoration: BoxDecoration(
         color: bgColor,
@@ -311,7 +316,7 @@ class _ReplyStrip extends StatelessWidget {
                                 ),
                               Expanded(
                                 child: Text(
-                                  _replyPreviewText(text, imageUrl),
+                                  _replyPreviewText(text, imageUrl, allImages),
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -327,14 +332,41 @@ class _ReplyStrip extends StatelessWidget {
                     ),
                     if (hasImg) ...[
                       const SizedBox(width: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(5),
-                        child: CachedNetworkImage(
-                          imageUrl: imageUrl!,
-                          width: 36,
-                          height: 36,
-                          fit: BoxFit.cover,
-                        ),
+                      Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(5),
+                            child: CachedNetworkImage(
+                              imageUrl: previewUrl,
+                              width: 36,
+                              height: 36,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          if (allImages.length > 1)
+                            Positioned(
+                              right: 0,
+                              bottom: 0,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.7),
+                                  borderRadius: const BorderRadius.only(
+                                    topLeft: Radius.circular(4),
+                                    bottomRight: Radius.circular(5),
+                                  ),
+                                ),
+                                child: Text(
+                                  '+${allImages.length}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ],
@@ -356,10 +388,14 @@ bool _isPhotoReply(String? text, String? imageUrl) =>
     (text != null &&
         (text == 'Photo' || RegExp(r'^\d+ Photos$').hasMatch(text)));
 
-String _replyPreviewText(String? text, String? imageUrl) {
+String _replyPreviewText(String? text, String? imageUrl, [List<String>? imageUrls]) {
   if (_isVoiceNoteReply(text)) return text!;
-  if (_isPhotoReply(text, imageUrl)) {
-    if (text != null && text.isNotEmpty && text != 'Photo') return text;
+  final count = (imageUrls != null && imageUrls.isNotEmpty)
+      ? imageUrls.length
+      : ((imageUrl != null && imageUrl.isNotEmpty) ? 1 : 0);
+  if (count > 0 || _isPhotoReply(text, imageUrl)) {
+    if (text != null && text.isNotEmpty && text != 'Photo' && !RegExp(r'^\d+ Photos$').hasMatch(text)) return text;
+    if (count > 1) return '$count Photos';
     return 'Photo';
   }
   if (text != null && text.isNotEmpty) return text;

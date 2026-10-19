@@ -3,12 +3,12 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:filter_housing_management_app/src/common/model/invite_code.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
-import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/invitation_tile.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
@@ -193,60 +193,35 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                     5.w, 0, 5.w, 1.2.h),
-                child: TextField(
+                child: AppTextFormField(
                   controller: _searchController,
+                  hint: 'Search by guest name…',
+                  hintStyle: TextStyle(
+                      fontSize: 11.rf,
+                      color: AppColors.textMuted),
+                  fillColor: AppColors.surface,
                   onChanged: (v) => setState(() {
                     _searchQuery =
                         v.trim().toLowerCase();
                     _limit = 20;
                   }),
-                  decoration: InputDecoration(
-                    hintText: 'Search by guest name…',
-                    hintStyle: TextStyle(
-                        fontSize: 11.rf,
-                        color: AppColors.textMuted),
-                    prefixIcon: Icon(
-                        Icons.search_rounded,
-                        color: AppColors.textMuted,
-                        size: 5.w),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? GestureDetector(
-                            onTap: () => setState(() {
-                              _searchController.clear();
-                              _searchQuery = '';
-                              _limit = 20;
-                            }),
-                            child: Icon(
-                                Icons.close_rounded,
-                                color: AppColors.textMuted,
-                                size: 4.5.w),
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: AppColors.surface,
-                    contentPadding: EdgeInsets.symmetric(
-                        horizontal: 4.w,
-                        vertical: 1.3.h),
-                    border: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                          color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                          color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                          color: AppColors.teal,
-                          width: 1.5),
-                    ),
-                  ),
+                  prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: AppColors.textMuted,
+                      size: 5.w),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? GestureDetector(
+                          onTap: () => setState(() {
+                            _searchController.clear();
+                            _searchQuery = '';
+                            _limit = 20;
+                          }),
+                          child: Icon(
+                              Icons.close_rounded,
+                              color: AppColors.textMuted,
+                              size: 4.5.w),
+                        )
+                      : null,
                 ),
               ),
               Expanded(
@@ -380,16 +355,6 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
           SizedBox(height: 0.8.h),
-          Text('Tap + to create a new invitation',
-              style:
-                  TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
-          SizedBox(height: 2.h),
-          AppButton.solid(
-            text: 'Create Invitation',
-            icon: Icon(Icons.add_rounded, color: Colors.white, size: 4.5.w),
-            width: null,
-            onPressed: () => context.push(AppRoutes.createInvitation),
-          ),
         ],
       ),
     );

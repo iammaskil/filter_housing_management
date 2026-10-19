@@ -59,6 +59,7 @@ class EmailChangeController extends StateNotifier<bool> {
         'new_email': trimmedNewEmail,
         'reason': reason.trim(),
         'status': 'pending',
+        'user_type': 'user',
         'submitted_at': FieldValue.serverTimestamp(),
         'rejection_reason': null,
         'reviewed_at': null,
@@ -95,6 +96,13 @@ class EmailChangeController extends StateNotifier<bool> {
         'estate_id': estateId,
         'source': 'resident',
         'target_id': uid,
+        'status': 'pending',
+        'user_name': userName,
+        'user_phone': userPhone,
+        'current_email': currentEmail.trim(),
+        'old_email': currentEmail.trim(),
+        'new_email': trimmedNewEmail,
+        'reason': reason.trim(),
         'created_date': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 

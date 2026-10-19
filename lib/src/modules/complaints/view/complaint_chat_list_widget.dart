@@ -46,7 +46,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
     for (int i = 0; i < complaints.length; i++) {
       final complaint = complaints[i];
       final conversations = widget.complaintConversation
-          .where((e) => e.complaintId == complaint.complaintId)
+          .where((e) => e.complaintId == complaint.complaintId && !e.isInternal)
           .toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 

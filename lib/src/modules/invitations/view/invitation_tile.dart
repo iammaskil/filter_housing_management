@@ -16,8 +16,8 @@ import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/modules/invitations/view/widget/visitor_pass_card.dart';
 
 class InvitationTile extends ConsumerStatefulWidget {
   final InviteCode inviteCode;
@@ -203,8 +203,8 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                 padding: EdgeInsets.symmetric(
                                     horizontal: 2.2.w, vertical: 0.1.h),
                                 decoration: BoxDecoration(
-                                  color: cfg.accentColor
-                                      .withValues(alpha: isExpired ? 0.07 : 0.12),
+                                  color: cfg.accentColor.withValues(
+                                      alpha: isExpired ? 0.07 : 0.12),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
@@ -212,8 +212,8 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                   style: TextStyle(
                                     fontSize: 8.rf,
                                     fontWeight: FontWeight.w700,
-                                    color: cfg.accentColor
-                                        .withValues(alpha: isExpired ? 0.6 : 1.0),
+                                    color: cfg.accentColor.withValues(
+                                        alpha: isExpired ? 0.6 : 1.0),
                                   ),
                                 ),
                               ),
@@ -327,9 +327,15 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                         if (!isFullyDone) ...[
                           _ActionIconButton(
                             onTap: () {
-                              Share.share(
-                                "${ref.read(userProvider).user.value!.name}, has invited you to ${ref.read(userProvider).user.value!.address} on ${widget.invite.startDateTime.formatDateMMMDYYY()} between ${widget.invite.startDateTime.getTimeInAmAndPm()} and ${widget.invite.endDateTime.getTimeInAmAndPm()} and your invite code is ${widget.inviteCode.code}. Learn more on\nhttps://www.filterems.com",
-                              );
+                              final user = ref.read(userProvider).user.value;
+                              if (user != null) {
+                                showVisitorPassBottomSheet(
+                                  context: context,
+                                  invite: widget.invite,
+                                  inviteCode: widget.inviteCode,
+                                  userData: user,
+                                );
+                              }
                             },
                             child: SvgPicture.asset(AppAssets.shareIcon,
                                 width: 3.5.w,
@@ -466,17 +472,15 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                               ),
                             ),
                             CustomSwitch(
-                                value: localAllowExit,
-                                
-                                onChanged: (v) {
-                                  setModalState(() => localAllowExit = v);
-                                  ref
-                                      .read(
-                                          invitationControllerProvider.notifier)
-                                      .updateAllowExitScan(
-                                          widget.invite.inviteId, v);
-                                },
-                              ),
+                              value: localAllowExit,
+                              onChanged: (v) {
+                                setModalState(() => localAllowExit = v);
+                                ref
+                                    .read(invitationControllerProvider.notifier)
+                                    .updateAllowExitScan(
+                                        widget.invite.inviteId, v);
+                              },
+                            ),
                           ],
                         ),
                       );

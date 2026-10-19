@@ -1,5 +1,5 @@
 import 'package:filter_housing_management_app/src/app.dart';
-import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
+import 'package:filter_housing_management_app/src/common/services/passcode_service.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_lock_guard.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -47,8 +47,8 @@ class _AppLockInitState extends ConsumerState<AppLockInit> {
     super.initState();
     // Post-frame so ProviderScope is fully mounted before we write state
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final service = ref.read(biometricServiceProvider);
-      final enabled = await service.isBiometricEnabled();
+      final service = ref.read(passcodeServiceProvider);
+      final enabled = await service.isPasscodeEnabled();
       if (enabled && mounted) {
         ref.read(appLockProvider.notifier).state = true;
       }

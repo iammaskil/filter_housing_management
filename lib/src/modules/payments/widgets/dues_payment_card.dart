@@ -74,9 +74,7 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
   // ── Step 0: Configure ─────────────────────────────────────────────────────
 
   Widget _buildConfigureStep(BuildContext context) {
-    final duesAmount = (widget.status?.duesAmount != null && widget.status!.duesAmount! > 0)
-        ? widget.status!.duesAmount!
-        : (widget.plan?.hasDues == true ? widget.plan!.duesAmount : 0);
+    final duesAmount = widget.status?.duesAmount ?? 0;
     final billingFrequency = widget.status?.billingFrequency ??
         (widget.plan?.hasDues == true
             ? widget.plan!.duesFrequency
@@ -208,9 +206,7 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
   // ── Step 1: Confirm ───────────────────────────────────────────────────────
 
   Widget _buildConfirmStep(BuildContext context) {
-    final duesAmount = (widget.status?.duesAmount != null && widget.status!.duesAmount! > 0)
-        ? widget.status!.duesAmount!
-        : (widget.plan?.hasDues == true ? widget.plan!.duesAmount : 0);
+    final duesAmount = widget.status?.duesAmount ?? 0;
     final billingFrequency = widget.status?.billingFrequency ??
         (widget.plan?.hasDues == true
             ? widget.plan!.duesFrequency

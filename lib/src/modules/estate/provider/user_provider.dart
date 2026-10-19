@@ -4,7 +4,6 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/modules/estate/repository/features_repository.dart';
 import 'package:filter_housing_management_app/src/modules/estate/state/user_state.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,19 +13,17 @@ import '../../../utils/utils.dart' as reader;
 
 final userProvider = StateNotifierProvider<UserProvider, UserState>(
   (ref) {
-    return UserProvider(ref.read, ref)..getUser();
+    return UserProvider(ref.read)..getUser();
   },
 );
 
 class UserProvider extends StateNotifier<UserState> {
-  UserProvider(this._reader, this._ref)
+  UserProvider(this._reader)
       : super(
           UserState(const AsyncLoading(), UserLoadingState.idle),
         );
   final reader.Reader _reader;
-  final Ref _ref;
   StreamSubscription<DocumentSnapshot>? _userSubscription;
-  StreamSubscription? _featureSubscription;
 
   FirebaseFirestore get _db => _reader(Dependency.database);
 
@@ -79,17 +76,12 @@ class UserProvider extends StateNotifier<UserState> {
                 .update({'created_at': authCreationTime});
             final backfilledUser = user.copyWith(createdAt: authCreationTime);
             state = UserState(AsyncData(backfilledUser), UserLoadingState.idle);
-            watchEstateFeatures(backfilledUser.estateId);
             return;
           }
         }
 
-        // Only emit if data actually changed to avoid unnecessary rebuilds
-        // Or just emit it
+        // Emit updated user state
         state = UserState(AsyncData(user), UserLoadingState.idle);
-
-        // Start watching the estate's features for real-time updates
-        watchEstateFeatures(user.estateId);
       }, onError: (e) {
         print(e);
         if (state.user is AsyncLoading) {
@@ -119,33 +111,12 @@ class UserProvider extends StateNotifier<UserState> {
   /// Sets the state back to loading without triggering a fetch.
   void clearUser() {
     _userSubscription?.cancel();
-    _featureSubscription?.cancel();
     state = UserState(const AsyncLoading(), UserLoadingState.idle);
-  }
-
-  /// Watches the estate's features and updates the user's features in real-time
-  /// Call this method after the user is loaded to start listening for feature changes
-  void watchEstateFeatures(String estateId) {
-    if (_featureSubscription != null) return;
-    final featuresRepository = _ref.read(featuresRepositoryProvider);
-
-    _featureSubscription = featuresRepository.watchEstateFeatures(estateId).listen((updatedFeatures) {
-      // Update the user's features with the estate's current features
-      final currentUserData = state.user;
-      if (currentUserData is AsyncData<EstateUser>) {
-        final currentUser = currentUserData.value;
-        final updatedUser = currentUser.copyWith(features: updatedFeatures);
-        updateUservalue(updatedUser);
-      }
-    }, onError: (error) {
-      print('Error watching estate features: $error');
-    });
   }
   
   @override
   void dispose() {
     _userSubscription?.cancel();
-    _featureSubscription?.cancel();
     super.dispose();
   }
 

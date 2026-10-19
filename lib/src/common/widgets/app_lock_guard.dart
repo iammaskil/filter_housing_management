@@ -1,12 +1,13 @@
 import 'dart:ui';
-import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
-import 'package:filter_housing_management_app/src/modules/activation_guard/activation_guard_provider.dart';
-import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:local_auth/local_auth.dart';
+import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/services/passcode_service.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/modules/activation_guard/activation_guard_provider.dart';
+import 'package:filter_housing_management_app/src/modules/auth/controller/auth_controller.dart';
+import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
+import 'package:filter_housing_management_app/src/modules/settings/view/passcode/passcode_widgets.dart';
 import 'package:sizer/sizer.dart';
 
 final appLockProvider = StateProvider<bool>((ref) => false);
@@ -24,6 +25,7 @@ class AppLifecycleObserver extends ConsumerStatefulWidget {
 
 class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver>
     with WidgetsBindingObserver {
+  DateTime? _pausedTimestamp;
 
   @override
   void initState() {
@@ -39,15 +41,18 @@ class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) async {
-    final isLocked = ref.read(appLockProvider);
+    final lockService = ref.read(passcodeServiceProvider);
+    final isEnabled = await lockService.isPasscodeEnabled();
 
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive || 
-        state == AppLifecycleState.detached ) {
-      final service = ref.read(biometricServiceProvider);
-      final enabled = await service.isBiometricEnabled();
-      if (enabled) {
-        ref.read(appLockProvider.notifier).state = true;
+    // `paused` = user pressed home / switched apps / screen turned off
+    if (state == AppLifecycleState.paused) {
+      if (isEnabled) {
+        _pausedTimestamp = DateTime.now();
+        final duration = await lockService.getAutoLockSeconds();
+        if (duration == 0) {
+          // Immediately
+          ref.read(appLockProvider.notifier).state = true;
+        }
       }
     }
 
@@ -58,35 +63,27 @@ class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver>
               context,
             );
       }
-      if (isLocked) {
-        _authenticate();
-      }
-    }
-  }
 
-  Future<void> _authenticate() async {
-    final auth = LocalAuthentication();
-    try {
-      final success = await auth.authenticate(
-        localizedReason: 'Authenticate to continue',
-        options: const AuthenticationOptions(
-          biometricOnly: false,
-          stickyAuth: true,
-        ),
-      );
-      if (success && mounted) {
-        ref.read(appLockProvider.notifier).state = false;
+      if (isEnabled && _pausedTimestamp != null) {
+        final duration = await lockService.getAutoLockSeconds();
+        // If duration > 0, check if elapsed time exceeds the duration
+        if (duration > 0) {
+          final elapsed =
+              DateTime.now().difference(_pausedTimestamp!).inSeconds;
+          if (elapsed >= duration) {
+            ref.read(appLockProvider.notifier).state = true;
+          }
+        }
+        _pausedTimestamp = null;
       }
-    } catch (_) {
-      // stays locked
     }
   }
 
   @override
   Widget build(BuildContext context) {
     // ── Realtime Global Single-Device Watcher ──────────────────────────────
-    // Immediately catches server-side active_device_id changes across all screens
-    ref.listen<AsyncValue<String?>>(userActiveDeviceStreamProvider, (previous, next) {
+    ref.listen<AsyncValue<String?>>(userActiveDeviceStreamProvider,
+        (previous, next) {
       if (next.hasValue && next.value != null && mounted) {
         ref.read(activationControllerProvider).takeAction(
               ref.read(authRepositoryProvider),
@@ -100,188 +97,270 @@ class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver>
 }
 
 // ── Lock guard ────────────────────────────────────────────────────────────────
+
 class LockGuard extends ConsumerWidget {
   final Widget child;
   const LockGuard({super.key, required this.child});
- 
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isLocked = ref.watch(appLockProvider);
- 
-    return Stack(children: [
-      child,
-      if (isLocked)
-        Positioned.fill(
-          child: _LockScreen(
-            onUnlock: () async {
-              final auth = LocalAuthentication();
-              try {
-                final success = await auth.authenticate(
-                  localizedReason: 'Authenticate to continue',
-                  options: const AuthenticationOptions(
-                    biometricOnly: false,
-                    stickyAuth: true,
-                  ),
-                );
-                if (success) {
-                  ref.read(appLockProvider.notifier).state = false;
-                }
-              } catch (_) {}
-            },
+
+    return Stack(
+      children: [
+        child,
+        if (isLocked)
+          const Positioned.fill(
+            child: _AppLockScreen(),
           ),
-        ),
-    ]);
+      ],
+    );
   }
 }
- 
-// ── Lock screen ───────────────────────────────────────────────────────────────
- 
-class _LockScreen extends StatefulWidget {
-  final VoidCallback onUnlock;
-  const _LockScreen({required this.onUnlock});
- 
+
+// ── Passcode Lock Screen ──────────────────────────────────────────────────────
+
+class _AppLockScreen extends ConsumerStatefulWidget {
+  const _AppLockScreen();
+
   @override
-  State<_LockScreen> createState() => _LockScreenState();
+  ConsumerState<_AppLockScreen> createState() => _AppLockScreenState();
 }
- 
-class _LockScreenState extends State<_LockScreen>
+
+class _AppLockScreenState extends ConsumerState<_AppLockScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _pulseController;
-  late final Animation<double>   _pulseAnimation;
- 
+  String _enteredPin = '';
+  bool _isError = false;
+  String? _errorMessage;
+  bool _hasBiometrics = false;
+
+  late final AnimationController _shakeController;
+
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
+    _shakeController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
-    _pulseAnimation = Tween<double>(begin: 0.92, end: 1.0).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+      duration: const Duration(milliseconds: 400),
     );
+
+    _initBiometrics();
   }
- 
+
   @override
   void dispose() {
-    _pulseController.dispose();
+    _shakeController.dispose();
     super.dispose();
   }
- 
+
+  Future<void> _initBiometrics() async {
+    final service = ref.read(passcodeServiceProvider);
+    final isBioEnabled = await service.isBiometricUnlockEnabled();
+    final canBio = await service.canUseBiometrics();
+
+    if (mounted && isBioEnabled && canBio) {
+      setState(() => _hasBiometrics = true);
+      // Auto prompt biometrics on lock screen display
+      WidgetsBinding.instance.addPostFrameCallback((_) => _authenticateBiometrics());
+    }
+  }
+
+  Future<void> _authenticateBiometrics() async {
+    final service = ref.read(passcodeServiceProvider);
+    final success = await service.authenticateBiometrics(
+      reason: 'Authenticate to unlock Filter Resident',
+    );
+    if (success && mounted) {
+      _unlockApp();
+    }
+  }
+
+  void _onDigitPressed(String digit) {
+    if (_enteredPin.length >= 4) return;
+    setState(() {
+      _isError = false;
+      _errorMessage = null;
+      _enteredPin += digit;
+    });
+
+    if (_enteredPin.length == 4) {
+      _verifyPin(_enteredPin);
+    }
+  }
+
+  void _onDeletePressed() {
+    if (_enteredPin.isNotEmpty) {
+      setState(() {
+        _isError = false;
+        _errorMessage = null;
+        _enteredPin = _enteredPin.substring(0, _enteredPin.length - 1);
+      });
+    }
+  }
+
+  Future<void> _verifyPin(String pin) async {
+    final service = ref.read(passcodeServiceProvider);
+    final isValid = await service.verifyPasscode(pin);
+    if (isValid && mounted) {
+      _unlockApp();
+    } else {
+      setState(() {
+        _isError = true;
+        _errorMessage = 'Incorrect passcode. Try again.';
+      });
+      _shakeController.forward(from: 0.0);
+      Future.delayed(const Duration(milliseconds: 450), () {
+        if (mounted) {
+          setState(() {
+            _enteredPin = '';
+          });
+        }
+      });
+    }
+  }
+
+  void _unlockApp() {
+    ref.read(appLockProvider.notifier).state = false;
+  }
+
+  void _showForgotPasscodeDialog() {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Forgot Passcode?',
+          style: TextStyle(
+            fontSize: 14.rf,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: Text(
+          'To unlock your app, you will need to log out and sign in again with your email and password.',
+          style: TextStyle(
+            fontSize: 11.rf,
+            color: AppColors.textSecondary,
+            height: 1.5,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(dialogCtx);
+              _unlockApp();
+              await ref.read(authControllerProvider.notifier).signOut();
+            },
+            child: Text(
+              'Log Out',
+              style: TextStyle(
+                color: AppColors.statusBlocked,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-      // Material here is what fixes the yellow double-underline on Text widgets.
-      // Without a Material ancestor, DefaultTextStyle from the app bleeds through
-      // and applies its debug decoration to bare Text nodes.
       child: Material(
-        color: Colors.black.withValues(alpha: 0.72),
+        color: AppColors.bgBase.withValues(alpha: 0.94),
         child: SafeArea(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Spacer(),
- 
-              // App name
+              SizedBox(height: 3.h),
+
+              // App Name Brand
               Text(
-                'FILTER ESTATE',
+                'FILTER RESIDENT',
                 style: TextStyle(
                   fontSize: 11.rf,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white.withValues(alpha: 0.5),
+                  color: AppColors.primary,
                   letterSpacing: 3.5,
                 ),
               ),
-              SizedBox(height: 5.h),
- 
-              // Pulsing fingerprint button
-              GestureDetector(
-                onTap: widget.onUnlock,
-                child: ScaleTransition(
-                  scale: _pulseAnimation,
-                  child: Container(
-                    width: 28.w, height: 28.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.08),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 20.w, height: 20.w,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.teal.withValues(alpha: 0.9),
-                              AppColors.tealDark,
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.teal.withValues(alpha: 0.45),
-                              blurRadius: 24,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.fingerprint_rounded,
-                          size: 10.w,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
+
+              SizedBox(height: 2.h),
+
+              // Lock Icon Illustration
+              const PasscodePadlockIllustration(size: 72),
+
+              SizedBox(height: 1.5.h),
+
+              Text(
+                'Enter your passcode',
+                style: TextStyle(
+                  fontSize: 15.rf,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+
+              SizedBox(height: 0.6.h),
+
+              Text(
+                _errorMessage ?? 'App is locked. Enter your 4 digits.',
+                style: TextStyle(
+                  fontSize: 10.rf,
+                  fontWeight: _isError ? FontWeight.w600 : FontWeight.w400,
+                  color: _isError
+                      ? AppColors.statusBlocked
+                      : AppColors.textSecondary,
+                ),
+              ),
+
+              SizedBox(height: 2.5.h),
+
+              // 4 Dot Indicator with Shake
+              PasscodeDotIndicator(
+                length: _enteredPin.length,
+                isError: _isError,
+                shakeAnimation: _shakeController,
+              ),
+
+              const Spacer(),
+
+              // Numeric Keypad
+              PasscodeNumericKeypad(
+                onDigitPressed: _onDigitPressed,
+                onDeletePressed: _onDeletePressed,
+                showBiometric: _hasBiometrics,
+                onBiometricPressed: _authenticateBiometrics,
+              ),
+
+              SizedBox(height: 1.h),
+
+              // Forgot Passcode Button
+              TextButton(
+                onPressed: _showForgotPasscodeDialog,
+                child: Text(
+                  'Forgot Passcode?',
+                  style: TextStyle(
+                    fontSize: 10.5.rf,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
                   ),
                 ),
               ),
- 
-              SizedBox(height: 4.h),
- 
-              Text(
-                'App locked',
-                style: TextStyle(
-                  fontSize: 18.rf,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              SizedBox(height: 0.8.h),
-              Text(
-                'Tap to authenticate and continue',
-                style: TextStyle(
-                  fontSize: 11.rf,
-                  color: Colors.white.withValues(alpha: 0.55),
-                  height: 1.5,
-                ),
-              ),
- 
-              const Spacer(),
- 
-              Padding(
-                padding: EdgeInsets.only(bottom: 4.h),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.shield_outlined,
-                        size: 3.5.w, color: Colors.white.withValues(alpha: 0.35)),
-                    SizedBox(width: 1.5.w),
-                    Text(
-                      'Secured by biometric authentication',
-                      style: TextStyle(
-                        fontSize: 10.rf,
-                        color: Colors.white.withValues(alpha: 0.35),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+
+              SizedBox(height: 1.h),
             ],
           ),
         ),

@@ -198,6 +198,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
             AppDatePickerHeader(
               selectedDate: _selectedDate,
               allLabel: 'All Meetings',
+              lastDate: DateTime.now().add(const Duration(days: 365)),
               onDateChanged: (newDate) {
                 setState(() {
                   _selectedDate = newDate;

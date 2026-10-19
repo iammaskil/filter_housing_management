@@ -73,6 +73,10 @@ class ComplaintPreviewHelper {
     if (text == 'closed_inactivity') {
       return 'Ticket closed due to inactivity';
     }
+    if (text.contains('Work completed by technician') ||
+        text.toLowerCase().contains('technician')) {
+      return 'Work completed by technician';
+    }
     if (text.contains('signed off') ||
         text.contains('resolved') ||
         text.contains('completed')) {
@@ -87,9 +91,6 @@ class ComplaintPreviewHelper {
     }
     if (text.contains('started work')) {
       return text;
-    }
-    if (text.contains('Work completed by technician')) {
-      return 'Work completed by technician';
     }
     if (text.contains('cancelled by management')) {
       return 'Work order cancelled by Management';

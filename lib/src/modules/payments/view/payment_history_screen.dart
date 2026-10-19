@@ -1,5 +1,6 @@
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/receipt_dialog.dart';
@@ -159,48 +160,34 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
       child: Column(
         children: [
           // Search bar
-          TextField(
+          AppTextFormField(
             controller: _searchController,
+            hint: 'Search by bill name or reference…',
+            hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12.rf),
+            style: TextStyle(fontSize: 12.rf, color: AppColors.textPrimary),
+            fillColor: AppColors.surface,
             onChanged: (v) => setState(() {
               _searchQuery = v;
               _currentPage = 0;
             }),
-            style: TextStyle(fontSize: 12.rf, color: AppColors.textPrimary),
-            decoration: InputDecoration(
-              hintText: 'Search by bill name or reference…',
-              hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12.rf),
-              prefixIcon: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 3.w),
-                child: Icon(Icons.search_rounded,
-                    color: AppColors.textMuted, size: 4.5.w),
-              ),
-              suffixIcon: _searchQuery.isNotEmpty
-                  ? IconButton(
-                      icon: Icon(Icons.close_rounded,
-                          color: AppColors.textMuted, size: 4.w),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {
-                          _searchQuery = '';
-                          _currentPage = 0;
-                        });
-                      },
-                    )
-                  : null,
-              filled: true,
-              fillColor: AppColors.surface,
-              contentPadding:
-                  EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: AppColors.border)),
-              enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: AppColors.border)),
-              focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: AppColors.teal, width: 1.5)),
+            prefixIcon: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 3.w),
+              child: Icon(Icons.search_rounded,
+                  color: AppColors.textMuted, size: 4.5.w),
             ),
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(
+                    icon: Icon(Icons.close_rounded,
+                        color: AppColors.textMuted, size: 4.w),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {
+                        _searchQuery = '';
+                        _currentPage = 0;
+                      });
+                    },
+                  )
+                : null,
           ),
           SizedBox(height: 1.2.h),
 
@@ -291,11 +278,17 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
 
   Future<void> _pickDate({required bool isFrom}) async {
     final now = DateTime.now();
+    final first = isFrom ? DateTime(2020) : (_dateFrom ?? DateTime(2020));
+    final last = isFrom ? (_dateTo ?? now) : now;
+    DateTime initial = isFrom ? (_dateFrom ?? now) : (_dateTo ?? now);
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: isFrom ? (_dateFrom ?? now) : (_dateTo ?? now),
-      firstDate: DateTime(2020),
-      lastDate: now,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
             colorScheme:

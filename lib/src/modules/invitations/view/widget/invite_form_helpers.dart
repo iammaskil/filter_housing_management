@@ -11,16 +11,15 @@ import 'package:filter_housing_management_app/src/common/utils/responsive_font.d
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/circle_shape.dart';
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
+import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
+import 'package:intl/intl.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:pinput/pinput.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
+import 'package:filter_housing_management_app/src/modules/invitations/view/widget/visitor_pass_card.dart';
 
 // ── Shared SliderThemeData (replaces global themeData) ─────────────────────────
 
@@ -58,53 +57,21 @@ class InviteFormField extends StatelessWidget {
     this.validator,
   });
 
-  static OutlineInputBorder _border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
-      borderSide: BorderSide(color: color));
-
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: TextStyle(
-                fontSize: 11.rf,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary)),
-        SizedBox(height: 0.5.h),
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: TextFormField(
-            controller: controller,
-            style: TextStyle(
-                fontSize: 12.rf,
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w500),
-            decoration: InputDecoration(
-              suffixIcon: suffixIcon,
-              enabled: false,
-              filled: true,
-              fillColor: AppColors.surface,
-              hintText: hint,
-              hintStyle:
-                  TextStyle(fontSize: 11.rf, color: AppColors.textSecondary),
-              errorStyle:
-                  TextStyle(fontSize: 10.rf, color: AppColors.statusError),
-              errorMaxLines: 2,
-              contentPadding:
-                  EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
-              enabledBorder: _border(AppColors.border),
-              disabledBorder: _border(AppColors.border),
-              focusedBorder: _border(AppColors.teal),
-              errorBorder: _border(AppColors.statusError),
-              focusedErrorBorder: _border(AppColors.statusError),
-            ),
-            validator: validator,
-          ),
-        ),
-      ],
+    return AppTextFormField(
+      title: label,
+      titleStyle: TextStyle(
+          fontSize: 11.rf,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textPrimary),
+      controller: controller,
+      hint: hint,
+      readOnly: true,
+      onTap: onTap,
+      fillColor: AppColors.surface,
+      suffixIcon: suffixIcon,
+      validator: validator,
     );
   }
 }
@@ -336,7 +303,8 @@ void showInviteSuccessSheet({
                       shape: BoxShape.circle,
                       color: AppColors.tealLight,
                       border: Border.all(
-                          color: AppColors.teal.withValues(alpha: 0.3), width: 2),
+                          color: AppColors.teal.withValues(alpha: 0.3),
+                          width: 2),
                     ),
                     child: Icon(Icons.check_circle_rounded,
                         size: 44, color: AppColors.teal),
@@ -369,6 +337,34 @@ void showInviteSuccessSheet({
 
 // ── Shared date/time 2×2 grid ──────────────────────────────────────────────────
 
+DateTime? _tryParseDate(String text) {
+  if (text.trim().isEmpty) return null;
+  try {
+    return DateFormat('dd-MM-yyyy').parse(text.trim());
+  } catch (_) {
+    try {
+      return DateFormat('dd/MM/yyyy').parse(text.trim());
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+int? _parseTimeMinutes(String text) {
+  if (text.trim().isEmpty) return null;
+  try {
+    final dt = DateFormat.jm().parse(text.trim());
+    return dt.hour * 60 + dt.minute;
+  } catch (_) {
+    try {
+      final dt = DateFormat('HH:mm').parse(text.trim());
+      return dt.hour * 60 + dt.minute;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 class DateTimeSection extends StatelessWidget {
   final TextEditingController startDate, startTime, endDate, endTime;
   final void Function(DateTime) onStartDatePicked, onEndDatePicked;
@@ -398,11 +394,15 @@ class DateTimeSection extends StatelessWidget {
             controller: startDate,
             suffixIcon: const Icon(Icons.calendar_month, size: 18),
             onTap: () async {
+              final now = DateTime.now();
+              final today = DateTime(now.year, now.month, now.day);
+              final parsed = _tryParseDate(startDate.text);
+              final initial = (parsed != null && !parsed.isBefore(today)) ? parsed : today;
               final d = await showDatePicker(
                   context: context,
-                  initialDate: DateTime.now(),
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime(DateTime.now().year + 10));
+                  initialDate: initial,
+                  firstDate: today,
+                  lastDate: DateTime(now.year + 10));
               if (d != null) onStartDatePicked(d);
             },
             validator: (v) => v!.isEmpty ? 'Start date can not be empty' : null,
@@ -417,7 +417,23 @@ class DateTimeSection extends StatelessWidget {
             onTap: () async {
               final t = await showTimePicker(
                   context: context, initialTime: TimeOfDay.now());
-              if (t != null) onStartTimePicked(t);
+              if (t != null) {
+                final now = DateTime.now();
+                final parsedStart = _tryParseDate(startDate.text);
+                final isToday = parsedStart != null && Utils.isSameDay(parsedStart, now);
+                if (isToday) {
+                  final pickedMinutes = t.hour * 60 + t.minute;
+                  final nowMinutes = now.hour * 60 + now.minute;
+                  if (pickedMinutes < nowMinutes) {
+                    showErrorSnack(
+                      context: context,
+                      errorMessage: 'Cannot select a time in the past for today',
+                    );
+                    return;
+                  }
+                }
+                onStartTimePicked(t);
+              }
             },
             validator: (v) => v!.isEmpty ? 'Start time can not be empty' : null,
           )),
@@ -431,11 +447,21 @@ class DateTimeSection extends StatelessWidget {
             controller: endDate,
             suffixIcon: const Icon(Icons.calendar_month, size: 18),
             onTap: () async {
+              final now = DateTime.now();
+              final today = DateTime(now.year, now.month, now.day);
+              final parsedStart = _tryParseDate(startDate.text);
+              final minEnd = (parsedStart != null && !parsedStart.isBefore(today))
+                  ? parsedStart
+                  : today;
+              final parsedEnd = _tryParseDate(endDate.text);
+              final initial = (parsedEnd != null && !parsedEnd.isBefore(minEnd))
+                  ? parsedEnd
+                  : minEnd;
               final d = await showDatePicker(
                   context: context,
-                  initialDate: DateTime.now(),
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime(DateTime.now().year + 10));
+                  initialDate: initial,
+                  firstDate: minEnd,
+                  lastDate: DateTime(now.year + 10));
               if (d != null) onEndDatePicked(d);
             },
             validator: (v) => v!.isEmpty ? 'End date can not be empty' : null,
@@ -450,7 +476,38 @@ class DateTimeSection extends StatelessWidget {
             onTap: () async {
               final t = await showTimePicker(
                   context: context, initialTime: TimeOfDay.now());
-              if (t != null) onEndTimePicked(t);
+              if (t != null) {
+                final now = DateTime.now();
+                final parsedEnd = _tryParseDate(endDate.text);
+                final parsedStart = _tryParseDate(startDate.text);
+                final isToday = (parsedEnd != null && Utils.isSameDay(parsedEnd, now)) ||
+                    (parsedEnd == null && parsedStart != null && Utils.isSameDay(parsedStart, now));
+                if (isToday) {
+                  final pickedMin = t.hour * 60 + t.minute;
+                  final nowMin = now.hour * 60 + now.minute;
+                  if (pickedMin < nowMin) {
+                    showErrorSnack(
+                      context: context,
+                      errorMessage: 'Cannot select a time in the past for today',
+                    );
+                    return;
+                  }
+                }
+                if (parsedStart != null && parsedEnd != null && Utils.isSameDay(parsedStart, parsedEnd)) {
+                  final startMin = _parseTimeMinutes(startTime.text);
+                  if (startMin != null) {
+                    final endMin = t.hour * 60 + t.minute;
+                    if (endMin <= startMin) {
+                      showErrorSnack(
+                        context: context,
+                        errorMessage: 'End time must be after start time',
+                      );
+                      return;
+                    }
+                  }
+                }
+                onEndTimePicked(t);
+              }
             },
             validator: (v) => v!.isEmpty ? 'End time can not be empty' : null,
           )),
@@ -558,7 +615,7 @@ class InviteFormBody extends StatelessWidget {
   }
 }
 
-// ── Date/time 2×2 grid ─────────────────────────────────────────────────────────
+// ── Date/time 2×2 grid (delegates to DateTimeSection) ─────────────────────────
 
 class _DateTimeGrid extends StatelessWidget {
   final TextEditingController startDate, startTime, endDate, endTime;
@@ -579,74 +636,15 @@ class _DateTimeGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(children: [
-          Expanded(
-              child: InviteFormField(
-            label: 'Start Date',
-            hint: 'dd/mm/yy',
-            controller: startDate,
-            suffixIcon: const Icon(Icons.calendar_month, size: 18),
-            onTap: () async {
-              final d = await showDatePicker(
-                  context: context,
-                  initialDate: DateTime.now(),
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime(DateTime.now().year + 10));
-              if (d != null) onStartDatePicked(d);
-            },
-            validator: (v) => v!.isEmpty ? 'Start date can not be empty' : null,
-          )),
-          SizedBox(width: 3.w),
-          Expanded(
-              child: InviteFormField(
-            label: 'Start Time',
-            hint: '00:00 am',
-            controller: startTime,
-            suffixIcon: const Icon(CupertinoIcons.clock, size: 18),
-            onTap: () async {
-              final t = await showTimePicker(
-                  context: context, initialTime: TimeOfDay.now());
-              if (t != null) onStartTimePicked(t);
-            },
-            validator: (v) => v!.isEmpty ? 'Start time can not be empty' : null,
-          )),
-        ]),
-        SizedBox(height: 1.5.h),
-        Row(children: [
-          Expanded(
-              child: InviteFormField(
-            label: 'End Date',
-            hint: 'dd/mm/yy',
-            controller: endDate,
-            suffixIcon: const Icon(Icons.calendar_month, size: 18),
-            onTap: () async {
-              final d = await showDatePicker(
-                  context: context,
-                  initialDate: DateTime.now(),
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime(DateTime.now().year + 10));
-              if (d != null) onEndDatePicked(d);
-            },
-            validator: (v) => v!.isEmpty ? 'End date can not be empty' : null,
-          )),
-          SizedBox(width: 3.w),
-          Expanded(
-              child: InviteFormField(
-            label: 'End Time',
-            hint: '00:00 am',
-            controller: endTime,
-            suffixIcon: const Icon(CupertinoIcons.clock, size: 18),
-            onTap: () async {
-              final t = await showTimePicker(
-                  context: context, initialTime: TimeOfDay.now());
-              if (t != null) onEndTimePicked(t);
-            },
-            validator: (v) => v!.isEmpty ? 'End time can not be empty' : null,
-          )),
-        ]),
-      ],
+    return DateTimeSection(
+      startDate: startDate,
+      startTime: startTime,
+      endDate: endDate,
+      endTime: endTime,
+      onStartDatePicked: onStartDatePicked,
+      onStartTimePicked: onStartTimePicked,
+      onEndDatePicked: onEndDatePicked,
+      onEndTimePicked: onEndTimePicked,
     );
   }
 }
@@ -659,98 +657,13 @@ void showPinBottomSheet({
   required EstateUser userData,
   VoidCallback? onDismiss,
 }) {
-  showModalBottomSheet(
+  showVisitorPassBottomSheet(
     context: context,
-    backgroundColor: Colors.transparent,
-    builder: (_) => Container(
-      decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
-      child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(2))),
-              SizedBox(height: 3.h),
-
-              // Success icon
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.tealLight,
-                    border: Border.all(
-                        color: AppColors.teal.withValues(alpha: 0.3), width: 2)),
-                child: Icon(Icons.check_circle_rounded,
-                    size: 44, color: AppColors.teal),
-              ),
-              SizedBox(height: 2.h),
-              Text('Invite Created Successfully',
-                  style: TextStyle(
-                      fontSize: 14.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary)),
-              SizedBox(height: 0.8.h),
-              Text('Your invitation code is',
-                  style: TextStyle(
-                      fontSize: 11.rf, color: AppColors.textSecondary)),
-              SizedBox(height: 2.h),
-
-              // Code PIN display
-              Pinput(
-                length: 6,
-                enabled: false,
-                controller: TextEditingController(text: inviteCode.code),
-                defaultPinTheme: PinTheme(
-                  width: 13.w,
-                  height: 6.5.h,
-                  textStyle: TextStyle(
-                    fontSize: 16.rf,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.teal,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.tealLight,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.teal.withValues(alpha: 0.3)),
-                  ),
-                ),
-              ),
-              SizedBox(height: 2.h),
-
-              // Copy & Share actions
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                CodeIconBtn(
-                  icon: Icons.copy_rounded,
-                  onTap: () =>
-                       Clipboard.setData(ClipboardData(text: inviteCode.code)).then(
-                            (_) => showSuccessSnack(
-                                context: context, message: 'Copied to clipboard'),
-                          ),
-                ),
-                SizedBox(width: 3.w),
-                SvgIconBtn(
-                  asset: 'assets/icons/share_icon.svg',
-                  onTap: () => Share.share(
-                    '${userData.name} Has invited you to ${userData.address} on ${invite.startDateTime.formatDateMMMDYYY()} between ${invite.startDateTime.getTimeInAmAndPm()} and ${invite.endDateTime.getTimeInAmAndPm()} and your invite code is ${inviteCode.code}. Learn more on\nhttps://www.filterems.com',
-                  ),
-                ),
-              ]),
-              SizedBox(height: 3.h),
-            ],
-          ),
-        ),
-      ),
-    ),
-  ).then((_) => onDismiss?.call());
+    invite: invite,
+    inviteCode: inviteCode,
+    userData: userData,
+    onDismiss: onDismiss,
+  );
 }
 
 // ── showPinBottomSheet ─────────────────────────────────────────────────────────

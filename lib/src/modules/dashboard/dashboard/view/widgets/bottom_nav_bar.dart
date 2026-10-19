@@ -42,13 +42,10 @@ class BottomNavBar extends ConsumerWidget {
     final estateState = ref.watch(estateProvider);
     final estateFeatures = estateState.estate.valueOrNull?.features;
 
-    // Get feature flags from Estate (configured in Admin App) with user fallback
-    final meetingsEnabled =
-        estateFeatures?.meetings ?? liveUser?.features?.meetings ?? true;
-    final invitationsEnabled =
-        estateFeatures?.invitations ?? liveUser?.features?.invitations ?? true;
-    final panicEnabled =
-        estateFeatures?.panic ?? liveUser?.features?.panic ?? true;
+    // Get feature flags from Estate (configured in Admin App)
+    final meetingsEnabled = estateFeatures?.meetings ?? true;
+    final invitationsEnabled = estateFeatures?.invitations ?? true;
+    final panicEnabled = estateFeatures?.panic ?? true;
 
     // Member-specific restrictions
     final isMember = liveUser?.isMember ?? false;
@@ -141,10 +138,10 @@ class BottomNavBar extends ConsumerWidget {
                 active: false,
                 label: 'Meetings',
                 asset: AppAssets.meetingBnb,
-                onTap: !communityLocked
+                onTap: !communityLocked && meetingsEnabled && !memberBlocked
                     ? () => context.push(AppRoutes.meetings)
                     : null,
-                isEnabled: !communityLocked,
+                isEnabled: !communityLocked && meetingsEnabled && !memberBlocked,
               ),
               _FloatingAddButton(
                 onTap: invitationsEnabled && !memberBlocked
@@ -157,11 +154,11 @@ class BottomNavBar extends ConsumerWidget {
                 asset: AppAssets.panic,
                 isPanic: true,
                 label: 'Panic',
-                onTap: !communityLocked
+                onTap: !communityLocked && panicEnabled
                     ? () => _showModernPanicDialog(
                         context, ref, panicNotifier, panicState)
                     : null,
-                isEnabled: !communityLocked,
+                isEnabled: !communityLocked && panicEnabled,
               ),
               _NavIcon(
                 active: false,

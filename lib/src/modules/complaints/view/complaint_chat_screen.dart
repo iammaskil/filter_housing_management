@@ -286,7 +286,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               ? 'Technician'
               : (replyMsg.isManger ? 'Manager' : 'Resident'))
           : null,
-      repliedToImageUrl: replyMsg?.imageUrl,
+      repliedToImageUrl: replyMsg?.imageUrls.isNotEmpty == true ? replyMsg!.imageUrls.first : replyMsg?.imageUrl,
+                                                          repliedToImageUrls: replyMsg?.imageUrls.isNotEmpty == true ? replyMsg!.imageUrls : (replyMsg?.imageUrl.isNotEmpty == true ? [replyMsg!.imageUrl] : const []),
     );
 
     final storageRef = FirebaseStorage.instance
@@ -1148,7 +1149,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                   final data = e.data();
                                   data.isPending = e.metadata.hasPendingWrites;
                                   return data;
-                                }).where((c) => !c.deletedForUids.contains(myUid)).toList();
+                                }).where((c) => !c.deletedForUids.contains(myUid) && !c.isInternal).toList();
 
                                 final serverIds = conversations.map((c) => c.id).toSet();
                                 _pendingUploads.removeWhere((id, _) => serverIds.contains(id));
@@ -1193,7 +1194,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                 final reverseData =
                                     List<ComplaintConversation>.from(
                                         widget.complaintConversation)
-                                    .where((c) => !c.deletedForUids.contains(myUid))
+                                    .where((c) => !c.deletedForUids.contains(myUid) && !c.isInternal)
                                     .toList();
 
                                 final serverIds = reverseData.map((c) => c.id).toSet();
@@ -1513,22 +1514,53 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                               ],
                                             ),
                                           ),
-                                          if (_replyingTo!.imageUrl.isNotEmpty)
-                                            Container(
-                                              margin: const EdgeInsets.only(
-                                                  right: 12),
-                                              height: 36,
-                                              width: 36,
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
-                                                image: DecorationImage(
-                                                  image: CachedNetworkImageProvider(
-                                                      _replyingTo!.imageUrl),
-                                                  fit: BoxFit.cover,
+                                          Builder(
+                                            builder: (context) {
+                                              final rImgs = _replyingTo!.imageUrls.isNotEmpty
+                                                  ? _replyingTo!.imageUrls
+                                                  : (_replyingTo!.imageUrl.isNotEmpty ? [_replyingTo!.imageUrl] : <String>[]);
+                                              if (rImgs.isEmpty) return const SizedBox();
+                                              return Container(
+                                                margin: const EdgeInsets.only(right: 12),
+                                                child: Stack(
+                                                  children: [
+                                                    ClipRRect(
+                                                      borderRadius: BorderRadius.circular(4),
+                                                      child: CachedNetworkImage(
+                                                        imageUrl: rImgs.first,
+                                                        width: 36,
+                                                        height: 36,
+                                                        fit: BoxFit.cover,
+                                                      ),
+                                                    ),
+                                                    if (rImgs.length > 1)
+                                                      Positioned(
+                                                        right: 0,
+                                                        bottom: 0,
+                                                        child: Container(
+                                                          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                                                          decoration: BoxDecoration(
+                                                            color: Colors.black.withValues(alpha: 0.7),
+                                                            borderRadius: const BorderRadius.only(
+                                                              topLeft: Radius.circular(4),
+                                                              bottomRight: Radius.circular(4),
+                                                            ),
+                                                          ),
+                                                          child: Text(
+                                                            '+${rImgs.length}',
+                                                            style: const TextStyle(
+                                                              color: Colors.white,
+                                                              fontSize: 8,
+                                                              fontWeight: FontWeight.bold,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                  ],
                                                 ),
-                                              ),
-                                            ),
+                                              );
+                                            },
+                                          ),
                                           IconButton(
                                             icon: const Icon(Icons.close_rounded,
                                                 size: 18),

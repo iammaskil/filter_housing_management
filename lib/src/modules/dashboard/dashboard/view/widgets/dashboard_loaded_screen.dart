@@ -159,12 +159,12 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
         .takeAction(ref.read(authRepositoryProvider), context);
     final notification = ref.read(notificationControllerProvider);
 
-    // Feature flags from Estate (configured in Admin App) with user fallback
+    // Feature flags from Estate (configured in Admin App)
     final estateFeatures = estateState.estate.valueOrNull?.features;
-    final invitationsEnabled = estateFeatures?.invitations ?? liveUser?.features?.invitations ?? true;
-    final meetingsEnabled = estateFeatures?.meetings ?? liveUser?.features?.meetings ?? true;
-    final complaintsEnabled = estateFeatures?.complaints ?? liveUser?.features?.complaints ?? true;
-    final pollsEnabled = estateFeatures?.polls ?? liveUser?.features?.polls ?? true;
+    final invitationsEnabled = estateFeatures?.invitations ?? true;
+    final meetingsEnabled = estateFeatures?.meetings ?? true;
+    final complaintsEnabled = estateFeatures?.complaints ?? true;
+    final pollsEnabled = estateFeatures?.polls ?? true;
 
     return Scaffold(
       backgroundColor: _kBodyBg,

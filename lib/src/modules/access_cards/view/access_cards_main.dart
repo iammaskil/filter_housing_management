@@ -16,8 +16,7 @@ class AccessCardsMain extends ConsumerWidget {
     final userState = ref.watch(userProvider);
     final estateState = ref.watch(estateProvider);
     final estateFeatures = estateState.estate.valueOrNull?.features;
-    final accessCardsEnabled =
-        estateFeatures?.accessCards ?? userState.user.value?.features?.accessCards ?? true;
+    final accessCardsEnabled = estateFeatures?.accessCards ?? true;
 
     if (!accessCardsEnabled) {
       return Scaffold(

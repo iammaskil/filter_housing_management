@@ -15,6 +15,9 @@ import 'package:filter_housing_management_app/src/modules/settings/view/edit_pas
 import 'package:filter_housing_management_app/src/modules/settings/view/facility_rules_screen.dart';
 import 'package:filter_housing_management_app/src/modules/terms/view/terms_of_service_screen.dart';
 import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
+import 'package:filter_housing_management_app/src/common/services/passcode_service.dart';
+import 'package:filter_housing_management_app/src/modules/settings/view/passcode/passcode_landing_screen.dart';
+import 'package:filter_housing_management_app/src/modules/settings/view/passcode/passcode_verify_gate_screen.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/property_details_screen.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
@@ -75,7 +78,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
 
                   SizedBox(height: 3.h),
-                                    SizedBox(height: 3.h),
+                  SizedBox(height: 3.h),
 
                   // ── General settings ──────────────────────────
                   SectionLabel(title: 'ACCOUNT'),
@@ -101,11 +104,35 @@ class SettingsScreen extends ConsumerWidget {
                               builder: (_) => ChangePasswordScreen()),
                         ),
                       ),
-                      const _SettingsToggleItem(
-                        icon: Icons.fingerprint_rounded,
-                        label: 'Biometric Login',
+                      _SettingsItem(
+                        icon: Icons.pin_outlined,
+                        label: 'Passcode Lock',
+                        onTap: () async {
+                          final service = ref.read(passcodeServiceProvider);
+                          final isEnabled = await service.isPasscodeEnabled();
+                          if (!context.mounted) return;
+                          if (isEnabled) {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const PasscodeVerifyGateScreen(),
+                              ),
+                            );
+                          } else {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const PasscodeLandingScreen(),
+                              ),
+                            );
+                          }
+                        },
                       ),
-                      if (ref.watch(estateProvider).estate.valueOrNull?.isAutomatedPayments ?? false)
+                      if (ref
+                              .watch(estateProvider)
+                              .estate
+                              .valueOrNull
+                              ?.isAutomatedPayments ??
+                          false)
                         _SettingsItem(
                           icon: Icons.home_work_outlined,
                           label: 'Property Details',
@@ -128,7 +155,8 @@ class SettingsScreen extends ConsumerWidget {
                         icon: Icons.call_outlined,
                         label: 'Estate Contact',
                         onTap: () {
-                          final estate = ref.read(estateProvider).estate.valueOrNull;
+                          final estate =
+                              ref.read(estateProvider).estate.valueOrNull;
                           if (estate != null) {
                             showModalBottomSheet(
                               context: context,
@@ -136,10 +164,16 @@ class SettingsScreen extends ConsumerWidget {
                               isScrollControlled: true,
                               builder: (context) {
                                 return Container(
-                                  padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, MediaQuery.of(context).padding.bottom + 2.5.h),
+                                  padding: EdgeInsets.fromLTRB(
+                                      5.w,
+                                      2.h,
+                                      5.w,
+                                      MediaQuery.of(context).padding.bottom +
+                                          2.5.h),
                                   decoration: const BoxDecoration(
                                     color: Colors.white,
-                                    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                                    borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(28)),
                                   ),
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -149,7 +183,8 @@ class SettingsScreen extends ConsumerWidget {
                                         height: 4,
                                         decoration: BoxDecoration(
                                           color: Colors.grey.shade300,
-                                          borderRadius: BorderRadius.circular(10),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
                                         ),
                                       ),
                                       SizedBox(height: 2.5.h),
@@ -157,10 +192,12 @@ class SettingsScreen extends ConsumerWidget {
                                         width: 56,
                                         height: 56,
                                         decoration: BoxDecoration(
-                                          color: AppColors.teal.withValues(alpha: 0.1),
+                                          color: AppColors.teal
+                                              .withValues(alpha: 0.1),
                                           shape: BoxShape.circle,
                                         ),
-                                        child: Icon(Icons.support_agent_rounded, color: AppColors.teal, size: 28),
+                                        child: Icon(Icons.support_agent_rounded,
+                                            color: AppColors.teal, size: 28),
                                       ),
                                       SizedBox(height: 1.5.h),
                                       Text(
@@ -183,18 +220,32 @@ class SettingsScreen extends ConsumerWidget {
                                       SizedBox(height: 2.5.h),
                                       Builder(
                                         builder: (context) {
-                                          final displayEmail = estate.useNormalContactDetails ? estate.email : estate.contactEmail;
-                                          final displayPhone = estate.useNormalContactDetails ? estate.phoneNumber : estate.contactPhone;
+                                          final displayEmail =
+                                              estate.useNormalContactDetails
+                                                  ? estate.email
+                                                  : estate.contactEmail;
+                                          final displayPhone =
+                                              estate.useNormalContactDetails
+                                                  ? estate.phoneNumber
+                                                  : estate.contactPhone;
 
-                                          final hasEmail = displayEmail != null && displayEmail.trim().isNotEmpty;
-                                          final hasPhone = displayPhone != null && displayPhone.trim().isNotEmpty;
+                                          final hasEmail = displayEmail !=
+                                                  null &&
+                                              displayEmail.trim().isNotEmpty;
+                                          final hasPhone = displayPhone !=
+                                                  null &&
+                                              displayPhone.trim().isNotEmpty;
 
                                           if (!hasEmail && !hasPhone) {
                                             return Padding(
-                                              padding: EdgeInsets.symmetric(vertical: 2.h),
+                                              padding: EdgeInsets.symmetric(
+                                                  vertical: 2.h),
                                               child: Text(
                                                 'No contact details provided for this estate.',
-                                                style: TextStyle(fontSize: 12.rf, color: AppColors.textSecondary),
+                                                style: TextStyle(
+                                                    fontSize: 12.rf,
+                                                    color: AppColors
+                                                        .textSecondary),
                                               ),
                                             );
                                           }
@@ -203,74 +254,166 @@ class SettingsScreen extends ConsumerWidget {
                                             children: [
                                               if (hasEmail)
                                                 _ContactCard(
-                                                  icon: Icons.alternate_email_rounded,
+                                                  icon: Icons
+                                                      .alternate_email_rounded,
                                                   label: 'Email Support',
                                                   value: displayEmail.trim(),
-                                                  actionIcon: Icons.open_in_new_rounded,
-                                                  onTap: () => launchUrl(Uri.parse('mailto:${displayEmail.trim()}')),
+                                                  actionIcon:
+                                                      Icons.open_in_new_rounded,
+                                                  onTap: () => launchUrl(Uri.parse(
+                                                      'mailto:${displayEmail.trim()}')),
                                                 ),
-                                              if (hasEmail && hasPhone) SizedBox(height: 1.5.h),
+                                              if (hasEmail && hasPhone)
+                                                SizedBox(height: 1.5.h),
                                               if (hasPhone)
                                                 _ContactCard(
-                                                  icon: Icons.phone_in_talk_rounded,
+                                                  icon: Icons
+                                                      .phone_in_talk_rounded,
                                                   label: 'Phone Support',
                                                   value: displayPhone.trim(),
-                                                  actionIcon: estate.isContactPhoneWhatsApp
-                                                      ? Icons.chat_bubble_outline_rounded
+                                                  actionIcon: estate
+                                                          .isContactPhoneWhatsApp
+                                                      ? Icons
+                                                          .chat_bubble_outline_rounded
                                                       : Icons.call_rounded,
                                                   onTap: () {
-                                                    if (estate.isContactPhoneWhatsApp) {
+                                                    if (estate
+                                                        .isContactPhoneWhatsApp) {
                                                       showModalBottomSheet(
                                                         context: context,
-                                                        backgroundColor: Colors.white,
-                                                        shape: const RoundedRectangleBorder(
-                                                          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                                                        backgroundColor:
+                                                            Colors.white,
+                                                        shape:
+                                                            const RoundedRectangleBorder(
+                                                          borderRadius:
+                                                              BorderRadius.vertical(
+                                                                  top: Radius
+                                                                      .circular(
+                                                                          24)),
                                                         ),
                                                         builder: (ctx) {
                                                           return SafeArea(
                                                             child: Padding(
-                                                              padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+                                                              padding: EdgeInsets
+                                                                  .symmetric(
+                                                                      horizontal:
+                                                                          4.w,
+                                                                      vertical:
+                                                                          2.h),
                                                               child: Column(
-                                                                mainAxisSize: MainAxisSize.min,
+                                                                mainAxisSize:
+                                                                    MainAxisSize
+                                                                        .min,
                                                                 children: [
                                                                   Container(
                                                                     width: 40,
                                                                     height: 4,
-                                                                    decoration: BoxDecoration(
-                                                                      color: Colors.grey.shade300,
-                                                                      borderRadius: BorderRadius.circular(10),
+                                                                    decoration:
+                                                                        BoxDecoration(
+                                                                      color: Colors
+                                                                          .grey
+                                                                          .shade300,
+                                                                      borderRadius:
+                                                                          BorderRadius.circular(
+                                                                              10),
                                                                     ),
                                                                   ),
-                                                                  SizedBox(height: 2.h),
+                                                                  SizedBox(
+                                                                      height:
+                                                                          2.h),
                                                                   ListTile(
-                                                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                                                    tileColor: AppColors.teal.withValues(alpha: 0.06),
-                                                                    leading: Icon(Icons.phone_rounded, color: AppColors.teal),
-                                                                    title: const Text('Call Number', style: TextStyle(fontWeight: FontWeight.w700)),
-                                                                    subtitle: Text(displayPhone.trim(), style: TextStyle(fontSize: 11.rf)),
-                                                                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                                                                    shape: RoundedRectangleBorder(
+                                                                        borderRadius:
+                                                                            BorderRadius.circular(14)),
+                                                                    tileColor: AppColors
+                                                                        .teal
+                                                                        .withValues(
+                                                                            alpha:
+                                                                                0.06),
+                                                                    leading: Icon(
+                                                                        Icons
+                                                                            .phone_rounded,
+                                                                        color: AppColors
+                                                                            .teal),
+                                                                    title: const Text(
+                                                                        'Call Number',
+                                                                        style: TextStyle(
+                                                                            fontWeight:
+                                                                                FontWeight.w700)),
+                                                                    subtitle: Text(
+                                                                        displayPhone
+                                                                            .trim(),
+                                                                        style: TextStyle(
+                                                                            fontSize:
+                                                                                11.rf)),
+                                                                    trailing: const Icon(
+                                                                        Icons
+                                                                            .arrow_forward_ios_rounded,
+                                                                        size:
+                                                                            14),
                                                                     onTap: () {
-                                                                      Navigator.pop(ctx);
-                                                                      launchUrl(Uri.parse('tel:${displayPhone.trim()}'));
+                                                                      Navigator
+                                                                          .pop(
+                                                                              ctx);
+                                                                      launchUrl(
+                                                                          Uri.parse(
+                                                                              'tel:${displayPhone.trim()}'));
                                                                     },
                                                                   ),
-                                                                  SizedBox(height: 1.h),
+                                                                  SizedBox(
+                                                                      height:
+                                                                          1.h),
                                                                   ListTile(
-                                                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                                                    tileColor: const Color(0xFF25D366).withValues(alpha: 0.08),
-                                                                    leading: const FaIcon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366)),
-                                                                    title: const Text('Chat on WhatsApp', style: TextStyle(fontWeight: FontWeight.w700)),
-                                                                    subtitle: const Text('Instant chat with estate desk'),
-                                                                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                                                                    shape: RoundedRectangleBorder(
+                                                                        borderRadius:
+                                                                            BorderRadius.circular(14)),
+                                                                    tileColor: const Color(
+                                                                            0xFF25D366)
+                                                                        .withValues(
+                                                                            alpha:
+                                                                                0.08),
+                                                                    leading: const FaIcon(
+                                                                        FontAwesomeIcons
+                                                                            .whatsapp,
+                                                                        color: Color(
+                                                                            0xFF25D366)),
+                                                                    title: const Text(
+                                                                        'Chat on WhatsApp',
+                                                                        style: TextStyle(
+                                                                            fontWeight:
+                                                                                FontWeight.w700)),
+                                                                    subtitle:
+                                                                        const Text(
+                                                                            'Instant chat with estate desk'),
+                                                                    trailing: const Icon(
+                                                                        Icons
+                                                                            .arrow_forward_ios_rounded,
+                                                                        size:
+                                                                            14),
                                                                     onTap: () {
-                                                                      Navigator.pop(ctx);
-                                                                      String cleanNumber = displayPhone.trim().replaceAll(RegExp(r'[^\d+]'), '');
-                                                                      if (cleanNumber.startsWith('+')) {
-                                                                        cleanNumber = cleanNumber.substring(1);
-                                                                      } else if (cleanNumber.startsWith('0') && cleanNumber.length == 11) {
-                                                                        cleanNumber = '234${cleanNumber.substring(1)}';
+                                                                      Navigator
+                                                                          .pop(
+                                                                              ctx);
+                                                                      String cleanNumber = displayPhone
+                                                                          .trim()
+                                                                          .replaceAll(
+                                                                              RegExp(r'[^\d+]'),
+                                                                              '');
+                                                                      if (cleanNumber
+                                                                          .startsWith(
+                                                                              '+')) {
+                                                                        cleanNumber =
+                                                                            cleanNumber.substring(1);
+                                                                      } else if (cleanNumber.startsWith(
+                                                                              '0') &&
+                                                                          cleanNumber.length ==
+                                                                              11) {
+                                                                        cleanNumber =
+                                                                            '234${cleanNumber.substring(1)}';
                                                                       }
-                                                                      launchUrl(Uri.parse('https://wa.me/$cleanNumber'));
+                                                                      launchUrl(
+                                                                          Uri.parse(
+                                                                              'https://wa.me/$cleanNumber'));
                                                                     },
                                                                   ),
                                                                 ],
@@ -280,7 +423,8 @@ class SettingsScreen extends ConsumerWidget {
                                                         },
                                                       );
                                                     } else {
-                                                      launchUrl(Uri.parse('tel:${displayPhone.trim()}'));
+                                                      launchUrl(Uri.parse(
+                                                          'tel:${displayPhone.trim()}'));
                                                     }
                                                   },
                                                 ),
@@ -297,8 +441,10 @@ class SettingsScreen extends ConsumerWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                content: const Text('Estate details not available yet.'),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12)),
+                                content: const Text(
+                                    'Estate details not available yet.'),
                               ),
                             );
                           }
@@ -319,7 +465,8 @@ class SettingsScreen extends ConsumerWidget {
                         label: 'Terms of Service & Privacy Policy',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => const TermsOfServiceScreen(isReadOnly: true),
+                            builder: (_) =>
+                                const TermsOfServiceScreen(isReadOnly: true),
                           ),
                         ),
                       ),
@@ -328,7 +475,7 @@ class SettingsScreen extends ConsumerWidget {
                         label: 'Rate Us',
                         onTap: () async {
                           final launchString =
-                              Uri.parse('https://filterems.com');
+                              Uri.parse('https://filter.com.ng');
                           try {
                             if (!await canLaunchUrl(launchString)) {
                               await launchUrl(launchString);
@@ -701,7 +848,10 @@ class _ContactUsFooterState extends State<_ContactUsFooter> {
       final packageInfo = await PackageInfo.fromPlatform();
       _appVersion = 'v${packageInfo.version} (${packageInfo.buildNumber})';
 
-      final doc = await FirebaseFirestore.instance.collection('system_settings').doc('platform_support').get();
+      final doc = await FirebaseFirestore.instance
+          .collection('system_settings')
+          .doc('platform_support')
+          .get();
       if (doc.exists && doc.data() != null) {
         setState(() {
           _supportConfig = doc.data()!;
@@ -719,7 +869,8 @@ class _ContactUsFooterState extends State<_ContactUsFooter> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const SizedBox(height: 50, child: Center(child: CircularProgressIndicator()));
+      return const SizedBox(
+          height: 50, child: Center(child: CircularProgressIndicator()));
     }
 
     final facebook = _supportConfig['facebook'] as String?;
@@ -780,10 +931,12 @@ class _ContactUsFooterState extends State<_ContactUsFooter> {
                   icon: FontAwesomeIcons.whatsapp,
                   color: const Color(0xFF25D366),
                   onTap: () {
-                    String cleanNumber = whatsapp!.replaceAll(RegExp(r'[^\d+]'), '');
+                    String cleanNumber =
+                        whatsapp!.replaceAll(RegExp(r'[^\d+]'), '');
                     if (cleanNumber.startsWith('+')) {
                       cleanNumber = cleanNumber.substring(1);
-                    } else if (cleanNumber.startsWith('0') && cleanNumber.length == 11) {
+                    } else if (cleanNumber.startsWith('0') &&
+                        cleanNumber.length == 11) {
                       cleanNumber = '234${cleanNumber.substring(1)}';
                     }
                     launchUrl(Uri.parse('https://wa.me/$cleanNumber'));
@@ -817,7 +970,8 @@ class _SocialIcon extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
 
-  const _SocialIcon({required this.icon, required this.color, required this.onTap});
+  const _SocialIcon(
+      {required this.icon, required this.color, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -830,7 +984,9 @@ class _SocialIcon extends StatelessWidget {
           color: color.withValues(alpha: 0.1),
           shape: BoxShape.circle,
         ),
-        child: icon is IconData ? Icon(icon as IconData, color: color, size: 20) : FaIcon(icon, color: color, size: 20),
+        child: icon is IconData
+            ? Icon(icon as IconData, color: color, size: 20)
+            : FaIcon(icon, color: color, size: 20),
       ),
     );
   }
@@ -930,4 +1086,3 @@ class _ContactCard extends StatelessWidget {
     );
   }
 }
-
