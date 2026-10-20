@@ -1,5 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -154,16 +155,16 @@ class RentInfoCard extends ConsumerWidget {
                             Text(
                               'Rent',
                               style: TextStyle(
-                                fontSize: 15.5.sp,
+                                fontSize: 15.rf,
                                 fontWeight: FontWeight.w800,
                                 color: _kTextDark,
                               ),
                             ),
-                            SizedBox(width: 2.w),
+                            const SizedBox(width: 8),
                             // Status badge
                             Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 2.w, vertical: 0.3.h),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: statusColor.withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(20),
@@ -174,12 +175,12 @@ class RentInfoCard extends ConsumerWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(statusIcon,
-                                      color: statusColor, size: 14.sp),
-                                  SizedBox(width: 1.w),
+                                      color: statusColor, size: 14),
+                                  const SizedBox(width: 4),
                                   Text(
                                     statusLabel,
                                     style: TextStyle(
-                                      fontSize: 12.sp,
+                                      fontSize: 11.rf,
                                       fontWeight: FontWeight.w800,
                                       color: statusColor,
                                     ),
@@ -189,16 +190,16 @@ class RentInfoCard extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        SizedBox(height: 0.5.h),
+                        const SizedBox(height: 4),
                         Row(
                           children: [
-                            Icon(Icons.calendar_today_rounded,
-                                size: 14.sp, color: _kTextMuted),
-                            SizedBox(width: 1.w),
+                            const Icon(Icons.calendar_today_rounded,
+                                size: 14, color: _kTextMuted),
+                            const SizedBox(width: 4),
                             Text(
                               'Due ${config.nextRentDueDate != null ? dateFormat.format(config.nextRentDueDate!) : 'N/A'}',
                               style: TextStyle(
-                                fontSize: 12.sp,
+                                fontSize: 11.rf,
                                 color: _kTextMuted,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -216,16 +217,16 @@ class RentInfoCard extends ConsumerWidget {
                       Text(
                         currencyFormat.format(config.rentAmount ?? 0),
                         style: TextStyle(
-                          fontSize: 16.sp,
+                          fontSize: 15.5.rf,
                           fontWeight: FontWeight.w900,
                           color: _kTextDark,
                           letterSpacing: -0.3,
                         ),
                       ),
-                      SizedBox(height: 0.3.h),
+                      const SizedBox(height: 3),
                       Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 1.8.w, vertical: 0.2.h),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF4F7FB),
                           borderRadius: BorderRadius.circular(20),
@@ -233,7 +234,7 @@ class RentInfoCard extends ConsumerWidget {
                         child: Text(
                           config.billingFrequency.name,
                           style: TextStyle(
-                            fontSize: 12.sp,
+                            fontSize: 10.5.rf,
                             fontWeight: FontWeight.w700,
                             color: _kTextMuted,
                           ),

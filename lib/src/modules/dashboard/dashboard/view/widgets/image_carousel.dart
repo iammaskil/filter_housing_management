@@ -39,7 +39,7 @@ class ImageCarousel extends ConsumerWidget {
               children: [
                 2.sH(),
                 SizedBox(
-                  height: 20.h,
+                  height: 20.h.clamp(140.0, 220.0),
                   child: CarouselSlider.builder(
                     itemCount: sortedList.length,
                     itemBuilder:

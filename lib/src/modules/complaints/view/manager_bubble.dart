@@ -61,6 +61,9 @@ class ManagerBubble extends StatelessWidget {
     const topRight = 18.0;
     const bottomRight = 18.0;
 
+    // Clamped bubble width so bubbles don't stretch excessively on tablets
+    final maxBubbleWidth = 72.w.clamp(260.0, 480.0).toDouble();
+
     return Align(
       alignment: Alignment.centerLeft,
       child: Row(
@@ -72,7 +75,7 @@ class ManagerBubble extends StatelessWidget {
           IntrinsicWidth(
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: 72.w,
+                maxWidth: maxBubbleWidth,
                 minWidth: 0,
               ),
               child: Column(
@@ -149,12 +152,7 @@ class ManagerBubble extends StatelessWidget {
                             // ── Voice Note ──
                             if (hasVoiceNote)
                               Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  2.5.w,
-                                  showImage ? 0.8.h : 1.h,
-                                  2.5.w,
-                                  0,
-                                ),
+                                padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                                 child: VoiceNotePlayer(
                                   audioUrl: conversation.voiceNoteUrl!,
                                   durationSeconds:
@@ -170,22 +168,21 @@ class ManagerBubble extends StatelessWidget {
                             if (hasMessage)
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
-                                  3.5.w,
-                                  showImage ? 0.8.h : (hasReply ? 0.6.h : 1.h),
-                                  5.w,
+                                  14,
+                                  showImage ? 8 : (hasReply ? 6 : 9),
+                                  16,
                                   0,
                                 ),
                                 child: _MessageText(
                                   text: conversation.message,
                                   color: const Color(0xFF1C1E24),
-                                  maxTextWidth: 72.w - 8.5.w,
+                                  maxTextWidth: maxBubbleWidth - 30.0,
                                 ),
                               ),
 
                             //  Timestamp (inside bubble, right-aligned)
                             Padding(
-                              padding:
-                                  EdgeInsets.fromLTRB(8.w, 0.3.h, 2.5.w, 0.8.h),
+                              padding: const EdgeInsets.fromLTRB(18, 3, 10, 6),
                               child: Align(
                                 alignment: Alignment.centerRight,
                                 child: Row(
@@ -193,7 +190,7 @@ class ManagerBubble extends StatelessWidget {
                                   children: [
                                     if (conversation.isEdited == true)
                                       Text(
-                                        'edited Â· ',
+                                        'edited ',
                                         style: TextStyle(
                                           color: const Color(0xFF9CA3AF),
                                           fontSize: 7.rf,
@@ -425,7 +422,8 @@ class _MessageTextState extends State<_MessageText> {
       fontWeight: FontWeight.w400,
     );
 
-    final availableWidth = widget.maxTextWidth ?? (72.w - 8.5.w);
+    final bubbleLimit = 72.w.clamp(260.0, 480.0).toDouble();
+    final availableWidth = widget.maxTextWidth ?? (bubbleLimit - 30.0);
 
     final textPainter = TextPainter(
       text: TextSpan(text: widget.text, style: style),

@@ -10,6 +10,7 @@ import 'package:filter_housing_management_app/src/modules/notifications/utils/re
 import 'package:filter_housing_management_app/src/modules/meetings/controller/meeting_controller.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -56,7 +57,6 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
   Set<String> _dismissedMeetingIds = {};
   Set<String> _dismissedNotificationIds = {};
 
-  static const _navy = Color(0xFF1A1A2E);
   static const _meetingAccent = Color(0xFFD97706);
   static const _featureAccent = Color(0xFF0D9B8A);
 
@@ -368,7 +368,7 @@ class _BannerShell extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: 6.5.h,
+              height: 54,
               child: PageView.builder(
                 controller: pageController,
                 itemCount: items.length * 100,
@@ -376,22 +376,23 @@ class _BannerShell extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final item = items[index % items.length];
                   return Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Row(
                       children: [
                         Container(
-                          padding: EdgeInsets.all(2.w),
+                          padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
                             color: item.accentColor,
                             shape: BoxShape.circle,
                           ),
                           child:
-                              Icon(item.icon, color: Colors.white, size: 16.sp),
+                              Icon(item.icon, color: Colors.white, size: 18),
                         ),
-                        SizedBox(width: 2.8.w),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
@@ -399,7 +400,7 @@ class _BannerShell extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 13.5.sp,
+                                  fontSize: 13.rf,
                                   fontWeight: FontWeight.w700,
                                   color: _navy,
                                 ),
@@ -409,7 +410,7 @@ class _BannerShell extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 12.sp,
+                                  fontSize: 11.rf,
                                   fontWeight: FontWeight.w500,
                                   color: _navy.withValues(alpha: 0.55),
                                 ),
@@ -419,7 +420,7 @@ class _BannerShell extends StatelessWidget {
                         ),
                         Icon(Icons.chevron_right_rounded,
                             color: _navy.withValues(alpha: 0.25), size: 18),
-                        SizedBox(width: 1.5.w),
+                        const SizedBox(width: 6),
                         GestureDetector(
                           onTap: item.onDismiss,
                           child: Icon(Icons.close_rounded,

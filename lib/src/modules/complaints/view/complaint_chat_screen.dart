@@ -81,7 +81,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   int _lastMessageCount = 0;
   List<ComplaintConversation> _latestConversations = [];
   final focusNode = FocusNode();
-  List<File> _selectedImages = [];
+  final List<File> _selectedImages = [];
   bool _isRecordingVoice = false;
   final Map<String, _PendingUploadItem> _pendingUploads = {};
 
@@ -817,9 +817,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 scrolledUnderElevation: 0,
                 backgroundColor: AppColors.bgBase,
                 surfaceTintColor: AppColors.bgBase,
-                leadingWidth: 12.w,
+                leadingWidth: 54,
                 leading: Padding(
-                  padding: EdgeInsets.only(left: 3.w),
+                  padding: const EdgeInsets.only(left: 10),
                   child: CircleBackButton(
                     onTap: () => Navigator.pop(context),
                   ),
@@ -828,8 +828,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 title: Row(
                   children: [
                     Container(
-                      height: 10.5.w,
-                      width: 10.5.w,
+                      height: 40,
+                      width: 40,
                       padding: const EdgeInsets.all(2),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -862,7 +862,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                         ),
                       ),
                     ),
-                    SizedBox(width: 3.w),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -968,9 +968,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                       // Sleek top info bar
                       Container(
                         width: double.infinity,
-                        margin: EdgeInsets.fromLTRB(3.w, 0, 3.w, 1.2.h),
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 4.w, vertical: 1.5.h),
+                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
                         decoration: _softCardDecoration(radius: 18),
                         child: Row(
                           children: [
@@ -983,7 +983,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                               child: Icon(Icons.topic_outlined,
                                   size: 16, color: AppColors.primary),
                             ),
-                            SizedBox(width: 2.5.w),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 complaint.subjectOfMatter,
@@ -996,7 +996,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            SizedBox(width: 2.w),
+                            const SizedBox(width: 8),
                             if (complaint.priority != null) ...[
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -1031,8 +1031,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                       if (complaint.status == StatusType.pendingSignoff)
                         Container(
                           width: double.infinity,
-                          margin: EdgeInsets.fromLTRB(3.w, 0, 3.w, 1.2.h),
-                          padding: EdgeInsets.all(4.w),
+                          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          padding: const EdgeInsets.all(16),
                           decoration: _softCardDecoration(
                                   color: AppColors.teal.withValues(alpha: 0.06),
                                   radius: 18)
@@ -1312,7 +1312,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                               top: BorderSide(color: AppColors.border),
                             ),
                           ),
-                          padding: EdgeInsets.fromLTRB(3.w, 1.5.h, 3.w, 2.h),
+                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
                           child: SafeArea(
                             top: false,
                             child: Column(
@@ -1719,9 +1719,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                 focusedErrorBorder:
                                                     InputBorder.none,
                                                 contentPadding:
-                                                    EdgeInsets.symmetric(
-                                                  horizontal: 4.w,
-                                                  vertical: 1.4.h,
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 16,
+                                                  vertical: 10,
                                                 ),
                                                 hintStyle: TextStyle(
                                                   fontSize: 11.rf,

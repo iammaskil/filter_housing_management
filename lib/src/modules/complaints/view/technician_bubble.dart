@@ -52,6 +52,9 @@ class TechnicianBubble extends StatelessWidget {
 
     const accentColor = Color(0xFFD97706); // Amber / Technician color
 
+    // Clamped bubble width so bubbles don't stretch excessively on tablets
+    final maxBubbleWidth = 72.w.clamp(260.0, 480.0).toDouble();
+
     return Align(
       alignment: Alignment.centerLeft,
       child: Row(
@@ -61,7 +64,7 @@ class TechnicianBubble extends StatelessWidget {
           IntrinsicWidth(
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: 72.w,
+                maxWidth: maxBubbleWidth,
                 minWidth: 0,
               ),
               child: Column(
@@ -172,12 +175,7 @@ class TechnicianBubble extends StatelessWidget {
                             // ── Voice Note ──
                             if (hasVoiceNote)
                               Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  2.5.w,
-                                  1.h,
-                                  2.5.w,
-                                  0,
-                                ),
+                                padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                                 child: VoiceNotePlayer(
                                   audioUrl: conversation.voiceNoteUrl!,
                                   durationSeconds:
@@ -194,22 +192,21 @@ class TechnicianBubble extends StatelessWidget {
                             if (hasMessage)
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
-                                  3.5.w,
-                                  showImage || hasVoiceNote ? 0.8.h : 1.h,
-                                  3.5.w,
+                                  14,
+                                  showImage || hasVoiceNote ? 8 : 10,
+                                  14,
                                   0,
                                 ),
                                 child: _MessageText(
                                   text: conversation.message,
                                   accentColor: accentColor,
-                                  maxTextWidth: 72.w - 7.w,
+                                  maxTextWidth: maxBubbleWidth - 28.0,
                                 ),
                               ),
 
                             // ── Timestamp ──
                             Padding(
-                              padding:
-                                  EdgeInsets.fromLTRB(8.w, 0.4.h, 2.5.w, 0.8.h),
+                              padding: const EdgeInsets.fromLTRB(18, 3, 10, 6),
                               child: Align(
                                 alignment: Alignment.centerRight,
                                 child: Row(
@@ -273,7 +270,8 @@ class _MessageTextState extends State<_MessageText> {
       height: 1.4,
     );
 
-    final availableWidth = widget.maxTextWidth ?? (72.w - 7.w);
+    final bubbleLimit = 72.w.clamp(260.0, 480.0).toDouble();
+    final availableWidth = widget.maxTextWidth ?? (bubbleLimit - 28.0);
 
     final textPainter = TextPainter(
       text: TextSpan(text: widget.text, style: style),

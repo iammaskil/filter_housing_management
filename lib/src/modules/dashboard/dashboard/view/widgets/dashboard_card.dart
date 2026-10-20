@@ -1,7 +1,7 @@
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:sizer/sizer.dart';
 
 import '../../../../../common/theme/text_style.dart';
 
@@ -39,7 +39,7 @@ class DashboardCard extends StatelessWidget {
         opacity: isEnabled ? 1.0 : 0.55,
         duration: const Duration(milliseconds: 200),
         child: Container(
-          constraints: BoxConstraints(minHeight: 15.h),
+          constraints: const BoxConstraints(minHeight: 125),
           width: double.infinity,
           decoration: BoxDecoration(
             color: isEnabled ? color : color.withValues(alpha: 0.5),
@@ -51,11 +51,11 @@ class DashboardCard extends StatelessWidget {
               children: [
                 // Decorative orb — bottom right
                 Positioned(
-                  bottom: -3.w,
-                  right: -3.w,
+                  bottom: -15,
+                  right: -15,
                   child: Container(
-                    width: 18.w,
-                    height: 18.w,
+                    width: 75,
+                    height: 75,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Colors.white.withValues(alpha: 0.10),
@@ -66,7 +66,7 @@ class DashboardCard extends StatelessWidget {
                 // Content
                 Padding(
                   padding:
-                      EdgeInsets.symmetric(horizontal: 3.8.w, vertical: 2.h),
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -74,7 +74,7 @@ class DashboardCard extends StatelessWidget {
                     children: [
                       // Icon container
                       Container(
-                        padding: EdgeInsets.all(2.8.w),
+                        padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.22),
                           borderRadius: BorderRadius.circular(14),
@@ -92,26 +92,30 @@ class DashboardCard extends StatelessWidget {
                         ),
                       ),
 
-                      SizedBox(height: 1.4.h),
+                      const SizedBox(height: 10),
 
                       Text(
                         title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.cardTitle.copyWith(
                           fontWeight: FontWeight.w800,
-                          fontSize: 13.5.sp,
+                          fontSize: 14.rf,
                           color: Colors.white,
                           letterSpacing: 0.1,
                         ),
                       ),
 
-                      SizedBox(height: 0.4.h),
+                      const SizedBox(height: 4),
 
                       Flexible(
                         child: Text(
                           subTitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.hintText.copyWith(
                             fontWeight: FontWeight.w500,
-                            fontSize: 12.sp,
+                            fontSize: 10.5.rf,
                             color: Colors.white.withValues(alpha: 0.7),
                           ),
                         ),
@@ -140,7 +144,7 @@ class DashboardCard extends StatelessWidget {
                             'Unavailable',
                             style: AppTextStyles.cardTitle.copyWith(
                               color: Colors.white.withValues(alpha: 0.8),
-                              fontSize: 12.sp,
+                              fontSize: 10.rf,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

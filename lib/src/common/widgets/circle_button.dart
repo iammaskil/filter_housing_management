@@ -8,19 +8,29 @@ class CircleBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final size = 9.w.clamp(38.0, 42.0).toDouble();
+    final iconSize = 4.w.clamp(16.0, 18.0).toDouble();
+
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        width: 9.w,
-        height: 9.w,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.border),
-          //
+      behavior: HitTestBehavior.opaque,
+      child: Center(
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Center(
+            child: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: AppColors.textPrimary,
+              size: iconSize,
+            ),
+          ),
         ),
-        child: Icon(Icons.arrow_back_ios_new_rounded,
-            color: AppColors.textPrimary, size: 4.w),
       ),
     );
   }

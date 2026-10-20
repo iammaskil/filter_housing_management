@@ -59,6 +59,9 @@ class UserBubble extends StatelessWidget {
     const topLeft = 18.0;
     const bottomLeft = 18.0;
 
+    // Clamped bubble width so bubbles don't stretch excessively on tablets
+    final maxBubbleWidth = 72.w.clamp(260.0, 480.0).toDouble();
+
     return Align(
       alignment: Alignment.centerRight,
       child: Row(
@@ -66,10 +69,10 @@ class UserBubble extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // IntrinsicWidth: bubble wraps to content, max 72% of screen
+          // IntrinsicWidth: bubble wraps to content, max 72% of screen (clamped for tablets)
           IntrinsicWidth(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 72.w, minWidth: 0),
+              constraints: BoxConstraints(maxWidth: maxBubbleWidth, minWidth: 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
@@ -134,12 +137,7 @@ class UserBubble extends StatelessWidget {
                             // ── Voice Note ──
                             if (hasVoiceNote)
                               Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  2.5.w,
-                                  showImage ? 0.8.h : 1.h,
-                                  2.5.w,
-                                  0,
-                                ),
+                                padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                                 child: VoiceNotePlayer(
                                   audioUrl: conversation.voiceNoteUrl!,
                                   durationSeconds:
@@ -156,22 +154,21 @@ class UserBubble extends StatelessWidget {
                             if (hasMessage)
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
-                                  3.5.w,
-                                  showImage ? 0.8.h : (hasReply ? 0.6.h : 1.h),
-                                  5.w,
+                                  14,
+                                  showImage ? 8 : (hasReply ? 6 : 9),
+                                  16,
                                   0,
                                 ),
                                 child: _MessageText(
                                   text: conversation.message,
                                   color: Colors.white,
-                                  maxTextWidth: 72.w - 8.5.w,
+                                  maxTextWidth: maxBubbleWidth - 30.0,
                                 ),
                               ),
 
                             //  Timestamp + ticks (inside bubble)
                             Padding(
-                              padding:
-                                  EdgeInsets.fromLTRB(8.w, 0.3.h, 2.5.w, 0.8.h),
+                              padding: const EdgeInsets.fromLTRB(18, 3, 10, 6),
                               child: Align(
                                 alignment: Alignment.centerRight,
                                 child: Row(
@@ -426,7 +423,8 @@ class _MessageTextState extends State<_MessageText> {
       fontWeight: FontWeight.w500,
     );
 
-    final availableWidth = widget.maxTextWidth ?? (72.w - 8.5.w);
+    final bubbleLimit = 72.w.clamp(260.0, 480.0).toDouble();
+    final availableWidth = widget.maxTextWidth ?? (bubbleLimit - 30.0);
 
     final textPainter = TextPainter(
       text: TextSpan(text: widget.text, style: style),

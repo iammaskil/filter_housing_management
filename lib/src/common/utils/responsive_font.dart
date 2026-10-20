@@ -7,6 +7,8 @@ import 'package:sizer/sizer.dart';
 class ResponsiveFont {
   const ResponsiveFont._();
 
+  static const double _designShortestSide = 390.0; // Reference width (iPhone 13/14)
+
   static double scale(double base) {
     final width = Device.width;
     final height = Device.height;
@@ -16,17 +18,15 @@ class ResponsiveFont {
     }
 
     final shortestSide = min(width, height);
-    const designShortestSide = 390.0; // iPhone 13/14 width in logical px.
 
-    var scale = shortestSide / designShortestSide;
+    // Keep phone scaling within a tight, tested range
+    final factor =
+        (shortestSide / _designShortestSide).clamp(0.94, 1.04).toDouble();
 
-    if (Device.screenType == ScreenType.tablet) {
-      scale *= 1.18; // Tablet screens can afford slightly larger text.
-    }
+    // Explicit tablet boost applied post-clamp so it is never swallowed
+    final tabletBoost = Device.screenType == ScreenType.tablet ? 1.08 : 1.0;
 
-    final normalizedScale = scale.clamp(0.94, 1.04).toDouble();
-
-    return base * normalizedScale;
+    return base * factor * tabletBoost;
   }
 }
 

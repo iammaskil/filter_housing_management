@@ -13,7 +13,6 @@ import 'package:filter_housing_management_app/src/common/services/notifications/
 import 'package:filter_housing_management_app/src/modules/auth/services/app_permission_handler.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
@@ -171,134 +170,159 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
       drawer: const AppDrawer(),
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            // Pinned strip — sits above the scroll, doesn't scroll away.
-            TopAlertBanner(
-              notificationStream: notification.notificationListStreamForUser,
-            ),
-            Expanded(
-              child: Stack(
-                alignment: Alignment.topCenter,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final double width = constraints.maxWidth;
+            final isMobile = width < 600;
+            final isTablet = width >= 600 && width < 1024;
+
+            final int columnCount = isMobile ? 2 : 4;
+            final double horizontalPadding =
+                isMobile ? 3.5.w : (isTablet ? 6.w : 10.w);
+
+            final invitationsCard = DashboardCard(
+              asset: AppAssets.invitations,
+              color: AppColors.purple,
+              onPressed: () => context.push(AppRoutes.invitations),
+              title: 'Invitations',
+              subTitle: 'View invitation history',
+              isEnabled: !memberBlocked && invitationsEnabled,
+            );
+
+            final meetingsCard = DashboardCard(
+              asset: AppAssets.meetingBnb,
+              color: Colors.deepOrange,
+              onPressed: () => context.push(AppRoutes.meetings),
+              title: 'Meetings',
+              subTitle: 'Keep up with activities in your community',
+              isEnabled: !memberBlocked && !communityLocked && meetingsEnabled,
+            );
+
+            final complaintsCard = DashboardCard(
+              asset: AppAssets.complaints,
+              color: AppColors.primary,
+              onPressed: () => context.push(AppRoutes.complaints),
+              title: 'Complaints',
+              subTitle: '⁠File complaint',
+              isEnabled: !memberBlocked && !communityLocked && complaintsEnabled,
+            );
+
+            final pollCard = DashboardCard(
+              asset: AppAssets.poll,
+              color: Colors.blue,
+              onPressed: () => context.push(AppRoutes.poll),
+              title: 'Poll',
+              subTitle: 'Participate in decision making',
+              isEnabled: !memberBlocked && !communityLocked && pollsEnabled,
+            );
+
+            Widget actionCardsWidget;
+            if (columnCount == 4) {
+              actionCardsWidget = IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: invitationsCard),
+                    const SizedBox(width: 12),
+                    Expanded(child: meetingsCard),
+                    const SizedBox(width: 12),
+                    Expanded(child: complaintsCard),
+                    const SizedBox(width: 12),
+                    Expanded(child: pollCard),
+                  ],
+                ),
+              );
+            } else {
+              actionCardsWidget = Column(
                 children: [
-                  CustomScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: _DashboardHeader(
-                          userName: userState.user.value?.name ?? 'User',
-                          estateName:
-                              estateState.estate.valueOrNull?.name ?? 'Estate',
-                          greeting: _greeting(),
-                          dateString: _dateString(),
-                          notificationStream:
-                              notification.notificationListStreamForUser,
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 3.w),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Rent info card (only visible for tenants in automated estates, not members)
-                              if (!isMember &&
-                                  estateState.estate.valueOrNull?.isAutomatedPayments == true)
-                                const RentInfoCard(),
-                              const ImageCarousel(),
-                              // NoticeBoard(
-                              //   notificationStream:
-                              //       notification.notificationListStreamForUser,
-                              // ),
-                              2.sH(),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: DashboardCard(
-                                      asset: AppAssets.invitations,
-                                      color: AppColors.purple,
-                                      onPressed: () => context.push(
-                                        AppRoutes.invitations,
-                                      ),
-                                      title: 'Invitations',
-                                      subTitle: 'View invitation history',
-                                      isEnabled: !memberBlocked &&
-                                          invitationsEnabled,
-                                    ),
-                                  ),
-                                  3.sW(),
-                                  Expanded(
-                                    child: DashboardCard(
-                                      asset: AppAssets.meetingBnb,
-                                      color: Colors.deepOrange,
-                                      onPressed: () => context.push(
-                                        AppRoutes.meetings,
-                                      ),
-                                      title: 'Meetings',
-                                      subTitle:
-                                          'Keep up with activities in your community',
-                                      isEnabled: !memberBlocked &&
-                                          !communityLocked &&
-                                          meetingsEnabled,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              2.2.sH(),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: DashboardCard(
-                                      asset: AppAssets.complaints,
-                                      color: AppColors.primary,
-                                      onPressed: () => context.push(
-                                        AppRoutes.complaints,
-                                      ),
-                                      title: 'Complaints',
-                                      subTitle: '⁠File complaint',
-                                      isEnabled: !memberBlocked &&
-                                          !communityLocked &&
-                                          complaintsEnabled,
-                                    ),
-                                  ),
-                                  3.sW(),
-                                  Expanded(
-                                    child: DashboardCard(
-                                      asset: AppAssets.poll,
-                                      color: Colors.blue,
-                                      onPressed: () => context.push(
-                                        AppRoutes.poll,
-                                      ),
-                                      title: 'Poll',
-                                      subTitle:
-                                          'Participate in decision making',
-                                      isEnabled: !memberBlocked &&
-                                          !communityLocked &&
-                                          pollsEnabled,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              2.2.sH(),
-                              DashboardNotificationList(
-                                notificationListStream:
-                                    notification.notificationListStreamForUser,
-                              ),
-                              15.sH(),
-                            ],
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: invitationsCard),
+                        const SizedBox(width: 12),
+                        Expanded(child: meetingsCard),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: complaintsCard),
+                        const SizedBox(width: 12),
+                        Expanded(child: pollCard),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            return Column(
+              children: [
+                // Pinned strip — sits above the scroll, doesn't scroll away.
+                TopAlertBanner(
+                  notificationStream: notification.notificationListStreamForUser,
+                ),
+                Expanded(
+                  child: Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      CustomScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: _DashboardHeader(
+                              userName: userState.user.value?.name ?? 'User',
+                              estateName: estateState.estate.valueOrNull?.name ??
+                                  'Estate',
+                              greeting: _greeting(),
+                              dateString: _dateString(),
+                              notificationStream:
+                                  notification.notificationListStreamForUser,
+                              horizontalPadding: horizontalPadding,
+                            ),
                           ),
-                        ),
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: horizontalPadding),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Rent info card (only visible for tenants in automated estates, not members)
+                                  if (!isMember &&
+                                      estateState.estate.valueOrNull
+                                              ?.isAutomatedPayments ==
+                                          true)
+                                    const RentInfoCard(),
+                                  const ImageCarousel(),
+                                  const SizedBox(height: 16),
+                                  actionCardsWidget,
+                                  const SizedBox(height: 18),
+                                  DashboardNotificationList(
+                                    notificationListStream: notification
+                                        .notificationListStreamForUser,
+                                  ),
+                                  const SizedBox(height: 100),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                      const Align(
+                        alignment: Alignment.bottomCenter,
+                        child: BottomNavBar(),
+                      )
                     ],
                   ),
-                  const Align(
-                    alignment: Alignment.bottomCenter,
-                    child: BottomNavBar(),
-                  )
-                ],
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -394,6 +418,7 @@ class _DashboardHeader extends StatelessWidget {
   final String greeting;
   final String dateString;
   final Stream<List<NotificationModel>> notificationStream;
+  final double horizontalPadding;
 
   const _DashboardHeader({
     required this.userName,
@@ -401,158 +426,161 @@ class _DashboardHeader extends StatelessWidget {
     required this.greeting,
     required this.dateString,
     required this.notificationStream,
+    this.horizontalPadding = 16.0,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-        decoration: const BoxDecoration(
-          color: _kHeaderBg,
-          border: Border(
-            bottom: BorderSide(color: Color(0xFFE8EDF4), width: 1),
-          ),
+      decoration: const BoxDecoration(
+        color: _kHeaderBg,
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFE8EDF4), width: 1),
         ),
-        child: Stack(
-          children: [
-            Positioned.fill(child: CustomPaint(painter: _GridPainter())),
-            Positioned(
-              top: -3.h,
-              right: -5.w,
-              child: Container(
-                width: 40.w,
-                height: 40.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      _kHeaderAccent.withValues(alpha: 0.08),
-                      _kHeaderAccent.withValues(alpha: 0.0),
-                    ],
-                  ),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(child: CustomPaint(painter: _GridPainter())),
+          Positioned(
+            top: -20,
+            right: -20,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    _kHeaderAccent.withValues(alpha: 0.08),
+                    _kHeaderAccent.withValues(alpha: 0.0),
+                  ],
                 ),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(4.5.w, 1.5.h, 4.5.w, 2.8.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Builder(
-                        builder: (context) => GestureDetector(
-                          onTap: () => Scaffold.of(context).openDrawer(),
-                          child: Container(
-                            padding: EdgeInsets.all(2.5.w),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF0FAFA),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: const Color(0xFF0D9B8A).withValues(alpha: 0.18),
-                              ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+                horizontalPadding, 12, horizontalPadding, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Builder(
+                      builder: (context) => GestureDetector(
+                        onTap: () => Scaffold.of(context).openDrawer(),
+                        child: Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0FAFA),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFF0D9B8A)
+                                  .withValues(alpha: 0.18),
                             ),
-                            child: SvgPicture.asset(
-                              AppAssets.drawer,
-                              colorFilter: const ColorFilter.mode(
-                                Color(0xFF0D9B8A),
-                                BlendMode.srcIn,
-                              ),
-                              width: 5.w,
-                              height: 5.w,
+                          ),
+                          child: SvgPicture.asset(
+                            AppAssets.drawer,
+                            colorFilter: const ColorFilter.mode(
+                              Color(0xFF0D9B8A),
+                              BlendMode.srcIn,
                             ),
+                            width: 20,
+                            height: 20,
                           ),
                         ),
                       ),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 3.w, vertical: 0.8.h),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF4F7FB),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: const Color(0xFFE3EAF2),
-                          ),
-                        ),
-                        child: Text(
-                          dateString,
-                          style: TextStyle(
-                            color: const Color(0xFF5A7184),
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.3,
-                          ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF4F7FB),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: const Color(0xFFE3EAF2),
                         ),
                       ),
-                      _HeaderNotificationButton(
-                          notificationStream: notificationStream),
-                    ],
-                  ),
-                  SizedBox(height: 2.8.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              greeting.toUpperCase(),
-                              style: TextStyle(
-                                color: const Color(0xFF8A9BB0),
-                                fontSize: 12.5.sp,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.8,
-                              ),
+                      child: Text(
+                        dateString,
+                        style: TextStyle(
+                          color: const Color(0xFF5A7184),
+                          fontSize: 11.rf,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ),
+                    _HeaderNotificationButton(
+                        notificationStream: notificationStream),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            greeting.toUpperCase(),
+                            style: TextStyle(
+                              color: const Color(0xFF8A9BB0),
+                              fontSize: 10.5.rf,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.8,
                             ),
-                            SizedBox(height: 0.4.h),
-                            Text(
-                              userName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: const Color(0xFF0D1B2A),
-                                fontSize: 18.sp,
-                                fontWeight: FontWeight.w800,
-                                height: 1.15,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const PaymentStatusCard(),
-                    ],
-                  ),
-                  SizedBox(height: 1.2.h),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        color: const Color(0xFF0D9B8A),
-                        size: 15.sp,
-                      ),
-                      SizedBox(width: 1.5.w),
-                      Expanded(
-                        child: Text(
-                          estateName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: const Color(0xFF5A7184),
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w500,
                           ),
+                          const SizedBox(height: 4),
+                          Text(
+                            userName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: const Color(0xFF0D1B2A),
+                              fontSize: 16.rf,
+                              fontWeight: FontWeight.w800,
+                              height: 1.15,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const PaymentStatusCard(),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      color: Color(0xFF0D9B8A),
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        estateName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: const Color(0xFF5A7184),
+                          fontSize: 11.5.rf,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
   }
 }
 

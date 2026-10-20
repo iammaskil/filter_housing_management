@@ -25,7 +25,7 @@ import 'package:filter_housing_management_app/src/common/utils/responsive_font.d
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
-import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
+import 'package:filter_housing_management_app/src/utils/utils.dart';
 
 import 'package:filter_housing_management_app/src/modules/complaints/view/complaint_chat_screen.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
@@ -446,7 +446,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                         .toList();
                     if (_selectedDate != null) {
                       filteredComplaints = complaints.where((c) {
-                        return Utils.isSameDay(
+                        return isSameDay(
                             c.createdAt, _selectedDate!);
                       }).toList();
                     }

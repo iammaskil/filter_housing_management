@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/utils/resident_notification_filter.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
@@ -101,7 +102,7 @@ class DashboardNotificationList extends ConsumerWidget {
               child: Row(
                 children: [
                   Container(
-                    padding: EdgeInsets.all(2.w),
+                    padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: AppColors.teal.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(10),
@@ -109,14 +110,14 @@ class DashboardNotificationList extends ConsumerWidget {
                     child: Icon(
                       Icons.notifications_rounded,
                       color: AppColors.teal,
-                      size: 15.sp,
+                      size: 18,
                     ),
                   ),
-                  SizedBox(width: 2.5.w),
+                  const SizedBox(width: 10),
                   Text(
                     'Recent Notifications',
                     style: TextStyle(
-                      fontSize: 14.sp,
+                      fontSize: 14.rf,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFF1A2B3C),
                       letterSpacing: 0.1,
@@ -126,8 +127,8 @@ class DashboardNotificationList extends ConsumerWidget {
                   GestureDetector(
                     onTap: () => context.push(AppRoutes.notifiaction),
                     child: Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 3.w, vertical: 0.7.h),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: AppColors.teal.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(20),
@@ -141,16 +142,16 @@ class DashboardNotificationList extends ConsumerWidget {
                           Text(
                             'View all',
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 11.5.rf,
                               fontWeight: FontWeight.w700,
                               color: AppColors.teal,
                             ),
                           ),
-                          SizedBox(width: 1.w),
+                          const SizedBox(width: 4),
                           Icon(
                             Icons.arrow_forward_ios_rounded,
                             color: AppColors.teal,
-                            size: 12.sp,
+                            size: 12,
                           ),
                         ],
                       ),
@@ -258,13 +259,13 @@ class _NotificationTile extends StatelessWidget {
       onTap: onTap,
       child: Container(
         color: Colors.transparent,
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Icon badge
             Container(
-              padding: EdgeInsets.all(2.2.w),
+              padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
@@ -274,7 +275,7 @@ class _NotificationTile extends StatelessWidget {
               child: typeIcon,
             ),
 
-            SizedBox(width: 3.w),
+            const SizedBox(width: 12),
 
             // Text content
             Expanded(
@@ -288,21 +289,21 @@ class _NotificationTile extends StatelessWidget {
                         child: Text(
                           notification.title,
                           style: TextStyle(
-                            fontSize: 14.sp,
+                            fontSize: 13.5.rf,
                             fontWeight: FontWeight.w600,
                             color: const Color(0xFF1A2B3C),
                             height: 1.3,
                           ),
                         ),
                       ),
-                      SizedBox(width: 2.w),
+                      const SizedBox(width: 8),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
                             _formatDate(notification.createdDate),
                             style: TextStyle(
-                              fontSize: 14.sp,
+                              fontSize: 11.rf,
                               fontWeight: FontWeight.w500,
                               color: const Color(0xFF8A9BB0),
                             ),
@@ -312,49 +313,29 @@ class _NotificationTile extends StatelessWidget {
                     ],
                   ),
 
-                  SizedBox(height: 0.4.h),
+                  const SizedBox(height: 4),
 
                   Text(
                     notification.details,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14.sp,
+                      fontSize: 11.5.rf,
                       fontWeight: FontWeight.w500,
                       color: const Color(0xFF8A9BB0),
                       height: 1.4,
                     ),
                   ),
-
-                  SizedBox(height: 0.8.h),
-
-                  // // Type chip
-                  // Container(
-                  //   padding:
-                  //       EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
-                  //   decoration: BoxDecoration(
-                  //     color: typeColor.withValues(alpha: 0.08),
-                  //     borderRadius: BorderRadius.circular(20),
-                  //   ),
-                  //   child: Text(
-                  //     _typeLabel(notification.notificationType),
-                  //     style: TextStyle(
-                  //       fontSize: 13.sp,
-                  //       fontWeight: FontWeight.w700,
-                  //       color: typeColor,
-                  //     ),
-                  //   ),
-                  // ),
                 ],
               ),
             ),
 
-            SizedBox(width: 2.w),
+            const SizedBox(width: 8),
 
             Icon(
               Icons.chevron_right_rounded,
               color: const Color(0xFFD0D9E4),
-              size: 14.sp,
+              size: 18,
             ),
           ],
         ),
@@ -365,7 +346,7 @@ class _NotificationTile extends StatelessWidget {
   Widget _typeIcon(String type) {
     final t = notificationTypeFromString(type);
     final color = AppColors.primary;
-    final double iconSize = 18.sp;
+    const double iconSize = 20;
     switch (t) {
       case NotificationType.poll:
         return SvgPicture.asset(
@@ -443,7 +424,7 @@ class _EmptyNotifications extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(vertical: 4.h),
+      padding: const EdgeInsets.symmetric(vertical: 28),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
@@ -454,7 +435,7 @@ class _EmptyNotifications extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: EdgeInsets.all(4.w),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: AppColors.teal.withValues(alpha: 0.07),
                 shape: BoxShape.circle,
@@ -462,23 +443,23 @@ class _EmptyNotifications extends StatelessWidget {
               child: Icon(
                 Icons.notifications_none_rounded,
                 color: AppColors.teal.withValues(alpha: 0.4),
-                size: 22.sp,
+                size: 26,
               ),
             ),
-            SizedBox(height: 1.5.h),
+            const SizedBox(height: 12),
             Text(
               'All caught up',
               style: TextStyle(
-                fontSize: 12.sp,
+                fontSize: 13.rf,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF1A2B3C),
               ),
             ),
-            SizedBox(height: 0.5.h),
+            const SizedBox(height: 4),
             Text(
               'No new notifications right now',
               style: TextStyle(
-                fontSize: 10.sp,
+                fontSize: 11.rf,
                 color: const Color(0xFF8A9BB0),
                 fontWeight: FontWeight.w500,
               ),
