@@ -5,7 +5,6 @@ import 'package:filter_housing_management_app/src/modules/settings/controller/se
 import 'package:filter_housing_management_app/src/modules/settings/view/forget_password_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sizer/sizer.dart';
 
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/loading_widget.dart';
@@ -55,122 +54,131 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             subtitle: 'Account Security',
           ),
           body: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-                    child: Form(
-                      key: formKey,
-                      child: Column(
-                        children: [
-                                                    SizedBox(height: 3.h),
-                          AppTextFormField(
-                            obscureText: true,
-                            title: 'Current Password',
-                            hint: 'Enter your current password',
-                            controller: _currentPasswordController,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter your current password';
-                              }
-                              return null;
-                            },
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        const ForgotPasswordScreen(
-                                      isLoginScreen: false,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 16),
+                        child: Form(
+                          key: formKey,
+                          child: Column(
+                            children: [
+                              const SizedBox(height: 24),
+                              AppTextFormField(
+                                obscureText: true,
+                                title: 'Current Password',
+                                hint: 'Enter your current password',
+                                controller: _currentPasswordController,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter your current password';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const ForgotPasswordScreen(
+                                          isLoginScreen: false,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(48, 48),
+                                  ),
+                                  child: Text(
+                                    'Forgot Password?',
+                                    style: TextStyle(
+                                      fontSize: 10.rf,
+                                      color: AppColors.teal,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                );
-                              },
-                              child: Text(
-                                'Forgot Password?',
-                                style: TextStyle(
-                                  fontSize: 10.rf,
-                                  color: AppColors.teal,
-                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            ),
+                              AppTextFormField(
+                                title: 'New Password',
+                                obscureText: true,
+                                hint: 'Enter your new password',
+                                controller: _newPasswordController,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter a new password';
+                                  }
+                                  if (value.length < 6) {
+                                    return 'Password must be at least 6 characters';
+                                  }
+                                  if (value == _currentPasswordController.text) {
+                                    return 'New password must be different from current password';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                              AppTextFormField(
+                                title: 'Confirm New Password',
+                                obscureText: true,
+                                hint: 'Confirm your new password',
+                                controller: _confirmPasswordController,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please confirm your password';
+                                  }
+                                  if (value != _newPasswordController.text) {
+                                    return 'Passwords do not match';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                            ],
                           ),
-                          AppTextFormField(
-                            title: 'New Password',
-                            obscureText: true,
-                            hint: 'Enter your new password',
-                            controller: _newPasswordController,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter a new password';
-                              }
-                              if (value.length < 6) {
-                                return 'Password must be at least 6 characters';
-                              }
-                              if (value == _currentPasswordController.text) {
-                                return 'New password must be different from current password';
-                              }
-                              return null;
-                            },
-                          ),
-                          SizedBox(height: 2.h),
-                          AppTextFormField(
-                            title: 'Confirm New Password',
-                            obscureText: true,
-                            hint: 'Confirm your new password',
-                            controller: _confirmPasswordController,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please confirm your password';
-                              }
-                              if (value != _newPasswordController.text) {
-                                return 'Passwords do not match';
-                              }
-                              return null;
-                            },
-                          ),
-                          SizedBox(height: 2.h),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
 
-                // ── Sticky Bottom Action ─────────────────────────────
-                Container(
-                  padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border(
-                        top: BorderSide(color: AppColors.border)),
-                  ),
-                  child: AppButton.solid(
-                    text: 'Update Password',
-                    isLoading: passWordResetState.isLoading,
-                    onPressed: passWordResetState.isLoading
-                        ? null
-                        : () async {
-                            if (formKey.currentState!.validate()) {
-                              await passWordResetController
-                                  .reauthenticateUser(
-                                context,
-                                _currentPasswordController.text.trim(),
-                                _newPasswordController.text.trim(),
-                              );
-                            }
-                          },
-                  ),
+                    // ── Sticky Bottom Action ─────────────────────────────
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        border: Border(
+                            top: BorderSide(color: AppColors.border)),
+                      ),
+                      child: AppButton.solid(
+                        text: 'Update Password',
+                        isLoading: passWordResetState.isLoading,
+                        onPressed: passWordResetState.isLoading
+                            ? null
+                            : () async {
+                                if (formKey.currentState!.validate()) {
+                                  await passWordResetController
+                                      .reauthenticateUser(
+                                    context,
+                                    _currentPasswordController.text.trim(),
+                                    _newPasswordController.text.trim(),
+                                  );
+                                }
+                              },
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

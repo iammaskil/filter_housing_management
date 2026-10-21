@@ -112,7 +112,7 @@
 //   Widget build(BuildContext context) {
 //     return SingleChildScrollView(
 //       child: Padding(
-//         padding: EdgeInsets.symmetric(horizontal: 5.w),
+//         padding: const EdgeInsets.symmetric(horizontal: 20),
 //         child: Column(
 //           children: [
 //           ManagerBubble(complaintChat: complaintChat),

@@ -16,7 +16,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:sizer/sizer.dart';
 
 import '../../../common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
@@ -68,7 +67,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
     if (isFirstInGroup && isLastInGroup) {
       borderRadius = BorderRadius.circular(16);
       border = Border.all(color: AppColors.border);
-      margin = EdgeInsets.only(bottom: 1.8.h);
+      margin = const EdgeInsets.only(bottom: 12);
     } else if (isFirstInGroup) {
       borderRadius = const BorderRadius.vertical(top: Radius.circular(16));
       border = Border(
@@ -83,7 +82,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         left: BorderSide(color: AppColors.border),
         right: BorderSide(color: AppColors.border),
       );
-      margin = EdgeInsets.only(bottom: 1.8.h);
+      margin = const EdgeInsets.only(bottom: 12);
     } else {
       border = Border(
         left: BorderSide(color: AppColors.border),
@@ -109,17 +108,17 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                     builder: (_) => MeetingDetails(model: meeting)),
               ),
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 3.5.w,
-                  vertical: 1.2.h,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     // ── Icon bubble ────────────────────────────────
                     Container(
-                      width: 10.5.w,
-                      height: 10.5.w,
+                      width: 42,
+                      height: 42,
                       decoration: BoxDecoration(
                         color: AppColors.tealLight,
                         shape: BoxShape.circle,
@@ -129,14 +128,14 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                       child: Center(
                         child: SvgPicture.asset(
                           AppAssets.meetingBnb,
-                          width: 4.w,
-                          height: 4.w,
+                          width: 18,
+                          height: 18,
                           colorFilter: ColorFilter.mode(
                               AppColors.primary, BlendMode.srcIn),
                         ),
                       ),
                     ),
-                    SizedBox(width: 3.w),
+                    const SizedBox(width: 12),
 
                     // ── Content ────────────────────────────────────
                     Expanded(
@@ -151,7 +150,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                                 color: AppColors.textPrimary,
                                 height: 1.3),
                           ),
-                          SizedBox(height: 0.3.h),
+                          const SizedBox(height: 3),
                           Text(
                             meeting.createdAt.getTimeInAmAndPm(),
                             style: TextStyle(
@@ -165,7 +164,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
 
                     // ── Chevron ────────────────────────────────────
                     Icon(Icons.chevron_right_rounded,
-                        color: AppColors.textMuted, size: 5.w),
+                        color: AppColors.textMuted, size: 20),
                   ],
                 ),
               ),
@@ -193,96 +192,102 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
       body: FeatureAccessGuard(
         feature: FeatureName.meetings,
         isMember: isMember,
-        child: Column(
-          children: [
-            AppDatePickerHeader(
-              selectedDate: _selectedDate,
-              allLabel: 'All Meetings',
-              lastDate: DateTime.now().add(const Duration(days: 365)),
-              onDateChanged: (newDate) {
-                setState(() {
-                  _selectedDate = newDate;
-                  _limit = 20;
-                });
-              },
-            ),
-            Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: meetingNotifier.getMeetings,
-                builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
-                  if (snapshot.hasData) {
-                    List<Meeting> meetings = snapshot.data!.docs
-                        .map((d) => Meeting.fromMap(d.data() as Map<String, dynamic>))
-                        .toList()
-                      ..sort((a, b) => a.startDate.compareTo(b.startDate));
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Column(
+              children: [
+                AppDatePickerHeader(
+                  selectedDate: _selectedDate,
+                  allLabel: 'All Meetings',
+                  lastDate: DateTime.now().add(const Duration(days: 365)),
+                  onDateChanged: (newDate) {
+                    setState(() {
+                      _selectedDate = newDate;
+                      _limit = 20;
+                    });
+                  },
+                ),
+                Expanded(
+                  child: StreamBuilder<QuerySnapshot>(
+                    stream: meetingNotifier.getMeetings,
+                    builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
+                      if (snapshot.hasData) {
+                        List<Meeting> meetings = snapshot.data!.docs
+                            .map((d) => Meeting.fromMap(d.data() as Map<String, dynamic>))
+                            .toList()
+                          ..sort((a, b) => a.startDate.compareTo(b.startDate));
 
-                    if (_selectedDate != null) {
-                      meetings = meetings.where((m) {
-                        final d = DateTime.tryParse(m.startDate) ?? DateTime.now();
-                        return Utils.isSameDay(d, _selectedDate!);
-                      }).toList();
-                    }
-
-                    final hasMore = meetings.length > _limit;
-                    final paginatedMeetings = meetings.take(_limit).toList();
-                    final flatItems = _buildFlatItems(paginatedMeetings);
-
-                    return AppPaginatedListView<_MeetingListItem>(
-                      customItemCount: flatItems.length,
-                      isLoading: false,
-                      isMoreLoading: _isMoreLoading,
-                      hasMore: hasMore,
-                      onRefresh: () async {
-                        ref.invalidate(meetingControllerProvider);
-                      },
-                      onLoadMore: () async {
-                        if (hasMore && !_isMoreLoading) {
-                          setState(() => _isMoreLoading = true);
-                          await Future.delayed(
-                              const Duration(milliseconds: 200));
-                          if (mounted) {
-                            setState(() {
-                              _limit += 20;
-                              _isMoreLoading = false;
-                            });
-                          }
+                        if (_selectedDate != null) {
+                          meetings = meetings.where((m) {
+                            final d = DateTime.tryParse(m.startDate) ?? DateTime.now();
+                            return Utils.isSameDay(d, _selectedDate!);
+                          }).toList();
                         }
-                      },
-                      emptyBuilder: (_) => _buildEmptyState(),
-                      customItemBuilder: (context, index) {
-                        final item = flatItems[index];
-                        if (item is _MeetingDateHeaderItem) {
-                          return Padding(
-                            padding: EdgeInsets.only(
-                              top: item.isFirst ? 0.5.h : 2.2.h,
-                              bottom: 1.h,
-                            ),
-                            child: SectionLabel(title: item.date),
-                          );
-                        } else if (item is _MeetingEntryItem) {
-                          return _buildMeetingEntry(
-                            context,
-                            item.meeting,
-                            isFirstInGroup: item.isFirstInGroup,
-                            isLastInGroup: item.isLastInGroup,
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    );
-                  } else if (snapshot.hasError) {
-                    return Center(
-                        child: Text('ERROR ${snapshot.error}',
-                            style: TextStyle(color: Colors.red.shade700)));
-                  } else {
-                    return AppShimmer(
-                        child: AppShimmer.groupedList(
-                            dynamicTilesPerGroup: [1, 4, 3]));
-                  }
-                },
-              ),
+
+                        final hasMore = meetings.length > _limit;
+                        final paginatedMeetings = meetings.take(_limit).toList();
+                        final flatItems = _buildFlatItems(paginatedMeetings);
+
+                        return AppPaginatedListView<_MeetingListItem>(
+                          customItemCount: flatItems.length,
+                          isLoading: false,
+                          isMoreLoading: _isMoreLoading,
+                          hasMore: hasMore,
+                          onRefresh: () async {
+                            ref.invalidate(meetingControllerProvider);
+                          },
+                          onLoadMore: () async {
+                            if (hasMore && !_isMoreLoading) {
+                              setState(() => _isMoreLoading = true);
+                              await Future.delayed(
+                                  const Duration(milliseconds: 200));
+                              if (mounted) {
+                                setState(() {
+                                  _limit += 20;
+                                  _isMoreLoading = false;
+                                });
+                              }
+                            }
+                          },
+                          emptyBuilder: (_) => _buildEmptyState(),
+                          customItemBuilder: (context, index) {
+                            final item = flatItems[index];
+                            if (item is _MeetingDateHeaderItem) {
+                              return Padding(
+                                padding: EdgeInsets.only(
+                                  top: item.isFirst ? 4 : 16,
+                                  bottom: 8,
+                                ),
+                                child: SectionLabel(title: item.date),
+                              );
+                            } else if (item is _MeetingEntryItem) {
+                              return _buildMeetingEntry(
+                                context,
+                                item.meeting,
+                                isFirstInGroup: item.isFirstInGroup,
+                                isLastInGroup: item.isLastInGroup,
+                              );
+                            }
+                            return const SizedBox.shrink();
+                          },
+                        );
+                      } else if (snapshot.hasError) {
+                        return Center(
+                            child: Text('ERROR ${snapshot.error}',
+                                style: TextStyle(color: Colors.red.shade700)));
+                      } else {
+                        return AppShimmer(
+                            child: AppShimmer.groupedList(
+                                dynamicTilesPerGroup: [1, 4, 3]));
+                      }
+                    },
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -294,8 +299,8 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 18.w,
-            height: 18.w,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
                 color: AppColors.tealLight,
                 shape: BoxShape.circle,
@@ -305,18 +310,18 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                 AppAssets.meetingBnb,
                 colorFilter:
                     ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
-                width: 8.w,
-                height: 8.w,
+                width: 32,
+                height: 32,
               ),
             ),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Text('No meetings yet',
               style: TextStyle(
                   fontSize: 13.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
-          SizedBox(height: 0.8.h),
+          const SizedBox(height: 6),
           Text('Upcoming meetings will appear here',
               style:
                   TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
@@ -357,7 +362,7 @@ class LoadingMeetingTile extends StatelessWidget {
         // Fake Date Picker Header
         Container(
           color: Colors.white,
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
               Expanded(
@@ -373,7 +378,7 @@ class LoadingMeetingTile extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(width: 3.w),
+              const SizedBox(width: 12),
               Shimmer.fromColors(
                 baseColor: Colors.grey.shade100,
                 highlightColor: Colors.grey.shade200,
@@ -392,7 +397,7 @@ class LoadingMeetingTile extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -401,9 +406,9 @@ class LoadingMeetingTile extends StatelessWidget {
                   baseColor: Colors.grey.shade100,
                   highlightColor: Colors.grey.shade200,
                   child: Container(
-                    width: 30.w,
-                    height: 2.h,
-                    margin: EdgeInsets.only(bottom: 1.5.h),
+                    width: 120,
+                    height: 16,
+                    margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(4),
@@ -411,7 +416,7 @@ class LoadingMeetingTile extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  margin: EdgeInsets.only(bottom: 1.8.h),
+                  margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -423,8 +428,8 @@ class LoadingMeetingTile extends StatelessWidget {
                         baseColor: Colors.grey.shade100,
                         highlightColor: Colors.grey.shade200,
                         child: Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 3.5.w, vertical: 1.2.h),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             border: j != 2
                                 ? Border(
@@ -435,14 +440,14 @@ class LoadingMeetingTile extends StatelessWidget {
                           child: Row(
                             children: [
                               Container(
-                                width: 10.5.w,
-                                height: 10.5.w,
+                                width: 42,
+                                height: 42,
                                 decoration: const BoxDecoration(
                                   color: Colors.white,
                                   shape: BoxShape.circle,
                                 ),
                               ),
-                              SizedBox(width: 3.w),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment:
@@ -450,15 +455,15 @@ class LoadingMeetingTile extends StatelessWidget {
                                   children: [
                                     Container(
                                         height: 12,
-                                        width: 50.w,
+                                        width: 180,
                                         decoration: BoxDecoration(
                                             color: Colors.white,
                                             borderRadius:
                                                 BorderRadius.circular(6))),
-                                    SizedBox(height: 0.5.h),
+                                    const SizedBox(height: 4),
                                     Container(
                                         height: 10,
-                                        width: 25.w,
+                                        width: 90,
                                         decoration: BoxDecoration(
                                             color: Colors.white,
                                             borderRadius:

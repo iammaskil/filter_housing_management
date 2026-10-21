@@ -5,7 +5,6 @@ import 'package:filter_housing_management_app/src/common/widgets/stacked_image_g
 import 'package:filter_housing_management_app/src/common/widgets/voice_note_player.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 class TechnicianBubble extends StatelessWidget {
   final Complaint complaint;
@@ -53,7 +52,8 @@ class TechnicianBubble extends StatelessWidget {
     const accentColor = Color(0xFFD97706); // Amber / Technician color
 
     // Clamped bubble width so bubbles don't stretch excessively on tablets
-    final maxBubbleWidth = 72.w.clamp(260.0, 480.0).toDouble();
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final maxBubbleWidth = (screenWidth * 0.72).clamp(260.0, 480.0);
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -74,7 +74,7 @@ class TechnicianBubble extends StatelessWidget {
                   // ── Technician Header / Badge (above bubble) ──
                   if (isFirstInGroup)
                     Padding(
-                      padding: EdgeInsets.only(left: 2.w, bottom: 0.4.h),
+                      padding: const EdgeInsets.only(left: 8, bottom: 4),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -122,7 +122,7 @@ class TechnicianBubble extends StatelessWidget {
                                 onTap: () => onReplyTap
                                     ?.call(conversation.repliedToMsgId!),
                                 child: Container(
-                                  margin: EdgeInsets.all(2.w),
+                                  margin: const EdgeInsets.all(8),
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
@@ -270,7 +270,8 @@ class _MessageTextState extends State<_MessageText> {
       height: 1.4,
     );
 
-    final bubbleLimit = 72.w.clamp(260.0, 480.0).toDouble();
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final bubbleLimit = (screenWidth * 0.72).clamp(260.0, 480.0);
     final availableWidth = widget.maxTextWidth ?? (bubbleLimit - 28.0);
 
     final textPainter = TextPainter(

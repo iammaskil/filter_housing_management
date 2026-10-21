@@ -153,16 +153,12 @@ class AppButton extends StatelessWidget {
       child: content,
     );
 
-    if (width != null) {
-      return SizedBox(
-        width: width,
-        height: height,
-        child: buttonWidget,
-      );
-    }
-
-    return SizedBox(
-      height: height,
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: height,
+        minWidth: width != null && width != double.infinity ? width! : 0.0,
+        maxWidth: width ?? double.infinity,
+      ),
       child: buttonWidget,
     );
   }

@@ -11,7 +11,6 @@ import 'package:filter_housing_management_app/src/common/widgets/app_button.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -25,20 +24,25 @@ class RentDetailsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.bgBase,
       appBar: CustomAppBar(title: 'RENT DETAILS', subtitle: 'Payments & Dues'),
-      body: rentAsync.when(
-        data: (config) {
-          if (config == null) return _buildEmpty();
-          return _buildContent(context, ref, config);
-        },
-        loading: () => Center(
-            child: SizedBox(
-                width: 5.w,
-                height: 5.w,
-                child:
-                    CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal))),
-        error: (err, _) => Center(
-            child: Text('Error: $err',
-                style: TextStyle(color: AppColors.error, fontSize: 11.rf))),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: rentAsync.when(
+            data: (config) {
+              if (config == null) return _buildEmpty();
+              return _buildContent(context, ref, config);
+            },
+            loading: () => Center(
+                child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: AppColors.teal))),
+            error: (err, _) => Center(
+                child: Text('Error: $err',
+                    style: TextStyle(color: AppColors.error, fontSize: 11.rf))),
+          ),
+        ),
       ),
     );
   }
@@ -58,13 +62,13 @@ class RentDetailsScreen extends ConsumerWidget {
         Expanded(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── Info Banner ──────────────────────────────
                 if (config.prorataCreditRemaining > 0) ...[
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
                 ],
                 if (actualStatus == PaymentStatusType.grace) ...[
                   Builder(
@@ -75,7 +79,7 @@ class RentDetailsScreen extends ConsumerWidget {
                       final daysLeft = graceEndDate.difference(DateTime.now()).inDays;
                       if (daysLeft == 0) {
                         return Padding(
-                          padding: EdgeInsets.only(top: 1.h, bottom: 2.h),
+                          padding: const EdgeInsets.only(top: 8, bottom: 16),
                           child: Align(
                             alignment: Alignment.center,
                             child: LiveCountdownBadge(
@@ -87,11 +91,11 @@ class RentDetailsScreen extends ConsumerWidget {
                           ),
                         );
                       }
-                      return SizedBox(height: 3.h);
+                      return const SizedBox(height: 24);
                     }
                   ),
                 ] else ...[
-                  SizedBox(height: 3.h),
+                  const SizedBox(height: 24),
                 ],
 
                 // ── Hero Amount Card ─────────────────────────
@@ -102,17 +106,17 @@ class RentDetailsScreen extends ConsumerWidget {
                   isRestricted: isRestricted,
                   currencyFormat: currencyFormat,
                 ),
-                SizedBox(height: 3.5.h),
+                const SizedBox(height: 24),
 
                 // ── Breakdown ────────────────────────────────
-                SectionLabel(title: 'PAYMENT BREAKDOWN'),
-                SizedBox(height: 1.5.h),
+                const SectionLabel(title: 'PAYMENT BREAKDOWN'),
+                const SizedBox(height: 12),
                 _BreakdownCard(
                   config: config,
                   currencyFormat: currencyFormat,
                   dateFormat: dateFormat,
                 ),
-                SizedBox(height: 3.h),
+                const SizedBox(height: 24),
               ],
             ),
           ),
@@ -123,7 +127,6 @@ class RentDetailsScreen extends ConsumerWidget {
           needsPayment: needsPayment,
           isRestricted: isRestricted,
           config: config,
-          context: context,
         ),
       ],
     );
@@ -148,21 +151,21 @@ class RentDetailsScreen extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 18.w,
-            height: 18.w,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
                 color: AppColors.bgBase,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.border)),
-            child: Icon(Icons.home_outlined, size: 8.w, color: AppColors.textMuted),
+            child: Icon(Icons.home_outlined, size: 32, color: AppColors.textMuted),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Text('Rent Not Configured',
               style: TextStyle(
                   fontSize: 13.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
-          SizedBox(height: 0.8.h),
+          const SizedBox(height: 8),
           Text('Your estate admin has not configured rent yet.',
               style: TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
         ],
@@ -172,8 +175,6 @@ class RentDetailsScreen extends ConsumerWidget {
 }
 
 // ── Subwidgets ─────────────────────────────────────────────────────────────────
-
-
 
 class _HeroAmountCard extends StatelessWidget {
   final int displayAmount;
@@ -211,17 +212,17 @@ class _HeroAmountCard extends StatelessWidget {
             right: -20,
             bottom: -20,
             child: Icon(Icons.home_work_rounded,
-                size: 35.w, color: Colors.white.withValues(alpha: 0.05)),
+                size: 140, color: Colors.white.withValues(alpha: 0.05)),
           ),
           Padding(
-            padding: EdgeInsets.all(5.w),
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Glass status pill
                 Container(
                   padding:
-                      EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(30),
@@ -230,8 +231,8 @@ class _HeroAmountCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(statusIcon, color: Colors.white, size: 3.5.w),
-                      SizedBox(width: 1.5.w),
+                      Icon(statusIcon, color: Colors.white, size: 14),
+                      const SizedBox(width: 6),
                       Text(statusLabel,
                           style: TextStyle(
                               color: Colors.white,
@@ -240,14 +241,14 @@ class _HeroAmountCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                SizedBox(height: 2.5.h),
+                const SizedBox(height: 20),
                 Text('TOTAL PAYABLE',
                     style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.75),
                         fontSize: 9.rf,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 2)),
-                SizedBox(height: 0.8.h),
+                const SizedBox(height: 6),
                 Text(
                   currencyFormat.format(displayAmount),
                   style: TextStyle(
@@ -279,12 +280,11 @@ class _BreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(4.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-        //
       ),
       child: Column(
         children: [
@@ -325,13 +325,13 @@ class _DetailRow extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 9.w,
-          height: 9.w,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
               color: AppColors.tealLight, borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, size: 4.w, color: AppColors.teal),
+          child: Icon(icon, size: 16, color: AppColors.teal),
         ),
-        SizedBox(width: 3.w),
+        const SizedBox(width: 12),
         Expanded(
             child: Text(label,
                 style: TextStyle(
@@ -351,7 +351,7 @@ class _DetailRow extends StatelessWidget {
 class _Divider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.symmetric(vertical: 1.5.h),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Divider(height: 1, thickness: 1, color: AppColors.border),
       );
 }
@@ -360,36 +360,41 @@ class _BottomAction extends StatelessWidget {
   final bool needsPayment;
   final bool isRestricted;
   final ResidentBillingDoc config;
-  final BuildContext context;
 
   const _BottomAction({
     required this.needsPayment,
     required this.isRestricted,
     required this.config,
-    required this.context,
   });
 
   @override
-  Widget build(BuildContext ctx) {
+  Widget build(BuildContext context) {
     final buttonColor = isRestricted ? AppColors.error : AppColors.teal;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomInset > 0 ? bottomInset + 12 : 24),
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: AppButton.solid(
-        text: needsPayment ? 'Pay Overdue Amount' : 'Pay Rent Now',
-        icon: Icon(Icons.account_balance_wallet_outlined, size: 5.w, color: Colors.white),
-        backgroundColor: buttonColor,
-        onPressed: () => showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: AppColors.surface,
-          shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-          builder: (_) => RentPaymentCard(config: config),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: AppButton.solid(
+            text: needsPayment ? 'Pay Overdue Amount' : 'Pay Rent Now',
+            icon: const Icon(Icons.account_balance_wallet_outlined, size: 20, color: Colors.white),
+            backgroundColor: buttonColor,
+            onPressed: () => showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              constraints: const BoxConstraints(maxWidth: 540),
+              backgroundColor: AppColors.surface,
+              shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+              builder: (_) => RentPaymentCard(config: config),
+            ),
+          ),
         ),
       ),
     );
@@ -412,5 +417,3 @@ String getBillingFrequencyLabel(BillingFrequency frequency) {
       return 'Annual';
   }
 }
-
-

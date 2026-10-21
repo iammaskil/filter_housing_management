@@ -13,7 +13,6 @@ import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 class OneTimeInvite extends ConsumerStatefulWidget {
   const OneTimeInvite({super.key});
@@ -73,7 +72,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
 
                   // Guest name
                   AppTextFormField(
@@ -83,7 +82,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                     validator: (v) =>
                         v!.isEmpty ? 'Guest name cannot be empty' : null,
                   ),
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
 
                   // Duration or date/time fields
                   AnimatedSwitcher(
@@ -129,7 +128,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                             },
                           ),
                   ),
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
 
                   // Toggle
                   ModeToggleLink(
@@ -151,9 +150,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                           }
                         });
                       }),
-                  SizedBox(height: 2.h),
-
-
+                  const SizedBox(height: 16),
 
                   // Allow exit scan toggle
                   Container(
@@ -163,8 +160,8 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                       border: Border.all(color: Colors.grey.shade200),
                     ),
                     child: ListTile(
-                      contentPadding: EdgeInsets.symmetric(
-                          horizontal: 4.w, vertical: 0.5.h),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 6),
                       title: Text(
                         'Allow exit scan',
                         style: TextStyle(
@@ -185,7 +182,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                       ),
                     ),
                   ),
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
 
                   // Note to gate
                   AppTextFormField(
@@ -193,7 +190,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                       title: 'Note to Gate',
                       hint: 'You can leave a note here for the gate',
                       controller: noteToGate),
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
@@ -203,7 +200,7 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
         // ── CTA ─────────────────────────────────────────────────────────────
         Container(
           color: AppColors.bgBase,
-          padding: EdgeInsets.only(bottom: 2.h),
+          padding: const EdgeInsets.only(bottom: 16),
           child: InviteCTA(
             label: 'Create Invite',
             onTap: () {

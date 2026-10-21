@@ -3,7 +3,6 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 class AccessCardVisual extends StatelessWidget {
   final AccessCardRequest? request;
@@ -53,7 +52,6 @@ class AccessCardVisual extends StatelessWidget {
                       const Color(0xFF334155)
                     ], // Deep navy/charcoal for active
             ),
-
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
@@ -61,11 +59,11 @@ class AccessCardVisual extends StatelessWidget {
               children: [
                 // Subtle background pattern/sheen
                 Positioned(
-                  top: -5.h,
-                  right: -5.h,
+                  top: -40,
+                  right: -40,
                   child: Container(
-                    width: 20.h,
-                    height: 20.h,
+                    width: 160,
+                    height: 160,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
@@ -78,17 +76,17 @@ class AccessCardVisual extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  bottom: -2.h,
-                  left: -2.w,
+                  bottom: -15,
+                  left: -10,
                   child: CustomPaint(
-                    size: Size(30.w, 15.h),
+                    size: const Size(120, 100),
                     painter: _CircuitPainter(isInactive ? 0.05 : 0.15),
                   ),
                 ),
 
                 // Main content
                 Padding(
-                  padding: EdgeInsets.all(5.w),
+                  padding: const EdgeInsets.all(18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -99,8 +97,8 @@ class AccessCardVisual extends StatelessWidget {
                         children: [
                           // Avatar
                           Container(
-                            width: 8.h,
-                            height: 8.h,
+                            width: 58,
+                            height: 58,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
@@ -122,8 +120,8 @@ class AccessCardVisual extends StatelessWidget {
                                   : null,
                             ),
                             child: (imageUrl == null || imageUrl!.isEmpty)
-                                ? Icon(Icons.person,
-                                    color: Colors.white54, size: 4.h)
+                                ? const Icon(Icons.person,
+                                    color: Colors.white54, size: 30)
                                 : null,
                           ),
                           // Top Right: NFC Icon + Estate Access Label
@@ -134,8 +132,8 @@ class AccessCardVisual extends StatelessWidget {
                                   color: isInactive
                                       ? Colors.white30
                                       : Colors.white70,
-                                  size: 3.h),
-                              SizedBox(height: 0.5.h),
+                                  size: 24),
+                              const SizedBox(height: 4),
                               Text(
                                 'ESTATE ACCESS',
                                 style: TextStyle(
@@ -173,7 +171,7 @@ class AccessCardVisual extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      SizedBox(height: 0.5.h),
+                      const SizedBox(height: 4),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -226,8 +224,8 @@ class AccessCardVisual extends StatelessWidget {
                         child: Transform.rotate(
                           angle: -0.5,
                           child: Container(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 4.w, vertical: 1.h),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 8),
                             decoration: BoxDecoration(
                               border: Border.all(
                                   color: Colors.red.withValues(alpha: 0.6), width: 3),
@@ -259,17 +257,16 @@ class AccessCardVisual extends StatelessWidget {
                 else if (isIssued)
                   // Small Active Indicator for issued physical card
                   Positioned(
-                    top: 5.w,
-                    right: 5.w,
+                    top: 18,
+                    right: 18,
                     child: Row(
                       children: [
                         Container(
                           width: 8,
                           height: 8,
-                          decoration: BoxDecoration(
+                          decoration: const BoxDecoration(
                             shape: BoxShape.circle,
-                            color: const Color(0xFF10B981),
-
+                            color: Color(0xFF10B981),
                           ),
                         ),
                       ],
@@ -292,11 +289,11 @@ class AccessCardVisual extends StatelessWidget {
             child: Container(
               color: Colors.black.withValues(alpha: 0.3),
               width: double.infinity,
-              padding: EdgeInsets.symmetric(vertical: 2.h),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Center(
                 child: Container(
                   padding:
-                      EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(20),
@@ -306,7 +303,7 @@ class AccessCardVisual extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.info_outline, color: color, size: 14),
-                      SizedBox(width: 2.w),
+                      const SizedBox(width: 8),
                       Text(
                         text,
                         style: TextStyle(

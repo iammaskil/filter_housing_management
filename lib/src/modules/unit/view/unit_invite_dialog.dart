@@ -10,7 +10,6 @@
 // import 'package:filter_housing_management_app/src/modules/unit/repository/unit_repository.dart';
 // import 'package:flutter/material.dart';
 // import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:sizer/sizer.dart';
 
 // /// Bottom sheet dialog for searching and inviting residents to a unit.
 // ///
@@ -84,7 +83,7 @@
 //   @override
 //   Widget build(BuildContext context) {
 //     return Container(
-//       height: 75.h,
+//       height: 600,
 //       decoration: const BoxDecoration(
 //         color: Colors.white,
 //         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -108,7 +107,7 @@
 
 //           // Search field
 //           Padding(
-//             padding: EdgeInsets.symmetric(horizontal: 5.w),
+//             padding: const EdgeInsets.symmetric(horizontal: 20),
 //             child: TextField(
 //               controller: _searchController,
 //               onChanged: _search,
@@ -188,7 +187,7 @@
 //     }
 
 //     return ListView.builder(
-//       padding: EdgeInsets.symmetric(horizontal: 5.w),
+//       padding: const EdgeInsets.symmetric(horizontal: 20),
 //       itemCount: displayList.length +
 //           (_searchController.text.isEmpty && _suggestions.isNotEmpty ? 1 : 0),
 //       itemBuilder: (context, index) {

@@ -1,8 +1,6 @@
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 // ── Design tokens (matching dashboard_loaded_screen) ─────────────────────────
 const _kHeaderBg = Color(0xFFFFFFFF);
@@ -24,35 +22,40 @@ Widget loadingHomePage() {
     backgroundColor: _kBodyBg,
     body: SafeArea(
       bottom: false,
-      child: AppShimmer(
-        child: SingleChildScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeaderShimmer(),
-              SizedBox(height: 1.5.h),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    1.5.sH(),
-                    // Banner placeholders
-                    AppShimmer.block(width: double.infinity, height: 6.h, radius: 12),
-                    2.sH(),
-                    // Image Carousel shimmer
-                    AppShimmer.block(width: double.infinity, height: 18.h, radius: 20),
-                    2.sH(),
-                    // Cards grid shimmer
-                    _buildCardsGridShimmer(),
-                    2.sH(),
-                    // Recent Activity shimmer
-                    _buildRecentActivityShimmer(),
-                  ],
-                ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: AppShimmer(
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeaderShimmer(),
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 12),
+                        // Banner placeholders
+                        AppShimmer.block(width: double.infinity, height: 50, radius: 12),
+                        const SizedBox(height: 16),
+                        // Image Carousel shimmer
+                        AppShimmer.block(width: double.infinity, height: 160, radius: 20),
+                        const SizedBox(height: 16),
+                        // Cards grid shimmer
+                        _buildCardsGridShimmer(),
+                        const SizedBox(height: 16),
+                        // Recent Activity shimmer
+                        _buildRecentActivityShimmer(),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -71,7 +74,7 @@ Widget _buildHeaderShimmer() {
       ),
     ),
     child: Padding(
-      padding: EdgeInsets.fromLTRB(4.5.w, 1.5.h, 4.5.w, 2.8.h),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -79,26 +82,26 @@ Widget _buildHeaderShimmer() {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // Drawer menu button shimmer block
-              AppShimmer.block(width: 10.w, height: 10.w, radius: 12),
+              AppShimmer.block(width: 42, height: 42, radius: 12),
               // Date pill shimmer block
-              AppShimmer.block(width: 32.w, height: 4.h, radius: 20),
+              AppShimmer.block(width: 130, height: 34, radius: 20),
               // Notification bell shimmer block
-              AppShimmer.block(width: 10.w, height: 10.w, radius: 12),
+              AppShimmer.block(width: 42, height: 42, radius: 12),
             ],
           ),
-          SizedBox(height: 2.8.h),
+          const SizedBox(height: 22),
           // Greeting text shimmer block
-          AppShimmer.block(width: 35.w, height: 2.h, radius: 4),
-          SizedBox(height: 0.8.h),
+          AppShimmer.block(width: 140, height: 16, radius: 4),
+          const SizedBox(height: 6),
           // User name shimmer block
-          AppShimmer.block(width: 50.w, height: 3.h, radius: 6),
-          SizedBox(height: 1.2.h),
+          AppShimmer.block(width: 200, height: 24, radius: 6),
+          const SizedBox(height: 10),
           // Location shimmer row
           Row(
             children: [
-              AppShimmer.block(width: 4.w, height: 4.w, radius: 2),
-              SizedBox(width: 1.5.w),
-              AppShimmer.block(width: 40.w, height: 1.5.h, radius: 4),
+              AppShimmer.block(width: 16, height: 16, radius: 2),
+              const SizedBox(width: 6),
+              AppShimmer.block(width: 160, height: 12, radius: 4),
             ],
           ),
         ],
@@ -112,17 +115,17 @@ Widget _buildCardsGridShimmer() {
     children: [
       Row(
         children: [
-          Expanded(child: AppShimmer.block(height: 15.h, radius: 20)),
-          SizedBox(width: 3.w),
-          Expanded(child: AppShimmer.block(height: 15.h, radius: 20)),
+          Expanded(child: AppShimmer.block(height: 125, radius: 20)),
+          const SizedBox(width: 12),
+          Expanded(child: AppShimmer.block(height: 125, radius: 20)),
         ],
       ),
-      2.2.sH(),
+      const SizedBox(height: 16),
       Row(
         children: [
-          Expanded(child: AppShimmer.block(height: 15.h, radius: 20)),
-          SizedBox(width: 3.w),
-          Expanded(child: AppShimmer.block(height: 15.h, radius: 20)),
+          Expanded(child: AppShimmer.block(height: 125, radius: 20)),
+          const SizedBox(width: 12),
+          Expanded(child: AppShimmer.block(height: 125, radius: 20)),
         ],
       ),
     ],
@@ -136,41 +139,41 @@ Widget _buildRecentActivityShimmer() {
       borderRadius: BorderRadius.circular(22),
       border: Border.all(color: const Color(0xFFE8EDF4)),
     ),
-    padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 4.w),
+    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
     child: Column(
       children: [
         Row(
           children: [
             // Activity icon shimmer block
-            AppShimmer.block(width: 8.w, height: 8.w, radius: 10),
-            SizedBox(width: 2.5.w),
+            AppShimmer.block(width: 32, height: 32, radius: 10),
+            const SizedBox(width: 10),
             // Activity title shimmer block
-            AppShimmer.block(width: 45.w, height: 2.h, radius: 4),
+            AppShimmer.block(width: 180, height: 16, radius: 4),
             const Spacer(),
             // View all button shimmer block
-            AppShimmer.block(width: 15.w, height: 3.h, radius: 20),
+            AppShimmer.block(width: 64, height: 26, radius: 20),
           ],
         ),
-        SizedBox(height: 2.h),
+        const SizedBox(height: 16),
         Container(height: 1, color: const Color(0xFFF0F4F8)),
-        SizedBox(height: 2.h),
+        const SizedBox(height: 16),
         ...List.generate(2, (index) {
           return Padding(
-            padding: EdgeInsets.only(bottom: 2.h),
+            padding: const EdgeInsets.only(bottom: 16),
             child: Row(
               children: [
                 // Notification item leading icon shimmer block
-                AppShimmer.block(width: 10.w, height: 10.w, radius: 10),
-                SizedBox(width: 3.w),
+                AppShimmer.block(width: 40, height: 40, radius: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Notification item title shimmer block
-                      AppShimmer.block(width: 40.w, height: 1.5.h, radius: 4),
-                      SizedBox(height: 1.h),
+                      AppShimmer.block(width: 160, height: 14, radius: 4),
+                      const SizedBox(height: 8),
                       // Notification item details shimmer block
-                      AppShimmer.block(width: 60.w, height: 1.2.h, radius: 4),
+                      AppShimmer.block(width: 220, height: 12, radius: 4),
                     ],
                   ),
                 ),

@@ -18,7 +18,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/widget/visitor_pass_card.dart';
 
 // ── Shared SliderThemeData (replaces global themeData) ─────────────────────────
@@ -100,9 +99,9 @@ class DurationPicker extends StatelessWidget {
                 fontSize: 11.rf,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary)),
-        SizedBox(height: 0.5.h),
+        const SizedBox(height: 6),
         Container(
-          height: 5.5.h,
+          height: 44,
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
             color: AppColors.bgBase,
@@ -151,7 +150,7 @@ class DurationPicker extends StatelessWidget {
           ),
         ),
         if (showError) ...[
-          SizedBox(height: 0.4.h),
+          const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.only(left: 4),
             child: Text('Select a duration',
@@ -179,7 +178,7 @@ class InviteSectionLabel extends StatelessWidget {
             height: 13,
             decoration: BoxDecoration(
                 color: AppColors.teal, borderRadius: BorderRadius.circular(2))),
-        SizedBox(width: 2.w),
+        const SizedBox(width: 8),
         Text(text,
             style: TextStyle(
                 fontSize: 9.rf,
@@ -276,59 +275,64 @@ void showInviteSuccessSheet({
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
-    builder: (_) => Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-                margin: const EdgeInsets.only(top: 16, bottom: 8),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(2))),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
-              child: Column(
-                children: [
-                  Container(
-                    width: 80,
-                    height: 80,
+    builder: (_) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                    margin: const EdgeInsets.only(top: 16, bottom: 8),
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.tealLight,
-                      border: Border.all(
-                          color: AppColors.teal.withValues(alpha: 0.3),
-                          width: 2),
-                    ),
-                    child: Icon(Icons.check_circle_rounded,
-                        size: 44, color: AppColors.teal),
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(2))),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.tealLight,
+                          border: Border.all(
+                              color: AppColors.teal.withValues(alpha: 0.3),
+                              width: 2),
+                        ),
+                        child: Icon(Icons.check_circle_rounded,
+                            size: 44, color: AppColors.teal),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(title,
+                          style: TextStyle(
+                              fontSize: 15.rf,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary)),
+                      const SizedBox(height: 8),
+                      Text(subtitle,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 11.rf,
+                              color: AppColors.textSecondary,
+                              height: 1.5)),
+                      const SizedBox(height: 24),
+                      actions,
+                      const SizedBox(height: 8),
+                    ],
                   ),
-                  SizedBox(height: 2.h),
-                  Text(title,
-                      style: TextStyle(
-                          fontSize: 15.rf,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary)),
-                  SizedBox(height: 0.8.h),
-                  Text(subtitle,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 11.rf,
-                          color: AppColors.textSecondary,
-                          height: 1.5)),
-                  SizedBox(height: 3.h),
-                  actions,
-                  SizedBox(height: 1.h),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     ),
@@ -407,7 +411,7 @@ class DateTimeSection extends StatelessWidget {
             },
             validator: (v) => v!.isEmpty ? 'Start date can not be empty' : null,
           )),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Expanded(
               child: InviteFormField(
             label: 'Start Time',
@@ -438,7 +442,7 @@ class DateTimeSection extends StatelessWidget {
             validator: (v) => v!.isEmpty ? 'Start time can not be empty' : null,
           )),
         ]),
-        SizedBox(height: 1.5.h),
+        const SizedBox(height: 14),
         Row(children: [
           Expanded(
               child: InviteFormField(
@@ -466,7 +470,7 @@ class DateTimeSection extends StatelessWidget {
             },
             validator: (v) => v!.isEmpty ? 'End date can not be empty' : null,
           )),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Expanded(
               child: InviteFormField(
             label: 'End Time',
@@ -582,33 +586,19 @@ class InviteFormBody extends StatelessWidget {
                   onEndTimePicked: onEndTimePicked,
                 ),
         ),
-        SizedBox(height: 2.h),
+        const SizedBox(height: 16),
 
         ModeToggleLink(showDuration: showDurationWidget, onTap: onToggleMode),
-        SizedBox(height: 2.h),
-
-        // PersonsCountLabel(values: nopvalues),
-        // SizedBox(height: 0.5.h),
-        // SliderTheme(
-        //   data: inviteSliderTheme,
-        //   child: RangeSlider(
-        //     divisions: 10,
-        //     min: 0,
-        //     max: 10,
-        //     values: nopvalues,
-        //     labels: noplabels,
-        //     onChanged: onNopChanged,
-        //   ),
-        // ),
+        const SizedBox(height: 16),
 
         if (showNoteField) ...[
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           AppTextFormField(
               minLines: 5,
               title: 'Note to Gate',
               hint: 'You can leave a note here for the gate',
               controller: noteToGate),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
         ],
       ],
     );

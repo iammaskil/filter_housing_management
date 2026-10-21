@@ -17,7 +17,6 @@ import 'package:filter_housing_management_app/src/modules/payments/widgets/featu
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sizer/sizer.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
@@ -44,153 +43,159 @@ class AccessCardsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
-      appBar: CustomAppBar(title: 'ACCESS CARDS', subtitle: 'Management'),
+      appBar: const CustomAppBar(title: 'ACCESS CARDS', subtitle: 'Management'),
       body: SafeArea(
         child: FeatureAccessGuard(
           feature: FeatureName.accessCards,
           isMember: isMember,
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Carousel ─────────────────────────────────────
-                const _PrincipalCardsCarousel(),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Carousel ─────────────────────────────────────
+                    const _PrincipalCardsCarousel(),
 
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 5.w),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // ── Card Inventory Banner ──────────────────
-                      inventoryAsync.when(
-                        data: (inv) {
-                          final count = inv?.availableCards ?? 0;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: EdgeInsets.only(top: 2.h),
-                                child: _InventoryAvailableChip(availableCards: count),
-                              ),
-                              if (inv != null && (!inv.isActive || inv.isSoldOut)) ...[
-                                SizedBox(height: 1.5.h),
-                                _CardsSoldOutBanner(inventory: inv),
-                              ],
-                            ],
-                          );
-                        },
-                        loading: () => const SizedBox.shrink(),
-                        error: (_, __) => const SizedBox.shrink(),
-                      ),
-
-                      // ── Pending Approvals ──────────────────────
-                      pendingApprovalsAsync.when(
-                        data: (requests) {
-                          if (requests.isEmpty) return const SizedBox.shrink();
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(height: 3.5.h),
-                              SectionLabel(
-                                title: 'Pending Approvals',
-                                badgeCount: requests.length,
-                              ),
-                              SizedBox(height: 1.5.h),
-                              ...requests
-                                  .map((r) => _PendingApprovalTile(request: r)),
-                            ],
-                          );
-                        },
-                        loading: () => const SizedBox.shrink(),
-                        error: (_, __) => const SizedBox.shrink(),
-                      ),
-
-                      // ── Members ────────────────────────────────
-                      SizedBox(height: 3.5.h),
-                      const SectionLabel(title: 'Members'),
-                      SizedBox(height: 1.5.h),
-                      unitMembersAsync.when(
-                        data: (members) {
-                          if (members.isEmpty) {
-                            return _buildEmptyState(
-                                'No unit members found', Icons.group_outlined);
-                          }
-                          return ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: members.length,
-                            separatorBuilder: (_, __) => SizedBox(height: 1.h),
-                            itemBuilder: (_, i) =>
-                                _MemberListTile(member: members[i]),
-                          );
-                        },
-                        loading: () => const ShimmerTileList(count: 3),
-                        error: (err, _) => _buildError('$err'),
-                      ),
-
-                      // ── Dependents ─────────────────────────────
-                      SizedBox(height: 3.5.h),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SectionLabel(title: 'Dependents'),
-                          _AddDependentButton(
-                              onTap: () => context.push('/add-dependent')),
-                        ],
-                      ),
-                      SizedBox(height: 1.5.h),
-                      dependentsAsync.when(
-                        data: (dependents) {
-                          if (dependents.isEmpty) {
-                            return _buildEmptyState('No dependents added yet',
-                                Icons.family_restroom_outlined);
-                          }
-                          return ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: dependents.length,
-                            separatorBuilder: (_, __) => SizedBox(height: 1.h),
-                            itemBuilder: (_, i) =>
-                                _DependentListTile(dependent: dependents[i]),
-                          );
-                        },
-                        loading: () => const ShimmerTileList(count: 2),
-                        error: (err, _) => _buildError('$err'),
-                      ),
+                          // ── Card Inventory Banner ──────────────────
+                          inventoryAsync.when(
+                            data: (inv) {
+                              final count = inv?.availableCards ?? 0;
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 16),
+                                    child: _InventoryAvailableChip(availableCards: count),
+                                  ),
+                                  if (inv != null && (!inv.isActive || inv.isSoldOut)) ...[
+                                    const SizedBox(height: 12),
+                                    _CardsSoldOutBanner(inventory: inv),
+                                  ],
+                                ],
+                              );
+                            },
+                            loading: () => const SizedBox.shrink(),
+                            error: (_, __) => const SizedBox.shrink(),
+                          ),
 
-                      // ── Blacklisted Cards ──────────────────────
-                      SizedBox(height: 1.5.h),
-                      blacklistedCardsAsync.when(
-                        data: (cards) {
-                          if (cards.isEmpty) return const SizedBox.shrink();
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(height: 2.h),
-                              const SectionLabel(title: 'Blacklisted Cards'),
-                              SizedBox(height: 1.5.h),
-                              ListView.separated(
+                          // ── Pending Approvals ──────────────────────
+                          pendingApprovalsAsync.when(
+                            data: (requests) {
+                              if (requests.isEmpty) return const SizedBox.shrink();
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 24),
+                                  SectionLabel(
+                                    title: 'Pending Approvals',
+                                    badgeCount: requests.length,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  ...requests
+                                      .map((r) => _PendingApprovalTile(request: r)),
+                                ],
+                              );
+                            },
+                            loading: () => const SizedBox.shrink(),
+                            error: (_, __) => const SizedBox.shrink(),
+                          ),
+
+                          // ── Members ────────────────────────────────
+                          const SizedBox(height: 24),
+                          const SectionLabel(title: 'Members'),
+                          const SizedBox(height: 12),
+                          unitMembersAsync.when(
+                            data: (members) {
+                              if (members.isEmpty) {
+                                return _buildEmptyState(
+                                    'No unit members found', Icons.group_outlined);
+                              }
+                              return ListView.separated(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
-                                itemCount: cards.length,
-                                separatorBuilder: (_, __) =>
-                                    SizedBox(height: 1.h),
+                                itemCount: members.length,
+                                separatorBuilder: (_, __) => const SizedBox(height: 8),
                                 itemBuilder: (_, i) =>
-                                    _BlacklistedCardTile(card: cards[i]),
-                              ),
-                            ],
-                          );
-                        },
-                        loading: () => const SizedBox.shrink(),
-                        error: (_, __) => const SizedBox.shrink(),
-                      ),
+                                    _MemberListTile(member: members[i]),
+                              );
+                            },
+                            loading: () => const ShimmerTileList(count: 3),
+                            error: (err, _) => _buildError('$err'),
+                          ),
 
-                      SizedBox(height: 5.h),
-                    ],
-                  ),
+                          // ── Dependents ─────────────────────────────
+                          const SizedBox(height: 24),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const SectionLabel(title: 'Dependents'),
+                              _AddDependentButton(
+                                  onTap: () => context.push('/add-dependent')),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          dependentsAsync.when(
+                            data: (dependents) {
+                              if (dependents.isEmpty) {
+                                return _buildEmptyState('No dependents added yet',
+                                    Icons.family_restroom_outlined);
+                              }
+                              return ListView.separated(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: dependents.length,
+                                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                                itemBuilder: (_, i) =>
+                                    _DependentListTile(dependent: dependents[i]),
+                              );
+                            },
+                            loading: () => const ShimmerTileList(count: 2),
+                            error: (err, _) => _buildError('$err'),
+                          ),
+
+                          // ── Blacklisted Cards ──────────────────────
+                          const SizedBox(height: 12),
+                          blacklistedCardsAsync.when(
+                            data: (cards) {
+                              if (cards.isEmpty) return const SizedBox.shrink();
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 16),
+                                  const SectionLabel(title: 'Blacklisted Cards'),
+                                  const SizedBox(height: 12),
+                                  ListView.separated(
+                                    shrinkWrap: true,
+                                    physics: const NeverScrollableScrollPhysics(),
+                                    itemCount: cards.length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(height: 8),
+                                    itemBuilder: (_, i) =>
+                                        _BlacklistedCardTile(card: cards[i]),
+                                  ),
+                                ],
+                              );
+                            },
+                            loading: () => const SizedBox.shrink(),
+                            error: (_, __) => const SizedBox.shrink(),
+                          ),
+
+                          const SizedBox(height: 32),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -201,7 +206,7 @@ class AccessCardsScreen extends ConsumerWidget {
   Widget _buildEmptyState(String message, IconData icon) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(vertical: 5.h),
+      padding: const EdgeInsets.symmetric(vertical: 40),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radiusLg),
@@ -211,15 +216,15 @@ class AccessCardsScreen extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 14.w,
-            height: 14.w,
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
               color: AppColors.bgBase,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.textMuted, size: 6.w),
+            child: Icon(icon, color: AppColors.textMuted, size: 24),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Text(
             message,
             style: TextStyle(
@@ -234,7 +239,7 @@ class AccessCardsScreen extends ConsumerWidget {
   }
 
   Widget _buildError(String err) => Padding(
-        padding: EdgeInsets.symmetric(vertical: 2.h),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Text('Error: $err',
             style: TextStyle(color: AppColors.statusBlocked, fontSize: 10.rf)),
       );
@@ -252,14 +257,14 @@ class _CircleIconButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 9.w,
-        height: 9.w,
+        width: 36,
+        height: 36,
         decoration: BoxDecoration(
           color: AppColors.surface,
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.border),
         ),
-        child: Icon(icon, color: AppColors.textPrimary, size: 4.w),
+        child: Icon(icon, color: AppColors.textPrimary, size: 18),
       ),
     );
   }
@@ -274,7 +279,7 @@ class _AddDependentButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: AppColors.primaryLight,
           borderRadius: BorderRadius.circular(20),
@@ -283,13 +288,13 @@ class _AddDependentButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add_rounded, color: AppColors.primary, size: 4.w),
-            SizedBox(width: 1.w),
+            Icon(Icons.add_rounded, color: AppColors.primary, size: 16),
+            const SizedBox(width: 4),
             Text(
               'Add Dependent',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                fontSize: 7.rf,
+                fontSize: 9.rf,
                 color: AppColors.primary,
               ),
             ),
@@ -333,7 +338,7 @@ class _StatusChip extends StatelessWidget {
               height: dotSize,
               decoration: BoxDecoration(shape: BoxShape.circle, color: color),
             ),
-            SizedBox(width: 1.5.w),
+            const SizedBox(width: 6),
           ],
           Text(
             text,
@@ -388,44 +393,50 @@ class _PrincipalCardsCarouselState
 
         return Column(
           children: [
-            SizedBox(
-              height: 26.h,
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: itemCount,
-                itemBuilder: (context, index) {
-                  if (index == cards.length) {
-                    return _buildAddCardSlide(context, isMaxedOut: isMaxedOut);
-                  }
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cardWidth = constraints.maxWidth * 0.87;
+                final cardHeight = cardWidth / 1.586;
+                return SizedBox(
+                  height: cardHeight,
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: itemCount,
+                    itemBuilder: (context, index) {
+                      if (index == cards.length) {
+                        return _buildAddCardSlide(context, isMaxedOut: isMaxedOut);
+                      }
 
-                  final card = cards[index];
-                  return Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 1.5.w),
-                    child: GestureDetector(
-                      onTap: () => context.push('/card-detail', extra: {
-                        'targetId': user.uid,
-                        'targetName': user.name,
-                        'targetType': 'principal',
-                        'imageUrl': user.imageUrl,
-                        'requestId': card.id,
-                      }),
-                      child: Hero(
-                        tag: 'card_visual_${card.id}',
-                        child: AccessCardVisual(
-                          request: card,
-                          targetName: user.name,
-                          targetType: 'principal',
-                          imageUrl: user.imageUrl,
-                          isBlocked: (card.status == CardRequestStatus.issued &&
-                              !card.isActive),
+                      final card = cards[index];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: GestureDetector(
+                          onTap: () => context.push('/card-detail', extra: {
+                            'targetId': user.uid,
+                            'targetName': user.name,
+                            'targetType': 'principal',
+                            'imageUrl': user.imageUrl,
+                            'requestId': card.id,
+                          }),
+                          child: Hero(
+                            tag: 'card_visual_${card.id}',
+                            child: AccessCardVisual(
+                              request: card,
+                              targetName: user.name,
+                              targetType: 'principal',
+                              imageUrl: user.imageUrl,
+                              isBlocked: (card.status == CardRequestStatus.issued &&
+                                  !card.isActive),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+                      );
+                    },
+                  ),
+                );
+              },
             ),
-            SizedBox(height: 2.h),
+            const SizedBox(height: 16),
             if (itemCount > 1)
               SmoothPageIndicator(
                 controller: _pageController,
@@ -438,7 +449,7 @@ class _PrincipalCardsCarouselState
                   expansionFactor: 3.5,
                 ),
               ),
-            SizedBox(height: 0.5.h),
+            const SizedBox(height: 4),
           ],
         );
       },
@@ -457,7 +468,7 @@ class _PrincipalCardsCarouselState
         : '₦5,000';
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 1.5.w),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       child: GestureDetector(
         onTap: canRequest ? () => context.push('/card-request') : null,
         child: Container(
@@ -485,16 +496,16 @@ class _PrincipalCardsCarouselState
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
-                            width: 14.w,
-                            height: 14.w,
+                            width: 56,
+                            height: 56,
                             decoration: BoxDecoration(
                               color: Colors.grey.shade200,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(Icons.lock_clock_rounded,
-                                color: Colors.grey.shade600, size: 7.w),
+                                color: Colors.grey.shade600, size: 28),
                           ),
-                          SizedBox(height: 2.h),
+                          const SizedBox(height: 16),
                           Text(
                             'Maxed Out (3/3 Cards)',
                             style: TextStyle(
@@ -504,7 +515,7 @@ class _PrincipalCardsCarouselState
                               letterSpacing: -0.3,
                             ),
                           ),
-                          SizedBox(height: 0.5.h),
+                          const SizedBox(height: 4),
                           Text(
                             'Blacklist a card to open a slot',
                             style: TextStyle(
@@ -520,16 +531,16 @@ class _PrincipalCardsCarouselState
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Container(
-                                width: 14.w,
-                                height: 14.w,
+                                width: 56,
+                                height: 56,
                                 decoration: BoxDecoration(
                                   color: AppColors.primary,
                                   shape: BoxShape.circle,
                                 ),
-                                child: Icon(Icons.add_rounded,
-                                    color: Colors.white, size: 7.w),
+                                child: const Icon(Icons.add_rounded,
+                                    color: Colors.white, size: 28),
                               ),
-                              SizedBox(height: 2.h),
+                              const SizedBox(height: 16),
                               Text(
                                 'Request Access Card',
                                 style: TextStyle(
@@ -539,10 +550,10 @@ class _PrincipalCardsCarouselState
                                   letterSpacing: -0.3,
                                 ),
                               ),
-                              SizedBox(height: 0.5.h),
+                              const SizedBox(height: 4),
                               Container(
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 3.w, vertical: 0.4.h),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: AppColors.gold.withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(20),
@@ -565,8 +576,8 @@ class _PrincipalCardsCarouselState
                             children: [
                               Icon(Icons.credit_card_off_rounded,
                                   color: AppColors.textMuted.withValues(alpha: 0.5),
-                                  size: 6.w),
-                              SizedBox(height: 1.h),
+                                  size: 24),
+                              const SizedBox(height: 8),
                               Text(
                                 '0 Cards Available',
                                 style: TextStyle(
@@ -575,7 +586,7 @@ class _PrincipalCardsCarouselState
                                   fontSize: 10.rf,
                                 ),
                               ),
-                              SizedBox(height: 0.4.h),
+                              const SizedBox(height: 4),
                               Text(
                                 'Awaiting card release',
                                 style: TextStyle(
@@ -626,7 +637,7 @@ class _PendingApprovalTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsets.only(bottom: 1.h),
+      margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radius),
@@ -640,16 +651,16 @@ class _PendingApprovalTile extends StatelessWidget {
           'imageUrl': null,
           'requestId': request.id,
         }),
-        contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Container(
-          width: 10.w,
-          height: 10.w,
-          decoration: BoxDecoration(
-            color: const Color(0xFFFEF3C7),
+          width: 40,
+          height: 40,
+          decoration: const BoxDecoration(
+            color: Color(0xFFFEF3C7),
             shape: BoxShape.circle,
           ),
           child: Icon(Icons.pending_actions_rounded,
-              color: AppColors.statusPending, size: 5.w),
+              color: AppColors.statusPending, size: 20),
         ),
         title: Text(
           request.targetName,
@@ -659,7 +670,7 @@ class _PendingApprovalTile extends StatelessWidget {
               color: AppColors.textPrimary),
         ),
         subtitle: Padding(
-          padding: EdgeInsets.only(top: 0.3.h),
+          padding: const EdgeInsets.only(top: 2),
           child: Text(
             'Requesting access card approval',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 10.rf),
@@ -690,7 +701,6 @@ class _MemberListTile extends ConsumerWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radius),
         border: Border.all(color: AppColors.border),
-        //
       ),
       child: ListTile(
         onTap: () => context.push('/card-detail', extra: {
@@ -700,7 +710,7 @@ class _MemberListTile extends ConsumerWidget {
           'imageUrl': member.imageUrl,
           'requestId': activeCard?.id,
         }),
-        contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: _Avatar(imageUrl: member.imageUrl, name: member.name),
         title: Text(
           member.name,
@@ -710,59 +720,17 @@ class _MemberListTile extends ConsumerWidget {
               letterSpacing: 0.5,
               color: AppColors.textPrimary),
         ),
-        // subtitle: Padding(
-        //   padding: EdgeInsets.only(top: 1.5.h),
-        //   // child: _buildStatusChip(activeCard, member.restrictedByPrincipal),
-        // ),
         trailing: Container(
-          width: 9.w,
-          height: 9.w,
+          width: 32,
+          height: 32,
           decoration:
               BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
           child: Icon(Icons.chevron_right_rounded,
-              color: AppColors.textMuted, size: 6.w),
+              color: AppColors.textMuted, size: 18),
         ),
       ),
     );
   }
-
-  // Widget _buildStatusChip(
-  //     AccessCardRequest? request, bool principalRestricted) {
-  //   if (request == null) {
-  //     return _StatusChip(
-  //         color: AppColors.textMuted, text: 'No Card', fontSize: 9);
-  //   }
-  //   final isBlocked = principalRestricted ||
-  //       (request.status == CardRequestStatus.issued && !request.isActive);
-  //   if (isBlocked)
-  //     return _StatusChip(
-  //       color: AppColors.statusBlocked,
-  //       text: 'Blocked',
-  //     );
-  //   switch (request.status) {
-  //     case CardRequestStatus.pendingApproval:
-  //     case CardRequestStatus.pendingPayment:
-  //       return _StatusChip(
-  //         color: AppColors.statusPending,
-  //         text: 'Pending',
-  //       );
-  //     case CardRequestStatus.paid:
-  //       return _StatusChip(
-  //         color: AppColors.statusProcessing,
-  //         text: 'Processing',
-  //       );
-  //     case CardRequestStatus.issued:
-  //       return _StatusChip(
-  //         color: AppColors.statusActive,
-  //         text: 'Active',
-  //       );
-  //     default:
-  //       return _StatusChip(
-  //         color: AppColors.textMuted,
-  //         text: 'Unknown',
-  //       );
-  //   }
-  // }
 }
 
 // ── Dependent Tile ─────────────────────────────────────────────────────────────
@@ -812,52 +780,53 @@ class _DependentListTile extends ConsumerWidget {
           child: Container(
             color: AppColors.surface,
             child: ListTile(
-          onTap: () => context.push('/card-detail', extra: {
-            'targetId': dependent.id,
-            'targetName': dependent.name,
-            'targetType': 'dependent',
-            'imageUrl': dependent.imageUrl,
-            'requestId': activeCard?.id,
-          }),
-          contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
-          leading: _Avatar(imageUrl: dependent.imageUrl, name: dependent.name),
-          title: Text(
-            dependent.name,
-            style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 10.rf,
-                color: AppColors.textPrimary,
-                letterSpacing: 0.5),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                dependent.role,
-                  style: TextStyle(
-                      color: AppColors.textSecondary, fontSize: 8.rf)),
-              if (hasSchedule) ...[
-                SizedBox(height: 0.6.h),
-                _SchedulePill(dependent: dependent),
-              ],
-            ],
-          ),
-          isThreeLine: hasSchedule,
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 7.w,
-                height: 7.w,
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle, color: AppColors.bgBase),
-                child: Icon(Icons.chevron_right_rounded,
-                    color: AppColors.textMuted, size: 4.w),
+              onTap: () => context.push('/card-detail', extra: {
+                'targetId': dependent.id,
+                'targetName': dependent.name,
+                'targetType': 'dependent',
+                'imageUrl': dependent.imageUrl,
+                'requestId': activeCard?.id,
+              }),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: _Avatar(imageUrl: dependent.imageUrl, name: dependent.name),
+              title: Text(
+                dependent.name,
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10.rf,
+                    color: AppColors.textPrimary,
+                    letterSpacing: 0.5),
               ),
-            ],
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    dependent.role,
+                    style: TextStyle(
+                        color: AppColors.textSecondary, fontSize: 8.rf),
+                  ),
+                  if (hasSchedule) ...[
+                    const SizedBox(height: 4),
+                    _SchedulePill(dependent: dependent),
+                  ],
+                ],
+              ),
+              isThreeLine: hasSchedule,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle, color: AppColors.bgBase),
+                    child: Icon(Icons.chevron_right_rounded,
+                        color: AppColors.textMuted, size: 16),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
         ),
       ),
     );
@@ -917,117 +886,120 @@ class _DependentListTile extends ConsumerWidget {
           backgroundColor: AppColors.surface,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: Padding(
-            padding: EdgeInsets.all(5.w),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              // Warning icon bubble
-              Container(
-                width: 14.w,
-                height: 14.w,
-                decoration: BoxDecoration(
-                  color: AppColors.amberLight,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: AppColors.amber.withValues(alpha: 0.35), width: 1.5),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                // Warning icon bubble
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: AppColors.amberLight,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: AppColors.amber.withValues(alpha: 0.35),
+                        width: 1.5),
+                  ),
+                  child: Icon(Icons.warning_amber_rounded,
+                      size: 26, color: AppColors.amber),
                 ),
-                child: Icon(Icons.warning_amber_rounded,
-                    size: 6.5.w, color: AppColors.amber),
-              ),
-              SizedBox(height: 2.h),
+                const SizedBox(height: 16),
 
-              Text('Active card found',
+                Text('Active card found',
+                    style: TextStyle(
+                        fontSize: 15.rf,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary)),
+                const SizedBox(height: 8),
+                Text(
+                  '${dependent.name} has an active or pending access card. '
+                  'Proceeding will blacklist the card and remove the dependent.',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                      fontSize: 15.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary)),
-              SizedBox(height: 0.8.h),
-              Text(
-                '${dependent.name} has an active or pending access card. '
-                'Proceeding will blacklist the card and remove the dependent.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 11.rf,
-                    color: AppColors.textSecondary,
-                    height: 1.55),
-              ),
-
-              SizedBox(height: 1.5.h),
-
-              // Consequence note
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(3.w),
-                decoration: BoxDecoration(
-                  color: AppColors.statusErrorLight,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                      color: AppColors.statusError.withValues(alpha: 0.25)),
+                      fontSize: 11.rf,
+                      color: AppColors.textSecondary,
+                      height: 1.55),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.block_rounded,
-                        size: 3.5.w, color: AppColors.statusError),
-                    SizedBox(width: 2.w),
-                    Expanded(
-                      child: Text(
-                        'This action cannot be undone. The card will be permanently blacklisted.',
-                        style: TextStyle(
-                            fontSize: 10.rf,
-                            color: AppColors.statusError,
-                            height: 1.45),
+
+                const SizedBox(height: 16),
+
+                // Consequence note
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.statusErrorLight,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                        color: AppColors.statusError.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.block_rounded,
+                          size: 16, color: AppColors.statusError),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'This action cannot be undone. The card will be permanently blacklisted.',
+                          style: TextStyle(
+                              fontSize: 10.rf,
+                              color: AppColors.statusError,
+                              height: 1.45),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
 
-              SizedBox(height: 3.h),
+                const SizedBox(height: 24),
 
-              Row(children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(ctx, false),
-                    child: Container(
-                      height: 5.5.h,
-                      decoration: BoxDecoration(
-                        color: AppColors.bgBase,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Center(
-                        child: Text('Cancel',
-                            style: TextStyle(
-                                fontSize: 12.rf,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary)),
+                Row(children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(ctx, false),
+                      child: Container(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.bgBase,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Center(
+                          child: Text('Cancel',
+                              style: TextStyle(
+                                  fontSize: 12.rf,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary)),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                SizedBox(width: 3.w),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(ctx, true),
-                    child: Container(
-                      height: 5.5.h,
-                      decoration: BoxDecoration(
-                        color: AppColors.statusError,
-                        borderRadius: BorderRadius.circular(12),
-                       
-                      ),
-                      child: Center(
-                        child: Text('Blacklist & delete',
-                            style: TextStyle(
-                                fontSize: 12.rf,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(ctx, true),
+                      child: Container(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.statusError,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Center(
+                          child: Text('Blacklist & delete',
+                              style: TextStyle(
+                                  fontSize: 12.rf,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white)),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ]),
               ]),
-            ]),
+            ),
           ),
         ),
       );
@@ -1058,46 +1030,6 @@ class _DependentListTile extends ConsumerWidget {
       }
     }
   }
-
-  // Widget _buildStatusChip(AccessCardRequest? request, bool isRestricted) {
-  //   if (request == null)
-  //     return _StatusChip(
-  //         color: AppColors.textMuted, text: 'No Card', fontSize: 9, dotSize: 6);
-  //   final isBlocked = isRestricted ||
-  //       (request.status == CardRequestStatus.issued && !request.isActive);
-  //   if (isBlocked)
-  //     return _StatusChip(
-  //         color: AppColors.statusBlocked,
-  //         text: 'Blocked',
-  //         fontSize: 6,
-  //         dotSize: 6);
-  //   switch (request.status) {
-  //     case CardRequestStatus.pendingPayment:
-  //       return _StatusChip(
-  //           color: AppColors.statusPending,
-  //           text: 'Pending Payment',
-  //           fontSize: 9,
-  //           dotSize: 6);
-  //     case CardRequestStatus.paid:
-  //       return _StatusChip(
-  //           color: AppColors.statusProcessing,
-  //           text: 'Processing',
-  //           fontSize: 9,
-  //           dotSize: 6);
-  //     case CardRequestStatus.issued:
-  //       return _StatusChip(
-  //           color: AppColors.statusActive,
-  //           text: 'Active',
-  //           fontSize: 9,
-  //           dotSize: 6);
-  //     default:
-  //       return _StatusChip(
-  //           color: AppColors.textMuted,
-  //           text: 'Unknown',
-  //           fontSize: 9,
-  //           dotSize: 6);
-  //   }
-  // }
 }
 
 // ── Blacklisted Tile ───────────────────────────────────────────────────────────
@@ -1122,16 +1054,16 @@ class _BlacklistedCardTile extends StatelessWidget {
           'imageUrl': null,
           'requestId': card.id,
         }),
-        contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Container(
-          width: 10.w,
-          height: 10.w,
+          width: 40,
+          height: 40,
           decoration: const BoxDecoration(
             color: Color(0xFFFEE2E2),
             shape: BoxShape.circle,
           ),
           child: Icon(Icons.block_rounded,
-              color: AppColors.statusBlocked, size: 5.w),
+              color: AppColors.statusBlocked, size: 20),
         ),
         title: Text(
           card.targetName,
@@ -1141,18 +1073,18 @@ class _BlacklistedCardTile extends StatelessWidget {
               color: AppColors.textPrimary),
         ),
         subtitle: Padding(
-          padding: EdgeInsets.only(top: 0.3.h),
+          padding: const EdgeInsets.only(top: 4),
           child: Text('Permanently prohibited',
               style:
                   TextStyle(color: AppColors.textSecondary, fontSize: 10.rf)),
         ),
         trailing: Container(
-          width: 7.w,
-          height: 7.w,
+          width: 28,
+          height: 28,
           decoration:
               BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
           child: Icon(Icons.chevron_right_rounded,
-              color: AppColors.textMuted, size: 4.w),
+              color: AppColors.textMuted, size: 16),
         ),
       ),
     );
@@ -1201,12 +1133,11 @@ class _SchedulePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          
           Text(
             '$_daysLabel · $start – $end',
             style: TextStyle(
               color: AppColors.primary,
-              fontSize: 7.rf,
+              fontSize: 10.rf,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1234,11 +1165,10 @@ class _Avatar extends StatelessWidget {
         .join();
 
     return Container(
-      width: 12.w,
-      height: 12.w,
+      width: 44,
+      height: 44,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        // color: AppColors.primaryLight,
         border: Border.all(color: AppColors.border, width: 1.5),
         image: hasImage
             ? DecorationImage(image: NetworkImage(imageUrl!), fit: BoxFit.cover)
@@ -1250,7 +1180,7 @@ class _Avatar extends StatelessWidget {
                 initials,
                 style: TextStyle(
                   color: AppColors.primary,
-                  fontSize: 9.rf,
+                  fontSize: 12.rf,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1277,7 +1207,7 @@ class _InventoryAvailableChip extends StatelessWidget {
           color: isAvailable ? const Color(0xFF10B981) : Colors.grey.shade400,
           size: 8,
         ),
-        SizedBox(width: 2.w),
+        const SizedBox(width: 8),
         Text(
           '$availableCards cards available',
           style: TextStyle(
@@ -1312,7 +1242,7 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
       children: [
         // ── Main sold-out card ───────────────────────────────
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.5.w),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: Colors.grey.shade50,
             borderRadius: BorderRadius.circular(12),
@@ -1325,37 +1255,39 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                 children: [
                   Icon(Icons.credit_card_off_rounded,
                       color: Colors.grey.shade400, size: 18),
-                  SizedBox(width: 2.w),
-                  Text(
-                    widget.inventory.availableCards > 0
-                        ? '${widget.inventory.availableCards} available - Closed'
-                        : 'No cards currently available',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 10.5.sp,
-                        color: widget.inventory.availableCards > 0
-                            ? Colors.red.shade400
-                            : Colors.grey.shade600),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.inventory.availableCards > 0
+                          ? '${widget.inventory.availableCards} available - Closed'
+                          : 'No cards currently available',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11.rf,
+                          color: widget.inventory.availableCards > 0
+                              ? Colors.red.shade400
+                              : Colors.grey.shade600),
+                    ),
                   ),
                 ],
               ),
               if (widget.inventory.announcementMessage.isNotEmpty) ...[
-                SizedBox(height: 1.h),
+                const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.only(left: 26),
                   child: Text(
                     widget.inventory.announcementMessage,
                     style: TextStyle(
-                        fontSize: 9.sp,
+                        fontSize: 10.rf,
                         color: Colors.grey.shade500,
                         height: 1.4),
                   ),
                 ),
               ],
-              SizedBox(height: 1.5.h),
+              const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
-                height: 36,
+                height: 40,
                 child: onWaitlist
                     ? OutlinedButton.icon(
                         onPressed: () => _removeFromWaitlist(context),
@@ -1366,12 +1298,12 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                               borderRadius: BorderRadius.circular(10)),
                           padding: EdgeInsets.zero,
                         ),
-                        icon: Icon(Icons.notifications_off_outlined, size: 15,
-                            color: Colors.grey.shade500),
+                        icon: Icon(Icons.notifications_off_outlined,
+                            size: 15, color: Colors.grey.shade500),
                         label: Text(
                           'Remove interest (${waitlistEntryAsync.value!.cardsNeeded})',
                           style: TextStyle(
-                              fontSize: 10.sp, fontWeight: FontWeight.w500),
+                              fontSize: 11.rf, fontWeight: FontWeight.w500),
                         ),
                       )
                     : TextButton.icon(
@@ -1387,13 +1319,13 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                         label: Text(
                           'Notify me when available',
                           style: TextStyle(
-                              fontSize: 10.sp, fontWeight: FontWeight.w500),
+                              fontSize: 11.rf, fontWeight: FontWeight.w500),
                         ),
                       ),
               ),
               // Queue position indicator
               if (onWaitlist) ...[
-                SizedBox(height: 1.h),
+                const SizedBox(height: 8),
                 Builder(builder: (_) {
                   final posAsync = ref.watch(waitlistPositionProvider);
                   final pos = posAsync.value;
@@ -1402,7 +1334,7 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                     child: Text(
                       '#$pos in queue',
                       style: TextStyle(
-                        fontSize: 8.5.sp,
+                        fontSize: 9.rf,
                         fontWeight: FontWeight.w500,
                         color: Colors.grey.shade500,
                       ),
@@ -1453,94 +1385,100 @@ class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: EdgeInsets.only(
-        left: 6.w,
-        right: 6.w,
-        top: 3.h,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 4.h,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Handle
-          Center(
-            child: Container(
-              width: 10.w,
-              height: 4,
-              decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2)),
-            ),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
-          SizedBox(height: 2.5.h),
-          Text('Register your interest',
-              style: TextStyle(
-                  fontSize: 14.sp, fontWeight: FontWeight.w800)),
-          SizedBox(height: 0.5.h),
-          Text(
-            'Let management know how many cards you need. You\'ll be notified when cards become available.',
-            style: TextStyle(
-                fontSize: 10.sp,
-                color: Colors.grey.shade600,
-                height: 1.4),
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
           ),
-          SizedBox(height: 3.h),
-          Text('How many cards do you need?',
-              style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600)),
-          SizedBox(height: 2.h),
-          // Count selector
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton.filled(
-                onPressed: _count > 1
-                    ? () => setState(() => _count--)
-                    : null,
-                icon: const Icon(Icons.remove),
-                style: IconButton.styleFrom(
-                    backgroundColor: AppColors.primaryLight),
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8.w),
-                child: Text(
-                  '$_count',
-                  style: TextStyle(
-                      fontSize: 20.sp, fontWeight: FontWeight.w800),
+              // Handle
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2)),
                 ),
               ),
-              IconButton.filled(
-                onPressed: _count < 10
-                    ? () => setState(() => _count++)
-                    : null,
-                icon: const Icon(Icons.add),
-                style: IconButton.styleFrom(
-                    backgroundColor: AppColors.primaryLight),
+              const SizedBox(height: 20),
+              Text('Register your interest',
+                  style: TextStyle(
+                      fontSize: 16.rf, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text(
+                'Let management know how many cards you need. You\'ll be notified when cards become available.',
+                style: TextStyle(
+                    fontSize: 12.rf,
+                    color: Colors.grey.shade600,
+                    height: 1.4),
+              ),
+              const SizedBox(height: 20),
+              Text('How many cards do you need?',
+                  style: TextStyle(fontSize: 13.rf, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 16),
+              // Count selector
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton.filled(
+                    onPressed: _count > 1
+                        ? () => setState(() => _count--)
+                        : null,
+                    icon: const Icon(Icons.remove),
+                    style: IconButton.styleFrom(
+                        backgroundColor: AppColors.primaryLight),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      '$_count',
+                      style: TextStyle(
+                          fontSize: 22.rf, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  IconButton.filled(
+                    onPressed: _count < 10
+                        ? () => setState(() => _count++)
+                        : null,
+                    icon: const Icon(Icons.add),
+                    style: IconButton.styleFrom(
+                        backgroundColor: AppColors.primaryLight),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              AppButton.solid(
+                text: 'Register Interest',
+                isLoading: _submitting,
+                onPressed: _submitting
+                    ? null
+                    : () async {
+                        setState(() => _submitting = true);
+                        try {
+                          await widget.onSubmit(_count);
+                        } finally {
+                          if (mounted) setState(() => _submitting = false);
+                        }
+                      },
               ),
             ],
           ),
-          SizedBox(height: 3.h),
-          AppButton.solid(
-            text: 'Register Interest',
-            isLoading: _submitting,
-            onPressed: _submitting
-                ? null
-                : () async {
-                    setState(() => _submitting = true);
-                    try {
-                      await widget.onSubmit(_count);
-                    } finally {
-                      if (mounted) setState(() => _submitting = false);
-                    }
-                  },
-          ),
-        ],
+        ),
       ),
     );
   }
 }
+

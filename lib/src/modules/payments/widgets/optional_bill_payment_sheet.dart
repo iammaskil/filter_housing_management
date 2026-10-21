@@ -40,20 +40,25 @@ class _OptionalBillPaymentSheetState
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: AnimatedSize(
-        duration:  Duration(milliseconds: 300),
-        alignment: Alignment.topCenter,
-        curve: Curves.easeInOut,
-        child: Container(
-          width: double.infinity,
-          decoration:  BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 300),
+            alignment: Alignment.topCenter,
+            curve: Curves.easeInOut,
+            child: Container(
+              width: double.infinity,
+              decoration:  BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+              child: _buildCurrentStep(context),
+            ),
           ),
-          padding:  EdgeInsets.fromLTRB(24, 16, 24, 32),
-          child: _buildCurrentStep(context),
         ),
       ),
     );

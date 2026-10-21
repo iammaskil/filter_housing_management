@@ -11,7 +11,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 class RequestEmailChangeScreen extends ConsumerStatefulWidget {
   final EstateUser user;
@@ -269,53 +268,61 @@ class _RequestEmailChangeScreenState
         title: 'EMAIL UPDATE',
         subtitle: 'Request Email Change',
       ),
-      body: requestAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(
-          child: Padding(
-            padding: EdgeInsets.all(6.w),
-            child: Text('Error loading request: $err'),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: requestAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text('Error loading request: $err'),
+                ),
+              ),
+              data: (request) {
+                final hasPending = request != null && request.isPending;
+                final hasRejected = request != null && request.isRejected;
+                final hasApproved = request != null && request.isApproved;
+
+                final showForm = (request == null) ||
+                    _isEditing ||
+                    (hasRejected && _isEditing) ||
+                    (hasApproved && _isEditing);
+
+                return SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // ── Account Info Banner ──────────────────────────────
+                      _buildAccountHeaderCard(),
+                      const SizedBox(height: 20),
+
+                      // ── Status Cards or Form ─────────────────────────────
+                      if (!showForm) ...[
+                        if (hasPending) _buildPendingCard(request),
+                        if (hasRejected) _buildRejectedCard(request),
+                        if (hasApproved) _buildApprovedCard(request),
+                      ] else ...[
+                        _buildFormCard(isLoading, hasPending, request),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
-        data: (request) {
-          final hasPending = request != null && request.isPending;
-          final hasRejected = request != null && request.isRejected;
-          final hasApproved = request != null && request.isApproved;
-
-          final showForm = (request == null) ||
-              _isEditing ||
-              (hasRejected && _isEditing) ||
-              (hasApproved && _isEditing);
-
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // ── Account Info Banner ──────────────────────────────
-                _buildAccountHeaderCard(),
-                SizedBox(height: 2.5.h),
-
-                // ── Status Cards or Form ─────────────────────────────
-                if (!showForm) ...[
-                  if (hasPending) _buildPendingCard(request),
-                  if (hasRejected) _buildRejectedCard(request),
-                  if (hasApproved) _buildApprovedCard(request),
-                ] else ...[
-                  _buildFormCard(isLoading, hasPending, request),
-                ],
-              ],
-            ),
-          );
-        },
       ),
     );
   }
 
   Widget _buildAccountHeaderCard() {
     return Container(
-      padding: EdgeInsets.all(4.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(16),
@@ -324,7 +331,7 @@ class _RequestEmailChangeScreenState
       child: Row(
         children: [
           Container(
-            padding: EdgeInsets.all(3.w),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.tealLight,
               borderRadius: BorderRadius.circular(12),
@@ -332,7 +339,7 @@ class _RequestEmailChangeScreenState
             child: Icon(Icons.email_outlined,
                 color: AppColors.teal, size: 24),
           ),
-          SizedBox(width: 3.5.w),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,7 +353,7 @@ class _RequestEmailChangeScreenState
                     letterSpacing: 0.8,
                   ),
                 ),
-                SizedBox(height: 0.4.h),
+                const SizedBox(height: 4),
                 Text(
                   widget.user.email ?? 'No email registered',
                   style: TextStyle(
@@ -368,7 +375,7 @@ class _RequestEmailChangeScreenState
         DateFormat('MMM d, y • h:mm a').format(request.submittedAt);
 
     return Container(
-      padding: EdgeInsets.all(4.5.w),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: const Color(0xFFFFF8E1),
         borderRadius: BorderRadius.circular(16),
@@ -388,7 +395,7 @@ class _RequestEmailChangeScreenState
             children: [
               Icon(Icons.hourglass_top_rounded,
                   color: const Color(0xFFF57F17), size: 24),
-              SizedBox(width: 2.5.w),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Email Verification Pending',
@@ -418,7 +425,7 @@ class _RequestEmailChangeScreenState
               ),
             ],
           ),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
           Text(
             'Your email change request has been submitted to Filter Super Admin for verification. Once approved, your login email will be updated automatically.',
             style: TextStyle(
@@ -427,7 +434,7 @@ class _RequestEmailChangeScreenState
               height: 1.45,
             ),
           ),
-          SizedBox(height: 1.h),
+          const SizedBox(height: 8),
           Text(
             'Submitted: $formattedDate',
             style: TextStyle(
@@ -435,11 +442,11 @@ class _RequestEmailChangeScreenState
               color: AppColors.textSecondary,
             ),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
 
           // ── Summary container ──────────────────────────────
           Container(
-            padding: EdgeInsets.all(3.5.w),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppColors.white,
               borderRadius: BorderRadius.circular(12),
@@ -448,17 +455,17 @@ class _RequestEmailChangeScreenState
             child: Column(
               children: [
                 _buildDetailRow('Current Email', request.currentEmail),
-                Divider(height: 2.h, color: AppColors.border),
+                Divider(height: 16, color: AppColors.border),
                 _buildDetailRow('Requested Email', request.newEmail,
                     isHighlighted: true),
                 if (request.reason.isNotEmpty) ...[
-                  Divider(height: 2.h, color: AppColors.border),
+                  Divider(height: 16, color: AppColors.border),
                   _buildDetailRow('Reason', request.reason),
                 ],
               ],
             ),
           ),
-          SizedBox(height: 2.5.h),
+          const SizedBox(height: 20),
 
           // ── Actions ────────────────────────────────────────
           AppButton.outline(
@@ -473,7 +480,7 @@ class _RequestEmailChangeScreenState
               });
             },
           ),
-          SizedBox(height: 1.2.h),
+          const SizedBox(height: 10),
           AppButton.outline(
             text: 'Cancel Request',
             icon: const Icon(Icons.close_rounded, size: 18),
@@ -491,7 +498,7 @@ class _RequestEmailChangeScreenState
         request.rejectionReason ?? 'Verification could not be completed.';
 
     return Container(
-      padding: EdgeInsets.all(4.5.w),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: const Color(0xFFFFEBEE),
         borderRadius: BorderRadius.circular(16),
@@ -504,7 +511,7 @@ class _RequestEmailChangeScreenState
             children: [
               Icon(Icons.error_outline_rounded,
                   color: Colors.red.shade700, size: 24),
-              SizedBox(width: 2.5.w),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Request Not Approved',
@@ -534,7 +541,7 @@ class _RequestEmailChangeScreenState
               ),
             ],
           ),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
           Text(
             'Admin note:',
             style: TextStyle(
@@ -543,7 +550,7 @@ class _RequestEmailChangeScreenState
               color: Colors.red.shade900,
             ),
           ),
-          SizedBox(height: 0.4.h),
+          const SizedBox(height: 4),
           Text(
             rejectionReason,
             style: TextStyle(
@@ -552,7 +559,7 @@ class _RequestEmailChangeScreenState
               height: 1.4,
             ),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           AppButton.solid(
             text: 'Submit New Request',
             backgroundColor: Colors.red.shade700,
@@ -571,7 +578,7 @@ class _RequestEmailChangeScreenState
 
   Widget _buildApprovedCard(EmailChangeRequest request) {
     return Container(
-      padding: EdgeInsets.all(4.5.w),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.tealLight.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(16),
@@ -583,7 +590,7 @@ class _RequestEmailChangeScreenState
           Row(
             children: [
               Icon(Icons.verified_rounded, color: AppColors.teal, size: 24),
-              SizedBox(width: 2.5.w),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Email Verified & Active',
@@ -613,7 +620,7 @@ class _RequestEmailChangeScreenState
               ),
             ],
           ),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
           Text(
             'Your login email was successfully updated to ${request.newEmail}.',
             style: TextStyle(
@@ -622,7 +629,7 @@ class _RequestEmailChangeScreenState
               height: 1.4,
             ),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           AppButton.outline(
             text: 'Request Another Change',
             borderColor: AppColors.teal,
@@ -646,7 +653,7 @@ class _RequestEmailChangeScreenState
     final currentEmail = widget.user.email ?? '';
 
     return Container(
-      padding: EdgeInsets.all(5.w),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(16),
@@ -661,7 +668,7 @@ class _RequestEmailChangeScreenState
               children: [
                 Icon(Icons.lock_reset_rounded,
                     color: AppColors.teal, size: 22),
-                SizedBox(width: 2.5.w),
+                const SizedBox(width: 10),
                 Text(
                   _isEditing && hasPending
                       ? 'EDIT EMAIL REQUEST'
@@ -675,7 +682,7 @@ class _RequestEmailChangeScreenState
                 ),
               ],
             ),
-            SizedBox(height: 1.h),
+            const SizedBox(height: 8),
             Text(
               'Enter the new email address you want to use for your resident account. Filter Super Admin will verify and activate your new email.',
               style: TextStyle(
@@ -684,7 +691,7 @@ class _RequestEmailChangeScreenState
                 height: 1.45,
               ),
             ),
-            SizedBox(height: 2.5.h),
+            const SizedBox(height: 20),
 
             // ── Current Email (Read-only) ────────────────────
             AppTextFormField(
@@ -693,7 +700,7 @@ class _RequestEmailChangeScreenState
               hint: 'Current Email',
               controller: _currentEmailController,
             ),
-            SizedBox(height: 2.h),
+            const SizedBox(height: 16),
 
             // ── New Email ────────────────────────────────────
             AppTextFormField(
@@ -714,7 +721,7 @@ class _RequestEmailChangeScreenState
                 return null;
               },
             ),
-            SizedBox(height: 2.h),
+            const SizedBox(height: 16),
 
             // ── Confirm New Email ────────────────────────────
             AppTextFormField(
@@ -732,7 +739,7 @@ class _RequestEmailChangeScreenState
                 return null;
               },
             ),
-            SizedBox(height: 2.h),
+            const SizedBox(height: 16),
 
             // ── Reason for change ────────────────────────────
             AppTextFormField(
@@ -747,7 +754,7 @@ class _RequestEmailChangeScreenState
                 return null;
               },
             ),
-            SizedBox(height: 2.h),
+            const SizedBox(height: 16),
 
             // ── Current Password ─────────────────────────────
             AppTextFormField(
@@ -762,7 +769,7 @@ class _RequestEmailChangeScreenState
                 return null;
               },
             ),
-            SizedBox(height: 3.h),
+            const SizedBox(height: 24),
 
             // ── Action Buttons ───────────────────────────────
             AppButton.solid(
@@ -775,7 +782,7 @@ class _RequestEmailChangeScreenState
             ),
 
             if (_isEditing && (hasPending || request != null)) ...[
-              SizedBox(height: 1.2.h),
+              const SizedBox(height: 10),
               AppButton.outline(
                 text: 'Cancel Editing',
                 onPressed: () {
@@ -797,7 +804,7 @@ class _RequestEmailChangeScreenState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 32.w,
+          width: 120,
           child: Text(
             label,
             style: TextStyle(

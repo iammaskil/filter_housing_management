@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 import '../../../common/widgets/app_button.dart';
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/colors.dart';
@@ -47,97 +45,105 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
           LayoutBuilder(
             builder: (context, constraints) {
-              return SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 8.w),
-                physics: const BouncingScrollPhysics(),
+              return Center(
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: Form(
-                            key: _formkey,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Welcome !',
-                                  style: AppTextStyles.headings,
-                                ),
-                                1.sH(),
-                                Text(
-                                  'Please login to continue on this app',
-                                  style: AppTextStyles.subHeadings,
-                                ),
-                                3.sH(),
-                                AppTextFormField(
-                                  title: 'Phone number',
-                                  hint: 'Enter your phone number',
-                                  controller: _phoneNumberController,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                  ],
-                                  validator: (value) {
-                                    if (value == null || value.length < 10) {
-                                      return 'Enter a valid number';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                2.sH(),
-                                AppTextFormField(
-                                  title: 'Password',
-                                  hint: 'Enter your password',
-                                  controller: _passwordController,
-                                  obscureText: true,
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Password can not be empty';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Padding(
-                                    padding: EdgeInsets.only(top: 1.h),
-                                    child: TextButton(
-                                      onPressed: () {
-                                        context.push('/forgetPassword');
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    physics: const BouncingScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      child: IntrinsicHeight(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Form(
+                                key: _formkey,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Welcome !',
+                                      style: AppTextStyles.headings,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Please login to continue on this app',
+                                      style: AppTextStyles.subHeadings,
+                                    ),
+                                    const SizedBox(height: 24),
+                                    AppTextFormField(
+                                      title: 'Phone number',
+                                      hint: 'Enter your phone number',
+                                      controller: _phoneNumberController,
+                                      keyboardType: TextInputType.number,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                      ],
+                                      validator: (value) {
+                                        if (value == null || value.length < 10) {
+                                          return 'Enter a valid number';
+                                        }
+                                        return null;
                                       },
-                                      child: Text(
-                                        'Forgot Password?',
-                                        style: AppTextStyles.textButton,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    AppTextFormField(
+                                      title: 'Password',
+                                      hint: 'Enter your password',
+                                      controller: _passwordController,
+                                      obscureText: true,
+                                      validator: (value) {
+                                        if (value == null || value.isEmpty) {
+                                          return 'Password can not be empty';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(top: 8),
+                                        child: TextButton(
+                                          style: TextButton.styleFrom(
+                                            minimumSize: const Size(48, 48),
+                                          ),
+                                          onPressed: () {
+                                            context.push('/forgetPassword');
+                                          },
+                                          child: Text(
+                                            'Forgot Password?',
+                                            style: AppTextStyles.textButton,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                    const SizedBox(height: 24),
+                                  ],
                                 ),
-                                3.sH(),
-                              ],
+                              ),
                             ),
-                          ),
+                            AppButton.solid(
+                              text: 'Login',
+                              isLoading: authState.loadingState ==
+                                  AuthLoadingState.loading,
+                              onPressed: () {
+                                closeKeyboard(context);
+                                if (_formkey.currentState!.validate()) {
+                                  authNotifier.authenticate(
+                                      context: context,
+                                      phoneNumber: _phoneNumberController.text,
+                                      password: _passwordController.text,
+                                      ref: ref);
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 36),
+                          ],
                         ),
-                        AppButton.solid(
-                          text: 'Login',
-                          isLoading: authState.loadingState ==
-                              AuthLoadingState.loading,
-                          onPressed: () {
-                            closeKeyboard(context);
-                            if (_formkey.currentState!.validate()) {
-                              authNotifier.authenticate(
-                                  context: context,
-                                  phoneNumber: _phoneNumberController.text,
-                                  password: _passwordController.text,
-                                  ref: ref);
-                            }
-                          },
-                        ),
-                        5.sH()
-                      ],
+                      ),
                     ),
                   ),
                 ),

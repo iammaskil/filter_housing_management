@@ -19,7 +19,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
@@ -96,7 +95,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
     if (isFirstInGroup && isLastInGroup) {
       borderRadius = BorderRadius.circular(16);
       border = Border.all(color: AppColors.border);
-      margin = EdgeInsets.only(bottom: 1.8.h);
+      margin = const EdgeInsets.only(bottom: 14);
     } else if (isFirstInGroup) {
       borderRadius = const BorderRadius.vertical(top: Radius.circular(16));
       border = Border(
@@ -111,7 +110,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         left: BorderSide(color: AppColors.border),
         right: BorderSide(color: AppColors.border),
       );
-      margin = EdgeInsets.only(bottom: 1.8.h);
+      margin = const EdgeInsets.only(bottom: 14);
     } else {
       border = Border(
         left: BorderSide(color: AppColors.border),
@@ -143,17 +142,17 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
               ),
               onLongPress: () => _confirmDeleteComplaintForMe(context, complaint),
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 3.5.w,
-                  vertical: 1.2.h,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // ── Icon bubble ──────────────────────────────────
                     Container(
-                      width: 10.5.w,
-                      height: 10.5.w,
+                      width: 42,
+                      height: 42,
                       decoration: BoxDecoration(
                         color: AppColors.tealLight,
                         shape: BoxShape.circle,
@@ -163,14 +162,14 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                       child: Center(
                         child: SvgPicture.asset(
                           AppAssets.complaints,
-                          width: 4.w,
-                          height: 4.w,
+                          width: 18,
+                          height: 18,
                           colorFilter: ColorFilter.mode(
                               AppColors.primary, BlendMode.srcIn),
                         ),
                       ),
                     ),
-                    SizedBox(width: 3.w),
+                    const SizedBox(width: 12),
 
                     // ── Content ──────────────────────────────────────
                     Expanded(
@@ -186,26 +185,26 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                 height: 1.3),
                           ),
                           if (compConversations.isNotEmpty) ...[
-                            SizedBox(height: 0.3.h),
+                            const SizedBox(height: 3),
                             Row(
                               children: [
                                 if (compConversations.first.voiceNoteUrl != null &&
                                     compConversations.first.voiceNoteUrl!.isNotEmpty) ...[
                                   Icon(
                                     Icons.mic,
-                                    size: 4.w,
+                                    size: 16,
                                     color: AppColors.textMuted,
                                   ),
-                                  SizedBox(width: 1.w),
+                                  const SizedBox(width: 4),
                                 ],
                                 if (compConversations.first.imageUrls.isNotEmpty ||
                                     compConversations.first.imageUrl.isNotEmpty) ...[
                                   Icon(
                                     Icons.photo,
-                                    size: 4.w,
+                                    size: 16,
                                     color: AppColors.textMuted,
                                   ),
-                                  SizedBox(width: 1.w),
+                                  const SizedBox(width: 4),
                                 ],
                                 Expanded(
                                   child: Text(
@@ -227,24 +226,24 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                               ],
                             ),
                           ],
-                          SizedBox(height: 0.6.h),
+                          const SizedBox(height: 6),
                           Row(
                             children: [
                               Text(
                                 'STATUS:',
                                 style: TextStyle(
-                                    fontSize: 12.sp,
+                                    fontSize: 10.rf,
                                     color: AppColors.textMuted,
                                     fontWeight: FontWeight.w800),
                               ),
-                              SizedBox(width: 1.5.w),
+                              const SizedBox(width: 6),
                               Container(
                                   width: 4,
                                   height: 4,
                                   decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: AppColors.textMuted)),
-                              SizedBox(width: 1.5.w),
+                              const SizedBox(width: 6),
                               buildStatusWidget(complaint.status),
                             ],
                           ),
@@ -254,7 +253,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
 
                     // ── Chevron & Unread Badge ──────────────────────
                     Padding(
-                      padding: EdgeInsets.only(top: 0.8.h),
+                      padding: const EdgeInsets.only(top: 6),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -262,7 +261,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                               complaint.lastSenderId !=
                                   FirebaseAuth.instance.currentUser?.uid)
                             Container(
-                              margin: EdgeInsets.only(right: 2.w),
+                              margin: const EdgeInsets.only(right: 8),
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                               decoration: BoxDecoration(
                                 color: Colors.red,
@@ -278,7 +277,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                               ),
                             ),
                           Icon(Icons.chevron_right_rounded,
-                              size: 5.w, color: AppColors.textMuted),
+                              size: 20, color: AppColors.textMuted),
                         ],
                       ),
                     ),
@@ -306,7 +305,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
           borderRadius: borderRadius,
         ),
         alignment: Alignment.centerRight,
-        padding: EdgeInsets.symmetric(horizontal: 5.w),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -318,7 +317,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                 fontSize: 10.rf,
               ),
             ),
-            SizedBox(width: 2.w),
+            const SizedBox(width: 8),
             const Icon(Icons.delete_outline_rounded, color: Colors.white),
           ],
         ),
@@ -367,18 +366,18 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         subtitle: 'Files & Track Issues',
         action: [
           Padding(
-            padding: EdgeInsets.only(right: 3.w),
+            padding: const EdgeInsets.only(right: 14),
             child: GestureDetector(
               onTap: () => context.push(AppRoutes.addComplaints),
               child: Container(
-                width: 9.w,
-                height: 9.w,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   color: AppColors.teal,
                   shape: BoxShape.circle,
                 ),
                 child:
-                    Icon(Icons.add_rounded, color: Colors.white, size: 4.5.w),
+                    const Icon(Icons.add_rounded, color: Colors.white, size: 20),
               ),
             ),
           ),
@@ -388,19 +387,21 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         feature: FeatureName.complaints,
         isMember: isMember,
         child: SafeArea(
-        child: SafeArea(
-          child: Column(
-            children: [
-              AppDatePickerHeader(
-                selectedDate: _selectedDate,
-                allLabel: 'All Complaints',
-                onDateChanged: (newDate) {
-                  setState(() {
-                    _selectedDate = newDate;
-                    _limit = 20;
-                  });
-                },
-              ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                children: [
+                  AppDatePickerHeader(
+                    selectedDate: _selectedDate,
+                    allLabel: 'All Complaints',
+                    onDateChanged: (newDate) {
+                      setState(() {
+                        _selectedDate = newDate;
+                        _limit = 20;
+                      });
+                    },
+                  ),
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
                   stream: complaintNotifier.getComplaints,
@@ -485,8 +486,8 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                               if (item is _ComplaintDateHeaderItem) {
                                 return Padding(
                                   padding: EdgeInsets.only(
-                                    top: item.isFirst ? 0.5.h : 2.2.h,
-                                    bottom: 1.h,
+                                    top: item.isFirst ? 4 : 16,
+                                    bottom: 8,
                                   ),
                                   child: SectionLabel(title: item.date),
                                 );
@@ -514,6 +515,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
    ),
   ),
       ),
+     ),
     ));
   }
 
@@ -523,8 +525,8 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 18.w,
-            height: 18.w,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
               color: AppColors.tealLight,
               shape: BoxShape.circle,
@@ -535,26 +537,26 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                 AppAssets.complaints,
                 colorFilter:
                     ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
-                width: 8.w,
-                height: 8.w,
+                width: 32,
+                height: 32,
               ),
             ),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Text('No complaints yet',
               style: TextStyle(
                   fontSize: 13.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
-          SizedBox(height: 0.8.h),
+          const SizedBox(height: 8),
           Text('Tap + to file a new complaint',
               style:
                   TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           GestureDetector(
             onTap: () => context.push(AppRoutes.addComplaints),
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.2.h),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
                 color: AppColors.teal,
                 borderRadius: BorderRadius.circular(12),
@@ -562,8 +564,8 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.add_rounded, color: Colors.white, size: 4.5.w),
-                  SizedBox(width: 1.5.w),
+                  const Icon(Icons.add_rounded, color: Colors.white, size: 18),
+                  const SizedBox(width: 6),
                   Text('File a Complaint',
                       style: TextStyle(
                           fontSize: 11.rf,
@@ -610,7 +612,7 @@ class LoadingComplaintTile extends StatelessWidget {
         // Fake Date Picker Header
         Container(
           color: Colors.white,
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
               Expanded(
@@ -626,7 +628,7 @@ class LoadingComplaintTile extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(width: 3.w),
+              const SizedBox(width: 12),
               Shimmer.fromColors(
                 baseColor: Colors.grey.shade100,
                 highlightColor: Colors.grey.shade200,
@@ -645,7 +647,7 @@ class LoadingComplaintTile extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -654,9 +656,9 @@ class LoadingComplaintTile extends StatelessWidget {
                   baseColor: Colors.grey.shade100,
                   highlightColor: Colors.grey.shade200,
                   child: Container(
-                    width: 30.w,
-                    height: 2.h,
-                    margin: EdgeInsets.only(bottom: 1.5.h),
+                    width: 120,
+                    height: 16,
+                    margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(4),
@@ -664,7 +666,7 @@ class LoadingComplaintTile extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  margin: EdgeInsets.only(bottom: 1.8.h),
+                  margin: const EdgeInsets.only(bottom: 14),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -676,8 +678,8 @@ class LoadingComplaintTile extends StatelessWidget {
                         baseColor: Colors.grey.shade100,
                         highlightColor: Colors.grey.shade200,
                         child: Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 3.5.w, vertical: 1.2.h),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             border: j != 2
                                 ? Border(
@@ -689,14 +691,14 @@ class LoadingComplaintTile extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
-                                width: 10.5.w,
-                                height: 10.5.w,
+                                width: 42,
+                                height: 42,
                                 decoration: const BoxDecoration(
                                   color: Colors.white,
                                   shape: BoxShape.circle,
                                 ),
                               ),
-                              SizedBox(width: 3.w),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment:
@@ -704,33 +706,33 @@ class LoadingComplaintTile extends StatelessWidget {
                                   children: [
                                     Container(
                                         height: 12,
-                                        width: 50.w,
+                                        width: 160,
                                         decoration: BoxDecoration(
                                             color: Colors.white,
                                             borderRadius:
                                                 BorderRadius.circular(6))),
-                                    SizedBox(height: 0.5.h),
+                                    const SizedBox(height: 4),
                                     Container(
                                         height: 10,
-                                        width: 40.w,
+                                        width: 120,
                                         decoration: BoxDecoration(
                                             color: Colors.white,
                                             borderRadius:
                                                 BorderRadius.circular(6))),
-                                    SizedBox(height: 0.8.h),
+                                    const SizedBox(height: 6),
                                     Row(
                                       children: [
                                         Container(
                                             height: 10,
-                                            width: 15.w,
+                                            width: 60,
                                             decoration: BoxDecoration(
                                                 color: Colors.white,
                                                 borderRadius:
                                                     BorderRadius.circular(6))),
-                                        SizedBox(width: 2.w),
+                                        const SizedBox(width: 8),
                                         Container(
                                             height: 20,
-                                            width: 20.w,
+                                            width: 70,
                                             decoration: BoxDecoration(
                                                 color: Colors.white,
                                                 borderRadius:

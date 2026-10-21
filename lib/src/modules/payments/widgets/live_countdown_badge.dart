@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
@@ -73,7 +72,10 @@ class _LiveCountdownBadgeState extends State<LiveCountdownBadge> {
         : '${widget.prefix}$timeStr${widget.suffix}';
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: widget.isCompact ? 1.w : 2.w, vertical: 0.3.h),
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.isCompact ? 6 : 8,
+        vertical: 3,
+      ),
       decoration: BoxDecoration(
         color: widget.backgroundColor,
         borderRadius: BorderRadius.circular(5),
@@ -88,10 +90,10 @@ class _LiveCountdownBadgeState extends State<LiveCountdownBadge> {
           if (widget.icon != null) ...[
             Icon(
               widget.icon,
-              size: widget.isCompact ? 2.5.w : 3.2.w,
+              size: widget.isCompact ? 11 : 13,
               color: widget.badgeColor,
             ),
-            SizedBox(width: 1.w),
+            const SizedBox(width: 4),
           ],
           Text(
             text,

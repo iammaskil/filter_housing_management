@@ -1,4 +1,3 @@
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:oktoast/oktoast.dart';
@@ -31,7 +30,7 @@ void showErrorSnack(
               size: 24,
             ),
           ),
-          3.sW(),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,7 +89,7 @@ void showSuccessSnack(
               size: 24,
             ),
           ),
-          3.sW(),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,7 +158,7 @@ void showInfoSnack({required BuildContext context, required String message}) {
               size: 24,
             ),
           ),
-          3.sW(),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

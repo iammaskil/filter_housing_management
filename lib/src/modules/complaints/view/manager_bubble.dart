@@ -9,7 +9,6 @@ import 'package:filter_housing_management_app/src/common/widgets/voice_note_play
 import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 class ManagerBubble extends StatelessWidget {
   final EstateUser manager;
@@ -62,7 +61,8 @@ class ManagerBubble extends StatelessWidget {
     const bottomRight = 18.0;
 
     // Clamped bubble width so bubbles don't stretch excessively on tablets
-    final maxBubbleWidth = 72.w.clamp(260.0, 480.0).toDouble();
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final maxBubbleWidth = (screenWidth * 0.72).clamp(260.0, 480.0);
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -85,7 +85,7 @@ class ManagerBubble extends StatelessWidget {
                   // ── Manager Header (only when technician is assigned and first in group) ──
                   if (showIdentifier)
                     Padding(
-                      padding: EdgeInsets.only(left: 2.w, bottom: 0.4.h),
+                      padding: const EdgeInsets.only(left: 6, bottom: 3),
                       child: Text(
                         managerName,
                         style: TextStyle(
@@ -422,7 +422,8 @@ class _MessageTextState extends State<_MessageText> {
       fontWeight: FontWeight.w400,
     );
 
-    final bubbleLimit = 72.w.clamp(260.0, 480.0).toDouble();
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final bubbleLimit = (screenWidth * 0.72).clamp(260.0, 480.0);
     final availableWidth = widget.maxTextWidth ?? (bubbleLimit - 30.0);
 
     final textPainter = TextPainter(

@@ -17,7 +17,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import '../../../../../common/assets.dart';
 import '../../../../../routes/app_routes.dart';
@@ -178,7 +177,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
 
             final int columnCount = isMobile ? 2 : 4;
             final double horizontalPadding =
-                isMobile ? 3.5.w : (isTablet ? 6.w : 10.w);
+                isMobile ? 16.0 : (isTablet ? 24.0 : 32.0);
 
             final invitationsCard = DashboardCard(
               asset: AppAssets.invitations,
@@ -267,57 +266,62 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                   notificationStream: notification.notificationListStreamForUser,
                 ),
                 Expanded(
-                  child: Stack(
-                    alignment: Alignment.topCenter,
-                    children: [
-                      CustomScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: _DashboardHeader(
-                              userName: userState.user.value?.name ?? 'User',
-                              estateName: estateState.estate.valueOrNull?.name ??
-                                  'Estate',
-                              greeting: _greeting(),
-                              dateString: _dateString(),
-                              notificationStream:
-                                  notification.notificationListStreamForUser,
-                              horizontalPadding: horizontalPadding,
-                            ),
-                          ),
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: horizontalPadding),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Rent info card (only visible for tenants in automated estates, not members)
-                                  if (!isMember &&
-                                      estateState.estate.valueOrNull
-                                              ?.isAutomatedPayments ==
-                                          true)
-                                    const RentInfoCard(),
-                                  const ImageCarousel(),
-                                  const SizedBox(height: 16),
-                                  actionCardsWidget,
-                                  const SizedBox(height: 18),
-                                  DashboardNotificationList(
-                                    notificationListStream: notification
-                                        .notificationListStreamForUser,
-                                  ),
-                                  const SizedBox(height: 100),
-                                ],
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          CustomScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: _DashboardHeader(
+                                  userName: userState.user.value?.name ?? 'User',
+                                  estateName: estateState.estate.valueOrNull?.name ??
+                                      'Estate',
+                                  greeting: _greeting(),
+                                  dateString: _dateString(),
+                                  notificationStream:
+                                      notification.notificationListStreamForUser,
+                                  horizontalPadding: horizontalPadding,
+                                ),
                               ),
-                            ),
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                      horizontal: horizontalPadding),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      // Rent info card (only visible for tenants in automated estates, not members)
+                                      if (!isMember &&
+                                          estateState.estate.valueOrNull
+                                                  ?.isAutomatedPayments ==
+                                              true)
+                                        const RentInfoCard(),
+                                      const ImageCarousel(),
+                                      const SizedBox(height: 16),
+                                      actionCardsWidget,
+                                      const SizedBox(height: 18),
+                                      DashboardNotificationList(
+                                        notificationListStream: notification
+                                            .notificationListStreamForUser,
+                                      ),
+                                      const SizedBox(height: 100),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Align(
+                            alignment: Alignment.bottomCenter,
+                            child: BottomNavBar(),
                           ),
                         ],
                       ),
-                      const Align(
-                        alignment: Alignment.bottomCenter,
-                        child: BottomNavBar(),
-                      )
-                    ],
+                    ),
                   ),
                 ),
               ],

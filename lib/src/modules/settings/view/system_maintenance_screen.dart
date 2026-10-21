@@ -5,7 +5,6 @@ import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 class SystemMaintenanceScreen extends StatefulWidget {
   final DateTime? endTime;
@@ -113,181 +112,185 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                    horizontal: 5.w, vertical: 3.h),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 6.w, vertical: 4.h),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.10),
-                          width: 1.5,
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 20, vertical: 24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(28),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 32),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.10),
+                            width: 1.5,
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // ── Live status badge ──────────────────────────
-                          _LiveStatusBadge(pulseAnim: _pulseAnim),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // ── Live status badge ──────────────────────────
+                            _LiveStatusBadge(pulseAnim: _pulseAnim),
 
-                          SizedBox(height: 3.h),
+                            const SizedBox(height: 24),
 
-                          // ── Icon ───────────────────────────────────────
-                          _IconBadge(pulseAnim: _pulseAnim),
+                            // ── Icon ───────────────────────────────────────
+                            _IconBadge(pulseAnim: _pulseAnim),
 
-                          SizedBox(height: 3.h),
+                            const SizedBox(height: 24),
 
-                          // ── Title ──────────────────────────────────────
-                          Text(
-                            'System Maintenance',
-                            style: AppTextStyles.appBarTitle.copyWith(
-                              color: Colors.white,
-                              fontSize: 22.rf,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.3,
+                            // ── Title ──────────────────────────────────────
+                            Text(
+                              'System Maintenance',
+                              style: AppTextStyles.appBarTitle.copyWith(
+                                color: Colors.white,
+                                fontSize: 22.rf,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.3,
+                              ),
+                              textAlign: TextAlign.center,
                             ),
-                            textAlign: TextAlign.center,
-                          ),
 
-                          SizedBox(height: 1.2.h),
+                            const SizedBox(height: 10),
 
-                          // ── Message ────────────────────────────────────
-                          Text(
-                            widget.message ??
-                                'Filter is undergoing scheduled maintenance to improve stability and performance. We\'ll be back shortly.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.65),
-                              fontSize: 13.rf,
-                              height: 1.6,
+                            // ── Message ────────────────────────────────────
+                            Text(
+                              widget.message ??
+                                  'Filter is undergoing scheduled maintenance to improve stability and performance. We\'ll be back shortly.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.65),
+                                fontSize: 13.rf,
+                                height: 1.6,
+                              ),
                             ),
-                          ),
 
-                          SizedBox(height: 4.h),
+                            const SizedBox(height: 32),
 
-                          // ── Countdown label ────────────────────────────
-                          Row(
-                            children: [
-                              Expanded(
-                                  child: Divider(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.08))),
-                              Padding(
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 3.w),
-                                child: Text(
-                                  'ESTIMATED RESTORATION',
-                                  style: TextStyle(
-                                    color: AppColors.primary
-                                        .withValues(alpha: 0.85),
-                                    fontSize: 9.rf,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.8,
+                            // ── Countdown label ────────────────────────────
+                            Row(
+                              children: [
+                                Expanded(
+                                    child: Divider(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.08))),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12),
+                                  child: Text(
+                                    'ESTIMATED RESTORATION',
+                                    style: TextStyle(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.85),
+                                      fontSize: 9.rf,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 1.8,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Expanded(
-                                  child: Divider(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.08))),
-                            ],
-                          ),
-
-                          SizedBox(height: 2.5.h),
-
-                          // ── Countdown row ──────────────────────────────
-                          Row(
-                            mainAxisAlignment:
-                                MainAxisAlignment.center,
-                            children: [
-                              _TimeCard(
-                                value: _pad(days),
-                                label: 'Days',
-                                isActive: false,
-                              ),
-                              _ColonDivider(),
-                              _TimeCard(
-                                value: _pad(hours),
-                                label: 'Hours',
-                                isActive: false,
-                              ),
-                              _ColonDivider(),
-                              _TimeCard(
-                                value: _pad(minutes),
-                                label: 'Mins',
-                                isActive: false,
-                              ),
-                              _ColonDivider(),
-                              // Seconds card gets the tick animation
-                              ScaleTransition(
-                                scale: _tickAnim,
-                                child: _TimeCard(
-                                  value: _pad(seconds),
-                                  label: 'Secs',
-                                  isActive: true,
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          SizedBox(height: 4.h),
-
-                          // ── Estimated end time ─────────────────────────
-                          Container(
-                            width: double.infinity,
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 4.w, vertical: 1.6.h),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.04),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.07),
-                              ),
+                                Expanded(
+                                    child: Divider(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.08))),
+                              ],
                             ),
-                            child: Row(
+
+                            const SizedBox(height: 20),
+
+                            // ── Countdown row ──────────────────────────────
+                            Row(
                               mainAxisAlignment:
                                   MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.schedule_rounded,
-                                  color: Colors.white.withValues(alpha: 0.5),
-                                  size: 15,
+                                _TimeCard(
+                                  value: _pad(days),
+                                  label: 'Days',
+                                  isActive: false,
                                 ),
-                                SizedBox(width: 2.w),
-                                Flexible(
-                                  child: Text(
-                                    'Expected back by $formattedEndTime',
-                                    style: TextStyle(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.7),
-                                      fontSize: 12.rf,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                    textAlign: TextAlign.center,
+                                const _ColonDivider(),
+                                _TimeCard(
+                                  value: _pad(hours),
+                                  label: 'Hours',
+                                  isActive: false,
+                                ),
+                                const _ColonDivider(),
+                                _TimeCard(
+                                  value: _pad(minutes),
+                                  label: 'Mins',
+                                  isActive: false,
+                                ),
+                                const _ColonDivider(),
+                                // Seconds card gets the tick animation
+                                ScaleTransition(
+                                  scale: _tickAnim,
+                                  child: _TimeCard(
+                                    value: _pad(seconds),
+                                    label: 'Secs',
+                                    isActive: true,
                                   ),
                                 ),
                               ],
                             ),
-                          ),
 
-                          SizedBox(height: 2.h),
+                            const SizedBox(height: 32),
 
-                          // ── Apology note ───────────────────────────────
-                          Text(
-                            'We apologise for any inconvenience.',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.35),
-                              fontSize: 11.rf,
-                              fontWeight: FontWeight.w500,
+                            // ── Estimated end time ─────────────────────────
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.04),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.07),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.schedule_rounded,
+                                    color: Colors.white.withValues(alpha: 0.5),
+                                    size: 15,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      'Expected back by $formattedEndTime',
+                                      style: TextStyle(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.7),
+                                        fontSize: 12.rf,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+
+                            const SizedBox(height: 16),
+
+                            // ── Apology note ───────────────────────────────
+                            Text(
+                              'We apologise for any inconvenience.',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.35),
+                                fontSize: 11.rf,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -387,7 +390,7 @@ class _IconBadge extends StatelessWidget {
         ),
         // Inner icon circle
         Container(
-          padding: EdgeInsets.all(4.5.w),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.10),
             shape: BoxShape.circle,
@@ -399,7 +402,7 @@ class _IconBadge extends StatelessWidget {
           child: Icon(
             Icons.construction_rounded,
             color: AppColors.primary,
-            size: 38.rf,
+            size: 38,
           ),
         ),
       ],
@@ -430,8 +433,8 @@ class _TimeCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          constraints: BoxConstraints(minWidth: 15.w),
-          padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.6.h),
+          constraints: const BoxConstraints(minWidth: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           decoration: BoxDecoration(
             color: isActive
                 ? AppColors.primary.withValues(alpha: 0.10)
@@ -457,7 +460,7 @@ class _TimeCard extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(height: 1.h),
+        const SizedBox(height: 8),
         Text(
           label.toUpperCase(),
           style: TextStyle(
@@ -484,8 +487,8 @@ class _ColonDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 2.w)
-          .copyWith(bottom: 3.h),
+      padding: const EdgeInsets.symmetric(horizontal: 6)
+          .copyWith(bottom: 24),
       child: Text(
         ':',
         style: TextStyle(

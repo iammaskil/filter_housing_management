@@ -113,8 +113,6 @@ class LocalNotificationService {
       // Check for Gate Access Log navigation
       final notificationId = data['notificationId'] as String?;
       final direction = data['direction'] as String?;
-      final estateId = data['estateId'] as String?;
-      final residentId = data['residentId'] as String?;
 
       if (notificationId != null || direction != null) {
         try {

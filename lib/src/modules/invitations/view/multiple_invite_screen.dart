@@ -14,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 import 'package:uuid/uuid.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
@@ -107,7 +106,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
 
                   // Number of guests slider
                   Text.rich(TextSpan(children: [
@@ -124,7 +123,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                             fontWeight: FontWeight.w400,
                             color: AppColors.textSecondary)),
                   ])),
-                  SizedBox(height: 0.5.h),
+                  const SizedBox(height: 6),
                   SliderTheme(
                     data: inviteSliderTheme,
                     child: Slider(
@@ -138,12 +137,12 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                       },
                     ),
                   ),
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
 
                   // Guest names list
                   ...List.generate(guestControllers.length, (index) {
                     return Padding(
-                      padding: EdgeInsets.only(bottom: 2.h),
+                      padding: const EdgeInsets.only(bottom: 14),
                       child: AppTextFormField(
                         title: index == 0 ? 'Guest Names' : '',
                         hint: 'Guest Name ${index + 1}',
@@ -158,7 +157,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                     child: showDurationWidget
                         ? Padding(
                             key: const ValueKey('dur'),
-                            padding: EdgeInsets.only(top: 2.h),
+                            padding: const EdgeInsets.only(top: 16),
                             child: DurationPicker(
                               durationList: durationList,
                               showError: durationError,
@@ -200,7 +199,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                           ),
 
                   ),
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
 
                   ModeToggleLink(
                       showDuration: showDurationWidget,
@@ -221,7 +220,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                           }
                         });
                       }),
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
 
                   // Allow exit scan toggle
                   Container(
@@ -231,8 +230,8 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                       border: Border.all(color: AppColors.border),
                     ),
                     child: ListTile(
-                      contentPadding: EdgeInsets.symmetric(
-                          horizontal: 4.w, vertical: 0.5.h),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 6),
                       title: Text(
                         'Allow exit scan',
                         style: TextStyle(
@@ -254,14 +253,14 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                       ),
                     ),
                   ),
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
 
                   AppTextFormField(
                       minLines: 5,
                       title: 'Note to Gate',
                       hint: 'You can leave a note here for the gate',
                       controller: noteToGate),
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
@@ -269,7 +268,7 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
         ),
         Container(
           color: AppColors.bgBase,
-          padding: EdgeInsets.only(bottom: 2.h),
+          padding: const EdgeInsets.only(bottom: 16),
           child: InviteCTA(
             label: 'Create Invite',
             onTap: () {
@@ -346,53 +345,6 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
   }
 }
 
-// ── showCodeDialog ─────────────────────────────────────────────────────────────
-
-// void showCodeDialog({required BuildContext context, required String code}) =>
-//     showDialog(
-//       context: context,
-//       builder: (_) => Dialog(
-//         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-//         backgroundColor: AppColors.surface,
-//         child: Padding(
-//           padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
-//           child: Column(
-//             mainAxisSize: MainAxisSize.min,
-//             children: [
-//               Text('Invitation Code',
-//                   style: TextStyle(
-//                       fontSize: 14.rf,
-//                       fontWeight: FontWeight.w800,
-//                       color: AppColors.textPrimary)),
-//               SizedBox(height: 2.h),
-//               Container(
-//                 padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
-//                 decoration: BoxDecoration(
-//                     color: AppColors.tealLight,
-//                     borderRadius: BorderRadius.circular(12),
-//                     border: Border.all(color: AppColors.teal.withValues(alpha: 0.3))),
-//                 child:
-//                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-//                   Text(code,
-//                       style: TextStyle(
-//                           fontSize: 16.rf,
-//                           fontWeight: FontWeight.w800,
-//                           color: AppColors.teal,
-//                           letterSpacing: 3)),
-//                   SizedBox(width: 2.w),
-//                   GestureDetector(
-//                     onTap: () {},
-//                     child: Icon(Icons.copy_rounded,
-//                         size: 4.5.w, color: AppColors.teal),
-//                   ),
-//                 ]),
-//               ),
-//             ],
-//           ),
-//         ),
-//       ),
-//     );
-
 
 
 // ── showEditBottomSheet ────────────────────────────────────────────────────────
@@ -401,47 +353,52 @@ void showEditBottomSheet({required BuildContext context, VoidCallback? onContinu
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
-    builder: (sheetContext) => Container(
-      decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
-      child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(2))),
-              SizedBox(height: 3.h),
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.tealLight,
-                    border: Border.all(
-                        color: AppColors.teal.withValues(alpha: 0.3), width: 2)),
-                child: Icon(Icons.check_circle_rounded,
-                    size: 44, color: AppColors.teal),
+    builder: (sheetContext) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: Container(
+          decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                          color: AppColors.border,
+                          borderRadius: BorderRadius.circular(2))),
+                  const SizedBox(height: 20),
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.tealLight,
+                        border: Border.all(
+                            color: AppColors.teal.withValues(alpha: 0.3), width: 2)),
+                    child: Icon(Icons.check_circle_rounded,
+                        size: 44, color: AppColors.teal),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Invite Successfully Edited',
+                      style: TextStyle(
+                          fontSize: 15.rf,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary)),
+                  const SizedBox(height: 20),
+                  InviteCTA(label: 'Continue', onTap: () {
+                    sheetContext.pop();
+                    onContinue?.call();
+                  }),
+                  const SizedBox(height: 8),
+                ],
               ),
-              SizedBox(height: 2.h),
-              Text('Invite Successfully Edited',
-                  style: TextStyle(
-                      fontSize: 15.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary)),
-              SizedBox(height: 3.h),
-              InviteCTA(label: 'Continue', onTap: () {
-                sheetContext.pop();
-                onContinue?.call();
-              }),
-              SizedBox(height: 1.h),
-            ],
+            ),
           ),
         ),
       ),

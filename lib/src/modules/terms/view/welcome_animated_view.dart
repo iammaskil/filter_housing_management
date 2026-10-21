@@ -4,7 +4,6 @@ import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:sizer/sizer.dart';
 
 /// Premium responsive welcome experience for FILTER.
 class WelcomeAnimatedView extends StatefulWidget {
@@ -192,172 +191,177 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
             builder: (context, constraints) {
               return SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight,
-                  ),
-                  child: IntrinsicHeight(
-                    child: SafeArea(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6.w),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              children: [
-                                SizedBox(height: 3.h),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                      maxWidth: 540,
+                    ),
+                    child: IntrinsicHeight(
+                      child: SafeArea(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                children: [
+                                  const SizedBox(height: 24),
 
-                                // ── Ripple rings + logo ──────────────────────────
-                                _buildLogoSection(),
+                                  // ── Ripple rings + logo ──────────────────────────
+                                  _buildLogoSection(),
 
-                                SizedBox(height: 2.5.h),
+                                  const SizedBox(height: 20),
 
-                                // ── Feature chips ────────────────────────────────
-                                _buildFeatureChips(),
+                                  // ── Feature chips ────────────────────────────────
+                                  _buildFeatureChips(),
 
-                                SizedBox(height: 3.h),
+                                  const SizedBox(height: 24),
 
-                                // ── Title ────────────────────────────────────────
-                                SlideTransition(
-                                  position: _titleSlide,
-                                  child: FadeTransition(
-                                    opacity: _titleFade,
-                                    child: Text(
-                                      widget.userName.isNotEmpty
-                                          ? 'Welcome, ${widget.userName}!'
-                                          : 'Welcome to FILTER',
-                                      style: AppTextStyles.onboardingTitle.copyWith(
-                                        fontSize: 24.rf,
-                                        color: AppColors.navy,
-                                        fontWeight: FontWeight.w800,
-                                        height: 1.2,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-
-                                SizedBox(height: 1.2.h),
-
-                                // ── Subtitle ─────────────────────────────────────
-                                SlideTransition(
-                                  position: _subtitleSlide,
-                                  child: FadeTransition(
-                                    opacity: _subtitleFade,
-                                    child: Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 2.w),
+                                  // ── Title ────────────────────────────────────────
+                                  SlideTransition(
+                                    position: _titleSlide,
+                                    child: FadeTransition(
+                                      opacity: _titleFade,
                                       child: Text(
-                                        'Experience intelligent access control, instant emergency alerts, and unified estate management — all in one seamless place.',
-                                        style: AppTextStyles.estateInfoCardText.copyWith(
-                                          fontSize: 13.rf,
-                                          color: AppColors.textSecondary,
-                                          height: 1.45,
+                                        widget.userName.isNotEmpty
+                                            ? 'Welcome, ${widget.userName}!'
+                                            : 'Welcome to FILTER',
+                                        style: AppTextStyles.onboardingTitle.copyWith(
+                                          fontSize: 24.rf,
+                                          color: AppColors.navy,
+                                          fontWeight: FontWeight.w800,
+                                          height: 1.2,
                                         ),
                                         textAlign: TextAlign.center,
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
 
-                            const Spacer(),
+                                  const SizedBox(height: 10),
 
-                            Column(
-                              children: [
-                                SizedBox(height: 2.h),
-
-                                // ── Animated divider ─────────────────────────────
-                                Align(
-                                  alignment: Alignment.center,
-                                  child: Container(
-                                    height: 1,
-                                    width: (100.w - 12.w) * _dividerWidth.value,
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          AppColors.border.withValues(alpha: 0.0),
-                                          AppColors.border,
-                                          AppColors.border.withValues(alpha: 0.0),
-                                        ],
+                                  // ── Subtitle ─────────────────────────────────────
+                                  SlideTransition(
+                                    position: _subtitleSlide,
+                                    child: FadeTransition(
+                                      opacity: _subtitleFade,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                                        child: Text(
+                                          'Experience intelligent access control, instant emergency alerts, and unified estate management — all in one seamless place.',
+                                          style: AppTextStyles.estateInfoCardText.copyWith(
+                                            fontSize: 13.rf,
+                                            color: AppColors.textSecondary,
+                                            height: 1.45,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
+                                ],
+                              ),
 
-                                SizedBox(height: 2.5.h),
+                              const Spacer(),
 
-                                // ── CTA Button ───────────────────────────────────
-                                FadeTransition(
-                                  opacity: _btnFade,
-                                  child: ScaleTransition(
-                                    scale: _btnScale,
-                                    child: SizedBox(
-                                      width: double.infinity,
-                                      height: 6.5.h,
-                                      child: ElevatedButton(
-                                        onPressed: _main.value >= 0.75
-                                            ? widget.onContinue
-                                            : null,
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: AppColors.primary,
-                                          foregroundColor: Colors.white,
-                                          elevation: 0,
-                                          shadowColor: Colors.transparent,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(14),
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            Text(
-                                              'Get Started',
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 15.rf,
-                                                fontWeight: FontWeight.w700,
-                                                color: Colors.white,
-                                                letterSpacing: 0.3,
-                                              ),
-                                            ),
-                                            SizedBox(width: 2.5.w),
-                                            Container(
-                                              padding: const EdgeInsets.all(5),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white.withValues(alpha: 0.22),
-                                                borderRadius: BorderRadius.circular(8),
-                                              ),
-                                              child: const Icon(
-                                                Icons.arrow_forward_rounded,
-                                                color: Colors.white,
-                                                size: 16,
-                                              ),
-                                            ),
+                              Column(
+                                children: [
+                                  const SizedBox(height: 16),
+
+                                  // ── Animated divider ─────────────────────────────
+                                  Align(
+                                    alignment: Alignment.center,
+                                    child: Container(
+                                      height: 1,
+                                      width: (constraints.maxWidth.clamp(280.0, 500.0) - 48) *
+                                          _dividerWidth.value,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            AppColors.border.withValues(alpha: 0.0),
+                                            AppColors.border,
+                                            AppColors.border.withValues(alpha: 0.0),
                                           ],
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
 
-                                SizedBox(height: 1.5.h),
+                                  const SizedBox(height: 20),
 
-                                // ── Terms hint ────────────────────────────────────
-                                FadeTransition(
-                                  opacity: _hintFade,
-                                  child: Text(
-                                    'A quick review of our Terms & Privacy Policy is next',
-                                    style: AppTextStyles.caption.copyWith(
-                                      fontSize: 11.rf,
-                                      color: AppColors.textMuted,
+                                  // ── CTA Button ───────────────────────────────────
+                                  FadeTransition(
+                                    opacity: _btnFade,
+                                    child: ScaleTransition(
+                                      scale: _btnScale,
+                                      child: SizedBox(
+                                        width: double.infinity,
+                                        height: 54,
+                                        child: ElevatedButton(
+                                          onPressed: _main.value >= 0.75
+                                              ? widget.onContinue
+                                              : null,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: AppColors.primary,
+                                            foregroundColor: Colors.white,
+                                            elevation: 0,
+                                            shadowColor: Colors.transparent,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(14),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                'Get Started',
+                                                style: GoogleFonts.poppins(
+                                                  fontSize: 15.rf,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Colors.white,
+                                                  letterSpacing: 0.3,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Container(
+                                                padding: const EdgeInsets.all(5),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white.withValues(alpha: 0.22),
+                                                  borderRadius: BorderRadius.circular(8),
+                                                ),
+                                                child: const Icon(
+                                                  Icons.arrow_forward_rounded,
+                                                  color: Colors.white,
+                                                  size: 16,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
 
-                                SizedBox(height: 2.5.h),
-                              ],
-                            ),
-                          ],
+                                  const SizedBox(height: 12),
+
+                                  // ── Terms hint ────────────────────────────────────
+                                  FadeTransition(
+                                    opacity: _hintFade,
+                                    child: Text(
+                                      'A quick review of our Terms & Privacy Policy is next',
+                                      style: AppTextStyles.caption.copyWith(
+                                        fontSize: 11.rf,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 20),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -375,8 +379,8 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
   //  Logo section: concentric ripple rings + floating app icon
   // ══════════════════════════════════════════════════════════════════════
   Widget _buildLogoSection() {
-    final logoSize = 26.w;
-    final ringArea = 52.w;
+    const logoSize = 100.0;
+    const ringArea = 200.0;
 
     return SizedBox(
       width: ringArea,
@@ -451,8 +455,8 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
 
     return Wrap(
       alignment: WrapAlignment.center,
-      spacing: 2.w,
-      runSpacing: 1.h,
+      spacing: 8,
+      runSpacing: 8,
       children: List.generate(_features.length, (i) {
         final f = _features[i];
         final anim = chips[i];
@@ -461,9 +465,9 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
           child: Opacity(
             opacity: anim.value.clamp(0.0, 1.0),
             child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 3.w,
-                vertical: 0.8.h,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 6,
               ),
               decoration: BoxDecoration(
                 color: AppColors.white,
@@ -474,7 +478,7 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(f.icon, size: 14, color: AppColors.primary),
-                  SizedBox(width: 1.2.w),
+                  const SizedBox(width: 6),
                   Text(
                     f.label,
                     style: GoogleFonts.poppins(

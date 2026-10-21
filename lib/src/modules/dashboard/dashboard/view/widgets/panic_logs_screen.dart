@@ -2,8 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
-
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
@@ -172,72 +171,77 @@ class PanicLogsScreenState extends State<PanicLogsScreen> {
                     statuses.where((s) => s == 'delivered').length;
                 final sent = statuses.length - responded - delivered;
 
-                return Column(
-                  children: [
-                    _buildSummary(
-                      total: docs.length,
-                      hasMore: hasMore,
-                      responded: responded,
-                      delivered: delivered,
-                      sent: sent,
-                    ),
-                    Expanded(
-                      child: AppPaginatedListView<QueryDocumentSnapshot>(
-                        items: docs,
-                        hasMore: hasMore,
-                        isLoading: false,
-                        isMoreLoading: _isMoreLoading,
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                        onRefresh: () async {
-                          setState(() => _limit = 20);
-                        },
-                        onLoadMore: () async {
-                          if (hasMore && !_isMoreLoading) {
-                            setState(() => _isMoreLoading = true);
-                            await Future.delayed(
-                                const Duration(milliseconds: 200));
-                            if (mounted) {
-                              setState(() {
-                                _limit += 20;
-                                _isMoreLoading = false;
-                              });
-                            }
-                          }
-                        },
-                        itemBuilder: (context, doc, index) {
-                          final data = doc.data() as Map<String, dynamic>;
-                          final date = _parseDate(data);
-                          final prevDate = index > 0
-                              ? _parseDate(docs[index - 1].data()
-                                  as Map<String, dynamic>)
-                              : null;
-                          final nextDate = index < docs.length - 1
-                              ? _parseDate(docs[index + 1].data()
-                                  as Map<String, dynamic>)
-                              : null;
-                          final first = index == 0 || !_sameDay(date, prevDate);
-                          final last = index == docs.length - 1 ||
-                              !_sameDay(date, nextDate);
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: Column(
+                      children: [
+                        _buildSummary(
+                          total: docs.length,
+                          hasMore: hasMore,
+                          responded: responded,
+                          delivered: delivered,
+                          sent: sent,
+                        ),
+                        Expanded(
+                          child: AppPaginatedListView<QueryDocumentSnapshot>(
+                            items: docs,
+                            hasMore: hasMore,
+                            isLoading: false,
+                            isMoreLoading: _isMoreLoading,
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                            onRefresh: () async {
+                              setState(() => _limit = 20);
+                            },
+                            onLoadMore: () async {
+                              if (hasMore && !_isMoreLoading) {
+                                setState(() => _isMoreLoading = true);
+                                await Future.delayed(
+                                    const Duration(milliseconds: 200));
+                                if (mounted) {
+                                  setState(() {
+                                    _limit += 20;
+                                    _isMoreLoading = false;
+                                  });
+                                }
+                              }
+                            },
+                            itemBuilder: (context, doc, index) {
+                              final data = doc.data() as Map<String, dynamic>;
+                              final date = _parseDate(data);
+                              final prevDate = index > 0
+                                  ? _parseDate(docs[index - 1].data()
+                                      as Map<String, dynamic>)
+                                  : null;
+                              final nextDate = index < docs.length - 1
+                                  ? _parseDate(docs[index + 1].data()
+                                      as Map<String, dynamic>)
+                                  : null;
+                              final first = index == 0 || !_sameDay(date, prevDate);
+                              final last = index == docs.length - 1 ||
+                                  !_sameDay(date, nextDate);
 
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (first)
-                                Padding(
-                                  padding: EdgeInsets.only(
-                                      top: index == 0 ? 8 : 18, bottom: 10),
-                                  child: SectionLabel(
-                                    title: _dayLabel(date).toUpperCase(),
-                                  ),
-                                ),
-                              _buildAlertRow(data, date,
-                                  first: first, last: last),
-                            ],
-                          );
-                        },
-                      ),
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (first)
+                                    Padding(
+                                      padding: EdgeInsets.only(
+                                          top: index == 0 ? 8 : 18, bottom: 10),
+                                      child: SectionLabel(
+                                        title: _dayLabel(date).toUpperCase(),
+                                      ),
+                                    ),
+                                  _buildAlertRow(data, date,
+                                      first: first, last: last),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 );
               },
             ),
@@ -373,7 +377,7 @@ class PanicLogsScreenState extends State<PanicLogsScreen> {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 15.sp,
+                  fontSize: 14.rf,
                   fontWeight: FontWeight.w700,
                   color: _ink,
                 ),
@@ -382,7 +386,7 @@ class PanicLogsScreenState extends State<PanicLogsScreen> {
               Text(
                 description,
                 style: TextStyle(
-                  fontSize: 14.sp,
+                  fontSize: 12.rf,
                   height: 1.3,
                   color: _muted,
                 ),

@@ -14,13 +14,12 @@ import 'package:filter_housing_management_app/src/modules/invitations/view/invit
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
+import 'package:go_router/go_router.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
@@ -94,7 +93,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
     if (item.isFirstInGroup && item.isLastInGroup) {
       borderRadius = BorderRadius.circular(16);
       border = Border.all(color: AppColors.border);
-      margin = EdgeInsets.only(bottom: 1.8.h);
+      margin = const EdgeInsets.only(bottom: 14);
     } else if (item.isFirstInGroup) {
       borderRadius = const BorderRadius.vertical(top: Radius.circular(16));
       border = Border(
@@ -109,7 +108,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
         left: BorderSide(color: AppColors.border),
         right: BorderSide(color: AppColors.border),
       );
-      margin = EdgeInsets.only(bottom: 1.8.h);
+      margin = const EdgeInsets.only(bottom: 14);
     } else {
       border = Border(
         left: BorderSide(color: AppColors.border),
@@ -130,7 +129,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: InvitationTile(
                 inviteCode: item.inviteCode,
                 invite: item.invite,
@@ -156,18 +155,18 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
         subtitle: "Manage Guest Access",
         action: [
           Padding(
-            padding: EdgeInsets.only(right: 3.w),
+            padding: const EdgeInsets.only(right: 14),
             child: GestureDetector(
               onTap: () => context.push(AppRoutes.createInvitation),
               child: Container(
-                width: 9.w,
-                height: 9.w,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   color: AppColors.teal,
                   shape: BoxShape.circle,
                 ),
                 child:
-                    Icon(Icons.add_rounded, color: Colors.white, size: 4.5.w),
+                    const Icon(Icons.add_rounded, color: Colors.white, size: 20),
               ),
             ),
           ),
@@ -177,53 +176,54 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
         feature: FeatureName.invitations,
         isMember: isMember,
         child: SafeArea(
-        child: SafeArea(
-          child: Column(
-            children: [
-              AppDatePickerHeader(
-                selectedDate: _selectedDate,
-                allLabel: 'All Invitations',
-                onDateChanged: (newDate) {
-                  setState(() {
-                    _selectedDate = newDate;
-                    _limit = 20;
-                  });
-                },
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                    5.w, 0, 5.w, 1.2.h),
-                child: AppTextFormField(
-                  controller: _searchController,
-                  hint: 'Search by guest name…',
-                  hintStyle: TextStyle(
-                      fontSize: 11.rf,
-                      color: AppColors.textMuted),
-                  fillColor: AppColors.surface,
-                  onChanged: (v) => setState(() {
-                    _searchQuery =
-                        v.trim().toLowerCase();
-                    _limit = 20;
-                  }),
-                  prefixIcon: Icon(
-                      Icons.search_rounded,
-                      color: AppColors.textMuted,
-                      size: 5.w),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? GestureDetector(
-                          onTap: () => setState(() {
-                            _searchController.clear();
-                            _searchQuery = '';
-                            _limit = 20;
-                          }),
-                          child: Icon(
-                              Icons.close_rounded,
-                              color: AppColors.textMuted,
-                              size: 4.5.w),
-                        )
-                      : null,
-                ),
-              ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                children: [
+                  AppDatePickerHeader(
+                    selectedDate: _selectedDate,
+                    allLabel: 'All Invitations',
+                    onDateChanged: (newDate) {
+                      setState(() {
+                        _selectedDate = newDate;
+                        _limit = 20;
+                      });
+                    },
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: AppTextFormField(
+                      controller: _searchController,
+                      hint: 'Search by guest name…',
+                      hintStyle: TextStyle(
+                          fontSize: 11.rf,
+                          color: AppColors.textMuted),
+                      fillColor: AppColors.surface,
+                      onChanged: (v) => setState(() {
+                        _searchQuery =
+                            v.trim().toLowerCase();
+                        _limit = 20;
+                      }),
+                      prefixIcon: Icon(
+                          Icons.search_rounded,
+                          color: AppColors.textMuted,
+                          size: 20),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? GestureDetector(
+                              onTap: () => setState(() {
+                                _searchController.clear();
+                                _searchQuery = '';
+                                _limit = 20;
+                              }),
+                              child: Icon(
+                                  Icons.close_rounded,
+                                  color: AppColors.textMuted,
+                                  size: 18),
+                            )
+                          : null,
+                    ),
+                  ),
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
                   stream: inviteNotifier.inviteCodes,
@@ -289,8 +289,8 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                                 if (item is _InviteDateHeaderItem) {
                                   return Padding(
                                     padding: EdgeInsets.only(
-                                      top: item.isFirst ? 0.5.h : 2.2.h,
-                                      bottom: 1.h,
+                                      top: item.isFirst ? 6 : 18,
+                                      bottom: 8,
                                     ),
                                     child: SectionLabel(title: item.date),
                                   );
@@ -322,8 +322,10 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
             ],
           ),
         ),
-      ),)
-    );
+      ),
+    ),
+  ),
+);
   }
 
   Widget _buildEmptyState(BuildContext context) {
@@ -332,8 +334,8 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 18.w,
-            height: 18.w,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
                 color: AppColors.tealLight,
                 shape: BoxShape.circle,
@@ -343,19 +345,19 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                 AppAssets.invitations,
                 colorFilter:
                     ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
-                width: 8.w,
-                height: 8.w,
+                width: 32,
+                height: 32,
               ),
             ),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Text('No invitations yet',
               style: TextStyle(
                   fontSize: 13.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
-          SizedBox(height: 0.8.h),
-           Text('Click the + icon above to create new invites',
+          const SizedBox(height: 6),
+          Text('Click the + icon above to create new invites',
               style:
                   TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
         ],
@@ -397,7 +399,7 @@ class LoadingInvitationTile extends StatelessWidget {
         // Fake Date Picker Header
         Container(
           color: Colors.white,
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
               Expanded(
@@ -413,7 +415,7 @@ class LoadingInvitationTile extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(width: 3.w),
+              const SizedBox(width: 12),
               Shimmer.fromColors(
                 baseColor: Colors.grey.shade100,
                 highlightColor: Colors.grey.shade200,
@@ -431,7 +433,7 @@ class LoadingInvitationTile extends StatelessWidget {
         ),
         // Fake Search Bar
         Padding(
-          padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.2.h),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Shimmer.fromColors(
             baseColor: Colors.grey.shade100,
             highlightColor: Colors.grey.shade200,
@@ -447,7 +449,7 @@ class LoadingInvitationTile extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -456,9 +458,9 @@ class LoadingInvitationTile extends StatelessWidget {
                   baseColor: Colors.grey.shade100,
                   highlightColor: Colors.grey.shade200,
                   child: Container(
-                    width: 30.w,
-                    height: 2.h,
-                    margin: EdgeInsets.only(bottom: 1.5.h),
+                    width: 120,
+                    height: 16,
+                    margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(4),
@@ -466,7 +468,7 @@ class LoadingInvitationTile extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  margin: EdgeInsets.only(bottom: 1.8.h),
+                  margin: const EdgeInsets.only(bottom: 14),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -478,8 +480,8 @@ class LoadingInvitationTile extends StatelessWidget {
                         baseColor: Colors.grey.shade100,
                         highlightColor: Colors.grey.shade200,
                         child: Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 3.5.w, vertical: 1.2.h),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             border: j != 2
                                 ? Border(
@@ -491,14 +493,14 @@ class LoadingInvitationTile extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
-                                width: 10.5.w,
-                                height: 10.5.w,
+                                width: 42,
+                                height: 42,
                                 decoration: const BoxDecoration(
                                   color: Colors.white,
                                   shape: BoxShape.circle,
                                 ),
                               ),
-                              SizedBox(width: 3.w),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment:
@@ -514,20 +516,20 @@ class LoadingInvitationTile extends StatelessWidget {
                                                   borderRadius: BorderRadius
                                                       .circular(6))),
                                         ),
-                                        SizedBox(width: 2.w),
+                                        const SizedBox(width: 8),
                                         Container(
                                             height: 12,
-                                            width: 15.w,
+                                            width: 60,
                                             decoration: BoxDecoration(
                                                 color: Colors.white,
                                                 borderRadius:
                                                     BorderRadius.circular(20))),
                                       ],
                                     ),
-                                    SizedBox(height: 0.8.h),
+                                    const SizedBox(height: 6),
                                     Container(
                                         height: 10,
-                                        width: 40.w,
+                                        width: 140,
                                         decoration: BoxDecoration(
                                             color: Colors.white,
                                             borderRadius:

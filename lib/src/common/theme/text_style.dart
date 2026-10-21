@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:sizer/sizer.dart';
 
 import '../colors.dart';
 import '../utils/responsive_font.dart';
@@ -116,13 +115,13 @@ class AppTextStyles {
       hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 11.rf),
       labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 11.rf, fontWeight: FontWeight.w500),
       floatingLabelStyle: TextStyle(color: AppColors.accent, fontSize: 11.rf, fontWeight: FontWeight.w600),
-      prefixIcon: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 3.w),
-        child: Icon(icon, color: AppColors.textMuted, size: 4.5.w),
+      prefixIcon:  Padding(
+        padding: EdgeInsets.symmetric(horizontal: 12),
+        child: Icon(icon, color: AppColors.textMuted, size: 18),
       ),
       filled: true,
       fillColor: AppColors.bgBase,
-      contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: AppColors.border),

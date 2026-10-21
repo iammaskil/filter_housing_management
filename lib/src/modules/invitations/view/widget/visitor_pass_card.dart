@@ -669,19 +669,21 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final maxHeight = MediaQuery.of(context).size.height * 0.92;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.92;
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 540),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
             // Top Drag Handle
             const SizedBox(height: 12),
             Container(
@@ -1009,7 +1011,9 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
           ],
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 }
 

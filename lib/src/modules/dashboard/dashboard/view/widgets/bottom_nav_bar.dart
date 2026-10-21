@@ -1,13 +1,5 @@
 import 'dart:math';
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
-import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
-import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
-import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
-import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
-import 'package:intl/intl.dart';
-
 import 'package:filter_housing_management_app/src/common/model/panic_model.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/panic/controller/panic_controller.dart';
@@ -20,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
-import 'package:sizer/sizer.dart';
 import '../../../../../common/assets.dart';
 import '../../../../../common/colors.dart';
 import '../../../../../common/theme/text_style.dart';
@@ -105,69 +96,75 @@ class BottomNavBar extends ConsumerWidget {
           ),
 
         // ── Main nav bar ─────────────────────────────────────────────
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(30),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.05),
+                    blurRadius: 40,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.05),
-                blurRadius: 40,
-                offset: const Offset(0, 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _NavIcon(
+                    active: true,
+                    label: 'Home',
+                    asset: AppAssets.home,
+                    onTap: () {},
+                    isEnabled: true,
+                  ),
+                  _NavIcon(
+                    active: false,
+                    label: 'Meetings',
+                    asset: AppAssets.meetingBnb,
+                    onTap: !communityLocked && meetingsEnabled && !memberBlocked
+                        ? () => context.push(AppRoutes.meetings)
+                        : null,
+                    isEnabled:
+                        !communityLocked && meetingsEnabled && !memberBlocked,
+                  ),
+                  _FloatingAddButton(
+                    onTap: invitationsEnabled && !memberBlocked
+                        ? () => context.push(AppRoutes.createInvitation)
+                        : null,
+                    isEnabled: invitationsEnabled && !memberBlocked,
+                  ),
+                  _NavIcon(
+                    active: false,
+                    asset: AppAssets.panic,
+                    isPanic: true,
+                    label: 'Panic',
+                    onTap: !communityLocked && panicEnabled
+                        ? () => _showModernPanicDialog(
+                            context, ref, panicNotifier, panicState)
+                        : null,
+                    isEnabled: !communityLocked && panicEnabled,
+                  ),
+                  _NavIcon(
+                    active: false,
+                    label: 'Settings',
+                    asset: AppAssets.settingsBnb,
+                    onTap: () => context.push(AppRoutes.settings),
+                    isEnabled: true,
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _NavIcon(
-                active: true,
-                label: 'Home',
-                asset: AppAssets.home,
-                onTap: () {},
-                isEnabled: true,
-              ),
-              _NavIcon(
-                active: false,
-                label: 'Meetings',
-                asset: AppAssets.meetingBnb,
-                onTap: !communityLocked && meetingsEnabled && !memberBlocked
-                    ? () => context.push(AppRoutes.meetings)
-                    : null,
-                isEnabled: !communityLocked && meetingsEnabled && !memberBlocked,
-              ),
-              _FloatingAddButton(
-                onTap: invitationsEnabled && !memberBlocked
-                    ? () => context.push(AppRoutes.createInvitation)
-                    : null,
-                isEnabled: invitationsEnabled && !memberBlocked,
-              ),
-              _NavIcon(
-                active: false,
-                asset: AppAssets.panic,
-                isPanic: true,
-                label: 'Panic',
-                onTap: !communityLocked && panicEnabled
-                    ? () => _showModernPanicDialog(
-                        context, ref, panicNotifier, panicState)
-                    : null,
-                isEnabled: !communityLocked && panicEnabled,
-              ),
-              _NavIcon(
-                active: false,
-                label: 'Settings',
-                asset: AppAssets.settingsBnb,
-                onTap: () => context.push(AppRoutes.settings),
-                isEnabled: true,
-              ),
-            ],
+            ),
           ),
         ),
       ],
@@ -459,16 +456,19 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = MediaQuery.sizeOf(context).width;
     final rawTrackWidth = max(screenWidth - 64, 0.0);
     final cappedTrackWidth = rawTrackWidth.clamp(0.0, 420.0);
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-      ),
-      padding: const EdgeInsets.all(32),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+          ),
+          padding: const EdgeInsets.all(32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -754,7 +754,9 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
           const SizedBox(height: 16),
         ],
       ),
-    );
+    ),
+  ),
+);
   }
 }
 

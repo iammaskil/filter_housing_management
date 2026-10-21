@@ -8,7 +8,6 @@ import 'package:filter_housing_management_app/src/modules/activation_guard/activ
 import 'package:filter_housing_management_app/src/modules/auth/controller/auth_controller.dart';
 import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/passcode/passcode_widgets.dart';
-import 'package:sizer/sizer.dart';
 
 final appLockProvider = StateProvider<bool>((ref) => false);
 
@@ -226,51 +225,57 @@ class _AppLockScreenState extends ConsumerState<_AppLockScreen>
   void _showForgotPasscodeDialog() {
     showDialog(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Forgot Passcode?',
-          style: TextStyle(
-            fontSize: 14.rf,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        content: Text(
-          'To unlock your app, you will need to log out and sign in again with your email and password.',
-          style: TextStyle(
-            fontSize: 11.rf,
-            color: AppColors.textSecondary,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: Text(
-              'Cancel',
+      builder: (dialogCtx) => Align(
+        alignment: Alignment.center,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: AlertDialog(
+            backgroundColor: AppColors.surface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text(
+              'Forgot Passcode?',
               style: TextStyle(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(dialogCtx);
-              _unlockApp();
-              await ref.read(authControllerProvider.notifier).signOut();
-            },
-            child: Text(
-              'Log Out',
-              style: TextStyle(
-                color: AppColors.statusBlocked,
+                fontSize: 14.rf,
                 fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
               ),
             ),
+            content: Text(
+              'To unlock your app, you will need to log out and sign in again with your email and password.',
+              style: TextStyle(
+                fontSize: 11.rf,
+                color: AppColors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogCtx),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () async {
+                  Navigator.pop(dialogCtx);
+                  _unlockApp();
+                  await ref.read(authControllerProvider.notifier).signOut();
+                },
+                child: Text(
+                  'Log Out',
+                  style: TextStyle(
+                    color: AppColors.statusBlocked,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -282,86 +287,92 @@ class _AppLockScreenState extends ConsumerState<_AppLockScreen>
       child: Material(
         color: AppColors.bgBase.withValues(alpha: 0.94),
         child: SafeArea(
-          child: Column(
-            children: [
-              SizedBox(height: 3.h),
+          child: Align(
+            alignment: Alignment.center,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                children: [
+                  const SizedBox(height: 24),
 
-              // App Name Brand
-              Text(
-                'FILTER RESIDENT',
-                style: TextStyle(
-                  fontSize: 11.rf,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
-                  letterSpacing: 3.5,
-                ),
-              ),
-
-              SizedBox(height: 2.h),
-
-              // Lock Icon Illustration
-              const PasscodePadlockIllustration(size: 72),
-
-              SizedBox(height: 1.5.h),
-
-              Text(
-                'Enter your passcode',
-                style: TextStyle(
-                  fontSize: 15.rf,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-
-              SizedBox(height: 0.6.h),
-
-              Text(
-                _errorMessage ?? 'App is locked. Enter your 4 digits.',
-                style: TextStyle(
-                  fontSize: 10.rf,
-                  fontWeight: _isError ? FontWeight.w600 : FontWeight.w400,
-                  color: _isError
-                      ? AppColors.statusBlocked
-                      : AppColors.textSecondary,
-                ),
-              ),
-
-              SizedBox(height: 2.5.h),
-
-              // 4 Dot Indicator with Shake
-              PasscodeDotIndicator(
-                length: _enteredPin.length,
-                isError: _isError,
-                shakeAnimation: _shakeController,
-              ),
-
-              const Spacer(),
-
-              // Numeric Keypad
-              PasscodeNumericKeypad(
-                onDigitPressed: _onDigitPressed,
-                onDeletePressed: _onDeletePressed,
-                showBiometric: _hasBiometrics,
-                onBiometricPressed: _authenticateBiometrics,
-              ),
-
-              SizedBox(height: 1.h),
-
-              // Forgot Passcode Button
-              TextButton(
-                onPressed: _showForgotPasscodeDialog,
-                child: Text(
-                  'Forgot Passcode?',
-                  style: TextStyle(
-                    fontSize: 10.5.rf,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
+                  // App Name Brand
+                  Text(
+                    'FILTER RESIDENT',
+                    style: TextStyle(
+                      fontSize: 11.rf,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                      letterSpacing: 3.5,
+                    ),
                   ),
-                ),
-              ),
 
-              SizedBox(height: 1.h),
-            ],
+                  const SizedBox(height: 16),
+
+                  // Lock Icon Illustration
+                  const PasscodePadlockIllustration(size: 72),
+
+                  const SizedBox(height: 12),
+
+                  Text(
+                    'Enter your passcode',
+                    style: TextStyle(
+                      fontSize: 15.rf,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  Text(
+                    _errorMessage ?? 'App is locked. Enter your 4 digits.',
+                    style: TextStyle(
+                      fontSize: 10.rf,
+                      fontWeight: _isError ? FontWeight.w600 : FontWeight.w400,
+                      color: _isError
+                          ? AppColors.statusBlocked
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // 4 Dot Indicator with Shake
+                  PasscodeDotIndicator(
+                    length: _enteredPin.length,
+                    isError: _isError,
+                    shakeAnimation: _shakeController,
+                  ),
+
+                  const Spacer(),
+
+                  // Numeric Keypad
+                  PasscodeNumericKeypad(
+                    onDigitPressed: _onDigitPressed,
+                    onDeletePressed: _onDeletePressed,
+                    showBiometric: _hasBiometrics,
+                    onBiometricPressed: _authenticateBiometrics,
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // Forgot Passcode Button
+                  TextButton(
+                    onPressed: _showForgotPasscodeDialog,
+                    child: Text(
+                      'Forgot Passcode?',
+                      style: TextStyle(
+                        fontSize: 10.5.rf,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
           ),
         ),
       ),

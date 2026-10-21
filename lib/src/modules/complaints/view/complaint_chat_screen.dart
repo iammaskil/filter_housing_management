@@ -24,14 +24,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:uuid/uuid.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'dart:async';
@@ -619,7 +617,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   }) {
     final color = accent ?? AppColors.primary;
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
           Container(
@@ -630,7 +628,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             ),
             child: Icon(icon, color: color, size: 18),
           ),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               title,
@@ -699,7 +697,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             letterSpacing: 0.6,
           ),
         ),
-        SizedBox(height: 0.8.h),
+        const SizedBox(height: 8),
         child,
       ],
     );
@@ -713,7 +711,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   }) {
     final color = valueColor ?? AppColors.primary;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.6.h),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(16),
@@ -732,7 +730,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 ),
                 child: Icon(icon, size: 14, color: color),
               ),
-              SizedBox(width: 2.w),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
@@ -747,7 +745,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               ),
             ],
           ),
-          SizedBox(height: 1.h),
+          const SizedBox(height: 8),
           Text(
             value,
             style: TextStyle(
@@ -1021,7 +1019,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                   ),
                                 ),
                               ),
-                              SizedBox(width: 2.w),
+                              const SizedBox(width: 8),
                             ],
                             buildStatusWidget(complaint.status),
                           ],
@@ -1275,8 +1273,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                         Container(
                           width: double.infinity,
                           color: AppColors.surface,
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 4.w, vertical: 2.h),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 16),
                           child: SafeArea(
                             top: false,
                             child: Row(
@@ -1291,7 +1289,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                   child: Icon(Icons.lock_outline_rounded,
                                       color: AppColors.textMuted, size: 15),
                                 ),
-                                2.sW(),
+                                const SizedBox(width: 8),
                                 Text(
                                   'This complaint is closed',
                                   style: TextStyle(
@@ -1320,7 +1318,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                               children: [
                                 if (_selectedImages.isNotEmpty) ...[
                                   Container(
-                                    margin: EdgeInsets.only(bottom: 1.h),
+                                    margin: const EdgeInsets.only(bottom: 8),
                                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                                     decoration: BoxDecoration(
                                       color: Colors.white,
@@ -1483,19 +1481,19 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                         _replyingTo!.voiceNoteUrl!.isNotEmpty) ...[
                                                       Icon(
                                                         Icons.mic,
-                                                        size: 4.w,
+                                                        size: 16,
                                                         color: AppColors.textSecondary,
                                                       ),
-                                                      SizedBox(width: 1.w),
+                                                      const SizedBox(width: 4),
                                                     ],
                                                     if (_replyingTo!.imageUrls.isNotEmpty ||
                                                         _replyingTo!.imageUrl.isNotEmpty) ...[
                                                       Icon(
                                                         Icons.photo,
-                                                        size: 4.w,
+                                                        size: 16,
                                                         color: AppColors.textSecondary,
                                                       ),
-                                                      SizedBox(width: 1.w),
+                                                      const SizedBox(width: 4),
                                                     ],
                                                     Expanded(
                                                       child: Text(
@@ -1578,9 +1576,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                 ],
                                 if (_editingMsg != null) ...[
                                   Container(
-                                    margin: EdgeInsets.only(bottom: 1.h),
-                                    padding: EdgeInsets.symmetric(
-                                        horizontal: 4.w, vertical: 1.h),
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 16, vertical: 8),
                                     decoration: BoxDecoration(
                                       color: Colors.grey.shade100,
                                       borderRadius: BorderRadius.circular(12),
@@ -1591,7 +1589,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                       children: [
                                         Icon(Icons.edit_rounded,
                                             color: AppColors.primary, size: 16),
-                                        SizedBox(width: 2.w),
+                                        const SizedBox(width: 8),
                                         Expanded(
                                           child: Column(
                                             crossAxisAlignment:
@@ -1605,7 +1603,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                   color: AppColors.primary,
                                                 ),
                                               ),
-                                              SizedBox(height: 0.3.h),
+                                              const SizedBox(height: 3),
                                               Text(
                                                 _editingMsg!.message,
                                                 maxLines: 1,
@@ -1984,27 +1982,30 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-          ),
-          padding: EdgeInsets.fromLTRB(4.w, 1.2.h, 4.w, 2.5.h),
-          child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Center(
-                  child: Container(
-                    height: 4,
-                    width: 36,
-                    margin: EdgeInsets.only(bottom: 1.5.h),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Center(
+                      child: Container(
+                        height: 4,
+                        width: 36,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
                 if (canReply)
                   _sheetActionTile(
                     icon: Icons.reply_rounded,
@@ -2087,7 +2088,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               ],
             ),
           ),
-        );
+        ),
+      ),
+    );
       },
     ).whenComplete(() {
       if (mounted) setState(() => _selectedMsgId = null);
@@ -2110,7 +2113,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.2.h),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         child: Row(
           children: [
             Container(
@@ -2122,7 +2125,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               ),
               child: Icon(icon, color: iconColor, size: 19),
             ),
-            SizedBox(width: 3.5.w),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2139,7 +2142,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                     ),
                   ),
                   if (subtitle != null) ...[
-                    SizedBox(height: 0.2.h),
+                    const SizedBox(height: 2),
                     Text(
                       subtitle,
                       style: TextStyle(
@@ -2170,7 +2173,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     if (reverseData.isEmpty && _activeParticipants.isEmpty) {
       return Center(
         child: Padding(
-          padding: EdgeInsets.all(6.w),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2183,7 +2186,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 child: Icon(Icons.forum_outlined,
                     size: 30, color: AppColors.primary.withValues(alpha: 0.5)),
               ),
-              SizedBox(height: 1.5.h),
+              const SizedBox(height: 12),
               Text(
                 "No messages yet",
                 style: TextStyle(
@@ -2192,7 +2195,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                   color: AppColors.textMuted,
                 ),
               ),
-              SizedBox(height: 0.5.h),
+              const SizedBox(height: 4),
               Text(
                 "Start the conversation below",
                 style: TextStyle(fontSize: 10.5.rf, color: AppColors.textMuted),
@@ -2241,7 +2244,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     Widget buildDateHeader(DateTime date) {
       return Center(
         child: Container(
-          margin: EdgeInsets.only(top: 2.h, bottom: 1.h),
+          margin: const EdgeInsets.only(top: 16, bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
             color: Colors.grey.shade200,
@@ -2271,10 +2274,10 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
     return ListView.separated(
       controller: _scrollController,
-      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 2.h),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       shrinkWrap: true,
       reverse: true,
-      separatorBuilder: (context, index) => 1.5.sH(),
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemCount: reverseData.length + extraCount,
       itemBuilder: (context, index) {
         if (hasTyping && index == 0) {
@@ -2285,9 +2288,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
         if (showWelcome && messageIndex == reverseData.length) {
           return Padding(
-            padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 4.w),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
             child: Container(
-              padding: EdgeInsets.symmetric(vertical: 1.5.h, horizontal: 4.w),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(16),
@@ -2296,12 +2299,12 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 children: [
                   Icon(Icons.handshake_rounded,
                       color: AppColors.primary, size: 28),
-                  SizedBox(height: 1.h),
+                  const SizedBox(height: 8),
                   Text(
                     'Welcome to the chat! Support will respond to your complaint shortly.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 12.rf,
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.w500,
                     ),
@@ -2365,7 +2368,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           }
           messageWidget = Center(
             child: Container(
-              margin: EdgeInsets.symmetric(vertical: 0.8.h),
+              margin: const EdgeInsets.symmetric(vertical: 6),
               padding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
@@ -2473,7 +2476,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 },
                 background: Container(
                   alignment: Alignment.centerLeft,
-                  padding: EdgeInsets.only(left: 4.w),
+                  padding: const EdgeInsets.only(left: 16),
                   child: Icon(Icons.reply_rounded, color: AppColors.primary),
                 ),
                 child: AnimatedContainer(
@@ -2510,280 +2513,285 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (modalContext) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(modalContext).viewInsets.bottom,
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Center(child: _sheetHandle()),
-                  _sheetHeader(
-                    title: "Ticket Details",
-                    icon: Icons.receipt_long_outlined,
-                    accent: AppColors.primary,
-                    onClose: () => Navigator.pop(modalContext),
+              child: SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(modalContext).bottom,
                   ),
-                  Divider(height: 1, color: AppColors.border.withValues(alpha: 0.6)),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Subject of matter
-                          _buildDetailSection(
-                              "Subject",
-                              Text(
-                                complaint.subjectOfMatter,
-                                style: TextStyle(
-                                  fontSize: 14.5.rf,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                  height: 1.3,
-                                ),
-                              )),
-                          SizedBox(height: 2.5.h),
-
-                          // Status Details
-                          Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Center(child: _sheetHandle()),
+                      _sheetHeader(
+                        title: "Ticket Details",
+                        icon: Icons.receipt_long_outlined,
+                        accent: AppColors.primary,
+                        onClose: () => Navigator.pop(modalContext),
+                      ),
+                      Divider(height: 1, color: AppColors.border.withValues(alpha: 0.6)),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      "CURRENT STATUS",
-                                      style: TextStyle(
-                                        fontSize: 9.5.rf,
-                                        color: AppColors.textMuted,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.6,
-                                      ),
+                              // Subject of matter
+                              _buildDetailSection(
+                                  "Subject",
+                                  Text(
+                                    complaint.subjectOfMatter,
+                                    style: TextStyle(
+                                      fontSize: 14.5.rf,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary,
+                                      height: 1.3,
                                     ),
-                                    SizedBox(height: 1.h),
-                                    buildStatusWidget(complaint.status),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 2.8.h),
+                                  )),
+                              const SizedBox(height: 20),
 
-                          // Priority
-                          if (complaint.isFacilityMaintenance) ...[
-                            _buildBadgeDetailCard(
-                              title: "Priority",
-                              value: complaint.priority ?? "N/A",
-                              icon: Icons.priority_high_outlined,
-                              valueColor:
-                                  _getPriorityColor(complaint.priority),
-                            ),
-                            SizedBox(height: 2.8.h),
-
-                            // Assigned Technician
-                            if (complaint.assignedTechnicianName != null) ...[
-                              Text(
-                                "ASSIGNED TECHNICIAN",
-                                style: TextStyle(
-                                  fontSize: 9.5.rf,
-                                  color: AppColors.textMuted,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.6,
-                                ),
-                              ),
-                              SizedBox(height: 1.2.h),
-                              Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: _softCardDecoration(
-                                    color: AppColors.surface, radius: 16),
-                                child: Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 20,
-                                      backgroundColor:
-                                          AppColors.teal.withValues(alpha: 0.1),
-                                      child: Icon(Icons.engineering_outlined,
-                                          color: AppColors.teal),
-                                    ),
-                                    SizedBox(width: 3.w),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            complaint.assignedTechnicianName!,
-                                            style: TextStyle(
-                                              fontSize: 12.5.rf,
-                                              fontWeight: FontWeight.bold,
-                                              color: AppColors.textPrimary,
-                                            ),
-                                          ),
-                                          SizedBox(height: 0.4.h),
-                                          Text(
-                                            "Technician",
-                                            style: TextStyle(
-                                              fontSize: 10.rf,
-                                              color: AppColors.textMuted,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(height: 2.8.h),
-                            ],
-
-                            // Linked Bill / Cost
-                            if (complaint.linkedBillId != null &&
-                                complaint.linkedBillId!.isNotEmpty) ...[
-                              StreamBuilder<DocumentSnapshot>(
-                                stream: FirebaseFirestore.instance
-                                    .collection('estates')
-                                    .doc(complaint.estateId)
-                                    .collection('one_time_bills')
-                                    .doc(complaint.linkedBillId)
-                                    .snapshots(),
-                                builder: (context, billSnapshot) {
-                                  if (!billSnapshot.hasData ||
-                                      !billSnapshot.data!.exists) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  final billData = billSnapshot.data!.data()
-                                      as Map<String, dynamic>?;
-                                  if (billData == null) {
-                                    return const SizedBox.shrink();
-                                  }
-
-                                  final bill = OneTimeBill.fromMap(billData);
-                                  final userState = ref.read(userProvider);
-                                  final currentUser = userState.user.value!;
-                                  final isPaid = bill
-                                          .isPaidByResident(currentUser.uid) ||
-                                      (currentUser.isMember &&
-                                          currentUser.principalResidentId !=
-                                              null &&
-                                          bill.isPaidByResident(currentUser
-                                              .principalResidentId!));
-
-                                  return Container(
-                                    width: double.infinity,
-                                    padding: EdgeInsets.symmetric(
-                                        horizontal: 4.w, vertical: 1.6.h),
-                                    decoration: BoxDecoration(
-                                      color: isPaid
-                                          ? AppColors.teal.withValues(alpha: 0.08)
-                                          : Colors.amber.shade50,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: isPaid
-                                            ? AppColors.teal.withValues(alpha: 0.3)
-                                            : Colors.amber.shade300,
-                                      ),
-                                    ),
-                                    child: Row(
+                              // Status Details
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(8),
-                                          decoration: BoxDecoration(
-                                            color: (isPaid
-                                                    ? AppColors.teal
-                                                    : Colors.amber.shade800)
-                                                .withValues(alpha: 0.12),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Icon(
-                                            isPaid
-                                                ? Icons
-                                                    .check_circle_outline_rounded
-                                                : Icons.info_outline_rounded,
-                                            color: isPaid
-                                                ? AppColors.teal
-                                                : Colors.amber.shade800,
-                                            size: 18,
+                                        Text(
+                                          "CURRENT STATUS",
+                                          style: TextStyle(
+                                            fontSize: 9.5.rf,
+                                            color: AppColors.textMuted,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.6,
                                           ),
                                         ),
-                                        SizedBox(width: 3.w),
+                                        const SizedBox(height: 8),
+                                        buildStatusWidget(complaint.status),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 22),
+
+                              // Priority
+                              if (complaint.isFacilityMaintenance) ...[
+                                _buildBadgeDetailCard(
+                                  title: "Priority",
+                                  value: complaint.priority ?? "N/A",
+                                  icon: Icons.priority_high_outlined,
+                                  valueColor:
+                                      _getPriorityColor(complaint.priority),
+                                ),
+                                const SizedBox(height: 22),
+
+                                // Assigned Technician
+                                if (complaint.assignedTechnicianName != null) ...[
+                                  Text(
+                                    "ASSIGNED TECHNICIAN",
+                                    style: TextStyle(
+                                      fontSize: 9.5.rf,
+                                      color: AppColors.textMuted,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: _softCardDecoration(
+                                        color: AppColors.surface, radius: 16),
+                                    child: Row(
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 20,
+                                          backgroundColor:
+                                              AppColors.teal.withValues(alpha: 0.1),
+                                          child: Icon(Icons.engineering_outlined,
+                                              color: AppColors.teal),
+                                        ),
+                                        const SizedBox(width: 12),
                                         Expanded(
                                           child: Column(
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                isPaid
-                                                    ? 'Damage Bill Paid'
-                                                    : 'Damage Bill Pending',
+                                                complaint.assignedTechnicianName!,
                                                 style: TextStyle(
                                                   fontSize: 12.5.rf,
                                                   fontWeight: FontWeight.bold,
-                                                  color: isPaid
-                                                      ? AppColors.tealDark
-                                                      : Colors.amber.shade900,
+                                                  color: AppColors.textPrimary,
                                                 ),
                                               ),
-                                              SizedBox(height: 0.4.h),
+                                              const SizedBox(height: 3),
                                               Text(
-                                                'Amount: ₦${bill.amount}',
+                                                "Technician",
                                                 style: TextStyle(
-                                                  fontSize: 10.5.rf,
-                                                  color: isPaid
-                                                      ? AppColors.textSecondary
-                                                      : Colors.amber.shade900
-                                                          .withValues(alpha: 0.8),
+                                                  fontSize: 10.rf,
+                                                  color: AppColors.textMuted,
                                                 ),
                                               ),
                                             ],
                                           ),
                                         ),
-                                        if (!isPaid && !bill.isExpired)
-                                          _primaryActionButton(
-                                            label: 'Pay Now',
-                                            icon: Icons.payments_outlined,
-                                            color: AppColors.primary,
-                                            onPressed: () {
-                                              Navigator.pop(
-                                                  modalContext); // Close details sheet first
-                                              showModalBottomSheet(
-                                                context: outerContext,
-                                                isScrollControlled: true,
-                                                backgroundColor: Colors.white,
-                                                shape:
-                                                    const RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.vertical(
-                                                          top: Radius.circular(
-                                                              24)),
-                                                ),
-                                                builder: (_) =>
-                                                    OptionalBillPaymentSheet(
-                                                  bill: bill,
-                                                  unitMultiplier: 1,
-                                                ),
-                                              );
-                                            },
-                                          ),
                                       ],
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
+                                  const SizedBox(height: 22),
+                                ],
+
+                                // Linked Bill / Cost
+                                if (complaint.linkedBillId != null &&
+                                    complaint.linkedBillId!.isNotEmpty) ...[
+                                  StreamBuilder<DocumentSnapshot>(
+                                    stream: FirebaseFirestore.instance
+                                        .collection('estates')
+                                        .doc(complaint.estateId)
+                                        .collection('one_time_bills')
+                                        .doc(complaint.linkedBillId)
+                                        .snapshots(),
+                                    builder: (context, billSnapshot) {
+                                      if (!billSnapshot.hasData ||
+                                          !billSnapshot.data!.exists) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      final billData = billSnapshot.data!.data()
+                                          as Map<String, dynamic>?;
+                                      if (billData == null) {
+                                        return const SizedBox.shrink();
+                                      }
+
+                                      final bill = OneTimeBill.fromMap(billData);
+                                      final userState = ref.read(userProvider);
+                                      final currentUser = userState.user.value!;
+                                      final isPaid = bill
+                                              .isPaidByResident(currentUser.uid) ||
+                                          (currentUser.isMember &&
+                                              currentUser.principalResidentId !=
+                                                  null &&
+                                              bill.isPaidByResident(currentUser
+                                                  .principalResidentId!));
+
+                                      return Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 16, vertical: 12),
+                                        decoration: BoxDecoration(
+                                          color: isPaid
+                                              ? AppColors.teal.withValues(alpha: 0.08)
+                                              : Colors.amber.shade50,
+                                          borderRadius: BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: isPaid
+                                                ? AppColors.teal.withValues(alpha: 0.3)
+                                                : Colors.amber.shade300,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.all(8),
+                                              decoration: BoxDecoration(
+                                                color: (isPaid
+                                                        ? AppColors.teal
+                                                        : Colors.amber.shade800)
+                                                    .withValues(alpha: 0.12),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Icon(
+                                                isPaid
+                                                    ? Icons
+                                                        .check_circle_outline_rounded
+                                                    : Icons.info_outline_rounded,
+                                                color: isPaid
+                                                    ? AppColors.teal
+                                                    : Colors.amber.shade800,
+                                                size: 18,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    isPaid
+                                                        ? 'Damage Bill Paid'
+                                                        : 'Damage Bill Pending',
+                                                    style: TextStyle(
+                                                      fontSize: 12.5.rf,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: isPaid
+                                                          ? AppColors.tealDark
+                                                          : Colors.amber.shade900,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 3),
+                                                  Text(
+                                                    'Amount: ₦${bill.amount}',
+                                                    style: TextStyle(
+                                                      fontSize: 10.5.rf,
+                                                      color: isPaid
+                                                          ? AppColors.textSecondary
+                                                          : Colors.amber.shade900
+                                                              .withValues(alpha: 0.8),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            if (!isPaid && !bill.isExpired)
+                                              _primaryActionButton(
+                                                label: 'Pay Now',
+                                                icon: Icons.payments_outlined,
+                                                color: AppColors.primary,
+                                                onPressed: () {
+                                                  Navigator.pop(
+                                                      modalContext); // Close details sheet first
+                                                  showModalBottomSheet(
+                                                    context: outerContext,
+                                                    isScrollControlled: true,
+                                                    backgroundColor: Colors.white,
+                                                    shape:
+                                                        const RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.vertical(
+                                                              top: Radius.circular(
+                                                                  24)),
+                                                    ),
+                                                    builder: (_) =>
+                                                        OptionalBillPaymentSheet(
+                                                      bill: bill,
+                                                      unitMultiplier: 1,
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ],
                             ],
-                          ],
-                        ],
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

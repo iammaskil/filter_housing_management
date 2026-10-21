@@ -2,7 +2,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
-import 'package:sizer/sizer.dart';
 
 // ── Passcode Safe & Asterisks Illustration ────────────────────────────────────
 
@@ -12,7 +11,7 @@ class PasscodeSafeIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = size ?? 18.h;
+    final s = size ?? 140.0;
     return SizedBox(
       height: s,
       child: Center(
@@ -88,7 +87,7 @@ class PasscodeSafeIllustration extends StatelessWidget {
             Positioned(
               top: s * 0.02,
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
@@ -109,9 +108,9 @@ class PasscodeSafeIllustration extends StatelessWidget {
                   children: List.generate(
                     4,
                     (index) => Container(
-                      margin: EdgeInsets.symmetric(horizontal: 1.w),
-                      width: 5.5.w,
-                      height: 5.5.w,
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: 22,
+                      height: 22,
                       decoration: BoxDecoration(
                         color: AppColors.statusSuccess.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(6),
@@ -151,7 +150,7 @@ class PasscodePadlockIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = size ?? 14.h;
+    final s = size ?? 110.0;
     return SizedBox(
       height: s,
       child: Center(
@@ -211,9 +210,9 @@ class PasscodeDotIndicator extends StatelessWidget {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
-          margin: EdgeInsets.symmetric(horizontal: 2.2.w),
-          width: 13.w,
-          height: 14.w,
+          margin: const EdgeInsets.symmetric(horizontal: 8),
+          width: 52,
+          height: 56,
           decoration: BoxDecoration(
             color: isError
                 ? AppColors.statusBlocked.withValues(alpha: 0.08)
@@ -244,8 +243,8 @@ class PasscodeDotIndicator extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               scale: isFilled ? 1.0 : 0.0,
               child: Container(
-                width: 3.5.w,
-                height: 3.5.w,
+                width: 14,
+                height: 14,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isError ? AppColors.statusBlocked : AppColors.primary,
@@ -306,27 +305,38 @@ class PasscodeNumericKeypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 7.w),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildRow(['1', '2', '3']),
-          SizedBox(height: 1.4.h),
-          _buildRow(['4', '5', '6']),
-          SizedBox(height: 1.4.h),
-          _buildRow(['7', '8', '9']),
-          SizedBox(height: 1.4.h),
-          _buildBottomRow(),
-        ],
+    return Align(
+      alignment: Alignment.center,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildRow(['1', '2', '3']),
+              const SizedBox(height: 12),
+              _buildRow(['4', '5', '6']),
+              const SizedBox(height: 12),
+              _buildRow(['7', '8', '9']),
+              const SizedBox(height: 12),
+              _buildBottomRow(),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildRow(List<String> digits) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: digits.map((digit) => _buildKey(digit)).toList(),
+      children: [
+        Expanded(child: _buildKey(digits[0])),
+        const SizedBox(width: 12),
+        Expanded(child: _buildKey(digits[1])),
+        const SizedBox(width: 12),
+        Expanded(child: _buildKey(digits[2])),
+      ],
     );
   }
 
@@ -347,7 +357,7 @@ class PasscodeNumericKeypad extends StatelessWidget {
             ),
           ),
           if (sub.isNotEmpty) ...[
-            SizedBox(height: 0.3.h),
+            const SizedBox(height: 3),
             Text(
               sub,
               style: TextStyle(
@@ -365,30 +375,35 @@ class PasscodeNumericKeypad extends StatelessWidget {
 
   Widget _buildBottomRow() {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         // Biometric / Empty Left Slot
-        showBiometric && onBiometricPressed != null
-            ? _KeypadButton(
-                onTap: onBiometricPressed,
-                child: Icon(
-                  Icons.fingerprint_rounded,
-                  color: AppColors.primary,
-                  size: 7.w,
-                ),
-              )
-            : SizedBox(width: 24.w, height: 7.5.h),
+        Expanded(
+          child: showBiometric && onBiometricPressed != null
+              ? _KeypadButton(
+                  onTap: onBiometricPressed,
+                  child: Icon(
+                    Icons.fingerprint_rounded,
+                    color: AppColors.primary,
+                    size: 28,
+                  ),
+                )
+              : const SizedBox(height: 58),
+        ),
+        const SizedBox(width: 12),
 
         // Zero
-        _buildKey('0'),
+        Expanded(child: _buildKey('0')),
+        const SizedBox(width: 12),
 
         // Backspace Right Slot
-        _KeypadButton(
-          onTap: onDeletePressed,
-          child: Icon(
-            Icons.backspace_outlined,
-            color: AppColors.textPrimary,
-            size: 5.5.w,
+        Expanded(
+          child: _KeypadButton(
+            onTap: onDeletePressed,
+            child: Icon(
+              Icons.backspace_outlined,
+              color: AppColors.textPrimary,
+              size: 24,
+            ),
           ),
         ),
       ],
@@ -405,8 +420,7 @@ class _KeypadButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 24.w,
-      height: 7.5.h,
+      height: 58,
       child: Material(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),

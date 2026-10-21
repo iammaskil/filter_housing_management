@@ -1,8 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:sizer/sizer.dart';
 import '../colors.dart';
 import '../theme/text_style.dart';
 
@@ -147,7 +145,7 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
             widget.title!,
             style: widget.titleStyle ?? AppTextStyles.estateInfoCardText,
           ),
-          0.5.sH(),
+          const SizedBox(height: 6),
         ],
         TextFormField(
           initialValue: widget.initialValue,
@@ -217,8 +215,8 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
             ),
             contentPadding: widget.contentPadding ??
                 EdgeInsets.symmetric(
-                  horizontal: 4.w,
-                  vertical: isMultiline ? 1.6.h : 1.8.h,
+                  horizontal: 16,
+                  vertical: isMultiline ? 14 : 14,
                 ),
             hintStyle: widget.hintStyle ?? AppTextStyles.hintText,
             hintText: widget.hint,
@@ -273,7 +271,7 @@ class AppUneditableTextFormField extends StatelessWidget {
             title,
             style: titleStyle ?? AppTextStyles.estateInfoCardText,
           ),
-          0.5.sH(),
+          const SizedBox(height: 6),
         ],
         TextFormField(
           initialValue: initialValue,
@@ -293,9 +291,9 @@ class AppUneditableTextFormField extends StatelessWidget {
               ),
             ),
             contentPadding: contentPadding ??
-                EdgeInsets.symmetric(
-                  horizontal: 4.w,
-                  vertical: 1.8.h,
+                const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
                 ),
             hintStyle: AppTextStyles.hintText,
             hintText: hint,

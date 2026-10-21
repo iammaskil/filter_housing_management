@@ -21,8 +21,8 @@ class CustomSwitch extends StatelessWidget {
       scale: 0.85,
       child: CupertinoSwitch(
         value: value,
-        activeColor: activeColor ?? AppColors.primary,
-        trackColor: trackColor,
+        activeTrackColor: activeColor ?? AppColors.primary,
+        inactiveTrackColor: trackColor,
         onChanged: onChanged,
       ),
     );

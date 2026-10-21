@@ -10,7 +10,6 @@ import 'package:filter_housing_management_app/src/common/widgets/voice_note_play
 import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 class UserBubble extends StatelessWidget {
   final EstateUser user;
@@ -60,7 +59,8 @@ class UserBubble extends StatelessWidget {
     const bottomLeft = 18.0;
 
     // Clamped bubble width so bubbles don't stretch excessively on tablets
-    final maxBubbleWidth = 72.w.clamp(260.0, 480.0).toDouble();
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final maxBubbleWidth = (screenWidth * 0.72).clamp(260.0, 480.0);
 
     return Align(
       alignment: Alignment.centerRight,
@@ -423,7 +423,8 @@ class _MessageTextState extends State<_MessageText> {
       fontWeight: FontWeight.w500,
     );
 
-    final bubbleLimit = 72.w.clamp(260.0, 480.0).toDouble();
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final bubbleLimit = (screenWidth * 0.72).clamp(260.0, 480.0);
     final availableWidth = widget.maxTextWidth ?? (bubbleLimit - 30.0);
 
     final textPainter = TextPainter(

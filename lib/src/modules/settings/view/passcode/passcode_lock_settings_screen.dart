@@ -7,7 +7,6 @@ import 'package:filter_housing_management_app/src/common/widgets/app_button.dart
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
 import 'package:oktoast/oktoast.dart';
-import 'package:sizer/sizer.dart';
 
 import 'passcode_setup_flow_screen.dart';
 import 'passcode_widgets.dart';
@@ -67,6 +66,7 @@ class _PasscodeLockSettingsScreenState
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (sheetContext) {
         int selected = _autoLockSeconds;
         return StatefulBuilder(
@@ -80,111 +80,117 @@ class _PasscodeLockSettingsScreenState
               {'label': 'in 1 hour', 'val': 3600},
             ];
 
-            return Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(6.w, 1.h, 6.w, 2.5.h),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Handle
-                      Container(
-                        width: 10.w,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-
-                      SizedBox(height: 2.h),
-
-                      Text(
-                        'Auto-lock',
-                        style: TextStyle(
-                          fontSize: 15.rf,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-
-                      SizedBox(height: 2.h),
-
-                      // Options List
-                      ...options.map((opt) {
-                        final val = opt['val'] as int;
-                        final label = opt['label'] as String;
-                        final isSelected = selected == val;
-
-                        return Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () {
-                              setModalState(() => selected = val);
-                            },
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 4.w, vertical: 1.4.h),
-                              margin: EdgeInsets.only(bottom: 0.8.h),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.primaryLight
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    label,
-                                    style: TextStyle(
-                                      fontSize: 11.5.rf,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: isSelected
-                                          ? AppColors.primary
-                                          : AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  if (isSelected)
-                                    Icon(
-                                      Icons.check_rounded,
-                                      color: AppColors.primary,
-                                      size: 5.w,
-                                    ),
-                                ],
-                              ),
+            return Align(
+              alignment: Alignment.bottomCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 540),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Handle
+                          Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: AppColors.border,
+                              borderRadius: BorderRadius.circular(2),
                             ),
                           ),
-                        );
-                      }),
 
-                      SizedBox(height: 2.h),
+                          const SizedBox(height: 16),
 
-                      // Done Button
-                      AppButton.solid(
-                        onPressed: () async {
-                          Navigator.pop(sheetContext);
-                          final service = ref.read(passcodeServiceProvider);
-                          await service.setAutoLockSeconds(selected);
-                          if (mounted) {
-                            setState(() => _autoLockSeconds = selected);
-                          }
-                        },
-                        text: 'Done',
-                        backgroundColor: AppColors.primary,
-                        borderRadius: 14,
-                        height: 50,
+                          Text(
+                            'Auto-lock',
+                            style: TextStyle(
+                              fontSize: 15.rf,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // Options List
+                          ...options.map((opt) {
+                            final val = opt['val'] as int;
+                            final label = opt['label'] as String;
+                            final isSelected = selected == val;
+
+                            return Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () {
+                                  setModalState(() => selected = val);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 12),
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.primaryLight
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        label,
+                                        style: TextStyle(
+                                          fontSize: 11.5.rf,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: isSelected
+                                              ? AppColors.primary
+                                              : AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      if (isSelected)
+                                        Icon(
+                                          Icons.check_rounded,
+                                          color: AppColors.primary,
+                                          size: 20,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+
+                          const SizedBox(height: 16),
+
+                          // Done Button
+                          AppButton.solid(
+                            onPressed: () async {
+                              Navigator.pop(sheetContext);
+                              final service = ref.read(passcodeServiceProvider);
+                              await service.setAutoLockSeconds(selected);
+                              if (mounted) {
+                                setState(() => _autoLockSeconds = selected);
+                              }
+                            },
+                            text: 'Done',
+                            backgroundColor: AppColors.primary,
+                            borderRadius: 14,
+                            height: 50,
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -198,59 +204,65 @@ class _PasscodeLockSettingsScreenState
   void _confirmTurnOffPasscode() {
     showDialog(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Turn off passcode?',
-          style: TextStyle(
-            fontSize: 14.rf,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        content: Text(
-          'Disabling passcode will remove app lock protection and biometric unlock.',
-          style: TextStyle(
-            fontSize: 11.rf,
-            color: AppColors.textSecondary,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: Text(
-              'Cancel',
+      builder: (dialogCtx) => Align(
+        alignment: Alignment.center,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: AlertDialog(
+            backgroundColor: AppColors.surface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text(
+              'Turn off passcode?',
               style: TextStyle(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(dialogCtx);
-              final service = ref.read(passcodeServiceProvider);
-              await service.disablePasscode();
-              showToast(
-                ' Passcode turned off ',
-                position: ToastPosition.top,
-                backgroundColor: AppColors.statusBlocked,
-              );
-              if (mounted) {
-                Navigator.pop(context);
-              }
-            },
-            child: Text(
-              'Turn Off',
-              style: TextStyle(
-                color: AppColors.statusBlocked,
+                fontSize: 14.rf,
                 fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
               ),
             ),
+            content: Text(
+              'Disabling passcode will remove app lock protection and biometric unlock.',
+              style: TextStyle(
+                fontSize: 11.rf,
+                color: AppColors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogCtx),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () async {
+                  Navigator.pop(dialogCtx);
+                  final service = ref.read(passcodeServiceProvider);
+                  await service.disablePasscode();
+                  showToast(
+                    ' Passcode turned off ',
+                    position: ToastPosition.top,
+                    backgroundColor: AppColors.statusBlocked,
+                  );
+                  if (mounted) {
+                    Navigator.pop(context);
+                  }
+                },
+                child: Text(
+                  'Turn Off',
+                  style: TextStyle(
+                    color: AppColors.statusBlocked,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -264,196 +276,202 @@ class _PasscodeLockSettingsScreenState
         subtitle: 'Account Security',
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Mascot Safe & Asterisks Illustration
-              const PasscodeSafeIllustration(),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Mascot Safe & Asterisks Illustration
+                  const PasscodeSafeIllustration(),
 
-              SizedBox(height: 2.5.h),
+                  const SizedBox(height: 20),
 
-              // Subtitle caption matching Screenshot 2
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4.w),
-                child: Text(
-                  'Your app is secured with a 4-digit passcode and biometric unlock.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10.5.rf,
-                    color: AppColors.textSecondary,
-                    height: 1.45,
-                  ),
-                ),
-              ),
-
-              SizedBox(height: 3.h),
-
-              // ── SETTINGS CARD 1 ───────────────────────────────────────────
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppColors.border,
-                    width: 1.0,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    // Change Passcode
-                    _SettingsNavTile(
-                      icon: Icons.pin_outlined,
-                      title: 'Change Passcode',
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const PasscodeSetupFlowScreen(
-                              isChangingPasscode: true,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-
-                    Divider(
-                      height: 1,
-                      indent: 14.w,
-                      endIndent: 4.w,
-                      color: AppColors.border.withValues(alpha: 0.7),
-                    ),
-
-                    // Unlock with Fingerprint
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 4.w, vertical: 1.2.h),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 9.w,
-                            height: 9.w,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryLight,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.fingerprint_rounded,
-                              color: AppColors.primary,
-                              size: 5.w,
-                            ),
-                          ),
-                          SizedBox(width: 3.5.w),
-                          Expanded(
-                            child: Text(
-                              'Unlock with Fingerprint',
-                              style: TextStyle(
-                                fontSize: 11.5.rf,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          CustomSwitch(
-                            value: _biometricUnlock,
-                            onChanged: _hasBiometricsHardware
-                                ? _toggleBiometrics
-                                : null,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    Divider(
-                      height: 1,
-                      indent: 14.w,
-                      endIndent: 4.w,
-                      color: AppColors.border.withValues(alpha: 0.7),
-                    ),
-
-                    // Auto-lock
-                    _SettingsNavTile(
-                      icon: Icons.timer_outlined,
-                      title: 'Auto-lock',
-                      trailingText:
-                          PasscodeService.getAutoLockLabel(_autoLockSeconds),
-                      onTap: _showAutoLockPicker,
-                    ),
-                  ],
-                ),
-              ),
-
-              Padding(
-                padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.5.h),
-                child: Text(
-                  'Require passcode if away for some time.',
-                  style: TextStyle(
-                    fontSize: 9.5.rf,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-
-              // ── SETTINGS CARD 2: TURN OFF PASSCODE ─────────────────────────
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: AppColors.border,
-                    width: 1.0,
-                  ),
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: _confirmTurnOffPasscode,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 4.w, vertical: 1.6.h),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 9.w,
-                            height: 9.w,
-                            decoration: BoxDecoration(
-                              color: AppColors.statusBlocked
-                                  .withValues(alpha: 0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.lock_open_rounded,
-                              color: AppColors.statusBlocked,
-                              size: 4.5.w,
-                            ),
-                          ),
-                          SizedBox(width: 3.5.w),
-                          Expanded(
-                            child: Text(
-                              'Turn Passcode Off',
-                              style: TextStyle(
-                                fontSize: 11.5.rf,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.statusBlocked,
-                              ),
-                            ),
-                          ),
-                        ],
+                  // Subtitle caption matching Screenshot 2
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      'Your app is secured with a 4-digit passcode and biometric unlock.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 10.5.rf,
+                        color: AppColors.textSecondary,
+                        height: 1.45,
                       ),
                     ),
                   ),
-                ),
+
+                  const SizedBox(height: 24),
+
+                  // ── SETTINGS CARD 1 ───────────────────────────────────────────
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppColors.border,
+                        width: 1.0,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        // Change Passcode
+                        _SettingsNavTile(
+                          icon: Icons.pin_outlined,
+                          title: 'Change Passcode',
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const PasscodeSetupFlowScreen(
+                                  isChangingPasscode: true,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+
+                        Divider(
+                          height: 1,
+                          indent: 56,
+                          endIndent: 16,
+                          color: AppColors.border.withValues(alpha: 0.7),
+                        ),
+
+                        // Unlock with Fingerprint
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryLight,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.fingerprint_rounded,
+                                  color: AppColors.primary,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(
+                                  'Unlock with Fingerprint',
+                                  style: TextStyle(
+                                    fontSize: 11.5.rf,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              CustomSwitch(
+                                value: _biometricUnlock,
+                                onChanged: _hasBiometricsHardware
+                                    ? _toggleBiometrics
+                                    : null,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        Divider(
+                          height: 1,
+                          indent: 56,
+                          endIndent: 16,
+                          color: AppColors.border.withValues(alpha: 0.7),
+                        ),
+
+                        // Auto-lock
+                        _SettingsNavTile(
+                          icon: Icons.timer_outlined,
+                          title: 'Auto-lock',
+                          trailingText:
+                              PasscodeService.getAutoLockLabel(_autoLockSeconds),
+                          onTap: _showAutoLockPicker,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                    child: Text(
+                      'Require passcode if away for some time.',
+                      style: TextStyle(
+                        fontSize: 9.5.rf,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+
+                  // ── SETTINGS CARD 2: TURN OFF PASSCODE ─────────────────────────
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: AppColors.border,
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: _confirmTurnOffPasscode,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 14),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: AppColors.statusBlocked
+                                      .withValues(alpha: 0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.lock_open_rounded,
+                                  color: AppColors.statusBlocked,
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(
+                                  'Turn Passcode Off',
+                                  style: TextStyle(
+                                    fontSize: 11.5.rf,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.statusBlocked,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -482,19 +500,19 @@ class _SettingsNavTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
               Container(
-                width: 9.w,
-                height: 9.w,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: AppColors.primaryLight,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 4.5.w),
+                child: Icon(icon, color: AppColors.primary, size: 18),
               ),
-              SizedBox(width: 3.5.w),
+              const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   title,
@@ -514,12 +532,12 @@ class _SettingsNavTile extends StatelessWidget {
                     color: AppColors.primary,
                   ),
                 ),
-                SizedBox(width: 1.5.w),
+                const SizedBox(width: 6),
               ],
               Icon(
                 Icons.chevron_right_rounded,
                 color: AppColors.textSecondary.withValues(alpha: 0.6),
-                size: 5.w,
+                size: 20,
               ),
             ],
           ),

@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 
@@ -212,10 +211,10 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
                 opacity: _chromeVisible ? 1 : 0,
                 child: Container(
                   padding: EdgeInsets.only(
-                    top: MediaQuery.of(context).padding.top + 0.8.h,
-                    bottom: 1.2.h,
-                    left: 2.w,
-                    right: 4.w,
+                    top: MediaQuery.of(context).padding.top + 8,
+                    bottom: 12,
+                    left: 8,
+                    right: 16,
                   ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -279,10 +278,10 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
                   child: Container(
                     width: double.infinity,
                     padding: EdgeInsets.only(
-                      left: 4.5.w,
-                      right: 4.5.w,
-                      top: 6.h,
-                      bottom: MediaQuery.of(context).padding.bottom + 2.5.h,
+                      left: 18,
+                      right: 18,
+                      top: 48,
+                      bottom: MediaQuery.of(context).padding.bottom + 20,
                     ),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -318,7 +317,7 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
                             ),
                           ),
                         ),
-                        SizedBox(height: 0.6.h),
+                        const SizedBox(height: 6),
                         GestureDetector(
                           onTap: () => setState(() => _expanded = !_expanded),
                           child: Text(

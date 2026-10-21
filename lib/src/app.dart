@@ -42,10 +42,13 @@ class _FilterResidentAppState extends ConsumerState<FilterResidentApp> {
           theme: themeData(),
           builder: (context, child) {
             final mq = MediaQuery.of(context);
-            final safeScale =
-                mq.textScaleFactor < 1.0 ? 1.0 : mq.textScaleFactor;
             return MediaQuery(
-              data: mq.copyWith(textScaler: TextScaler.linear(safeScale)),
+              data: mq.copyWith(
+                textScaler: mq.textScaler.clamp(
+                  minScaleFactor: 0.85,
+                  maxScaleFactor: 1.25,
+                ),
+              ),
               child: AppLifecycleObserver(
                 child: MaintenanceGuard(
                   child: LockGuard(

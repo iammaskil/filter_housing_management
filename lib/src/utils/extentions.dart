@@ -6,11 +6,10 @@ import 'package:filter_housing_management_app/src/common/model/notifications_mod
 import 'package:filter_housing_management_app/src/common/model/polls.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 extension SizedBoxSpacing on num {
-  Widget sW() => SizedBox(width: w);
-  Widget sH() => SizedBox(height: h);
+  Widget sW() => SizedBox(width: toDouble());
+  Widget sH() => SizedBox(height: toDouble());
 }
 
 extension FormatDateTime on DateTime {

@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
@@ -79,174 +78,179 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
       backgroundColor: AppColors.bgBase,
       appBar:
           CustomAppBar(title: 'NOTIFICATIONS', subtitle: 'Alerts & Messages'),
-      body: StreamBuilder<List<NotificationModel>>(
-        stream: notificationProvider.notificationListStreamForUser,
-        builder: (BuildContext context,
-            AsyncSnapshot<List<NotificationModel>> snapshot) {
-          if (snapshot.hasData) {
-            var notifications = _filterNotifications(snapshot.data!, ref);
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: StreamBuilder<List<NotificationModel>>(
+            stream: notificationProvider.notificationListStreamForUser,
+            builder: (BuildContext context,
+                AsyncSnapshot<List<NotificationModel>> snapshot) {
+              if (snapshot.hasData) {
+                var notifications = _filterNotifications(snapshot.data!, ref);
 
-            if (_selectedDate != null) {
-              notifications = notifications.where((n) {
-                final d = n.updatedAt ?? n.createdDate;
-                return Utils.isSameDay(d, _selectedDate!);
-              }).toList();
-            }
+                if (_selectedDate != null) {
+                  notifications = notifications.where((n) {
+                    final d = n.updatedAt ?? n.createdDate;
+                    return Utils.isSameDay(d, _selectedDate!);
+                  }).toList();
+                }
 
-            if (notifications.isEmpty && _selectedDate == null) {
-              return _buildEmptyState();
-            }
+                if (notifications.isEmpty && _selectedDate == null) {
+                  return _buildEmptyState();
+                }
 
-            Widget buildPaginatedList(List<NotificationModel> list) {
-              final hasMore = list.length > _limit;
-              final paginated = list.take(_limit).toList();
-              _loadedNotifications.addAll(paginated);
+                Widget buildPaginatedList(List<NotificationModel> list) {
+                  final hasMore = list.length > _limit;
+                  final paginated = list.take(_limit).toList();
+                  _loadedNotifications.addAll(paginated);
 
-              return NotificationList(
-                notifications: paginated,
-                hasMore: hasMore,
-                isMoreLoading: _isMoreLoading,
-                onRefresh: () async {
-                  ref.invalidate(notificationControllerProvider);
-                },
-                onLoadMore: () async {
-                  if (hasMore && !_isMoreLoading) {
-                    setState(() => _isMoreLoading = true);
-                    await Future.delayed(const Duration(milliseconds: 200));
-                    if (mounted) {
-                      setState(() {
-                        _limit += 20;
-                        _isMoreLoading = false;
-                      });
-                    }
-                  }
-                },
-                emptyBuilder: (_) => _buildEmptyState(),
-              );
-            }
+                  return NotificationList(
+                    notifications: paginated,
+                    hasMore: hasMore,
+                    isMoreLoading: _isMoreLoading,
+                    onRefresh: () async {
+                      ref.invalidate(notificationControllerProvider);
+                    },
+                    onLoadMore: () async {
+                      if (hasMore && !_isMoreLoading) {
+                        setState(() => _isMoreLoading = true);
+                        await Future.delayed(const Duration(milliseconds: 200));
+                        if (mounted) {
+                          setState(() {
+                            _limit += 20;
+                            _isMoreLoading = false;
+                          });
+                        }
+                      }
+                    },
+                    emptyBuilder: (_) => _buildEmptyState(),
+                  );
+                }
 
-            return Column(
-              children: [
-                // ── Tab bar ──────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.border.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.all(4),
-                    child: SizedBox(
-                      height: 4.5.h,
-                      child: TabBar(
-                        controller: _tabController,
-                        isScrollable: true,
-                        tabAlignment: TabAlignment.start,
-                        indicator: BoxDecoration(
-                          borderRadius: BorderRadius.circular(9),
-                          color: AppColors.surface,
+                return Column(
+                  children: [
+                    // ── Tab bar ──────────────────────────────────
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.border.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        dividerColor: Colors.transparent,
-                        padding: EdgeInsets.zero,
-                        labelPadding: EdgeInsets.symmetric(horizontal: 4.w),
-                        labelColor: AppColors.textPrimary,
-                        unselectedLabelColor: AppColors.textMuted,
-                        labelStyle: TextStyle(
-                            fontSize: 11.rf, fontWeight: FontWeight.w700),
-                        unselectedLabelStyle: TextStyle(
-                            fontSize: 11.rf, fontWeight: FontWeight.w500),
-                        tabs: const [
-                          Tab(text: 'All'),
-                          Tab(text: 'Notice'),
-                          Tab(text: 'Invites'),
-                          Tab(text: 'Complaint'),
-                          Tab(text: 'Self Access'),
-                          Tab(text: 'Dependents'),
+                        padding: const EdgeInsets.all(4),
+                        child: SizedBox(
+                          height: 38,
+                          child: TabBar(
+                            controller: _tabController,
+                            isScrollable: true,
+                            tabAlignment: TabAlignment.start,
+                            indicator: BoxDecoration(
+                              borderRadius: BorderRadius.circular(9),
+                              color: AppColors.surface,
+                            ),
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            dividerColor: Colors.transparent,
+                            padding: EdgeInsets.zero,
+                            labelPadding: const EdgeInsets.symmetric(horizontal: 16),
+                            labelColor: AppColors.textPrimary,
+                            unselectedLabelColor: AppColors.textMuted,
+                            labelStyle: TextStyle(
+                                fontSize: 11.rf, fontWeight: FontWeight.w700),
+                            unselectedLabelStyle: TextStyle(
+                                fontSize: 11.rf, fontWeight: FontWeight.w500),
+                            tabs: const [
+                              Tab(text: 'All'),
+                              Tab(text: 'Notice'),
+                              Tab(text: 'Invites'),
+                              Tab(text: 'Complaint'),
+                              Tab(text: 'Self Access'),
+                              Tab(text: 'Dependents'),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // ── Date Picker Header ────────────────────────
+                    AppDatePickerHeader(
+                      selectedDate: _selectedDate,
+                      allLabel: 'All Notifications',
+                      onDateChanged: (newDate) {
+                        setState(() {
+                          _selectedDate = newDate;
+                          _limit = 20;
+                        });
+                      },
+                    ),
+
+                    // ── Action Row ──────────────────────────────
+                    const SizedBox(height: 8),
+
+                    // ── Tab views ─────────────────────────────────
+                    Expanded(
+                      child: TabBarView(
+                        controller: _tabController,
+                        children: [
+                          buildPaginatedList(notifications),
+                          buildPaginatedList(
+                            notifications
+                                .where((e) =>
+                                    notificationTypeFromString(
+                                        e.notificationType) ==
+                                    NotificationType.notice)
+                                .toList(),
+                          ),
+                          buildPaginatedList(
+                            notifications
+                                .where((e) =>
+                                    notificationTypeFromString(
+                                        e.notificationType) ==
+                                    NotificationType.invitation)
+                                .toList(),
+                          ),
+                          buildPaginatedList(
+                            notifications
+                                .where((e) =>
+                                    notificationTypeFromString(
+                                        e.notificationType) ==
+                                    NotificationType.complaint)
+                                .toList(),
+                          ),
+                          buildPaginatedList(
+                            notifications
+                                .where((e) =>
+                                    notificationTypeFromString(
+                                            e.notificationType) ==
+                                        NotificationType.access &&
+                                    !e.title.toLowerCase().contains('dependent'))
+                                .toList(),
+                          ),
+                          buildPaginatedList(
+                            notifications
+                                .where((e) =>
+                                    notificationTypeFromString(
+                                            e.notificationType) ==
+                                        NotificationType.access &&
+                                    e.title.toLowerCase().contains('dependent'))
+                                .toList(),
+                          ),
                         ],
                       ),
                     ),
-                  ),
-                ),
-
-                // ── Date Picker Header ────────────────────────
-                AppDatePickerHeader(
-                  selectedDate: _selectedDate,
-                  allLabel: 'All Notifications',
-                  onDateChanged: (newDate) {
-                    setState(() {
-                      _selectedDate = newDate;
-                      _limit = 20;
-                    });
-                  },
-                ),
-
-                // ── Action Row ──────────────────────────────
-                SizedBox(height: 1.h),
-
-                // ── Tab views ─────────────────────────────────
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      buildPaginatedList(notifications),
-                      buildPaginatedList(
-                        notifications
-                            .where((e) =>
-                                notificationTypeFromString(
-                                    e.notificationType) ==
-                                NotificationType.notice)
-                            .toList(),
-                      ),
-                      buildPaginatedList(
-                        notifications
-                            .where((e) =>
-                                notificationTypeFromString(
-                                    e.notificationType) ==
-                                NotificationType.invitation)
-                            .toList(),
-                      ),
-                      buildPaginatedList(
-                        notifications
-                            .where((e) =>
-                                notificationTypeFromString(
-                                    e.notificationType) ==
-                                NotificationType.complaint)
-                            .toList(),
-                      ),
-                      buildPaginatedList(
-                        notifications
-                            .where((e) =>
-                                notificationTypeFromString(
-                                        e.notificationType) ==
-                                    NotificationType.access &&
-                                !e.title.toLowerCase().contains('dependent'))
-                            .toList(),
-                      ),
-                      buildPaginatedList(
-                        notifications
-                            .where((e) =>
-                                notificationTypeFromString(
-                                        e.notificationType) ==
-                                    NotificationType.access &&
-                                e.title.toLowerCase().contains('dependent'))
-                            .toList(),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          } else if (snapshot.hasError) {
-            return Center(
-              child: Text('ERROR ${snapshot.error}',
-                  style:
-                      TextStyle(color: Colors.red.shade700, fontSize: 12.rf)),
-            );
-          } else {
-            return AppShimmer(child: AppShimmer.notificationList());
-          }
-        },
+                  ],
+                );
+              } else if (snapshot.hasError) {
+                return Center(
+                  child: Text('ERROR ${snapshot.error}',
+                      style:
+                          TextStyle(color: Colors.red.shade700, fontSize: 12.rf)),
+                );
+              } else {
+                return AppShimmer(child: AppShimmer.notificationList());
+              }
+            },
+          ),
+        ),
       ),
     );
   }
@@ -257,22 +261,22 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 18.w,
-            height: 18.w,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
                 color: AppColors.bgBase,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.border)),
             child: Icon(Icons.notifications_none_rounded,
-                size: 8.w, color: AppColors.textMuted),
+                size: 32, color: AppColors.textMuted),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Text('No Notifications',
               style: TextStyle(
                   fontSize: 13.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
-          SizedBox(height: 0.8.h),
+          const SizedBox(height: 8),
           Text('You\'re all caught up!',
               style:
                   TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
@@ -344,8 +348,6 @@ Widget leadingNotification(
       ),
     );
   }
-
-  // The rest of the switch statement continues below
 
   switch (notificationType) {
     case NotificationType.notice:

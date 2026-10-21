@@ -1,6 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 /// Reusable global pagination wrapper widget.
 /// Handles scroll threshold detection, pull-to-refresh, initial loading,
@@ -114,19 +113,19 @@ class _AppPaginatedListViewState<T> extends State<AppPaginatedListView<T>> {
               ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
-                  SizedBox(height: 20.h),
+                  const SizedBox(height: 120),
                   const Center(child: Text('No items found')),
                 ],
               ))
           : ListView.builder(
               controller: _scrollController,
               physics: widget.physics,
-              padding: widget.padding ?? EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 4.h),
+              padding: widget.padding ?? const EdgeInsets.fromLTRB(16, 8, 16, 32),
               itemCount: totalCount + (widget.isMoreLoading ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index == totalCount) {
                   return Padding(
-                    padding: EdgeInsets.symmetric(vertical: 2.h),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Center(
                       child: CircularProgressIndicator(
                         color: AppColors.teal,

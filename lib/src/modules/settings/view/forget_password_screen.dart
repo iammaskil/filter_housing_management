@@ -6,7 +6,6 @@ import 'package:filter_housing_management_app/src/modules/settings/state/seeting
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sizer/sizer.dart';
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/app_button.dart';
 
@@ -26,9 +25,17 @@ class ForgotPasswordScreen extends ConsumerWidget {
         title: 'FORGOT PASSWORD',
         subtitle: 'Account Recovery',
       ),
-      body: passwordResetState.isEmailSent
-          ? _buildSuccessView(ref, passwordResetState, isLoginScreen)
-          : _buildFormView(ref, passwordResetState, passwordResetController),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: passwordResetState.isEmailSent
+                ? _buildSuccessView(context, ref, passwordResetState, isLoginScreen)
+                : _buildFormView(ref, passwordResetState, passwordResetController),
+          ),
+        ),
+      ),
     );
   }
 
@@ -55,28 +62,28 @@ class ForgotPasswordScreen extends ConsumerWidget {
       children: [
         SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Form(
             key: formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                                SizedBox(height: 3.h),
+                const SizedBox(height: 24),
 
                 // ── Icon ──────────────────────────────────
                 Center(
                   child: Container(
-                    width: 20.w,
-                    height: 20.w,
+                    width: 76,
+                    height: 76,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: AppColors.tealLight,
                     ),
                     child:
-                        Icon(Icons.lock_reset, size: 10.w, color: AppColors.teal),
+                        Icon(Icons.lock_reset, size: 38, color: AppColors.teal),
                   ),
                 ),
-                SizedBox(height: 3.h),
+                const SizedBox(height: 24),
 
                 Text(
                   'Reset Your Password',
@@ -88,7 +95,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
                   ),
                   textAlign: TextAlign.center,
                 ),
-                SizedBox(height: 3.h),
+                const SizedBox(height: 24),
 
                 AppTextFormField(
                   title: 'Email Address',
@@ -106,7 +113,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
                     return null;
                   },
                 ),
-                SizedBox(height: 3.h),
+                const SizedBox(height: 24),
 
                 AppButton.solid(
                   text: 'Send Reset Link',
@@ -130,30 +137,31 @@ class ForgotPasswordScreen extends ConsumerWidget {
   }
 
   Widget _buildSuccessView(
+    BuildContext context,
     WidgetRef ref,
     PasswordResetState state,
     bool isLoginScreen,
   ) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 4.h),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // ── Success Icon ──────────────────────────
           Center(
             child: Container(
-              width: 22.w,
-              height: 22.w,
+              width: 84,
+              height: 84,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.tealLight,
               ),
               child: Icon(Icons.mark_email_read_rounded,
-                  size: 10.w, color: AppColors.teal),
+                  size: 38, color: AppColors.teal),
             ),
           ),
-          SizedBox(height: 3.h),
+          const SizedBox(height: 24),
 
           Text(
             'Check Your Email',
@@ -165,7 +173,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
 
           Text(
             'We\'ve sent a password reset link to your email. Check your inbox and spam folder.',
@@ -176,7 +184,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 1.h),
+          const SizedBox(height: 8),
 
           Text(
             'The link will expire in 1 hour.',
@@ -187,20 +195,23 @@ class ForgotPasswordScreen extends ConsumerWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 4.h),
+          const SizedBox(height: 28),
 
           if (isLoginScreen)
             AppButton.solid(
               text: 'Back to Login',
-              onPressed: () => Navigator.pop(ref.context),
+              onPressed: () => Navigator.pop(context),
             ),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
 
           Center(
             child: TextButton(
               onPressed: () {
                 ref.read(passwordResetStateProvider.notifier).resetState();
               },
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+              ),
               child: Text(
                 'Try Another Email',
                 style: TextStyle(

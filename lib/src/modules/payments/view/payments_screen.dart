@@ -8,8 +8,6 @@
 // import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_confirmation_dialog.dart';
 // import 'package:flutter/material.dart';
 // import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:intl/intl.dart';
-// import 'package:sizer/sizer.dart';
 
 // /// Payments screen for residents to view their payment status and dues.
 // class PaymentsScreen extends ConsumerWidget {

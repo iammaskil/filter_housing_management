@@ -15,7 +15,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sizer/sizer.dart';
 
 /// Flattened shape every alert type gets mapped into. Add a new source
 /// later (e.g. overdue payments) by writing one more `_xItems()` method
@@ -352,8 +351,7 @@ class _BannerShell extends StatelessWidget {
     final activeIndex = currentPage % items.length;
     final activeItem = items[activeIndex];
     return Padding(
-      padding:
-          EdgeInsets.only(left: .8.w, right: .8.w, bottom: .6.h, top: .3.h),
+      padding: const EdgeInsets.only(left: 4, right: 4, bottom: 6, top: 4),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 350),
         decoration: BoxDecoration(
@@ -434,13 +432,13 @@ class _BannerShell extends StatelessWidget {
             ),
             if (items.length > 1)
               Padding(
-                padding: EdgeInsets.only(bottom: 0.8.h),
+                padding: const EdgeInsets.only(bottom: 6),
                 child: Row(
                   children: List.generate(items.length, (index) {
                     return Expanded(
                       child: Container(
                         height: 2.5,
-                        margin: EdgeInsets.symmetric(horizontal: 1.w),
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(2),
                           color: _navy.withValues(alpha: 0.10),

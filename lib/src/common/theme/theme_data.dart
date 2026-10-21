@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 import '../colors.dart';
 import 'text_style.dart';
@@ -9,7 +8,7 @@ ThemeData themeData() => ThemeData(
       primaryColor: AppColors.primary,
       colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
       appBarTheme: AppBarTheme(
-        toolbarHeight: 10.h,
+        toolbarHeight: 56,
         titleTextStyle: AppTextStyles.appBarTitle,
         centerTitle: true,
         backgroundColor: AppColors.white,
@@ -71,8 +70,8 @@ final appTextInputDecotation = InputDecoration(
       color: AppColors.greyStroke,
     ),
   ),
-  contentPadding: EdgeInsets.symmetric(
-    horizontal: 5.w,
-    vertical: 2.h,
+  contentPadding: const EdgeInsets.symmetric(
+    horizontal: 16,
+    vertical: 14,
   ),
 );

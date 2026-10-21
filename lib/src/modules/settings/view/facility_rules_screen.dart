@@ -7,7 +7,6 @@ import 'package:filter_housing_management_app/src/modules/estate/provider/user_p
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sizer/sizer.dart';
 
 class FacilityRulesScreen extends ConsumerWidget {
   const FacilityRulesScreen({super.key});
@@ -32,57 +31,63 @@ class FacilityRulesScreen extends ConsumerWidget {
         onBackPressed: () => Navigator.pop(context),
       ),
       body: SafeArea(
-        child: estateAsync.when(
-          loading: () => const _Skeleton(),
-          error: (_, __) => _MessageState(
-            icon: Icons.cloud_off_rounded,
-            color: AppColors.statusError,
-            title: 'Couldn\'t load the rules',
-            message: 'Check your connection and try again.',
-            actionLabel: 'Retry',
-            onAction: refreshEstate,
-          ),
-          data: (estate) {
-            final rules = estate.facilityRules;
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: estateAsync.when(
+              loading: () => const _Skeleton(),
+              error: (_, __) => _MessageState(
+                icon: Icons.cloud_off_rounded,
+                color: AppColors.statusError,
+                title: 'Couldn\'t load the rules',
+                message: 'Check your connection and try again.',
+                actionLabel: 'Retry',
+                onAction: refreshEstate,
+              ),
+              data: (estate) {
+                final rules = estate.facilityRules;
 
-            if (rules.isEmpty) {
-              return _MessageState(
-                icon: Icons.gavel_rounded,
-                color: AppColors.primary,
-                title: 'No rules posted yet',
-                message: 'Your estate hasn\'t set any facility rules. They\'ll appear here once added.',
-              );
-            }
-
-            return AppPaginatedListView(
-              physics: const BouncingScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 5.h),
-              isLoading: false,
-              isMoreLoading: false,
-              hasMore: false,
-              onRefresh: refreshEstate,
-              onLoadMore: () async {},
-              customItemCount: rules.length + 1,
-              customItemBuilder: (context, index) {
-                if (index == 0) {
-                  return Column(
-                    children: [
-                      _Hero(count: rules.length),
-                      SizedBox(height: 2.h),
-                    ],
+                if (rules.isEmpty) {
+                  return _MessageState(
+                    icon: Icons.gavel_rounded,
+                    color: AppColors.primary,
+                    title: 'No rules posted yet',
+                    message: 'Your estate hasn\'t set any facility rules. They\'ll appear here once added.',
                   );
                 }
-                final i = index - 1;
-                return _Entrance(
-                  index: i,
-                  child: Padding(
-                    padding: EdgeInsets.only(bottom: 1.3.h),
-                    child: _RuleCard(number: i + 1, text: rules[i]),
-                  ),
+
+                return AppPaginatedListView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+                  isLoading: false,
+                  isMoreLoading: false,
+                  hasMore: false,
+                  onRefresh: refreshEstate,
+                  onLoadMore: () async {},
+                  customItemCount: rules.length + 1,
+                  customItemBuilder: (context, index) {
+                    if (index == 0) {
+                      return Column(
+                        children: [
+                          _Hero(count: rules.length),
+                          const SizedBox(height: 16),
+                        ],
+                      );
+                    }
+                    final i = index - 1;
+                    return _Entrance(
+                      index: i,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _RuleCard(number: i + 1, text: rules[i]),
+                      ),
+                    );
+                  },
                 );
               },
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
@@ -116,7 +121,7 @@ class _RuleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(4.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -142,7 +147,7 @@ class _RuleCard extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(width: 3.5.w),
+          const SizedBox(width: 14),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 5),
@@ -205,7 +210,7 @@ class _MessageState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10.w),
+        padding: const EdgeInsets.symmetric(horizontal: 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -215,9 +220,9 @@ class _MessageState extends StatelessWidget {
                 color: color.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 9.w, color: color),
+              child: Icon(icon, size: 36, color: color),
             ),
-            SizedBox(height: 2.2.h),
+            const SizedBox(height: 18),
             Text(
               title,
               textAlign: TextAlign.center,
@@ -227,14 +232,14 @@ class _MessageState extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
             ),
-            SizedBox(height: 0.8.h),
+            const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11.5.rf, height: 1.45, color: AppColors.textSecondary),
             ),
             if (actionLabel != null && onAction != null) ...[
-              SizedBox(height: 2.4.h),
+              const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: onAction,
                 style: FilledButton.styleFrom(
@@ -272,7 +277,7 @@ class _SkeletonState extends State<_Skeleton> with SingleTickerProviderStateMixi
 
   Widget _box(double h) => Container(
         height: h,
-        margin: EdgeInsets.only(bottom: 1.3.h),
+        margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
           color: AppColors.border.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(16),
@@ -284,14 +289,14 @@ class _SkeletonState extends State<_Skeleton> with SingleTickerProviderStateMixi
     return FadeTransition(
       opacity: Tween(begin: 0.45, end: 1.0).animate(_c),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 0),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
         child: Column(
           children: [
-            _box(10.h),
-            SizedBox(height: 0.7.h),
-            _box(9.h),
-            _box(9.h),
-            _box(9.h),
+            _box(80),
+            const SizedBox(height: 8),
+            _box(72),
+            _box(72),
+            _box(72),
           ],
         ),
       ),

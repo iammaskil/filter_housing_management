@@ -3,13 +3,10 @@ import 'package:filter_housing_management_app/src/common/utils/responsive_font.d
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import '../../../common/model/meeting_model.dart';
 import '../../../common/colors.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
-
-// ── Design Tokens ──────────────────────────────────────────────────────────────
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -26,229 +23,235 @@ class MeetingDetails extends StatelessWidget {
         subtitle: 'Details',
         onBackPressed: () => Navigator.pop(context),
       ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Hero card ──────────────────────────────────────────
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
-              child: Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(4.w),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppColors.teal, AppColors.tealDark],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Stack(
-                  children: [
-                    // Watermark
-                    Positioned(
-                      right: -10,
-                      bottom: -10,
-                      child: Icon(Icons.groups_2_rounded,
-                          size: 22.w, color: Colors.white.withValues(alpha: 0.07)),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Date badge
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 3.w, vertical: 0.6.h),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.3)),
-                          ),
-                          child: Text(
-                            model.startDate.formatDateExt().toUpperCase(),
-                            style: TextStyle(
-                                fontSize: 8.rf,
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1),
-                          ),
-                        ),
-                        SizedBox(height: 1.5.h),
-
-                        // Topic
-                        Text(
-                          model.topic,
-                          style: TextStyle(
-                            fontSize: 16.rf,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                            height: 1.2,
-                            // letterSpacing: -0.3),
-                          ),
-                        ),
-                        SizedBox(height: 2.h),
-
-                        // Meta row
-                        Row(
-                          children: [
-                            _MetaPill(
-                                icon: Icons.access_time_rounded,
-                                label: model.startTime),
-                            SizedBox(width: 2.w),
-                            _MetaPill(
-                                icon: Icons.timelapse_rounded,
-                                label: model.duration.timeConvert()),
-                            SizedBox(width: 2.w),
-                            Flexible(
-                                child: _MetaPill(
-                                    icon: Icons.location_on_rounded,
-                                    label: model.venue)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(height: 3.h),
-            // ── Summary section ────────────────────────────────────
-            if (model.meetingSummary.isNotEmpty) ...[
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5.w),
-                child: Column(
-                  children: [
-                    SectionLabel(title: 'ABOUT THIS MEETING'),
-                    SizedBox(height: 1.2.h),
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(4.w),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
-                        //
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Hero card ──────────────────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [AppColors.teal, AppColors.tealDark],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // SectionLabel(title: 'ABOUT THIS MEETING'),
-                          Text(
-                            model.meetingSummary,
-                            style: TextStyle(
-                                fontSize: 11.5.rf,
-                                color: AppColors.textSecondary,
-                                height: 1.75,
-                                fontWeight: FontWeight.w400),
-                            maxLines: 5,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (model.meetingSummary.length > 100) ...[
-                            SizedBox(height: 1.h),
-                            GestureDetector(
-                              onTap: () => _showFullSummary(
-                                  context, model.meetingSummary),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Stack(
+                      children: [
+                        // Watermark
+                        Positioned(
+                          right: -10,
+                          bottom: -10,
+                          child: Icon(Icons.groups_2_rounded,
+                              size: 90, color: Colors.white.withValues(alpha: 0.07)),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Date badge
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.3)),
+                              ),
                               child: Text(
-                                'Read more',
+                                model.startDate.formatDateExt().toUpperCase(),
                                 style: TextStyle(
-                                    fontSize: 11.rf,
+                                    fontSize: 8.rf,
+                                    color: Colors.white,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.teal,
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: AppColors.teal),
+                                    letterSpacing: 1),
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 2.h),
-            ],
+                            const SizedBox(height: 12),
 
-            // ── Quick actions ──────────────────────────────────────
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 5.w),
-              child: Column(
-                children: [
-                  SectionLabel(title: 'QUICK ACTIONS'),
-                  SizedBox(height: 1.2.h),
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(4.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                      //
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _ActionTile(
-                          icon: Icons.share_rounded,
-                          title: 'Share Meeting',
-                          subtitle: 'Send details to others',
-                          onTap: () => _shareMeeting(context, model),
-                        ),
-                        Divider(
-                            height: 1.5.h * 2,
-                            thickness: 1,
-                            color: AppColors.border),
-                        _ActionTile(
-                          icon: Icons.notifications_outlined,
-                          title: 'Set Reminder',
-                          subtitle: 'Get notified before meeting',
-                          onTap: () => _setReminder(context),
+                            // Topic
+                            Text(
+                              model.topic,
+                              style: TextStyle(
+                                fontSize: 16.rf,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                height: 1.2,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Meta row
+                            Row(
+                              children: [
+                                _MetaPill(
+                                    icon: Icons.access_time_rounded,
+                                    label: model.startTime),
+                                const SizedBox(width: 8),
+                                _MetaPill(
+                                    icon: Icons.timelapse_rounded,
+                                    label: model.duration.timeConvert()),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                    child: _MetaPill(
+                                        icon: Icons.location_on_rounded,
+                                        label: model.venue)),
+                              ],
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
+                ),
+                const SizedBox(height: 20),
+                // ── Summary section ────────────────────────────────────
+                if (model.meetingSummary.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        SectionLabel(title: 'ABOUT THIS MEETING'),
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                model.meetingSummary,
+                                style: TextStyle(
+                                    fontSize: 11.5.rf,
+                                    color: AppColors.textSecondary,
+                                    height: 1.75,
+                                    fontWeight: FontWeight.w400),
+                                maxLines: 5,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (model.meetingSummary.length > 100) ...[
+                                const SizedBox(height: 8),
+                                GestureDetector(
+                                  onTap: () => _showFullSummary(
+                                      context, model.meetingSummary),
+                                  child: Text(
+                                    'Read more',
+                                    style: TextStyle(
+                                        fontSize: 11.rf,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.teal,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor: AppColors.teal),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                 ],
-              ),
+
+                // ── Quick actions ──────────────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: [
+                      SectionLabel(title: 'QUICK ACTIONS'),
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _ActionTile(
+                              icon: Icons.share_rounded,
+                              title: 'Share Meeting',
+                              subtitle: 'Send details to others',
+                              onTap: () => _shareMeeting(context, model),
+                            ),
+                            Divider(
+                                height: 24,
+                                thickness: 1,
+                                color: AppColors.border),
+                            _ActionTile(
+                              icon: Icons.notifications_outlined,
+                              title: 'Set Reminder',
+                              subtitle: 'Get notified before meeting',
+                              onTap: () => _setReminder(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
             ),
-            SizedBox(height: 3.h),
-          ],
+          ),
         ),
       ),
 
       // ── Bottom CTA ─────────────────────────────────────────────────
-      bottomNavigationBar: Container(
-        padding: EdgeInsets.fromLTRB(5.w, 1.5.h, 5.w, 1.5.h),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: SafeArea(
-          child: GestureDetector(
-            onTap: () => _addToCalendar(context),
-            child: Container(
-              height: 6.5.h,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                    colors: [AppColors.teal, AppColors.tealDark],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight),
-                borderRadius: BorderRadius.circular(14),
-                //
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.calendar_today_rounded,
-                      color: Colors.white, size: 4.5.w),
-                  SizedBox(width: 2.w),
-                  Text('Add to Calendar',
-                      style: TextStyle(
-                          fontSize: 12.rf,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white)),
-                ],
+      bottomNavigationBar: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              border: Border(top: BorderSide(color: AppColors.border)),
+            ),
+            child: SafeArea(
+              child: GestureDetector(
+                onTap: () => _addToCalendar(context),
+                child: Container(
+                  height: 52,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                        colors: [AppColors.teal, AppColors.tealDark],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.calendar_today_rounded,
+                          color: Colors.white, size: 18),
+                      const SizedBox(width: 8),
+                      Text('Add to Calendar',
+                          style: TextStyle(
+                              fontSize: 12.rf,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white)),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -264,61 +267,66 @@ class MeetingDetails extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => Container(
-        height: 85.h,
-        decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(24))),
-        child: Column(
-          children: [
-            Container(
-              margin: EdgeInsets.only(top: 1.5.h, bottom: 1.h),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(2)),
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Meeting Details',
-                      style: TextStyle(
-                          fontSize: 14.rf,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary)),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      width: 8.w,
-                      height: 8.w,
-                      decoration: BoxDecoration(
-                          color: AppColors.bgBase,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.border)),
-                      child: Icon(Icons.close_rounded,
-                          size: 4.w, color: AppColors.textSecondary),
-                    ),
+      builder: (_) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: Container(
+            height: MediaQuery.sizeOf(context).height * 0.85,
+            decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24))),
+            child: Column(
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 8),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(2)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Meeting Details',
+                          style: TextStyle(
+                              fontSize: 14.rf,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary)),
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                              color: AppColors.bgBase,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppColors.border)),
+                          child: Icon(Icons.close_rounded,
+                              size: 16, color: AppColors.textSecondary),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                Divider(height: 1, color: AppColors.border),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(summary,
+                        style: TextStyle(
+                            fontSize: 11.5.rf,
+                            height: 1.8,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w400)),
+                  ),
+                ),
+              ],
             ),
-            Divider(height: 1, color: AppColors.border),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(5.w),
-                child: Text(summary,
-                    style: TextStyle(
-                        fontSize: 11.5.rf,
-                        height: 1.8,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w400)),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -356,7 +364,7 @@ class _MetaPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(20),
@@ -365,8 +373,8 @@ class _MetaPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 3.w, color: Colors.white),
-          SizedBox(width: 1.w),
+          Icon(icon, size: 12, color: Colors.white),
+          const SizedBox(width: 4),
           Text(label,
               style: TextStyle(
                   fontSize: 9.rf,
@@ -398,13 +406,13 @@ class _ActionTile extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 10.w,
-            height: 10.w,
-            decoration: BoxDecoration(
-                color: const Color(0xFFEBFAF9), shape: BoxShape.circle),
-            child: Icon(icon, color: const Color(0xFF2FB9B1), size: 4.5.w),
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+                color: Color(0xFFEBFAF9), shape: BoxShape.circle),
+            child: Icon(icon, color: const Color(0xFF2FB9B1), size: 18),
           ),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,7 +422,7 @@ class _ActionTile extends StatelessWidget {
                         fontSize: 12.rf,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF0D1B2A))),
-                SizedBox(height: 0.2.h),
+                const SizedBox(height: 2),
                 Text(subtitle,
                     style: TextStyle(
                         fontSize: 10.rf,
@@ -423,8 +431,8 @@ class _ActionTile extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.chevron_right_rounded,
-              size: 5.w, color: const Color(0xFFADB8C7)),
+          const Icon(Icons.chevron_right_rounded,
+              size: 20, color: Color(0xFFADB8C7)),
         ],
       ),
     );

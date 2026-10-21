@@ -9,7 +9,6 @@ import 'package:filter_housing_management_app/src/modules/notifications/views/no
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sizer/sizer.dart';
 
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import '../../../estate/provider/user_provider.dart';
@@ -130,15 +129,15 @@ class _NotificationListState extends ConsumerState<NotificationList> {
         splashColor: AppColors.primary.withValues(alpha: 0.06),
         highlightColor: AppColors.primary.withValues(alpha: 0.03),
         child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: 3.5.w,
-            vertical: 1.2.h,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 10,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.only(right: 3.w),
+                padding: const EdgeInsets.only(right: 12),
                 child: leadingNotification(
                   type,
                   notification.source == 'admin',
@@ -165,7 +164,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                         ),
                       ],
                     ),
-                    SizedBox(height: 0.4.h),
+                    const SizedBox(height: 4),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final tp = TextPainter(
@@ -190,7 +189,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                               style: detailsStyle,
                             ),
                             if (isNotice && (hasOverflow || isExpanded)) ...[
-                              SizedBox(height: 0.3.h),
+                              const SizedBox(height: 4),
                               GestureDetector(
                                 onTap: () {
                                   setState(() {
@@ -227,7 +226,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                         );
                       },
                     ),
-                    SizedBox(height: 0.7.h),
+                    const SizedBox(height: 6),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -246,10 +245,10 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                 ),
               ),
               Padding(
-                padding: EdgeInsets.only(top: 0.5.h, left: 1.w),
+                padding: const EdgeInsets.only(top: 4, left: 4),
                 child: Icon(
                   Icons.chevron_right_rounded,
-                  size: 4.5.w,
+                  size: 18,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -279,7 +278,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
     if (isFirstInGroup && isLastInGroup) {
       borderRadius = BorderRadius.circular(16);
       border = Border.all(color: AppColors.border);
-      margin = EdgeInsets.only(bottom: 1.8.h);
+      margin = const EdgeInsets.only(bottom: 14);
     } else if (isFirstInGroup) {
       borderRadius = const BorderRadius.vertical(top: Radius.circular(16));
       border = Border(
@@ -294,7 +293,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
         left: BorderSide(color: AppColors.border),
         right: BorderSide(color: AppColors.border),
       );
-      margin = EdgeInsets.only(bottom: 1.8.h);
+      margin = const EdgeInsets.only(bottom: 14);
     } else {
       border = Border(
         left: BorderSide(color: AppColors.border),
@@ -316,7 +315,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
           children: [
             tileContent,
             if (!isLastInGroup)
-              FadingDivider(horizontalPadding: 3.w, verticalPadding: 0),
+              const FadingDivider(horizontalPadding: 12, verticalPadding: 0),
           ],
         ),
       ),
@@ -340,8 +339,8 @@ class _NotificationListState extends ConsumerState<NotificationList> {
         if (item is NotificationDateHeaderItem) {
           return Padding(
             padding: EdgeInsets.only(
-              top: item.isFirst ? 0.5.h : 2.2.h,
-              bottom: 1.h,
+              top: item.isFirst ? 4 : 18,
+              bottom: 8,
             ),
             child: SectionLabel(title: item.date),
           );
@@ -365,17 +364,17 @@ class _NotificationListState extends ConsumerState<NotificationList> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 18.w,
-            height: 18.w,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
               color: AppColors.bgBase,
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.border),
             ),
             child: Icon(Icons.notifications_none_rounded,
-                size: 8.w, color: AppColors.textMuted),
+                size: 32, color: AppColors.textMuted),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Text(
             'No Notifications',
             style: TextStyle(
@@ -384,7 +383,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
               color: AppColors.textPrimary,
             ),
           ),
-          SizedBox(height: 0.8.h),
+          const SizedBox(height: 8),
           Text(
             'You\'re all caught up!',
             style: TextStyle(fontSize: 10.rf, color: AppColors.textSecondary),

@@ -11,7 +11,6 @@ import 'package:filter_housing_management_app/src/modules/payments/widgets/featu
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sizer/sizer.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -50,60 +49,64 @@ class _CreateInvitationScreenState extends ConsumerState<CreateInvitationScreen>
               feature: FeatureName.invitations,
               isMember: isMember,
               bannerAtTop: true,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5.w),
-                child: Column(
-                  children: [
-                    SizedBox(height: 1.5.h),
-                                        SizedBox(height: 1.5.h),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 12),
 
-                    // ── Type toggle ──────────────────────────────
-                    Container(
-                      height: 5.h,
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: AppColors.border.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          _TabPill(
-                              label: 'One Time',
-                              selected: !multipleUpload,
-                              onTap: () {
-                                setState(() {
-                                  multipleUpload = false;
-                                  controller.animateTo(0,
-                                      duration: const Duration(seconds: 1));
-                                });
-                              }),
-                          _TabPill(
-                              label: 'Multiple',
-                              selected: multipleUpload,
-                              onTap: () {
-                                setState(() {
-                                  multipleUpload = true;
-                                  controller.animateTo(1,
-                                      duration: const Duration(seconds: 1));
-                                });
-                              }),
-                        ],
-                      ),
+                        // ── Type toggle ──────────────────────────────
+                        Container(
+                          height: 44,
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: AppColors.border.withValues(alpha: 0.6),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              _TabPill(
+                                  label: 'One Time',
+                                  selected: !multipleUpload,
+                                  onTap: () {
+                                    setState(() {
+                                      multipleUpload = false;
+                                      controller.animateTo(0,
+                                          duration: const Duration(seconds: 1));
+                                    });
+                                  }),
+                              _TabPill(
+                                  label: 'Multiple',
+                                  selected: multipleUpload,
+                                  onTap: () {
+                                    setState(() {
+                                      multipleUpload = true;
+                                      controller.animateTo(1,
+                                          duration: const Duration(seconds: 1));
+                                    });
+                                  }),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        Expanded(
+                          child: TabBarView(
+                            physics: const NeverScrollableScrollPhysics(),
+                            controller: controller,
+                            children: const [
+                              OneTimeInvite(),
+                              MultipleInviteScreen(),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-
-                    SizedBox(height: 1.5.h),
-
-                    Expanded(
-                      child: TabBarView(
-                        physics: const NeverScrollableScrollPhysics(),
-                        controller: controller,
-                        children: const [
-                          OneTimeInvite(),
-                          MultipleInviteScreen(),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

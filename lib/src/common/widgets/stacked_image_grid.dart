@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
@@ -140,14 +139,15 @@ class StackedImageGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveWidth = width ?? 66.w;
+    final effectiveWidth = width ??
+        (MediaQuery.sizeOf(context).width * 0.66).clamp(240.0, 360.0);
     final validUrls = imageUrls.where((u) => u.trim().isNotEmpty).toList();
 
     if (validUrls.isEmpty) {
       if (isUploading) {
         final loader = Container(
           width: effectiveWidth,
-          height: height ?? 22.h,
+          height: height ?? 180.0,
           color: loadingColor,
           child: Center(
             child: _buildCancelLoader(),
@@ -253,7 +253,7 @@ class StackedImageGrid extends StatelessWidget {
 
     // ── Multi-image layouts (2, 3, 4+ images) ──
     final effectiveHeight =
-        height ?? (validUrls.length == 2 ? 17.h : 22.h);
+        height ?? (validUrls.length == 2 ? 160.0 : 200.0);
 
     Widget gridContent;
     if (validUrls.length == 2) {

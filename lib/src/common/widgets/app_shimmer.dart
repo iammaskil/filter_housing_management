@@ -1,7 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:sizer/sizer.dart';
 
 /// A thin wrapper around [Shimmer.fromColors] that uses the app's colour palette
 /// so all shimmer skeletons look consistent throughout the app.
@@ -49,7 +48,7 @@ class AppShimmer extends StatelessWidget {
     return ListView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      padding: padding ?? EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+      padding: padding ?? const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       itemCount: itemCount,
       itemBuilder: (_, __) => Container(
         margin: const EdgeInsets.only(bottom: 16),
@@ -64,21 +63,21 @@ class AppShimmer extends StatelessWidget {
           children: [
             Row(
               children: [
-                block(width: 25.w, height: 20, radius: 4),
+                block(width: 100, height: 20, radius: 4),
                 const Spacer(),
-                block(width: 15.w, height: 20, radius: 4),
+                block(width: 60, height: 20, radius: 4),
               ],
             ),
-            SizedBox(height: 1.5.h),
-            block(width: 60.w, height: 24),
-            SizedBox(height: 1.h),
+            const SizedBox(height: 12),
+            block(width: 200, height: 24),
+            const SizedBox(height: 8),
             block(width: double.infinity, height: 16),
-            SizedBox(height: 2.h),
+            const SizedBox(height: 16),
             Row(
               children: [
-                block(width: 15.w, height: 24, radius: 12),
-                SizedBox(width: 3.w),
-                block(width: 15.w, height: 24, radius: 12),
+                block(width: 60, height: 24, radius: 12),
+                const SizedBox(width: 12),
+                block(width: 60, height: 24, radius: 12),
               ],
             ),
           ],
@@ -91,9 +90,9 @@ class AppShimmer extends StatelessWidget {
   static Widget listTile({int itemCount = 6, EdgeInsets? padding}) {
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: padding ?? EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
+      padding: padding ?? const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
@@ -104,25 +103,25 @@ class AppShimmer extends StatelessWidget {
             return Column(
               children: [
                 Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0.8.h),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
                       Container(
-                        width: 10.w,
-                        height: 10.w,
+                        width: 40,
+                        height: 40,
                         decoration: const BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
                         ),
                       ),
-                      SizedBox(width: 3.w),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            block(width: 50.w, height: 12),
-                            SizedBox(height: 0.5.h),
-                            block(width: 25.w, height: 10),
+                            block(width: 180, height: 12),
+                            const SizedBox(height: 4),
+                            block(width: 90, height: 10),
                           ],
                         ),
                       ),
@@ -131,7 +130,7 @@ class AppShimmer extends StatelessWidget {
                 ),
                 if (i < itemCount - 1)
                   Padding(
-                    padding: EdgeInsets.symmetric(vertical: 0.4.h),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Container(
                       height: 1,
                       color: AppColors.border,
@@ -148,7 +147,7 @@ class AppShimmer extends StatelessWidget {
   /// A shimmer for a dashboard-style gradient card.
   static Widget dashboardCard({double? height}) {
     return Container(
-      height: height ?? 24.h,
+      height: height ?? 180,
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
@@ -167,7 +166,7 @@ class AppShimmer extends StatelessWidget {
 
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: List.generate(actualGroupCount, (i) {
@@ -178,13 +177,13 @@ class AppShimmer extends StatelessWidget {
             children: [
               // Section label placeholder
               Padding(
-                padding: EdgeInsets.only(bottom: 0.5.h, top: i > 0 ? 1.h : 0),
-                child: block(width: 25.w, height: 12),
+                padding: EdgeInsets.only(bottom: 4, top: i > 0 ? 8 : 0),
+                child: block(width: 100, height: 12),
               ),
               Container(
-                margin: EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
+                margin: const EdgeInsets.only(bottom: 14, top: 4),
                 padding:
-                    EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
@@ -193,25 +192,25 @@ class AppShimmer extends StatelessWidget {
                 child: Column(
                   children: List.generate(countForGroup, (j) {
                     return Padding(
-                      padding: EdgeInsets.symmetric(vertical: 0.8.h),
+                      padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Row(
                         children: [
                           Container(
-                            width: 10.w,
-                            height: 10.w,
+                            width: 40,
+                            height: 40,
                             decoration: const BoxDecoration(
                               color: Colors.white,
                               shape: BoxShape.circle,
                             ),
                           ),
-                          SizedBox(width: 3.w),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                block(width: 50.w, height: 12),
-                                SizedBox(height: 0.5.h),
-                                block(width: 25.w, height: 10),
+                                block(width: 180, height: 12),
+                                const SizedBox(height: 4),
+                                block(width: 90, height: 10),
                               ],
                             ),
                           ),
@@ -236,14 +235,14 @@ class AppShimmer extends StatelessWidget {
         children: [
           // Screen Note Shimmer
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
-            child: block(width: double.infinity, height: 5.h, radius: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: block(width: double.infinity, height: 40, radius: 10),
           ),
           // Tab Header Shimmer
           Padding(
-            padding: EdgeInsets.only(left: 5.w, right: 5.w, bottom: 2.h),
+            padding: const EdgeInsets.only(left: 20, right: 20, bottom: 16),
             child: Container(
-              height: 4.5.h,
+              height: 38,
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
@@ -261,8 +260,8 @@ class AppShimmer extends StatelessWidget {
                       ),
                       child: Center(
                         child: block(
-                          width: 12.w,
-                          height: 1.5.h,
+                          width: 48,
+                          height: 12,
                           radius: 4,
                         ),
                       ),
@@ -274,17 +273,17 @@ class AppShimmer extends StatelessWidget {
           ),
           // Mark all as read link placeholder
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5.w).copyWith(bottom: 1.h),
+            padding: const EdgeInsets.symmetric(horizontal: 20).copyWith(bottom: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                block(width: 25.w, height: 1.5.h, radius: 4),
+                block(width: 100, height: 12, radius: 4),
               ],
             ),
           ),
           // Grouped lists matching notification screen
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5.w),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Column(
               children: List.generate(groupCount, (g) {
                 return Column(
@@ -294,13 +293,13 @@ class AppShimmer extends StatelessWidget {
                     Row(
                       children: [
                         block(width: 3.5, height: 14, radius: 2),
-                        SizedBox(width: 2.w),
-                        block(width: 28.w, height: 2.h, radius: 4),
+                        const SizedBox(width: 8),
+                        block(width: 110, height: 14, radius: 4),
                       ],
                     ),
                     Container(
-                      margin: EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
-                      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
+                      margin: const EdgeInsets.only(bottom: 14, top: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
@@ -311,9 +310,9 @@ class AppShimmer extends StatelessWidget {
                           return Column(
                             children: [
                               Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 2.w,
-                                  vertical: 1.1.h,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 8,
                                 ),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,20 +326,20 @@ class AppShimmer extends StatelessWidget {
                                         shape: BoxShape.circle,
                                       ),
                                     ),
-                                    SizedBox(width: 3.w),
+                                    const SizedBox(width: 12),
                                     // Notification content column
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           // Title block
-                                          block(width: 50.w, height: 1.5.h, radius: 4),
-                                          SizedBox(height: 0.8.h),
+                                          block(width: 180, height: 12, radius: 4),
+                                          const SizedBox(height: 6),
                                           // Details block
-                                          block(width: 75.w, height: 1.2.h, radius: 4),
-                                          SizedBox(height: 0.8.h),
+                                          block(width: 240, height: 10, radius: 4),
+                                          const SizedBox(height: 6),
                                           // Date block
-                                          block(width: 20.w, height: 1.h, radius: 4),
+                                          block(width: 80, height: 8, radius: 4),
                                         ],
                                       ),
                                     ),
@@ -349,7 +348,7 @@ class AppShimmer extends StatelessWidget {
                               ),
                               if (i < itemsPerGroup - 1)
                                 Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.4.h),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                                   child: Container(
                                     height: 1,
                                     color: AppColors.border,
@@ -406,7 +405,7 @@ class ShimmerListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radius),
@@ -415,21 +414,21 @@ class ShimmerListTile extends StatelessWidget {
       child: Row(
         children: [
           // Avatar circle
-          ShimmerBox(width: 11.w, height: 11.w, radius: 100),
-          SizedBox(width: 3.w),
+          const ShimmerBox(width: 44, height: 44, radius: 100),
+          const SizedBox(width: 12),
           // Text lines
-          Expanded(
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ShimmerBox(width: 40.w, height: 1.8.h, radius: 6),
-                SizedBox(height: 0.8.h),
-                ShimmerBox(width: 25.w, height: 1.4.h, radius: 6),
+                ShimmerBox(width: 150, height: 14, radius: 6),
+                SizedBox(height: 6),
+                ShimmerBox(width: 90, height: 12, radius: 6),
               ],
             ),
           ),
           // Trailing chevron
-          ShimmerBox(width: 7.w, height: 7.w, radius: 100),
+          const ShimmerBox(width: 24, height: 24, radius: 100),
         ],
       ),
     );
@@ -446,7 +445,7 @@ class ShimmerTileList extends StatelessWidget {
     return AppShimmer(
       child: Column(
         children: List.generate(count, (i) => Padding(
-          padding: EdgeInsets.only(bottom: i < count - 1 ? 1.5.h : 0),
+          padding: EdgeInsets.only(bottom: i < count - 1 ? 12 : 0),
           child: const ShimmerListTile(),
         )),
       ),
@@ -463,28 +462,28 @@ class ShimmerCardCarousel extends StatelessWidget {
     return AppShimmer(
       child: Column(
         children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 6.5.w),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24),
             child: ShimmerBox(
               width: double.infinity,
-              height: 26.h,
+              height: 200,
               radius: 20,
             ),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           // Dot indicator row
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(3, (i) => Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
               child: ShimmerBox(
-                width: i == 0 ? 5.w : 2.w,
-                height: 1.h,
+                width: i == 0 ? 20 : 8,
+                height: 8,
                 radius: 10,
               ),
             )),
           ),
-          SizedBox(height: 0.5.h),
+          const SizedBox(height: 4),
         ],
       ),
     );
@@ -497,10 +496,10 @@ class ShimmerHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppShimmer(
+    return const AppShimmer(
       child: ShimmerBox(
         width: double.infinity,
-        height: 10.h,
+        height: 80,
         radius: 20,
       ),
     );
@@ -520,32 +519,32 @@ class ShimmerBillCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border),
         ),
-        padding: EdgeInsets.all(4.w),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header row
             Row(
               children: [
-                ShimmerBox(width: 11.w, height: 11.w, radius: 12),
-                SizedBox(width: 3.w),
+                ShimmerBox(width: 44, height: 44, radius: 12),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ShimmerBox(width: 30.w, height: 1.8.h, radius: 6),
-                      SizedBox(height: 0.6.h),
-                      ShimmerBox(width: 22.w, height: 1.3.h, radius: 6),
+                      ShimmerBox(width: 120, height: 14, radius: 6),
+                      SizedBox(height: 5),
+                      ShimmerBox(width: 80, height: 10, radius: 6),
                     ],
                   ),
                 ),
-                ShimmerBox(width: 18.w, height: 3.h, radius: 20),
+                ShimmerBox(width: 70, height: 24, radius: 20),
               ],
             ),
-            SizedBox(height: 2.h),
+            SizedBox(height: 16),
             // Amount row
             Container(
-              padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.5.h),
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: AppColors.bgBase,
                 borderRadius: BorderRadius.circular(12),
@@ -553,8 +552,8 @@ class ShimmerBillCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  ShimmerBox(width: 28.w, height: 2.h, radius: 6),
-                  ShimmerBox(width: 24.w, height: 1.5.h, radius: 6),
+                  ShimmerBox(width: 110, height: 16, radius: 6),
+                  ShimmerBox(width: 90, height: 12, radius: 6),
                 ],
               ),
             ),
@@ -571,12 +570,12 @@ class ShimmerSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppShimmer(
+    return const AppShimmer(
       child: Row(
         children: [
-          ShimmerBox(width: 3, height: 1.8.h, radius: 2),
-          SizedBox(width: 2.w),
-          ShimmerBox(width: 22.w, height: 1.5.h, radius: 6),
+          ShimmerBox(width: 3, height: 14, radius: 2),
+          SizedBox(width: 8),
+          ShimmerBox(width: 90, height: 12, radius: 6),
         ],
       ),
     );

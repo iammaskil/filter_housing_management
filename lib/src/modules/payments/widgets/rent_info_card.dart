@@ -5,7 +5,6 @@ import 'package:filter_housing_management_app/src/modules/payments/state/payment
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
@@ -103,7 +102,7 @@ class RentInfoCard extends ConsumerWidget {
     }
 
     return Container(
-      margin: EdgeInsets.symmetric(vertical: 1.h),
+      margin: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -124,7 +123,7 @@ class RentInfoCard extends ConsumerWidget {
             ),
 
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
                   // ── Icon container ────────────────────────────────────────
@@ -143,7 +142,7 @@ class RentInfoCard extends ConsumerWidget {
                     ),
                   ),
 
-                  SizedBox(width: 3.5.w),
+                  const SizedBox(width: 14),
 
                   // ── Details ───────────────────────────────────────────────
                   Expanded(

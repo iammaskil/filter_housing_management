@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 class TermsOfServiceScreen extends ConsumerStatefulWidget {
   final bool isReadOnly;
@@ -102,40 +101,44 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
           : null,
       body: SafeArea(
         top: !widget.isReadOnly, // manage safe area ourselves in welcome flow
-        child: Column(
-          children: [
-            // ── Inline header for welcome flow ───────────────────────
-            if (!widget.isReadOnly) ...[
-              SizedBox(height: 1.5.h),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5.w),
-                child: Column(
-                  children: [
-                    Text(
-                      'TERMS & PRIVACY',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 10.5.rf,
-                        color: AppColors.textPrimary,
-                        letterSpacing: 2.5,
-                      ),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Column(
+              children: [
+                // ── Inline header for welcome flow ───────────────────────
+                if (!widget.isReadOnly) ...[
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      children: [
+                        Text(
+                          'TERMS & PRIVACY',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 10.5.rf,
+                            color: AppColors.textPrimary,
+                            letterSpacing: 2.5,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Please review before you continue',
+                          style: TextStyle(
+                            fontSize: 8.5.rf,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w400,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(height: 0.4.h),
-                    Text(
-                      'Please review before you continue',
-                      style: TextStyle(
-                        fontSize: 8.5.rf,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w400,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 1.h),
-            ] else
-              SizedBox(height: 1.h),
+                  ),
+                  const SizedBox(height: 8),
+                ] else
+                  const SizedBox(height: 8),
 
             _buildTabRow(),
 
@@ -149,7 +152,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.white,
                   borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(20)),
+                      const BorderRadius.vertical(top: Radius.circular(20)),
                   border: Border(top: BorderSide(color: AppColors.border)),
                 ),
                 child: Scrollbar(
@@ -158,7 +161,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                   child: SingleChildScrollView(
                     controller: _scrollController,
                     physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(5.w, 3.h, 3.w, 3.h),
+                    padding: const EdgeInsets.fromLTRB(20, 24, 12, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -170,7 +173,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        SizedBox(height: 0.5.h),
+                        const SizedBox(height: 4),
                         Text(
                           'Last updated: 11 August 2026',
                           style: AppTextStyles.estateInfoCardText.copyWith(
@@ -179,7 +182,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                             fontStyle: FontStyle.italic,
                           ),
                         ),
-                        Divider(height: 3.h, color: AppColors.border),
+                        Divider(height: 24, color: AppColors.border),
 
                         _buildSectionHeader('Overview'),
                         _buildParagraph(
@@ -325,7 +328,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
             // border only — not a floating colored box.
             Container(
               width: double.infinity,
-              padding: EdgeInsets.fromLTRB(5.w, 1.6.h, 5.w, 1.6.h),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
               decoration: BoxDecoration(
                 color: AppColors.white,
                 border: Border(top: BorderSide(color: AppColors.border)),
@@ -337,7 +340,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                         children: [
                           Icon(Icons.verified_rounded,
                               color: AppColors.primary, size: 20),
-                          SizedBox(width: 2.5.w),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               user?.acceptedTermsAt != null
@@ -363,7 +366,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                               });
                             },
                             child: Padding(
-                              padding: EdgeInsets.symmetric(vertical: 0.6.h),
+                              padding: const EdgeInsets.symmetric(vertical: 4),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -381,7 +384,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                                   ),
                                   Expanded(
                                     child: Padding(
-                                      padding: EdgeInsets.only(top: 1.4.h),
+                                      padding: const EdgeInsets.only(top: 10),
                                       child: Text(
                                         'I have read, understood, and agree to the FILTER Terms of Service and Privacy Policy.',
                                         style: AppTextStyles.estateInfoCardText
@@ -397,10 +400,10 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                               ),
                             ),
                           ),
-                          SizedBox(height: 0.5.h),
+                          const SizedBox(height: 8),
                           SizedBox(
                             width: double.infinity,
-                            height: 6.h,
+                            height: 52,
                             child: ElevatedButton(
                               onPressed: (_agreedToTerms && !isLoading)
                                   ? () async {
@@ -454,7 +457,9 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                       ),
               ),
             ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -462,7 +467,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
 
   Widget _buildTabRow() {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 5.w),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
           Expanded(
@@ -483,7 +488,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(vertical: 1.6.h),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
@@ -507,7 +512,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
 
   Widget _buildSectionHeader(String title) {
     return Padding(
-      padding: EdgeInsets.only(top: 2.h, bottom: 0.8.h),
+      padding: const EdgeInsets.only(top: 16, bottom: 6),
       child: Text(
         title,
         style: AppTextStyles.cardTitle.copyWith(
@@ -521,7 +526,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
 
   Widget _buildParagraph(String text) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 1.h),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
         style: AppTextStyles.estateInfoCardText.copyWith(
@@ -535,7 +540,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
 
   Widget _buildBulletPoint(String text) {
     return Padding(
-      padding: EdgeInsets.only(left: 3.w, bottom: 0.8.h),
+      padding: const EdgeInsets.only(left: 12, bottom: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

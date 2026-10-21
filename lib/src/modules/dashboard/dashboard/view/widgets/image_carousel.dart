@@ -4,11 +4,9 @@ import 'package:filter_housing_management_app/src/common/model/ads_model.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/modules/ads/controller/ad_controller.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
-import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ImageCarousel extends ConsumerWidget {
@@ -37,9 +35,9 @@ class ImageCarousel extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                2.sH(),
+                const SizedBox(height: 16),
                 SizedBox(
-                  height: 20.h.clamp(140.0, 220.0),
+                  height: (MediaQuery.sizeOf(context).height * 0.20).clamp(140.0, 200.0),
                   child: CarouselSlider.builder(
                     itemCount: sortedList.length,
                     itemBuilder:
@@ -86,7 +84,7 @@ class ImageCarousel extends ConsumerWidget {
           );
         } else {
           return Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5.5.w),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Shimmer.fromColors(
               baseColor: Colors.grey.shade300,
               highlightColor: Colors.grey.shade100,

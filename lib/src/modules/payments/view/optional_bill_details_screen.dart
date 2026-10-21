@@ -10,12 +10,9 @@ import 'package:filter_housing_management_app/src/modules/payments/widgets/live_
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/optional_bill_payment_sheet.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
-// [MY UNIT FEATURE COMMENTED OUT]
-// import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -93,80 +90,84 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.bgBase,
       appBar: CustomAppBar(title: 'BILL DETAILS', subtitle: 'Optional Bills'),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ── Expiry Countdown Banner ─────────────
-                  if (currentBill.isAccessCard && currentBill.expiryDate != null && !isPaid) ...[
-                    _BillDetailExpiryCountdown(expiresAt: currentBill.expiryDate!),
-                    SizedBox(height: 2.h),
-                  ] else if (!isPaid && userId != null && computeBillStatus(currentBill, userId) == PaymentStatusType.grace) ...[
-                    Builder(
-                      builder: (context) {
-                        final baseDate = currentBill.dueDate ?? currentBill.createdAt;
-                        final graceEndDate = baseDate.add(Duration(days: currentBill.gracePeriodDays ?? 0));
-                        final daysLeft = graceEndDate.difference(DateTime.now()).inDays;
-                        if (daysLeft == 0) {
-                          return Padding(
-                            padding: EdgeInsets.only(bottom: 2.h),
-                            child: LiveCountdownBadge(
-                              targetDate: graceEndDate,
-                              badgeColor: AppColors.statusGrace,
-                              backgroundColor: AppColors.statusGrace.withValues(alpha: 0.1),
-                              prefix: 'Grace Period Ends in ',
-                            ),
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      }
-                    ),
-                  ],
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ── Expiry Countdown Banner ─────────────
+                      if (currentBill.isAccessCard && currentBill.expiryDate != null && !isPaid) ...[
+                        _BillDetailExpiryCountdown(expiresAt: currentBill.expiryDate!),
+                        const SizedBox(height: 16),
+                      ] else if (!isPaid && userId != null && computeBillStatus(currentBill, userId) == PaymentStatusType.grace) ...[
+                        Builder(
+                          builder: (context) {
+                            final baseDate = currentBill.dueDate ?? currentBill.createdAt;
+                            final graceEndDate = baseDate.add(Duration(days: currentBill.gracePeriodDays ?? 0));
+                            final daysLeft = graceEndDate.difference(DateTime.now()).inDays;
+                            if (daysLeft == 0) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: LiveCountdownBadge(
+                                  targetDate: graceEndDate,
+                                  badgeColor: AppColors.statusGrace,
+                                  backgroundColor: AppColors.statusGrace.withValues(alpha: 0.1),
+                                  prefix: 'Grace Period Ends in ',
+                                ),
+                              );
+                            }
+                            return const SizedBox.shrink();
+                          }
+                        ),
+                      ],
 
-                  // ── Hero Card ────────────────────────────
-                  _HeroCard(
-                    title: currentBill.title,
-                    displayAmount: displayAmount,
-                    statusColor: statusColor,
-                    statusLabel: statusLabel,
-                    statusIcon: statusIcon,
-                    currencyFormat: currencyFormat,
+                      // ── Hero Card ────────────────────────────
+                      _HeroCard(
+                        title: currentBill.title,
+                        displayAmount: displayAmount,
+                        statusColor: statusColor,
+                        statusLabel: statusLabel,
+                        statusIcon: statusIcon,
+                        currencyFormat: currencyFormat,
+                      ),
+                      const SizedBox(height: 24),
+
+                      // ── Details ──────────────────────────────
+                      const SectionLabel(title: 'DETAILS'),
+                      const SizedBox(height: 12),
+                      _DetailsCard(
+                        currentBill: currentBill,
+                        unitMultiplier: unitMultiplier,
+                        isExpired: isExpired,
+                        dateFormat: dateFormat,
+                      ),
+
+                      const SizedBox(height: 32),
+                    ],
                   ),
-                  SizedBox(height: 3.5.h),
-
-                  // ── Details ──────────────────────────────
-                  SectionLabel(title: 'DETAILS'),
-                  SizedBox(height: 1.5.h),
-                  _DetailsCard(
-                    currentBill: currentBill,
-                    unitMultiplier: unitMultiplier,
-                    isExpired: isExpired,
-                    dateFormat: dateFormat,
-                  ),
-
-                  SizedBox(height: 12.h),
-                ],
+                ),
               ),
-            ),
-          ),
 
-          // ── Sticky Bottom Action ─────────────────────────
-          // ✅ Fixed: context comes from build(), not a constructor param.
-          _BottomAction(
-            isPaid: isPaid,
-            isExpired: isExpired,
-            displayAmount: displayAmount,
-            statusColor: statusColor,
-            currencyFormat: currencyFormat,
-            currentBill: currentBill,
-            unitMultiplier: unitMultiplier,
+              // ── Sticky Bottom Action ─────────────────────────
+              _BottomAction(
+                isPaid: isPaid,
+                isExpired: isExpired,
+                displayAmount: displayAmount,
+                statusColor: statusColor,
+                currencyFormat: currencyFormat,
+                currentBill: currentBill,
+                unitMultiplier: unitMultiplier,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -210,12 +211,12 @@ class _HeroCard extends StatelessWidget {
             bottom: -20,
             child: Icon(
               Icons.receipt_long_rounded,
-              size: 35.w,
+              size: 140,
               color: Colors.white.withValues(alpha: 0.05),
             ),
           ),
           Padding(
-            padding: EdgeInsets.all(5.w),
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -235,10 +236,10 @@ class _HeroCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    SizedBox(width: 3.w),
+                    const SizedBox(width: 12),
                     Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 2.5.w, vertical: 0.5.h),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(30),
@@ -249,8 +250,8 @@ class _HeroCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(statusIcon,
-                              color: Colors.white, size: 3.5.w),
-                          SizedBox(width: 1.5.w),
+                              color: Colors.white, size: 14),
+                          const SizedBox(width: 6),
                           Text(
                             statusLabel,
                             style: TextStyle(
@@ -265,7 +266,7 @@ class _HeroCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(height: 3.h),
+                const SizedBox(height: 24),
                 Text(
                   'Total Amount',
                   style: TextStyle(
@@ -275,7 +276,7 @@ class _HeroCard extends StatelessWidget {
                     letterSpacing: 0.5,
                   ),
                 ),
-                SizedBox(height: 0.5.h),
+                const SizedBox(height: 4),
                 Text(
                   currencyFormat.format(displayAmount),
                   style: TextStyle(
@@ -382,21 +383,21 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         crossAxisAlignment:
             isLongText ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           Container(
-            width: 9.w,
-            height: 9.w,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: AppColors.tealLight,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 4.w, color: AppColors.teal),
+            child: Icon(icon, size: 16, color: AppColors.teal),
           ),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,7 +411,7 @@ class _DetailRow extends StatelessWidget {
                     letterSpacing: 0.5,
                   ),
                 ),
-                SizedBox(height: 0.3.h),
+                const SizedBox(height: 4),
                 Text(
                   value,
                   style: TextStyle(
@@ -432,17 +433,12 @@ class _DetailRow extends StatelessWidget {
 class _Divider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(left: 16.w),
+        padding: const EdgeInsets.only(left: 64),
         child: Divider(height: 1, thickness: 1, color: AppColors.border),
       );
 }
 
 // ── Bottom action ──────────────────────────────────────────────────────────────
-//
-// ✅ Fixed: `context` parameter removed from constructor.
-// BuildContext is now taken from build(BuildContext context) — the correct
-// Flutter pattern. Storing a parent BuildContext in a field can cause stale
-// context crashes when the widget tree changes.
 
 class _BottomAction extends StatelessWidget {
   final bool isPaid;
@@ -465,61 +461,69 @@ class _BottomAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ✅ `context` is from build() — always fresh, never stale.
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return Container(
-      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomInset > 0 ? bottomInset + 12 : 24),
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: isPaid
-          ? Container(
-              width: double.infinity,
-              height: 6.5.h,
-              decoration: BoxDecoration(
-                color: AppColors.statusPaid.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                    color: AppColors.statusPaid.withValues(alpha: 0.25)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.check_circle_rounded,
-                      color: AppColors.statusPaid, size: 5.w),
-                  SizedBox(width: 2.w),
-                  Text(
-                    'Payment Complete',
-                    style: TextStyle(
-                      color: AppColors.statusPaid,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.rf,
-                    ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: isPaid
+              ? Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(minHeight: 48),
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppColors.statusPaid.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                        color: AppColors.statusPaid.withValues(alpha: 0.25)),
                   ),
-                ],
-              ),
-            )
-          : AppButton.solid(
-              text: isExpired
-                  ? 'Bill Expired'
-                  : 'Pay ${currencyFormat.format(displayAmount)}',
-              backgroundColor: isExpired ? AppColors.textMuted : statusColor,
-              onPressed: (!isPaid && !isExpired)
-                  ? () => showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: AppColors.surface,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(20)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.check_circle_rounded,
+                          color: AppColors.statusPaid, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Payment Complete',
+                        style: TextStyle(
+                          color: AppColors.statusPaid,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.rf,
                         ),
-                        builder: (_) => OptionalBillPaymentSheet(
-                          bill: currentBill,
-                          unitMultiplier: unitMultiplier,
-                        ),
-                      )
-                  : null,
-            ),
+                      ),
+                    ],
+                  ),
+                )
+              : AppButton.solid(
+                  text: isExpired
+                      ? 'Bill Expired'
+                      : 'Pay ${currencyFormat.format(displayAmount)}',
+                  backgroundColor: isExpired ? AppColors.textMuted : statusColor,
+                  onPressed: (!isPaid && !isExpired)
+                      ? () => showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            constraints: const BoxConstraints(maxWidth: 540),
+                            backgroundColor: AppColors.surface,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(20)),
+                            ),
+                            builder: (_) => OptionalBillPaymentSheet(
+                              bill: currentBill,
+                              unitMultiplier: unitMultiplier,
+                            ),
+                          )
+                      : null,
+                ),
+        ),
+      ),
     );
   }
 }
@@ -590,7 +594,7 @@ class _BillDetailExpiryCountdownState
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(14),
@@ -601,9 +605,9 @@ class _BillDetailExpiryCountdownState
           Icon(
             isExpired ? Icons.error_outline_rounded : Icons.timer_outlined,
             color: color,
-            size: 5.w,
+            size: 20,
           ),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -618,7 +622,7 @@ class _BillDetailExpiryCountdownState
                     color: color,
                   ),
                 ),
-                SizedBox(height: 0.2.h),
+                const SizedBox(height: 2),
                 Text(
                   label,
                   style: TextStyle(

@@ -7,7 +7,6 @@ import 'package:filter_housing_management_app/src/modules/settings/controller/se
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sizer/sizer.dart';
 
 class FacilityRulesAcceptanceScreen extends ConsumerStatefulWidget {
   final Estate estate;
@@ -64,12 +63,16 @@ class _FacilityRulesAcceptanceScreenState
       child: Scaffold(
         backgroundColor: AppColors.bgBase,
         body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // ── Header ──────────────────────────────────────────
               Padding(
-                padding: EdgeInsets.fromLTRB(5.w, 3.h, 5.w, 1.5.h),
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -82,7 +85,7 @@ class _FacilityRulesAcceptanceScreenState
                       ),
                       child: Icon(Icons.gavel_rounded, size: 28, color: AppColors.primary),
                     ),
-                    SizedBox(height: 2.h),
+                    const SizedBox(height: 16),
                     Text(
                       'Facility rules updated',
                       style: TextStyle(
@@ -92,7 +95,7 @@ class _FacilityRulesAcceptanceScreenState
                         letterSpacing: -0.5,
                       ),
                     ),
-                    SizedBox(height: 0.8.h),
+                    const SizedBox(height: 8),
                     Text.rich(
                       TextSpan(
                         text: 'Please review and accept the latest rules for ',
@@ -114,9 +117,9 @@ class _FacilityRulesAcceptanceScreenState
                       ),
                     ),
                     if (rules.isNotEmpty) ...[
-                      SizedBox(height: 1.6.h),
+                      const SizedBox(height: 14),
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(20),
@@ -140,16 +143,16 @@ class _FacilityRulesAcceptanceScreenState
               Expanded(
                 child: ListView.separated(
                   physics: const BouncingScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(5.w, 0.5.h, 5.w, 2.h),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                   itemCount: rules.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 1.2.h),
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (_, i) => _RuleCard(number: i + 1, text: rules[i]),
                 ),
               ),
 
               // ── Sticky action bar ───────────────────────────────
               Container(
-                padding: EdgeInsets.fromLTRB(5.w, 1.6.h, 5.w, 2.h),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   border: Border(top: BorderSide(color: AppColors.border)),
@@ -173,7 +176,7 @@ class _FacilityRulesAcceptanceScreenState
                         setState(() => _agreed = v);
                       },
                     ),
-                    SizedBox(height: 1.6.h),
+                    const SizedBox(height: 14),
                     AnimatedOpacity(
                       duration: const Duration(milliseconds: 200),
                       opacity: _agreed ? 1 : 0.45,
@@ -193,7 +196,9 @@ class _FacilityRulesAcceptanceScreenState
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 }
 
@@ -209,7 +214,7 @@ class _RuleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(4.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -235,7 +240,7 @@ class _RuleCard extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(width: 3.5.w),
+          const SizedBox(width: 14),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 5),
@@ -296,7 +301,7 @@ class _AgreeRow extends StatelessWidget {
                   child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
                 ),
               ),
-              SizedBox(width: 3.w),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'I have read and agree to follow these facility rules.',

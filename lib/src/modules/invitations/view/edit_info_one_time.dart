@@ -13,7 +13,6 @@ import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 class EditOneTimeInvite extends ConsumerStatefulWidget {
@@ -73,7 +72,6 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
     startTime  = TextEditingController(text: inv.startDateTime.getTimeInAmAndPm());
     endTime    = TextEditingController(text: inv.endDateTime.getTimeInAmAndPm());
     guestName  = TextEditingController(text: inv.guestName);
-    // TODO: implement initState
     super.initState();
   }
 
@@ -90,161 +88,168 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
             title: 'EDIT INVITE',
             subtitle: 'Update guest details',
           ),
-          body: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: EdgeInsets.symmetric(horizontal: 5.w),
-                  child: Form(
-                    key: formkey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(height: 2.h),
-                        AppTextFormField(
-                          title: 'Guest Name', hint: 'Input Guest Name Here',
-                          controller: guestName,
-                          validator: (v) => v!.isEmpty ? 'Guest name cannot be empty' : null,
-                        ),
-                        SizedBox(height: 2.h),
-                        InviteFormBody(
-                          showDurationWidget: showDurationWidget,
-                          durationList: durationList, durationError: durationError,
-                          nopvalues: nopvalues, noplabels: noplabels,
-                          noteToGate: noteToGate,
-                          startDate: startDate, startTime: startTime,
-                          endDate: endDate,     endTime: endTime,
-                          onDurationSelect: (i) {
-                            for (var e in durationList) {
-                              e.selected = false;
-                            }
-                            durationList[i].selected = true;
-                            duration = durationList[i].duration;
-                            setState(() {});
-                          },
-                          onStartDatePicked: (d) { startDateTime = d; setState(() => startDate.text = DateFormat('dd-MM-yyyy').format(d)); },
-                          onStartTimePicked: (t) { startTimeValue = t.applied(); setState(() => startTime.text = t.format(context)); },
-                          onEndDatePicked:   (d) { endDateTime = d;   setState(() => endDate.text   = DateFormat('dd-MM-yyyy').format(d)); },
-                          onEndTimePicked:   (t) { endTimeValue   = t.applied(); setState(() => endTime.text   = t.format(context)); },
-                          onToggleMode: () => setState(() {
-                            if (showDurationWidget) {
-                              showDurationWidget = false; duration = ''; durationError = false;
-                              for (var e in durationList) {
-                                e.selected = false;
-                              }
-                            } else {
-                              showDurationWidget = true;
-                              startDate.clear(); startTime.clear(); endTime.clear();
-                            }
-                          }),
-                          onNopChanged: (v) => setState(() {
-                            nopvalues = v;
-                            noplabels = RangeLabels(v.start.toInt().toString(), v.end.toInt().toString());
-                          }),
-                          showNoteField: false, // already shown separately if needed
-                        ),
-                        SizedBox(height: 2.h),
-
-                        // ── Allow exit scan toggle ───────────────────────────
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 4.w, vertical: 1.4.h),
-                          child: Row(
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Form(
+                          key: formkey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                padding: EdgeInsets.all(1.h),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.tealLight,
-                                ),
-                                child: Icon(Icons.exit_to_app_rounded,
-                                    color: AppColors.teal, size: 4.5.w),
+                              const SizedBox(height: 16),
+                              AppTextFormField(
+                                title: 'Guest Name', hint: 'Input Guest Name Here',
+                                controller: guestName,
+                                validator: (v) => v!.isEmpty ? 'Guest name cannot be empty' : null,
                               ),
-                              SizedBox(width: 3.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                              const SizedBox(height: 16),
+                              InviteFormBody(
+                                showDurationWidget: showDurationWidget,
+                                durationList: durationList, durationError: durationError,
+                                nopvalues: nopvalues, noplabels: noplabels,
+                                noteToGate: noteToGate,
+                                startDate: startDate, startTime: startTime,
+                                endDate: endDate,     endTime: endTime,
+                                onDurationSelect: (i) {
+                                  for (var e in durationList) {
+                                    e.selected = false;
+                                  }
+                                  durationList[i].selected = true;
+                                  duration = durationList[i].duration;
+                                  setState(() {});
+                                },
+                                onStartDatePicked: (d) { startDateTime = d; setState(() => startDate.text = DateFormat('dd-MM-yyyy').format(d)); },
+                                onStartTimePicked: (t) { startTimeValue = t.applied(); setState(() => startTime.text = t.format(context)); },
+                                onEndDatePicked:   (d) { endDateTime = d;   setState(() => endDate.text   = DateFormat('dd-MM-yyyy').format(d)); },
+                                onEndTimePicked:   (t) { endTimeValue   = t.applied(); setState(() => endTime.text   = t.format(context)); },
+                                onToggleMode: () => setState(() {
+                                  if (showDurationWidget) {
+                                    showDurationWidget = false; duration = ''; durationError = false;
+                                    for (var e in durationList) {
+                                      e.selected = false;
+                                    }
+                                  } else {
+                                    showDurationWidget = true;
+                                    startDate.clear(); startTime.clear(); endTime.clear();
+                                  }
+                                }),
+                                onNopChanged: (v) => setState(() {
+                                  nopvalues = v;
+                                  noplabels = RangeLabels(v.start.toInt().toString(), v.end.toInt().toString());
+                                }),
+                                showNoteField: false,
+                              ),
+                              const SizedBox(height: 16),
+
+                              // ── Allow exit scan toggle ───────────────────────────
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 12),
+                                child: Row(
                                   children: [
-                                    Text(
-                                      'Allow exit scan',
-                                      style: TextStyle(
-                                        fontSize: 11.rf,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary,
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: AppColors.tealLight,
+                                      ),
+                                      child: Icon(Icons.exit_to_app_rounded,
+                                          color: AppColors.teal, size: 18),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Allow exit scan',
+                                            style: TextStyle(
+                                              fontSize: 11.rf,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.textPrimary,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Guest can use this code to leave',
+                                            style: TextStyle(
+                                              fontSize: 9.5.rf,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    Text(
-                                      'Guest can use this code to leave',
-                                      style: TextStyle(
-                                        fontSize: 9.5.rf,
-                                        color: AppColors.textSecondary,
-                                      ),
+                                    CustomSwitch(
+                                      value: _allowExitScan,
+                                      onChanged: (v) =>
+                                          setState(() => _allowExitScan = v),
                                     ),
                                   ],
                                 ),
                               ),
-                              CustomSwitch(
-                                value: _allowExitScan,
-                                onChanged: (v) =>
-                                    setState(() => _allowExitScan = v),
-                              ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              ),
 
-              Container(
-                color: AppColors.bgBase,
-                padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),
-                child: InviteCTA(
-                  label: 'Update Invite',
-                  onTap: () {
-                    closeKeyboard(context);
-                    if (showDurationWidget) {
-                      setState(() => durationError = duration.isEmpty);
-                      if (formkey.currentState!.validate() && !durationError) {
-                        inviteNotifier.updateInvitation(
-                          widget.invite.copyWith(
-                            duration: duration, userCount: nopvalues.end.toInt(),
-                            guestName: guestName.text,
-                            startDateTime: DateTime.now(), endDateTime: addTimeToCurrent(duration),
-                            noteToGate: noteToGate.text,
-                            allowExitScan: _allowExitScan,
-                            limitCount: _allowExitScan ? 2 : 1,
-                          ),
-                          context,
-                        );
-                      }
-                    } else {
-                      if (formkey.currentState!.validate()) {
-                        inviteNotifier.updateInvitation(
-                          widget.invite.copyWith(
-                            duration: null, userCount: nopvalues.end.toInt(),
-                            guestName: guestName.text,
-                            startDateTime: DateTime(startDateTime.year, startDateTime.month, startDateTime.day, startTimeValue.hour, startTimeValue.minute),
-                            endDateTime:   DateTime(endDateTime.year,   endDateTime.month,   endDateTime.day,   endTimeValue.hour,   endTimeValue.minute),
-                            noteToGate: noteToGate.text,
-                            allowExitScan: _allowExitScan,
-                            limitCount: _allowExitScan ? 2 : 1,
-                          ),
-                          context,
-                        );
-                      }
-                    }
-                  },
+                    Container(
+                      color: AppColors.bgBase,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: InviteCTA(
+                        label: 'Update Invite',
+                        onTap: () {
+                          closeKeyboard(context);
+                          if (showDurationWidget) {
+                            setState(() => durationError = duration.isEmpty);
+                            if (formkey.currentState!.validate() && !durationError) {
+                              inviteNotifier.updateInvitation(
+                                widget.invite.copyWith(
+                                  duration: duration, userCount: nopvalues.end.toInt(),
+                                  guestName: guestName.text,
+                                  startDateTime: DateTime.now(), endDateTime: addTimeToCurrent(duration),
+                                  noteToGate: noteToGate.text,
+                                  allowExitScan: _allowExitScan,
+                                  limitCount: _allowExitScan ? 2 : 1,
+                                ),
+                                context,
+                              );
+                            }
+                          } else {
+                            if (formkey.currentState!.validate()) {
+                              inviteNotifier.updateInvitation(
+                                widget.invite.copyWith(
+                                  duration: null, userCount: nopvalues.end.toInt(),
+                                  guestName: guestName.text,
+                                  startDateTime: DateTime(startDateTime.year, startDateTime.month, startDateTime.day, startTimeValue.hour, startTimeValue.minute),
+                                  endDateTime:   DateTime(endDateTime.year,   endDateTime.month,   endDateTime.day,   endTimeValue.hour,   endTimeValue.minute),
+                                  noteToGate: noteToGate.text,
+                                  allowExitScan: _allowExitScan,
+                                  limitCount: _allowExitScan ? 2 : 1,
+                                ),
+                                context,
+                              );
+                            }
+                          }
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
         if (inviteState.invitationLoadingState == InvitationLoadingState.loading) const LoadingWidget(),

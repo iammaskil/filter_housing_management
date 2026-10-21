@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/services/typing_indicator_service.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
@@ -55,7 +54,7 @@ class _TypingChatPillState extends State<TypingChatPill>
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(

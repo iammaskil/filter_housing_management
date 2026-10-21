@@ -1,7 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 class CustomHeroCard extends StatelessWidget {
   final List<Color>? gradientColors;
@@ -43,21 +42,21 @@ class CustomHeroCard extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            right: -4.w,
-            bottom: -3.h,
+            right: -15,
+            bottom: -10,
             child: Icon(
               watermarkIcon,
-              size: 35.w,
+              size: 140,
               color: Colors.white.withValues(alpha: 0.1),
             ),
           ),
           Padding(
-            padding: EdgeInsets.all(5.w),
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(20),
@@ -65,8 +64,8 @@ class CustomHeroCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(pillIcon, color: Colors.white, size: 4.w),
-                      SizedBox(width: 1.5.w),
+                      Icon(pillIcon, color: Colors.white, size: 16),
+                      const SizedBox(width: 6),
                       Text(
                         pillText,
                         style: TextStyle(
@@ -79,7 +78,7 @@ class CustomHeroCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                SizedBox(height: 2.5.h),
+                const SizedBox(height: 18),
                 Text(
                   title,
                   style: TextStyle(
@@ -89,7 +88,7 @@ class CustomHeroCard extends StatelessWidget {
                     letterSpacing: 1.5,
                   ),
                 ),
-                SizedBox(height: 0.6.h),
+                const SizedBox(height: 6),
                 if (valueWidget != null)
                   valueWidget!
                 else if (value != null)
@@ -104,7 +103,7 @@ class CustomHeroCard extends StatelessWidget {
                     ),
                   ),
                 if (bottomWidget != null) ...[
-                  SizedBox(height: 1.5.h),
+                  const SizedBox(height: 14),
                   bottomWidget!,
                 ],
               ],

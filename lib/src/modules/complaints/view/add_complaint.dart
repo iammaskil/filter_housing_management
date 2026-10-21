@@ -16,7 +16,6 @@ import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:sizer/sizer.dart';
 import 'package:uuid/uuid.dart';
 
 class AddComplaintScreen extends ConsumerStatefulWidget {
@@ -73,248 +72,253 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
             isMember: isMember,
             bannerAtTop: true,
             child: SafeArea(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.symmetric(
-                        horizontal: 5.w, vertical: 2.h),
-                    child: Form(
-                      key: formKey,
-                      child: Column(
-                        children: [
-                                                    SizedBox(height: 2.h),
-                          AppTextFormField(
-                            title: 'Subject of Matter',
-                            hint:
-                                'Input the subject of matter of your complain',
-                            controller: subjectOfMatter,
-                            validator: (value) {
-                              if (value!.isEmpty) {
-                                return 'Enter the subject of matter';
-                              }
-                              return null;
-                            },
-                          ),
-                          SizedBox(height: 3.h),
-                          AppTextFormField(
-                            title: 'Write down your complain',
-                            hint:
-                                'You can leave your complains here for the estate',
-                            controller: actualComplain,
-                            validator: (value) {
-                              if (value!.isEmpty) {
-                                return 'Enter your complain';
-                              }
-                              return null;
-                            },
-                            minLines: 5,
-                          ),
-                          SizedBox(height: 3.h),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 16),
+                          child: Form(
+                            key: formKey,
+                            child: Column(
+                              children: [
+                                const SizedBox(height: 12),
+                                AppTextFormField(
+                                  title: 'Subject of Matter',
+                                  hint:
+                                      'Input the subject of matter of your complain',
+                                  controller: subjectOfMatter,
+                                  validator: (value) {
+                                    if (value!.isEmpty) {
+                                      return 'Enter the subject of matter';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 20),
+                                AppTextFormField(
+                                  title: 'Write down your complain',
+                                  hint:
+                                      'You can leave your complains here for the estate',
+                                  controller: actualComplain,
+                                  validator: (value) {
+                                    if (value!.isEmpty) {
+                                      return 'Enter your complain';
+                                    }
+                                    return null;
+                                  },
+                                  minLines: 5,
+                                ),
+                                const SizedBox(height: 20),
 
-                          if (isFMEnabled) ...[
-                            DropdownButtonFormField<String>(
-                              decoration: InputDecoration(
-                                labelText: 'Category',
-                                labelStyle: TextStyle(
-                                  fontSize: 12.rf,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: AppColors.border),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: AppColors.border),
-                                ),
-                              ),
-                              initialValue: selectedCategory,
-                              items: _categories.map((c) {
-                                return DropdownMenuItem(value: c, child: Text(c, style: TextStyle(fontSize: 13.rf)));
-                              }).toList(),
-                              onChanged: (val) => setState(() => selectedCategory = val),
-                              validator: (val) {
-                                if (val == null || val.isEmpty) return 'Select a category';
-                                return null;
-                              },
-                            ),
-                            SizedBox(height: 3.h),
-                             DropdownButtonFormField<String>(
-                              decoration: InputDecoration(
-                                labelText: 'Priority (Optional)',
-                                labelStyle: TextStyle(
-                                  fontSize: 12.rf,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: AppColors.border),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: AppColors.border),
-                                ),
-                              ),
-                              initialValue: selectedPriority,
-                              items: _priorities.map((p) {
-                                return DropdownMenuItem(value: p, child: Text(p, style: TextStyle(fontSize: 13.rf)));
-                              }).toList(),
-                              onChanged: (val) => setState(() => selectedPriority = val),
-                            ),
-                            SizedBox(height: 1.h),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 1.w),
-                              child: Text(
-                                '* Priority is optional and should only be set for damaged estate properties.',
-                                style: TextStyle(
-                                  fontSize: 9.5.rf,
-                                  color: AppColors.textSecondary,
-                                  fontStyle: FontStyle.italic,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: 3.h),
-                          ],
-
-                          // ── Image Upload ──────────────────────
-                          GestureDetector(
-                            onTap: () => complaintNotifier.pickImage(),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(16),
-                                border:
-                                    Border.all(color: AppColors.border),
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: complaintState.file != null
-                                  ? SizedBox(
-                                      height: 18.h,
-                                      width: double.infinity,
-                                      child: Image.file(
-                                        complaintState.file!,
-                                        fit: BoxFit.cover,
+                                if (isFMEnabled) ...[
+                                  DropdownButtonFormField<String>(
+                                    decoration: InputDecoration(
+                                      labelText: 'Category',
+                                      labelStyle: TextStyle(
+                                        fontSize: 12.rf,
+                                        fontWeight: FontWeight.w500,
                                       ),
-                                    )
-                                  : Padding(
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 8.w),
-                                      child: SizedBox(
-                                        height: 18.h,
-                                        width: double.infinity,
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.all(10),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.tealLight,
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: SvgPicture.asset(
-                                                  AppAssets.alert),
-                                            ),
-                                            SizedBox(height: 1.5.h),
-                                            Text('Click to upload',
-                                                style: TextStyle(
-                                                  fontSize: 11.rf,
-                                                  fontWeight:
-                                                      FontWeight.w600,
-                                                  color: AppColors
-                                                      .textPrimary,
-                                                )),
-                                            SizedBox(height: 0.5.h),
-                                            Text(
-                                              'PNG or JPG (max. 800x400px)',
-                                              style: TextStyle(
-                                                fontSize: 9.5.rf,
-                                                color: AppColors
-                                                    .textSecondary,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(color: AppColors.border),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(color: AppColors.border),
                                       ),
                                     ),
+                                    initialValue: selectedCategory,
+                                    items: _categories.map((c) {
+                                      return DropdownMenuItem(value: c, child: Text(c, style: TextStyle(fontSize: 13.rf)));
+                                    }).toList(),
+                                    onChanged: (val) => setState(() => selectedCategory = val),
+                                    validator: (val) {
+                                      if (val == null || val.isEmpty) return 'Select a category';
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 20),
+                                  DropdownButtonFormField<String>(
+                                    decoration: InputDecoration(
+                                      labelText: 'Priority (Optional)',
+                                      labelStyle: TextStyle(
+                                        fontSize: 12.rf,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(color: AppColors.border),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(color: AppColors.border),
+                                      ),
+                                    ),
+                                    initialValue: selectedPriority,
+                                    items: _priorities.map((p) {
+                                      return DropdownMenuItem(value: p, child: Text(p, style: TextStyle(fontSize: 13.rf)));
+                                    }).toList(),
+                                    onChanged: (val) => setState(() => selectedPriority = val),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    child: Text(
+                                      '* Priority is optional and should only be set for damaged estate properties.',
+                                      style: TextStyle(
+                                        fontSize: 9.5.rf,
+                                        color: AppColors.textSecondary,
+                                        fontStyle: FontStyle.italic,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                ],
+
+                                // ── Image Upload ──────────────────────
+                                GestureDetector(
+                                  onTap: () => complaintNotifier.pickImage(),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surface,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border:
+                                          Border.all(color: AppColors.border),
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: complaintState.file != null
+                                        ? SizedBox(
+                                            height: 150,
+                                            width: double.infinity,
+                                            child: Image.file(
+                                              complaintState.file!,
+                                              fit: BoxFit.cover,
+                                            ),
+                                          )
+                                        : Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 24),
+                                            child: SizedBox(
+                                              height: 150,
+                                              width: double.infinity,
+                                              child: Column(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.all(10),
+                                                    decoration: BoxDecoration(
+                                                      color: AppColors.tealLight,
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child: SvgPicture.asset(
+                                                        AppAssets.alert),
+                                                  ),
+                                                  const SizedBox(height: 12),
+                                                  Text('Click to upload',
+                                                      style: TextStyle(
+                                                        fontSize: 11.rf,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: AppColors
+                                                            .textPrimary,
+                                                      )),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    'PNG or JPG (max. 800x400px)',
+                                                    style: TextStyle(
+                                                      fontSize: 9.5.rf,
+                                                      color: AppColors
+                                                          .textSecondary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+                              ],
                             ),
                           ),
-                          SizedBox(height: 3.h),
-                        ],
+                        ),
                       ),
-                    ),
+
+                      // ── Sticky Bottom Action ──────────────────
+                      Container(
+                        padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + MediaQuery.paddingOf(context).bottom),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          border: Border(
+                              top: BorderSide(color: AppColors.border)),
+                        ),
+                        child: AppButton.solid(
+                          text: 'Create Complaint',
+                          isLoading: complaintState.loadingState ==
+                              ComplaintLoadingState.loading,
+                          onPressed: () {
+                            if (formKey.currentState!.validate()) {
+                              DateTime time = DateTime.now();
+                              final complaintId = const Uuid().v4();
+                              final complaintConversationId =
+                                  const Uuid().v4();
+
+                              Complaint complaint = Complaint(
+                                complaintId: complaintId,
+                                userId: ref
+                                    .read(userProvider)
+                                    .user
+                                    .value!
+                                    .uid,
+                                estateId: ref
+                                    .read(userProvider)
+                                    .user
+                                    .value!
+                                    .estateId,
+                                subjectOfMatter: subjectOfMatter.text,
+                                status: StatusType.unread,
+                                updatedAt: time,
+                                createdAt: time,
+                                isFacilityMaintenance: isFMEnabled,
+                                category: isFMEnabled ? selectedCategory : null,
+                                priority: isFMEnabled ? selectedPriority : null,
+                                isEmergency: isFMEnabled && selectedPriority == 'Emergency',
+                              );
+
+                              ComplaintConversation complaintCoversation =
+                                  ComplaintConversation(
+                                id: complaintConversationId,
+                                complaintId: complaintId,
+                                createdAt: time,
+                                message: actualComplain.text,
+                                imageUrl: '',
+                                isManger: false,
+                                uid: ref.read(userProvider).user.value!.uid,
+                              );
+
+                              complaintNotifier.createComplaint(
+                                complaint: complaint,
+                                convesation: complaintCoversation,
+                                context: context,
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-
-                // ── Sticky Bottom Action ──────────────────
-                Container(
-                  padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border(
-                        top: BorderSide(color: AppColors.border)),
-                  ),
-                  child: AppButton.solid(
-                    text: 'Create Complaint',
-                    isLoading: complaintState.loadingState ==
-                        ComplaintLoadingState.loading,
-                    onPressed: () {
-                      if (formKey.currentState!.validate()) {
-                        DateTime time = DateTime.now();
-                        final complaintId = const Uuid().v4();
-                        final complaintConversationId =
-                            const Uuid().v4();
-
-                        Complaint complaint = Complaint(
-                          complaintId: complaintId,
-                          userId: ref
-                              .read(userProvider)
-                              .user
-                              .value!
-                              .uid,
-                          estateId: ref
-                              .read(userProvider)
-                              .user
-                              .value!
-                              .estateId,
-                          subjectOfMatter: subjectOfMatter.text,
-                          status: StatusType.unread,
-                          updatedAt: time,
-                          createdAt: time,
-                          isFacilityMaintenance: isFMEnabled,
-                          category: isFMEnabled ? selectedCategory : null,
-                          priority: isFMEnabled ? selectedPriority : null,
-                          isEmergency: isFMEnabled && selectedPriority == 'Emergency',
-                        );
-
-                        ComplaintConversation complaintCoversation =
-                            ComplaintConversation(
-                          id: complaintConversationId,
-                          complaintId: complaintId,
-                          createdAt: time,
-                          message: actualComplain.text,
-                          imageUrl: '',
-                          isManger: false,
-                          uid: ref.read(userProvider).user.value!.uid,
-                        );
-
-                        complaintNotifier.createComplaint(
-                          complaint: complaint,
-                          convesation: complaintCoversation,
-                          context: context,
-                        );
-                      }
-                    },
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
           ),
         ),
         Visibility(

@@ -4,7 +4,6 @@ import 'package:filter_housing_management_app/src/common/widgets/app_button.dart
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data class returned by this screen.
@@ -146,77 +145,82 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) {
-        return Container(
-          height: 36.h,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            children: [
-              // Handle
-              Container(
-                width: 10.w,
-                height: 0.5.h,
-                margin: EdgeInsets.only(top: 1.5.h),
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: Container(
+              height: 320,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(28)),
               ),
-              SizedBox(height: 1.h),
-              Text(
-                isStart ? 'Start Time' : 'End Time',
-                style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 12.rf,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              Expanded(
-                child: CupertinoDatePicker(
-                  mode: CupertinoDatePickerMode.time,
-                  use24hFormat: false,
-                  backgroundColor: Colors.transparent,
-                  initialDateTime:
-                      DateTime(2000, 1, 1, initial.hour, initial.minute),
-                  onDateTimeChanged: (dt) =>
-                      picked = TimeOfDay(hour: dt.hour, minute: dt.minute),
-                  itemExtent: 42,
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 3.h),
-                child: GestureDetector(
-                  onTap: () {
-                    confirmed = true;
-                    Navigator.pop(ctx);
-                  },
-                  child: Container(
-                    height: 6.h,
+              child: Column(
+                children: [
+                  // Handle
+                  Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(top: 12),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [
-                        AppColors.primary,
-                        AppColors.tealDark,
-                      ]),
-                      borderRadius: BorderRadius.circular(14),
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(3),
                     ),
-                    child: Center(
-                      child: Text(
-                        'Confirm',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 13.rf,
-                          fontWeight: FontWeight.w700,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    isStart ? 'Start Time' : 'End Time',
+                    style: TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 12.rf,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  Expanded(
+                    child: CupertinoDatePicker(
+                      mode: CupertinoDatePickerMode.time,
+                      use24hFormat: false,
+                      backgroundColor: Colors.transparent,
+                      initialDateTime:
+                          DateTime(2000, 1, 1, initial.hour, initial.minute),
+                      onDateTimeChanged: (dt) =>
+                          picked = TimeOfDay(hour: dt.hour, minute: dt.minute),
+                      itemExtent: 42,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                    child: GestureDetector(
+                      onTap: () {
+                        confirmed = true;
+                        Navigator.pop(ctx);
+                      },
+                      child: Container(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: [
+                            AppColors.primary,
+                            AppColors.tealDark,
+                          ]),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Confirm',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.rf,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -266,31 +270,36 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
             : 'Edit Schedule ',
         subtitle: 'Restrict when ${widget.dependentName} can use their access card',
       ),
-
-      body: FadeTransition(
-        opacity: _fadeAnim,
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding:
-                    EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildDaysSection(),
-                    SizedBox(height: 3.h),
-                    _buildTimeSection(),
-                    SizedBox(height: 3.h),
-                    _buildPreview(),
-                    SizedBox(height: 2.h),
-                  ],
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: FadeTransition(
+            opacity: _fadeAnim,
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildDaysSection(),
+                        const SizedBox(height: 20),
+                        _buildTimeSection(),
+                        const SizedBox(height: 20),
+                        _buildPreview(),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                _buildBottomBar(),
+              ],
             ),
-            _buildBottomBar(),
-          ],
+          ),
         ),
       ),
     );
@@ -300,7 +309,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
 
   Widget _buildDaysSection() {
     return Container(
-      padding: EdgeInsets.all(4.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -313,14 +322,14 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _sectionLabel('ACTIVE DAYS'),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(7, (i) => _buildDayChip(i)),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Divider(color: AppColors.border, height: 1),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
           Row(
             children: [
               _QuickLink(
@@ -328,12 +337,12 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
                 onTap: () =>
                     setState(() => _selectedDays = {0, 1, 2, 3, 4, 5, 6}),
               ),
-              SizedBox(width: 4.w),
+              const SizedBox(width: 16),
               _QuickLink(
                 label: 'Mon – Fri',
                 onTap: () => setState(() => _selectedDays = {1, 2, 3, 4, 5}),
               ),
-              SizedBox(width: 4.w),
+              const SizedBox(width: 16),
               _QuickLink(
                 label: 'Weekends',
                 onTap: () => setState(() => _selectedDays = {0, 6}),
@@ -363,8 +372,8 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
       }),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        width: 11.w,
-        height: 11.w,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
           gradient: selected
               ? LinearGradient(
@@ -398,7 +407,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
 
   Widget _buildTimeSection() {
     return Container(
-      padding: EdgeInsets.all(4.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -411,14 +420,14 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _sectionLabel('TIME WINDOW'),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(child: _buildTimeCard('FROM', _startTime, true)),
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 3.w),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Icon(Icons.arrow_forward_rounded,
-                    color: AppColors.primary, size: 5.w),
+                    color: AppColors.primary, size: 20),
               ),
               Expanded(child: _buildTimeCard('TO', _endTime, false)),
             ],
@@ -432,7 +441,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
     return GestureDetector(
       onTap: () => _pickTime(isStart),
       child: Container(
-        padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 4.w),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         decoration: BoxDecoration(
           color: AppColors.bgBase,
           borderRadius: BorderRadius.circular(14),
@@ -450,7 +459,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
                 letterSpacing: 1.2,
               ),
             ),
-            SizedBox(height: 0.5.h),
+            const SizedBox(height: 4),
             Text(
               _formatDisplay(time),
               style: TextStyle(
@@ -459,12 +468,12 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
                 fontWeight: FontWeight.w800,
               ),
             ),
-            SizedBox(height: 0.5.h),
+            const SizedBox(height: 4),
             Row(
               children: [
                 Icon(Icons.edit_rounded,
-                    color: AppColors.textSecondary, size: 3.w),
-                SizedBox(width: 1.w),
+                    color: AppColors.textSecondary, size: 14),
+                const SizedBox(width: 4),
                 Text(
                   'Tap to change',
                   style: TextStyle(
@@ -484,7 +493,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
     final valid = _isValid;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: valid ? AppColors.tealLight : AppColors.bgBase,
         borderRadius: BorderRadius.circular(14),
@@ -501,9 +510,9 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
                 ? Icons.check_circle_rounded
                 : Icons.info_outline_rounded,
             color: valid ? AppColors.primary : AppColors.textSecondary,
-            size: 5.w,
+            size: 20,
           ),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               _previewText,
@@ -526,7 +535,8 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
     final isEdit = widget.initial != null;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 3.5.h),
+      padding: EdgeInsets.fromLTRB(
+          16, 16, 16, MediaQuery.viewInsetsOf(context).bottom + 24),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: AppColors.border)),
@@ -540,7 +550,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
             onPressed: _isValid && !_isSaving ? _handleApply : null,
           ),
           if (isEdit) ...[
-            SizedBox(height: 1.5.h),
+            const SizedBox(height: 12),
             GestureDetector(
               onTap: _isSaving
                   ? null

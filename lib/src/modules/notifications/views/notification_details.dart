@@ -4,7 +4,6 @@ import 'package:filter_housing_management_app/src/common/model/notifications_mod
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -22,51 +21,56 @@ class NotificationDetails extends StatelessWidget {
         title: 'NOTIFICATION',
         subtitle: 'Alerts & Messages',
       ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Hero card ─────────────────────────────────────────────────────
-            _HeroCard(model: model, cfg: cfg),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Hero card ─────────────────────────────────────────────────
+                _HeroCard(model: model, cfg: cfg),
 
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.5.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ── Message section ────────────────────────────────────────
-                  _SectionHeader(label: 'Message', icon: Icons.message_rounded),
-                  SizedBox(height: 1.5.h),
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(4.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Text(
-                      model.details,
-                      style: TextStyle(
-                        fontSize: 12.5.rf,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w400,
-                        height: 1.75,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ── Message section ────────────────────────────────────
+                      const _SectionHeader(label: 'Message', icon: Icons.message_rounded),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Text(
+                          model.details,
+                          style: TextStyle(
+                            fontSize: 12.5.rf,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w400,
+                            height: 1.75,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  SizedBox(height: 3.h),
+                      const SizedBox(height: 24),
 
-                  // ── Metadata section ───────────────────────────────────────
-                  _SectionHeader(label: 'Details', icon: Icons.info_outline_rounded),
-                  SizedBox(height: 1.5.h),
-                  _MetaCard(model: model, cfg: cfg),
-                  SizedBox(height: 2.h),
-                ],
-              ),
+                      // ── Metadata section ───────────────────────────────────
+                      const _SectionHeader(label: 'Details', icon: Icons.info_outline_rounded),
+                      const SizedBox(height: 12),
+                      _MetaCard(model: model, cfg: cfg),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -84,8 +88,8 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      margin: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 0),
-      padding: EdgeInsets.all(4.w),
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: cfg.accent.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(18),
@@ -97,24 +101,24 @@ class _HeroCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 12.w,
-                height: 12.w,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: cfg.accent.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                   border: Border.all(color: cfg.accent.withValues(alpha: 0.28)),
                 ),
-                child: Icon(cfg.icon, color: cfg.accent, size: 5.5.w),
+                child: Icon(cfg.icon, color: cfg.accent, size: 22),
               ),
-              SizedBox(width: 3.w),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Type badge
                     Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 2.w, vertical: 0.4.h),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: cfg.accent.withValues(alpha: 0.10),
                         borderRadius: BorderRadius.circular(20),
@@ -130,7 +134,7 @@ class _HeroCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    SizedBox(height: 0.6.h),
+                    const SizedBox(height: 6),
                     Text(
                       model.title,
                       style: TextStyle(
@@ -145,14 +149,14 @@ class _HeroCard extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Divider(height: 1, color: cfg.accent.withValues(alpha: 0.15)),
-          SizedBox(height: 1.2.h),
+          const SizedBox(height: 10),
           Row(
             children: [
               Icon(Icons.access_time_rounded,
-                  size: 3.5.w, color: AppColors.textMuted),
-              SizedBox(width: 1.5.w),
+                  size: 14, color: AppColors.textMuted),
+              const SizedBox(width: 6),
               Text(
                 '${model.createdDate.formatDateMMMDYYY()}  ·  ${model.createdDate.getTimeInAmAndPm()}',
                 style: TextStyle(
@@ -191,20 +195,20 @@ class _MetaCard extends StatelessWidget {
             value: cfg.typeLabel,
             valueColor: cfg.accent,
           ),
-          Divider(height: 1, color: AppColors.border, indent: 12.w),
+          Divider(height: 1, color: AppColors.border, indent: 48),
           _MetaRow(
             icon: Icons.calendar_today_rounded,
             label: 'Received',
             value: model.createdDate.formatDateMMMDYYY(),
           ),
-          Divider(height: 1, color: AppColors.border, indent: 12.w),
+          Divider(height: 1, color: AppColors.border, indent: 48),
           _MetaRow(
             icon: Icons.timer_outlined,
             label: 'Time',
             value: model.createdDate.getTimeInAmAndPm(),
           ),
           if (model.source.isNotEmpty) ...[
-            Divider(height: 1, color: AppColors.border, indent: 12.w),
+            Divider(height: 1, color: AppColors.border, indent: 48),
             _MetaRow(
               icon: Icons.send_rounded,
               label: 'Source',
@@ -231,19 +235,19 @@ class _MetaRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.4.h),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
           Container(
-            width: 8.w,
-            height: 8.w,
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
               color: AppColors.bgBase,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 3.5.w, color: AppColors.textMuted),
+            child: Icon(icon, size: 14, color: AppColors.textMuted),
           ),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Text(label,
               style: TextStyle(
                   fontSize: 11.rf,
@@ -270,8 +274,8 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 3.5.w, color: AppColors.textMuted),
-        SizedBox(width: 2.w),
+        Icon(icon, size: 14, color: AppColors.textMuted),
+        const SizedBox(width: 8),
         Text(
           label.toUpperCase(),
           style: TextStyle(
@@ -330,138 +334,3 @@ _NotifCfg _notifConfig(NotificationModel model) {
           typeLabel: 'Notice');
   }
 }
-
-
-// ── Screen ─────────────────────────────────────────────────────────────────────
-
-// class NotificationDetails extends StatelessWidget {
-//   final NotificationModel model;
-//   const NotificationDetails({super.key, required this.model});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       backgroundColor: AppColors.bgBase,
-//       appBar: _buildAppBar(context),
-//       body: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           // ── Meta banner ───────────────────────────────────────
-//           Container(
-//             width: double.infinity,
-//             color: AppColors.surface,
-//             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
-//             child: Row(
-//               children: [
-//                 Container(
-//                   width: 8.w,
-//                   height: 8.w,
-//                   decoration: BoxDecoration(
-//                       color: AppColors.tealLight, shape: BoxShape.circle),
-//                   child: Icon(Icons.access_time_rounded,
-//                       size: 3.5.w, color: AppColors.teal),
-//                 ),
-//                 SizedBox(width: 2.5.w),
-//                 Text(
-//                   '${model.createdDate.formatDateMMMDYYY()}  ·  ${model.createdDate.getTimeInAmAndPm()}',
-//                   style: TextStyle(
-//                       fontSize: 10.rf,
-//                       color: AppColors.textSecondary,
-//                       fontWeight: FontWeight.w500),
-//                 ),
-//               ],
-//             ),
-//           ),
-//           Divider(height: 1, thickness: 1, color: AppColors.border),
-
-//           // ── Body ──────────────────────────────────────────────
-//           Expanded(
-//             child: SingleChildScrollView(
-//               physics: const BouncingScrollPhysics(),
-//               padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.5.h),
-//               child: Column(
-//                 crossAxisAlignment: CrossAxisAlignment.start,
-//                 children: [
-//                   // Sectional header
-//                   SectionLabel(title: "Title"),
-//                   SizedBox(height: 1.5.h),
-//                   // Title
-//                   Text(
-//                     model.title,
-//                     style: TextStyle(
-//                       fontSize: 13.rf,
-//                       fontWeight: FontWeight.w600,
-//                       color: AppColors.textPrimary,
-//                       height: 1.3,
-//                       letterSpacing: -0.3,
-//                     ),
-//                   ),
-//                   SizedBox(height: 5.h),
-
-//                   SectionLabel(title: "Message"),
-//                   SizedBox(height: 1.5.h),
-
-//                   // Details body
-//                   Text(
-//                     model.details,
-//                     style: TextStyle(
-//                       fontSize: 12.rf,
-//                       color: AppColors.textSecondary,
-//                       fontWeight: FontWeight.w400,
-//                       height: 1.7,
-//                     ),
-//                   ),
-//                   SizedBox(height: 4.h),
-//                 ],
-//               ),
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-
-//   PreferredSizeWidget _buildAppBar(BuildContext context) {
-//     return AppBar(
-//       backgroundColor: AppColors.surface,
-
-//       scrolledUnderElevation: 0,
-//       centerTitle: true,
-//       titleSpacing: 0,
-//       leading: Padding(
-//         padding: EdgeInsets.only(left: 3.w),
-//         child: GestureDetector(
-//           onTap: () => Navigator.pop(context),
-//           child: Container(
-//             width: 9.w,
-//             height: 9.w,
-//             decoration: BoxDecoration(
-//               color: AppColors.bgBase,
-//               shape: BoxShape.circle,
-//               border: Border.all(color: AppColors.border),
-
-//             ),
-//             child: Icon(Icons.arrow_back_ios_new_rounded,
-//                 color: AppColors.textPrimary, size: 4.w),
-//           ),
-//         ),
-//       ),
-//       title: Column(
-//         children: [
-//           Text('NOTIFICATION',
-//               style: TextStyle(
-//                   fontWeight: FontWeight.w800,
-//                   fontSize: 10.rf,
-//                   color: AppColors.textPrimary,
-//                   letterSpacing: 2.5)),
-//           Text('Details',
-//               style: TextStyle(
-//                   fontSize: 8.rf,
-//                   color: AppColors.textSecondary,
-//                   fontWeight: FontWeight.w400,
-//                   letterSpacing: 0.5)),
-//         ],
-//       ),
-//     );
-//   }
-// }

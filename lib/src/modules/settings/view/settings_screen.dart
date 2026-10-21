@@ -27,7 +27,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../common/widgets/loading_widget.dart';
@@ -55,459 +54,461 @@ class SettingsScreen extends ConsumerWidget {
             onBackPressed: () => Navigator.pop(context),
           ),
           body: SafeArea(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: EdgeInsets.symmetric(horizontal: 5.w),
-              child: Column(
-                children: [
-                  SizedBox(height: 2.h),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 16),
 
-                  // ── Profile header ────────────────────────────
-                  StreamBuilder(
-                    stream: settingsController.residentStream,
-                    builder: (context, snapshot) {
-                      if (snapshot.hasData) {
-                        final user = EstateUser.fromMap(
-                          snapshot.data!.docs.first.data()
-                              as Map<String, dynamic>,
-                        );
-                        return _ProfileHeader(user: user);
-                      }
-                      return const _ProfileHeaderShimmer();
-                    },
-                  ),
-
-                  SizedBox(height: 3.h),
-                  SizedBox(height: 3.h),
-
-                  // ── General settings ──────────────────────────
-                  SectionLabel(title: 'ACCOUNT'),
-                  SizedBox(height: 1.2.h),
-                  _SettingsCard(
-                    items: [
-                      _SettingsItem(
-                        icon: Icons.person_outline_rounded,
-                        label: 'Account Information',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => AccountInformationDetails(
-                              user: ref.read(userProvider).user.value!,
-                            ),
-                          ),
-                        ),
-                      ),
-                      _SettingsItem(
-                        icon: Icons.lock_outline_rounded,
-                        label: 'Change Password',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => ChangePasswordScreen()),
-                        ),
-                      ),
-                      _SettingsItem(
-                        icon: Icons.pin_outlined,
-                        label: 'Passcode Lock',
-                        onTap: () async {
-                          final service = ref.read(passcodeServiceProvider);
-                          final isEnabled = await service.isPasscodeEnabled();
-                          if (!context.mounted) return;
-                          if (isEnabled) {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const PasscodeVerifyGateScreen(),
-                              ),
+                      // ── Profile header ────────────────────────────
+                      StreamBuilder(
+                        stream: settingsController.residentStream,
+                        builder: (context, snapshot) {
+                          if (snapshot.hasData) {
+                            final user = EstateUser.fromMap(
+                              snapshot.data!.docs.first.data()
+                                  as Map<String, dynamic>,
                             );
-                          } else {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const PasscodeLandingScreen(),
-                              ),
-                            );
+                            return _ProfileHeader(user: user);
                           }
+                          return const _ProfileHeaderShimmer();
                         },
                       ),
-                      if (ref
-                              .watch(estateProvider)
-                              .estate
-                              .valueOrNull
-                              ?.isAutomatedPayments ??
-                          false)
-                        _SettingsItem(
-                          icon: Icons.home_work_outlined,
-                          label: 'Property Details',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const PropertyDetailsScreen(),
+
+                      const SizedBox(height: 24),
+
+                      // ── General settings ──────────────────────────
+                      const SectionLabel(title: 'ACCOUNT'),
+                      const SizedBox(height: 10),
+                      _SettingsCard(
+                        items: [
+                          _SettingsItem(
+                            icon: Icons.person_outline_rounded,
+                            label: 'Account Information',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => AccountInformationDetails(
+                                  user: ref.read(userProvider).user.value!,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      _SettingsItem(
-                        icon: Icons.rule_rounded,
-                        label: 'Facility Rules',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const FacilityRulesScreen(),
+                          _SettingsItem(
+                            icon: Icons.lock_outline_rounded,
+                            label: 'Change Password',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                  builder: (_) => ChangePasswordScreen()),
+                            ),
                           ),
-                        ),
-                      ),
-                      _SettingsItem(
-                        icon: Icons.call_outlined,
-                        label: 'Estate Contact',
-                        onTap: () {
-                          final estate =
-                              ref.read(estateProvider).estate.valueOrNull;
-                          if (estate != null) {
-                            showModalBottomSheet(
-                              context: context,
-                              backgroundColor: Colors.transparent,
-                              isScrollControlled: true,
-                              builder: (context) {
-                                return Container(
-                                  padding: EdgeInsets.fromLTRB(
-                                      5.w,
-                                      2.h,
-                                      5.w,
-                                      MediaQuery.of(context).padding.bottom +
-                                          2.5.h),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.vertical(
-                                        top: Radius.circular(28)),
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 44,
-                                        height: 4,
-                                        decoration: BoxDecoration(
-                                          color: Colors.grey.shade300,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                      ),
-                                      SizedBox(height: 2.5.h),
-                                      Container(
-                                        width: 56,
-                                        height: 56,
-                                        decoration: BoxDecoration(
-                                          color: AppColors.teal
-                                              .withValues(alpha: 0.1),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(Icons.support_agent_rounded,
-                                            color: AppColors.teal, size: 28),
-                                      ),
-                                      SizedBox(height: 1.5.h),
-                                      Text(
-                                        'Estate Support',
-                                        style: TextStyle(
-                                          fontSize: 15.rf,
-                                          fontWeight: FontWeight.w800,
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      ),
-                                      SizedBox(height: 0.4.h),
-                                      Text(
-                                        'Tap a contact method below to reach management',
-                                        style: TextStyle(
-                                          fontSize: 11.rf,
-                                          color: AppColors.textSecondary,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      SizedBox(height: 2.5.h),
-                                      Builder(
-                                        builder: (context) {
-                                          final displayEmail =
-                                              estate.useNormalContactDetails
-                                                  ? estate.email
-                                                  : estate.contactEmail;
-                                          final displayPhone =
-                                              estate.useNormalContactDetails
-                                                  ? estate.phoneNumber
-                                                  : estate.contactPhone;
-
-                                          final hasEmail = displayEmail !=
-                                                  null &&
-                                              displayEmail.trim().isNotEmpty;
-                                          final hasPhone = displayPhone !=
-                                                  null &&
-                                              displayPhone.trim().isNotEmpty;
-
-                                          if (!hasEmail && !hasPhone) {
-                                            return Padding(
-                                              padding: EdgeInsets.symmetric(
-                                                  vertical: 2.h),
-                                              child: Text(
-                                                'No contact details provided for this estate.',
-                                                style: TextStyle(
-                                                    fontSize: 12.rf,
-                                                    color: AppColors
-                                                        .textSecondary),
-                                              ),
-                                            );
-                                          }
-
-                                          return Column(
-                                            children: [
-                                              if (hasEmail)
-                                                _ContactCard(
-                                                  icon: Icons
-                                                      .alternate_email_rounded,
-                                                  label: 'Email Support',
-                                                  value: displayEmail.trim(),
-                                                  actionIcon:
-                                                      Icons.open_in_new_rounded,
-                                                  onTap: () => launchUrl(Uri.parse(
-                                                      'mailto:${displayEmail.trim()}')),
-                                                ),
-                                              if (hasEmail && hasPhone)
-                                                SizedBox(height: 1.5.h),
-                                              if (hasPhone)
-                                                _ContactCard(
-                                                  icon: Icons
-                                                      .phone_in_talk_rounded,
-                                                  label: 'Phone Support',
-                                                  value: displayPhone.trim(),
-                                                  actionIcon: estate
-                                                          .isContactPhoneWhatsApp
-                                                      ? Icons
-                                                          .chat_bubble_outline_rounded
-                                                      : Icons.call_rounded,
-                                                  onTap: () {
-                                                    if (estate
-                                                        .isContactPhoneWhatsApp) {
-                                                      showModalBottomSheet(
-                                                        context: context,
-                                                        backgroundColor:
-                                                            Colors.white,
-                                                        shape:
-                                                            const RoundedRectangleBorder(
-                                                          borderRadius:
-                                                              BorderRadius.vertical(
-                                                                  top: Radius
-                                                                      .circular(
-                                                                          24)),
-                                                        ),
-                                                        builder: (ctx) {
-                                                          return SafeArea(
-                                                            child: Padding(
-                                                              padding: EdgeInsets
-                                                                  .symmetric(
-                                                                      horizontal:
-                                                                          4.w,
-                                                                      vertical:
-                                                                          2.h),
-                                                              child: Column(
-                                                                mainAxisSize:
-                                                                    MainAxisSize
-                                                                        .min,
-                                                                children: [
-                                                                  Container(
-                                                                    width: 40,
-                                                                    height: 4,
-                                                                    decoration:
-                                                                        BoxDecoration(
-                                                                      color: Colors
-                                                                          .grey
-                                                                          .shade300,
-                                                                      borderRadius:
-                                                                          BorderRadius.circular(
-                                                                              10),
-                                                                    ),
-                                                                  ),
-                                                                  SizedBox(
-                                                                      height:
-                                                                          2.h),
-                                                                  ListTile(
-                                                                    shape: RoundedRectangleBorder(
-                                                                        borderRadius:
-                                                                            BorderRadius.circular(14)),
-                                                                    tileColor: AppColors
-                                                                        .teal
-                                                                        .withValues(
-                                                                            alpha:
-                                                                                0.06),
-                                                                    leading: Icon(
-                                                                        Icons
-                                                                            .phone_rounded,
-                                                                        color: AppColors
-                                                                            .teal),
-                                                                    title: const Text(
-                                                                        'Call Number',
-                                                                        style: TextStyle(
-                                                                            fontWeight:
-                                                                                FontWeight.w700)),
-                                                                    subtitle: Text(
-                                                                        displayPhone
-                                                                            .trim(),
-                                                                        style: TextStyle(
-                                                                            fontSize:
-                                                                                11.rf)),
-                                                                    trailing: const Icon(
-                                                                        Icons
-                                                                            .arrow_forward_ios_rounded,
-                                                                        size:
-                                                                            14),
-                                                                    onTap: () {
-                                                                      Navigator
-                                                                          .pop(
-                                                                              ctx);
-                                                                      launchUrl(
-                                                                          Uri.parse(
-                                                                              'tel:${displayPhone.trim()}'));
-                                                                    },
-                                                                  ),
-                                                                  SizedBox(
-                                                                      height:
-                                                                          1.h),
-                                                                  ListTile(
-                                                                    shape: RoundedRectangleBorder(
-                                                                        borderRadius:
-                                                                            BorderRadius.circular(14)),
-                                                                    tileColor: const Color(
-                                                                            0xFF25D366)
-                                                                        .withValues(
-                                                                            alpha:
-                                                                                0.08),
-                                                                    leading: const FaIcon(
-                                                                        FontAwesomeIcons
-                                                                            .whatsapp,
-                                                                        color: Color(
-                                                                            0xFF25D366)),
-                                                                    title: const Text(
-                                                                        'Chat on WhatsApp',
-                                                                        style: TextStyle(
-                                                                            fontWeight:
-                                                                                FontWeight.w700)),
-                                                                    subtitle:
-                                                                        const Text(
-                                                                            'Instant chat with estate desk'),
-                                                                    trailing: const Icon(
-                                                                        Icons
-                                                                            .arrow_forward_ios_rounded,
-                                                                        size:
-                                                                            14),
-                                                                    onTap: () {
-                                                                      Navigator
-                                                                          .pop(
-                                                                              ctx);
-                                                                      String cleanNumber = displayPhone
-                                                                          .trim()
-                                                                          .replaceAll(
-                                                                              RegExp(r'[^\d+]'),
-                                                                              '');
-                                                                      if (cleanNumber
-                                                                          .startsWith(
-                                                                              '+')) {
-                                                                        cleanNumber =
-                                                                            cleanNumber.substring(1);
-                                                                      } else if (cleanNumber.startsWith(
-                                                                              '0') &&
-                                                                          cleanNumber.length ==
-                                                                              11) {
-                                                                        cleanNumber =
-                                                                            '234${cleanNumber.substring(1)}';
-                                                                      }
-                                                                      launchUrl(
-                                                                          Uri.parse(
-                                                                              'https://wa.me/$cleanNumber'));
-                                                                    },
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                            ),
-                                                          );
-                                                        },
-                                                      );
-                                                    } else {
-                                                      launchUrl(Uri.parse(
-                                                          'tel:${displayPhone.trim()}'));
-                                                    }
-                                                  },
-                                                ),
-                                            ],
-                                          );
-                                        },
-                                      ),
-                                    ],
+                          _SettingsItem(
+                            icon: Icons.pin_outlined,
+                            label: 'Passcode Lock',
+                            onTap: () async {
+                              final service = ref.read(passcodeServiceProvider);
+                              final isEnabled = await service.isPasscodeEnabled();
+                              if (!context.mounted) return;
+                              if (isEnabled) {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const PasscodeVerifyGateScreen(),
                                   ),
                                 );
-                              },
-                            );
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12)),
-                                content: const Text(
-                                    'Estate details not available yet.'),
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 2.h),
-
-                  // ── More section ──────────────────────────────
-                  SectionLabel(title: 'MORE'),
-                  SizedBox(height: 1.2.h),
-                  _SettingsCard(
-                    items: [
-                      _SettingsItem(
-                        icon: Icons.gavel_rounded,
-                        label: 'Terms of Service & Privacy Policy',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const TermsOfServiceScreen(isReadOnly: true),
+                              } else {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const PasscodeLandingScreen(),
+                                  ),
+                                );
+                              }
+                            },
                           ),
-                        ),
+                          if (ref
+                                  .watch(estateProvider)
+                                  .estate
+                                  .valueOrNull
+                                  ?.isAutomatedPayments ??
+                              false)
+                            _SettingsItem(
+                              icon: Icons.home_work_outlined,
+                              label: 'Property Details',
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const PropertyDetailsScreen(),
+                                ),
+                              ),
+                            ),
+                          _SettingsItem(
+                            icon: Icons.rule_rounded,
+                            label: 'Facility Rules',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const FacilityRulesScreen(),
+                              ),
+                            ),
+                          ),
+                          _SettingsItem(
+                            icon: Icons.call_outlined,
+                            label: 'Estate Contact',
+                            onTap: () {
+                              final estate =
+                                  ref.read(estateProvider).estate.valueOrNull;
+                              if (estate != null) {
+                                showModalBottomSheet(
+                                  context: context,
+                                  backgroundColor: Colors.transparent,
+                                  isScrollControlled: true,
+                                  constraints: const BoxConstraints(maxWidth: 540),
+                                  builder: (context) {
+                                    return Container(
+                                      padding: EdgeInsets.fromLTRB(
+                                          16,
+                                          16,
+                                          16,
+                                          MediaQuery.of(context).padding.bottom +
+                                              20),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.vertical(
+                                            top: Radius.circular(28)),
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 44,
+                                            height: 4,
+                                            decoration: BoxDecoration(
+                                              color: Colors.grey.shade300,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 20),
+                                          Container(
+                                            width: 56,
+                                            height: 56,
+                                            decoration: BoxDecoration(
+                                              color: AppColors.teal
+                                                  .withValues(alpha: 0.1),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(Icons.support_agent_rounded,
+                                                color: AppColors.teal, size: 28),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            'Estate Support',
+                                            style: TextStyle(
+                                              fontSize: 15.rf,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppColors.textPrimary,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            'Tap a contact method below to reach management',
+                                            style: TextStyle(
+                                              fontSize: 11.rf,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          const SizedBox(height: 20),
+                                          Builder(
+                                            builder: (context) {
+                                              final displayEmail =
+                                                  estate.useNormalContactDetails
+                                                      ? estate.email
+                                                      : estate.contactEmail;
+                                              final displayPhone =
+                                                  estate.useNormalContactDetails
+                                                      ? estate.phoneNumber
+                                                      : estate.contactPhone;
+
+                                              final hasEmail = displayEmail !=
+                                                      null &&
+                                                  displayEmail.trim().isNotEmpty;
+                                              final hasPhone = displayPhone !=
+                                                      null &&
+                                                  displayPhone.trim().isNotEmpty;
+
+                                              if (!hasEmail && !hasPhone) {
+                                                return Padding(
+                                                  padding: const EdgeInsets.symmetric(
+                                                      vertical: 16),
+                                                  child: Text(
+                                                    'No contact details provided for this estate.',
+                                                    style: TextStyle(
+                                                        fontSize: 12.rf,
+                                                        color: AppColors
+                                                            .textSecondary),
+                                                  ),
+                                                );
+                                              }
+
+                                              return Column(
+                                                children: [
+                                                  if (hasEmail)
+                                                    _ContactCard(
+                                                      icon: Icons
+                                                          .alternate_email_rounded,
+                                                      label: 'Email Support',
+                                                      value: displayEmail.trim(),
+                                                      actionIcon:
+                                                          Icons.open_in_new_rounded,
+                                                      onTap: () => launchUrl(Uri.parse(
+                                                          'mailto:${displayEmail.trim()}')),
+                                                    ),
+                                                  if (hasEmail && hasPhone)
+                                                    const SizedBox(height: 12),
+                                                  if (hasPhone)
+                                                    _ContactCard(
+                                                      icon: Icons
+                                                          .phone_in_talk_rounded,
+                                                      label: 'Phone Support',
+                                                      value: displayPhone.trim(),
+                                                      actionIcon: estate
+                                                              .isContactPhoneWhatsApp
+                                                          ? Icons
+                                                              .chat_bubble_outline_rounded
+                                                          : Icons.call_rounded,
+                                                      onTap: () {
+                                                        if (estate
+                                                            .isContactPhoneWhatsApp) {
+                                                          showModalBottomSheet(
+                                                            context: context,
+                                                            backgroundColor:
+                                                                Colors.white,
+                                                            constraints: const BoxConstraints(maxWidth: 540),
+                                                            shape:
+                                                                const RoundedRectangleBorder(
+                                                              borderRadius:
+                                                                  BorderRadius.vertical(
+                                                                      top: Radius
+                                                                          .circular(
+                                                                              24)),
+                                                            ),
+                                                            builder: (ctx) {
+                                                              return SafeArea(
+                                                                child: Padding(
+                                                                  padding: const EdgeInsets
+                                                                      .symmetric(
+                                                                          horizontal:
+                                                                              16,
+                                                                          vertical:
+                                                                              16),
+                                                                  child: Column(
+                                                                    mainAxisSize:
+                                                                        MainAxisSize
+                                                                            .min,
+                                                                    children: [
+                                                                      Container(
+                                                                        width: 40,
+                                                                        height: 4,
+                                                                        decoration:
+                                                                            BoxDecoration(
+                                                                          color: Colors
+                                                                              .grey
+                                                                              .shade300,
+                                                                          borderRadius:
+                                                                              BorderRadius.circular(
+                                                                                  10),
+                                                                        ),
+                                                                      ),
+                                                                      const SizedBox(height: 16),
+                                                                      ListTile(
+                                                                        shape: RoundedRectangleBorder(
+                                                                            borderRadius:
+                                                                                BorderRadius.circular(14)),
+                                                                        tileColor: AppColors
+                                                                            .teal
+                                                                            .withValues(
+                                                                                alpha:
+                                                                                    0.06),
+                                                                        leading: Icon(
+                                                                            Icons
+                                                                                .phone_rounded,
+                                                                            color: AppColors
+                                                                                .teal),
+                                                                        title: const Text(
+                                                                            'Call Number',
+                                                                            style: TextStyle(
+                                                                                fontWeight:
+                                                                                    FontWeight.w700)),
+                                                                        subtitle: Text(
+                                                                            displayPhone
+                                                                                .trim(),
+                                                                            style: TextStyle(
+                                                                                fontSize:
+                                                                                    11.rf)),
+                                                                        trailing: const Icon(
+                                                                            Icons
+                                                                                .arrow_forward_ios_rounded,
+                                                                            size:
+                                                                                14),
+                                                                        onTap: () {
+                                                                          Navigator
+                                                                              .pop(
+                                                                                  ctx);
+                                                                          launchUrl(
+                                                                              Uri.parse(
+                                                                                  'tel:${displayPhone.trim()}'));
+                                                                        },
+                                                                      ),
+                                                                      const SizedBox(height: 8),
+                                                                      ListTile(
+                                                                        shape: RoundedRectangleBorder(
+                                                                            borderRadius:
+                                                                                BorderRadius.circular(14)),
+                                                                        tileColor: const Color(
+                                                                                0xFF25D366)
+                                                                            .withValues(
+                                                                                alpha:
+                                                                                    0.08),
+                                                                        leading: const FaIcon(
+                                                                            FontAwesomeIcons
+                                                                                .whatsapp,
+                                                                            color: Color(
+                                                                                0xFF25D366)),
+                                                                        title: const Text(
+                                                                            'Chat on WhatsApp',
+                                                                            style: TextStyle(
+                                                                                fontWeight:
+                                                                                    FontWeight.w700)),
+                                                                        subtitle:
+                                                                            const Text(
+                                                                                'Instant chat with estate desk'),
+                                                                        trailing: const Icon(
+                                                                            Icons
+                                                                                .arrow_forward_ios_rounded,
+                                                                            size:
+                                                                                14),
+                                                                        onTap: () {
+                                                                          Navigator
+                                                                              .pop(
+                                                                                  ctx);
+                                                                          String cleanNumber = displayPhone
+                                                                              .trim()
+                                                                              .replaceAll(
+                                                                                  RegExp(r'[^\d+]'),
+                                                                                  '');
+                                                                          if (cleanNumber
+                                                                              .startsWith(
+                                                                                  '+')) {
+                                                                            cleanNumber =
+                                                                                cleanNumber.substring(1);
+                                                                          } else if (cleanNumber.startsWith(
+                                                                                  '0') &&
+                                                                              cleanNumber.length ==
+                                                                                  11) {
+                                                                            cleanNumber =
+                                                                                '234${cleanNumber.substring(1)}';
+                                                                          }
+                                                                          launchUrl(
+                                                                              Uri.parse(
+                                                                                  'https://wa.me/$cleanNumber'));
+                                                                        },
+                                                                      ),
+                                                                    ],
+                                                                  ),
+                                                                ),
+                                                              );
+                                                            },
+                                                          );
+                                                        } else {
+                                                          launchUrl(Uri.parse(
+                                                              'tel:${displayPhone.trim()}'));
+                                                        }
+                                                      },
+                                                    ),
+                                                ],
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12)),
+                                    content: const Text(
+                                        'Estate details not available yet.'),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ],
                       ),
-                      _SettingsItem(
-                        icon: Icons.star_outline_rounded,
-                        label: 'Rate Us',
-                        onTap: () async {
-                          final launchString =
-                              Uri.parse('https://filter.com.ng');
-                          try {
-                            if (!await canLaunchUrl(launchString)) {
-                              await launchUrl(launchString);
-                            }
-                          } catch (e) {
-                            print(e);
-                          }
-                        },
+
+                      const SizedBox(height: 16),
+
+                      // ── More section ──────────────────────────────
+                      const SectionLabel(title: 'MORE'),
+                      const SizedBox(height: 10),
+                      _SettingsCard(
+                        items: [
+                          _SettingsItem(
+                            icon: Icons.gavel_rounded,
+                            label: 'Terms of Service & Privacy Policy',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const TermsOfServiceScreen(isReadOnly: true),
+                              ),
+                            ),
+                          ),
+                          _SettingsItem(
+                            icon: Icons.star_outline_rounded,
+                            label: 'Rate Us',
+                            onTap: () async {
+                              final launchString =
+                                  Uri.parse('https://filter.com.ng');
+                              try {
+                                if (!await canLaunchUrl(launchString)) {
+                                  await launchUrl(launchString);
+                                }
+                              } catch (e) {
+                                print(e);
+                              }
+                            },
+                          ),
+                        ],
                       ),
+
+                      const SizedBox(height: 16),
+
+                      // ── Danger zone ───────────────────────────────
+                      const SectionLabel(title: 'SESSION'),
+                      const SizedBox(height: 10),
+                      _SettingsCard(
+                        items: [
+                          _SettingsItem(
+                            icon: Icons.logout_rounded,
+                            label: 'Log Out',
+                            isDestructive: true,
+                            onTap: () => authNotifier.signOut(),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 32),
+                      const _ContactUsFooter(),
+                      const SizedBox(height: 32),
                     ],
                   ),
-
-                  SizedBox(height: 2.h),
-
-                  // ── Danger zone ───────────────────────────────
-                  SectionLabel(title: 'SESSION'),
-                  SizedBox(height: 1.2.h),
-                  _SettingsCard(
-                    items: [
-                      _SettingsItem(
-                        icon: Icons.logout_rounded,
-                        label: 'Log Out',
-                        isDestructive: true,
-                        onTap: () => authNotifier.signOut(),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 4.h),
-                  const _ContactUsFooter(),
-                  SizedBox(height: 4.h),
-                ],
+                ),
               ),
             ),
           ),
@@ -534,19 +535,18 @@ class _ProfileHeader extends ConsumerWidget {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(vertical: 2.5.h, horizontal: 4.w),
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
-        //
       ),
       child: Column(
         children: [
           // Avatar
           Container(
-            width: 12.h,
-            height: 12.h,
+            width: 96,
+            height: 96,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.teal, width: 2.5),
@@ -562,7 +562,7 @@ class _ProfileHeader extends ConsumerWidget {
                   : _AvatarFallback(),
             ),
           ),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
           Text(
             user.name,
             style: TextStyle(
@@ -572,7 +572,7 @@ class _ProfileHeader extends ConsumerWidget {
                 letterSpacing: -0.2),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 0.5.h),
+          const SizedBox(height: 4),
           Text(
             user.address,
             style: TextStyle(
@@ -582,7 +582,7 @@ class _ProfileHeader extends ConsumerWidget {
             textAlign: TextAlign.center,
           ),
           if (planAsync.hasValue && planAsync.valueOrNull != null) ...[
-            SizedBox(height: 0.8.h),
+            const SizedBox(height: 6),
             Text(
               planName,
               style: TextStyle(
@@ -603,7 +603,7 @@ class _AvatarFallback extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: AppColors.tealLight,
-      child: Icon(Icons.person_rounded, size: 10.w, color: AppColors.teal),
+      child: Icon(Icons.person_rounded, size: 40, color: AppColors.teal),
     );
   }
 }
@@ -615,12 +615,11 @@ class _ProfileHeaderShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(vertical: 2.5.h, horizontal: 4.w),
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
-        //
       ),
       child: Column(
         children: [
@@ -628,29 +627,29 @@ class _ProfileHeaderShimmer extends StatelessWidget {
             baseColor: Colors.grey.shade200,
             highlightColor: Colors.grey.shade50,
             child: Container(
-                width: 12.h,
-                height: 12.h,
+                width: 96,
+                height: 96,
                 decoration: const BoxDecoration(
                     color: Colors.white, shape: BoxShape.circle)),
           ),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
           Shimmer.fromColors(
             baseColor: Colors.grey.shade200,
             highlightColor: Colors.grey.shade50,
             child: Container(
                 height: 16,
-                width: 40.w,
+                width: 160,
                 decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8))),
           ),
-          SizedBox(height: 0.8.h),
+          const SizedBox(height: 6),
           Shimmer.fromColors(
             baseColor: Colors.grey.shade200,
             highlightColor: Colors.grey.shade50,
             child: Container(
                 height: 12,
-                width: 28.w,
+                width: 112,
                 decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(6))),
@@ -674,7 +673,6 @@ class _SettingsCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-        //
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -685,8 +683,8 @@ class _SettingsCard extends StatelessWidget {
               Divider(
                   height: 1,
                   thickness: 1,
-                  indent: 16.w,
-                  endIndent: 4.w,
+                  indent: 64,
+                  endIndent: 16,
                   color: AppColors.border),
           ],
         ],
@@ -719,17 +717,17 @@ class _SettingsItem extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
             // Icon bubble
             Container(
-              width: 9.w,
-              height: 9.w,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-              child: Icon(icon, color: iconColor, size: 4.5.w),
+              child: Icon(icon, color: iconColor, size: 18),
             ),
-            SizedBox(width: 3.5.w),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(label,
                   style: TextStyle(
@@ -741,7 +739,7 @@ class _SettingsItem extends StatelessWidget {
                 color: isDestructive
                     ? AppColors.statusError.withValues(alpha: 0.5)
                     : AppColors.textMuted,
-                size: 5.w),
+                size: 20),
           ],
         ),
       ),
@@ -785,17 +783,17 @@ class _SettingsToggleItemState extends ConsumerState<_SettingsToggleItem> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(
         children: [
           Container(
-            width: 9.w,
-            height: 9.w,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
                 color: AppColors.tealLight, shape: BoxShape.circle),
-            child: Icon(widget.icon, color: AppColors.teal, size: 4.5.w),
+            child: Icon(widget.icon, color: AppColors.teal, size: 18),
           ),
-          SizedBox(width: 3.5.w),
+          const SizedBox(width: 14),
           Expanded(
             child: Text(
               widget.label,
@@ -870,7 +868,7 @@ class _ContactUsFooterState extends State<_ContactUsFooter> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Padding(
-        padding: EdgeInsets.symmetric(vertical: 2.h),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Center(
           child: LoadingWidget.small(
             color: AppColors.primary,
@@ -903,11 +901,11 @@ class _ContactUsFooterState extends State<_ContactUsFooter> {
               letterSpacing: 0.5,
             ),
           ),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
           Wrap(
             alignment: WrapAlignment.center,
-            spacing: 4.w,
-            runSpacing: 1.h,
+            spacing: 16,
+            runSpacing: 8,
             children: [
               if (facebook?.isNotEmpty ?? false)
                 _SocialIcon(
@@ -957,7 +955,7 @@ class _ContactUsFooterState extends State<_ContactUsFooter> {
                 ),
             ],
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
         ],
         Text(
           version,
@@ -1032,7 +1030,7 @@ class _ContactCard extends StatelessWidget {
         },
         borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: const Color(0xFFF8FAFC),
             borderRadius: BorderRadius.circular(16),
@@ -1049,7 +1047,7 @@ class _ContactCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: AppColors.teal, size: 22),
               ),
-              SizedBox(width: 3.5.w),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1062,7 +1060,7 @@ class _ContactCard extends StatelessWidget {
                         color: AppColors.textSecondary,
                       ),
                     ),
-                    SizedBox(height: 0.2.h),
+                    const SizedBox(height: 2),
                     Text(
                       value,
                       style: TextStyle(

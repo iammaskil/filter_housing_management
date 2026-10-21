@@ -20,7 +20,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 import 'access_card_visual.dart';
@@ -202,7 +201,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         action: canShowAddButton
             ? [
                 Padding(
-                  padding: EdgeInsets.only(right: 3.w),
+                  padding: const EdgeInsets.only(right: 12),
                   child: IconButton(
                     icon: Container(
                       padding: const EdgeInsets.all(6),
@@ -246,10 +245,10 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
           feature: FeatureName.accessCards,
           isMember: ref.read(isMemberProvider),
           child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.5.h),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
+              constraints: const BoxConstraints(maxWidth: 680),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -265,41 +264,47 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                         isBlocked: true,
                       ),
                     ),
-                    SizedBox(height: 3.h),
+                    const SizedBox(height: 24),
                   ] else if (carouselCards.isNotEmpty && _carouselController != null) ...[
-                    SizedBox(
-                      height: 26.h,
-                      child: PageView.builder(
-                        controller: _carouselController!,
-                        itemCount: carouselCards.length,
-                        onPageChanged: (index) {
-                          setState(() {
-                            _selectedCardId = carouselCards[index].id;
-                          });
-                        },
-                        itemBuilder: (context, index) {
-                          final card = carouselCards[index];
-                          final cardBlocked = card.isBlacklisted ||
-                              (card.status == CardRequestStatus.issued &&
-                                  !card.isActive);
-                          return Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 1.5.w),
-                            child: Hero(
-                              tag: 'card_visual_${card.id}',
-                              child: AccessCardVisual(
-                                request: card,
-                                targetName: targetName,
-                                targetType: targetType,
-                                imageUrl: imageUrl,
-                                isBlocked: cardBlocked,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final cardWidth = constraints.maxWidth;
+                        final cardHeight = cardWidth / 1.586;
+                        return SizedBox(
+                          height: cardHeight,
+                          child: PageView.builder(
+                            controller: _carouselController!,
+                            itemCount: carouselCards.length,
+                            onPageChanged: (index) {
+                              setState(() {
+                                _selectedCardId = carouselCards[index].id;
+                              });
+                            },
+                            itemBuilder: (context, index) {
+                              final card = carouselCards[index];
+                              final cardBlocked = card.isBlacklisted ||
+                                  (card.status == CardRequestStatus.issued &&
+                                      !card.isActive);
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                child: Hero(
+                                  tag: 'card_visual_${card.id}',
+                                  child: AccessCardVisual(
+                                    request: card,
+                                    targetName: targetName,
+                                    targetType: targetType,
+                                    imageUrl: imageUrl,
+                                    isBlocked: cardBlocked,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      },
                     ),
                     if (carouselCards.length > 1) ...[
-                      SizedBox(height: 1.5.h),
+                      const SizedBox(height: 12),
                       Center(
                         child: SmoothPageIndicator(
                           controller: _carouselController!,
@@ -314,7 +319,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                         ),
                       ),
                     ],
-                    SizedBox(height: 3.h),
+                    const SizedBox(height: 24),
                   ],
 
                   // 2. Status hero card
@@ -327,10 +332,10 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
 
                   // 2b. Blacklisted Callout Notice
                   if (isBlacklisted) ...[
-                    SizedBox(height: 2.h),
+                    const SizedBox(height: 16),
                     Container(
                       width: double.infinity,
-                      padding: EdgeInsets.all(4.w),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEF2F2),
                         borderRadius: BorderRadius.circular(16),
@@ -347,7 +352,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                             child: const Icon(Icons.block_rounded,
                                 color: Color(0xFFDC2626), size: 20),
                           ),
-                          SizedBox(width: 3.w),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,7 +365,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                                     color: const Color(0xFF991B1B),
                                   ),
                                 ),
-                                SizedBox(height: 0.3.h),
+                                const SizedBox(height: 4),
                                 Text(
                                   'This access card has been permanently prohibited and cannot be reactivated.',
                                   style: TextStyle(
@@ -379,11 +384,11 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
 
                   // 2c. Request Timeline (Only rendered on active processing cards)
                   if (isProcessingState) ...[
-                    SizedBox(height: 2.h),
+                    const SizedBox(height: 16),
                     _RequestTimeline(request: request),
                   ],
 
-                  SizedBox(height: 3.h),
+                  const SizedBox(height: 24),
 
                   // 3. Action Area
                   _buildActionArea(
@@ -405,7 +410,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                       isAutomatedPayments,
                       isTargetMaxedOut,
                       targetNonBlacklistedCount),
-                  SizedBox(height: 4.h),
+                  const SizedBox(height: 32),
                 ],
               ),
             ),
@@ -450,11 +455,11 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                       context, ref, controller, request.id),
               icon: const Icon(Icons.delete_outline_rounded),
               label: Padding(
-                padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   'Delete Card Record',
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 12.rf,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -481,7 +486,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
       if (!canRequest) {
         return Container(
           width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.2.h),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
@@ -499,7 +504,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 child: Icon(Icons.credit_card_off_rounded,
                     color: Colors.grey.shade400, size: 18),
               ),
-              SizedBox(width: 3.w),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   inv == null || inv.availableCards == 0
@@ -508,7 +513,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                           ? 'Card requests are currently closed by estate management.'
                           : 'No cards currently available.'),
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 11.rf,
                     color: Colors.grey.shade500,
                     height: 1.3,
                   ),
@@ -543,7 +548,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                   : () => _confirmReject(context, ref, controller, request.id),
             ),
           ),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Expanded(
             child: AppButton.solid(
               text: isAutomatedPayments ? 'Approve & Pay' : 'Approve',
@@ -568,10 +573,10 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               expiresAt: request.expiresAt!,
               isAutomatedPayments: isAutomatedPayments,
             ),
-            SizedBox(height: 2.h),
+            const SizedBox(height: 16),
           ],
           Container(
-            padding: EdgeInsets.all(5.w),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
@@ -586,20 +591,20 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                       children: [
                         Icon(Icons.receipt_long_rounded,
                             color: _kAmber, size: 18),
-                        SizedBox(width: 2.w),
+                        const SizedBox(width: 8),
                         Text('Card Processing Fee',
                             style: TextStyle(
-                                fontSize: 12.sp, color: Colors.grey.shade600)),
+                                fontSize: 12.rf, color: Colors.grey.shade600)),
                       ],
                     ),
                     Text(cardPriceLabel,
                         style: TextStyle(
-                            fontSize: 16.sp,
+                            fontSize: 16.rf,
                             fontWeight: FontWeight.w800,
                             color: _kTextPrimary)),
                   ],
                 ),
-                SizedBox(height: 3.h),
+                const SizedBox(height: 20),
                 if (isAutomatedPayments)
                   AppButton.solid(
                     text: 'Pay Now',
@@ -612,7 +617,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 if (!isAutomatedPayments)
                   Container(
                     width: double.infinity,
-                    padding: EdgeInsets.all(4.w),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF0FDF4),
                       borderRadius: BorderRadius.circular(16),
@@ -632,7 +637,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                               child: const Icon(Icons.storefront_rounded,
                                   color: Color(0xFF15803D), size: 18),
                             ),
-                            SizedBox(width: 3.w),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -640,16 +645,16 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                                   Text(
                                     'Office Collection & Payment',
                                     style: TextStyle(
-                                      fontSize: 11.5.sp,
+                                      fontSize: 12.rf,
                                       fontWeight: FontWeight.w700,
                                       color: const Color(0xFF166534),
                                     ),
                                   ),
-                                  SizedBox(height: 0.2.h),
+                                  const SizedBox(height: 2),
                                   Text(
                                     'Card reserved for office pickup',
                                     style: TextStyle(
-                                      fontSize: 9.5.sp,
+                                      fontSize: 10.rf,
                                       color: const Color(0xFF15803D),
                                     ),
                                   ),
@@ -658,11 +663,11 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                             ),
                           ],
                         ),
-                        SizedBox(height: 1.5.h),
+                        const SizedBox(height: 12),
                         Text(
                           'Please ensure estate management is available before visiting the office to complete payment and collect your card.',
                           style: TextStyle(
-                            fontSize: 10.5.sp,
+                            fontSize: 11.rf,
                             color: const Color(0xFF14532D),
                             height: 1.45,
                           ),
@@ -673,7 +678,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               ],
             ),
           ),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -684,12 +689,12 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               icon: const Icon(Icons.close_rounded, size: 18),
               label: Text(
                 'Cancel Request',
-                style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 12.rf, fontWeight: FontWeight.w600),
               ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _kRed,
                 side: const BorderSide(color: Color(0xFFFCA5A5)),
-                padding: EdgeInsets.symmetric(vertical: 1.4.h),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14)),
@@ -704,7 +709,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
     if (isPaid || isPendingPayment && !isPrincipalViewing) {
       return Container(
         width: double.infinity,
-        padding: EdgeInsets.all(5.w),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _kBlue.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(16),
@@ -713,21 +718,21 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         child: Row(
           children: [
             Container(
-              width: 3.h + 12,
-              height: 3.h + 12,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: _kBlue.withValues(alpha: 0.12),
               ),
-              child: Icon(Icons.hourglass_top_rounded,
-                  color: _kBlue, size: 3.h * 0.55),
+              child: const Icon(Icons.hourglass_top_rounded,
+                  color: _kBlue, size: 18),
             ),
-            SizedBox(width: 3.w),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Your card request is being processed. You will be notified when it is ready for collection.',
                 style: TextStyle(
-                    color: const Color(0xFF1E3A8A), fontSize: 11.sp, height: 1.4),
+                    color: const Color(0xFF1E3A8A), fontSize: 11.rf, height: 1.4),
               ),
             ),
           ],
@@ -752,21 +757,22 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         blockLabel = 'Card is permanently blacklisted';
       } else if (!isPrincipalViewing &&
           isBlocked &&
-          primaryBlockReason == 'no_longer_in_unit')
+          primaryBlockReason == 'no_longer_in_unit') {
         blockLabel = 'Not allowed - not in unit';
-      else if (!isPrincipalViewing &&
+      } else if (!isPrincipalViewing &&
           isBlocked &&
-          primaryBlockReason == 'principal_blacklist')
+          primaryBlockReason == 'principal_blacklist') {
         blockLabel = 'Not allowed - blocked by principal';
-      else if (!isPrincipalViewing &&
+      } else if (!isPrincipalViewing &&
           isBlocked &&
-          primaryBlockReason == 'member_restriction')
+          primaryBlockReason == 'member_restriction') {
         blockLabel = 'Not allowed - restricted by principal';
+      }
 
       return Column(
         children: [
           Container(
-            padding: EdgeInsets.all(4.w),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
@@ -791,22 +797,22 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                         color: isBlocked ? AppColors.error : AppColors.statusSuccess,
                       ),
                     ),
-                    SizedBox(width: 3.w),
+                    const SizedBox(width: 12),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Card Access',
                             style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 13.sp,
+                                fontSize: 13.rf,
                                 color: _kTextPrimary)),
-                        SizedBox(height: 0.4.h),
+                        const SizedBox(height: 4),
                         Text(blockLabel,
                             style: TextStyle(
                                 color: isBlocked
                                     ? AppColors.error
                                     : AppColors.statusSuccess,
-                                fontSize: 11.sp)),
+                                fontSize: 11.rf)),
                       ],
                     ),
                   ],
@@ -833,7 +839,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               ],
             ),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           if (isPrincipalViewing && !isBlacklisted) ...[
             SizedBox(
               width: double.infinity,
@@ -844,26 +850,26 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                         context, ref, controller, request.id),
                 icon: const Icon(Icons.block_flipped, size: 18),
                 label: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0.2.h),
+                  padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Text('Blacklist Card Permanently',
                       style: TextStyle(
-                          fontSize: 12.sp, fontWeight: FontWeight.w700)),
+                          fontSize: 12.rf, fontWeight: FontWeight.w700)),
                 ),
                 style: ElevatedButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: Colors.grey.shade800,
                   elevation: 0,
-                  padding: EdgeInsets.symmetric(vertical: 1.6.h),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16)),
                 ),
               ),
             ),
-            SizedBox(height: 1.h),
+            const SizedBox(height: 8),
           ],
 
           if ((isBlocked || isBlacklisted) && isPrincipalViewing) ...[
-            SizedBox(height: 1.5.h),
+            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: TextButton.icon(
@@ -873,10 +879,10 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                         context, ref, controller, request.id),
                 icon: const Icon(Icons.delete_outline_rounded),
                 label: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text('Delete Card Record',
                       style: TextStyle(
-                          fontSize: 12.sp, fontWeight: FontWeight.w700)),
+                          fontSize: 12.rf, fontWeight: FontWeight.w700)),
                 ),
                 style: TextButton.styleFrom(
                   foregroundColor: const Color(0xFFEF4444),
@@ -981,175 +987,177 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         backgroundColor: Colors.white,
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // ── Icon ──
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [AppColors.primary, AppColors.navyMid],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-                child: const Icon(Icons.schedule_rounded,
-                    color: Colors.white, size: 32),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Set access hours?',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                  letterSpacing: 0.2,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Limit when ${widget.targetName}\'s card is active — perfect for staff shifts, school schedules, or specific visit windows.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                  height: 1.55,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  // ── Skip ──
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        showDialog(
-                          context: context,
-                          builder: (confirmCtx) => ManagerActionConfirmDialog(
-                            title: 'PROCEED WITHOUT SCHEDULE?',
-                            subtitle: 'Dependent Access Card',
-                            description:
-                                'Do you want to proceed without setting hours?',
-                            confirmText: 'Yes',
-                            cancelText: 'No',
-                            onConfirm: () async {
-                              _showCardRequestBottomSheetDirect(
-                                context,
-                                ref,
-                                controller,
-                                false,
-                                cardPriceLabel,
-                              );
-                            },
-                          ),
-                        );
-                      },
-                      child: Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: AppColors.bgBase,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Skip',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // ── Icon ──
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [AppColors.primary, AppColors.navyMid],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  // ── Set Hours ──
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () async {
-                        Navigator.pop(ctx);
-                        if (!context.mounted) return;
-
-                        // Open the schedule picker
-                        final schedule =
-                            await Navigator.of(context).push<DependentSchedule>(
-                          MaterialPageRoute(
-                            fullscreenDialog: true,
-                            builder: (_) => DependentScheduleScreen(
-                              dependentName: widget.targetName,
-                              onSave: (sched) async {
-                                final isDisabling = sched.allowedDays.isEmpty &&
-                                    sched.startTime == '00:00';
-                                if (!isDisabling) {
-                                  await controller.updateDependentSchedule(
-                                    dependentId: widget.targetId,
-                                    scheduleEnabled: true,
-                                    allowedDays: sched.allowedDays,
-                                    startTime: sched.startTime,
-                                    endTime: sched.endTime,
-                                  );
-                                }
+                  child: const Icon(Icons.schedule_rounded,
+                      color: Colors.white, size: 32),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Set access hours?',
+                  style: TextStyle(
+                    fontSize: 17.rf,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Limit when ${widget.targetName}\'s card is active — perfect for staff shifts, school schedules, or specific visit windows.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.rf,
+                    color: AppColors.textSecondary,
+                    height: 1.55,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    // ── Skip ──
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          showDialog(
+                            context: context,
+                            builder: (confirmCtx) => ManagerActionConfirmDialog(
+                              title: 'PROCEED WITHOUT SCHEDULE?',
+                              subtitle: 'Dependent Access Card',
+                              description:
+                                  'Do you want to proceed without setting hours?',
+                              confirmText: 'Yes',
+                              cancelText: 'No',
+                              onConfirm: () async {
+                                _showCardRequestBottomSheetDirect(
+                                  context,
+                                  ref,
+                                  controller,
+                                  false,
+                                  cardPriceLabel,
+                                );
                               },
                             ),
+                          );
+                        },
+                        child: Container(
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.bgBase,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
                           ),
-                        );
-
-                        if (!context.mounted) return;
-
-                        // If user went back without applying, abort the request
-                        if (schedule == null) return;
-
-                        // Open card preview modal sheet now that schedule has been set and saved
-                        _showCardRequestBottomSheetDirect(
-                          context,
-                          ref,
-                          controller,
-                          false,
-                          cardPriceLabel,
-                        );
-                      },
-                      child: Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-
-                            colors: [
-                              AppColors.primary,
-                              AppColors.tealDark,
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Set Hours',
+                          child: Center(
+                            child: Text(
+                              'Skip',
                               style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                fontSize: 13.rf,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
                               ),
                             ),
-                            SizedBox(width: 6),
-                            Icon(Icons.arrow_forward_rounded,
-                                color: Colors.white, size: 16),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 12),
+                    // ── Set Hours ──
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          if (!context.mounted) return;
+
+                          // Open the schedule picker
+                          final schedule =
+                              await Navigator.of(context).push<DependentSchedule>(
+                            MaterialPageRoute(
+                              fullscreenDialog: true,
+                              builder: (_) => DependentScheduleScreen(
+                                dependentName: widget.targetName,
+                                onSave: (sched) async {
+                                  final isDisabling = sched.allowedDays.isEmpty &&
+                                      sched.startTime == '00:00';
+                                  if (!isDisabling) {
+                                    await controller.updateDependentSchedule(
+                                      dependentId: widget.targetId,
+                                      scheduleEnabled: true,
+                                      allowedDays: sched.allowedDays,
+                                      startTime: sched.startTime,
+                                      endTime: sched.endTime,
+                                    );
+                                  }
+                                },
+                              ),
+                            ),
+                          );
+
+                          if (!context.mounted) return;
+
+                          // If user went back without applying, abort the request
+                          if (schedule == null) return;
+
+                          // Open card preview modal sheet now that schedule has been set and saved
+                          _showCardRequestBottomSheetDirect(
+                            context,
+                            ref,
+                            controller,
+                            false,
+                            cardPriceLabel,
+                          );
+                        },
+                        child: Container(
+                          height: 48,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                AppColors.primary,
+                                AppColors.tealDark,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Set Hours',
+                                style: TextStyle(
+                                  fontSize: 13.rf,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.arrow_forward_rounded,
+                                  color: Colors.white, size: 16),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1354,7 +1362,7 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(4.5.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -1371,7 +1379,7 @@ class _StatusCard extends StatelessWidget {
             ),
             child: Icon(statusIcon, color: statusColor, size: 24),
           ),
-          SizedBox(width: 3.5.w),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1379,27 +1387,27 @@ class _StatusCard extends StatelessWidget {
                 Text(
                   'STATUS',
                   style: TextStyle(
-                    fontSize: 10.sp,
+                    fontSize: 10.rf,
                     fontWeight: FontWeight.w700,
                     color: Colors.grey.shade500,
                     letterSpacing: 0.6,
                   ),
                 ),
-                SizedBox(height: 0.4.h),
+                const SizedBox(height: 4),
                 Text(
                   statusText,
                   style: TextStyle(
-                    fontSize: 14.5.sp,
+                    fontSize: 15.rf,
                     fontWeight: FontWeight.w800,
                     color: _kTextPrimary,
                   ),
                 ),
                 if (requestedOn != null) ...[
-                  SizedBox(height: 0.6.h),
+                  const SizedBox(height: 4),
                   Text(
                     'Requested ${DateFormat('d MMM yyyy').format(requestedOn!)}',
                     style: TextStyle(
-                      fontSize: 10.5.sp,
+                      fontSize: 11.rf,
                       color: Colors.grey.shade500,
                       fontWeight: FontWeight.w500,
                     ),
@@ -1539,8 +1547,6 @@ class _CardExpiryCountdownState extends State<_CardExpiryCountdown> {
 
 // ── Request Timeline ─────────────────────────────────────────────────────────
 
-// ── Request Timeline ─────────────────────────────────────────────────────────
-
 class _RequestTimeline extends StatelessWidget {
   final AccessCardRequest request;
   const _RequestTimeline({required this.request});
@@ -1581,7 +1587,7 @@ class _RequestTimeline extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(4.5.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
@@ -1596,7 +1602,7 @@ class _RequestTimeline extends StatelessWidget {
               Text(
                 'PROCESSING PROGRESS',
                 style: TextStyle(
-                  fontSize: 9.5.sp,
+                  fontSize: 10.rf,
                   fontWeight: FontWeight.w800,
                   color: Colors.grey.shade500,
                   letterSpacing: 0.8,
@@ -1611,7 +1617,7 @@ class _RequestTimeline extends StatelessWidget {
                 child: Text(
                   'Step $currentStep of ${steps.length}',
                   style: TextStyle(
-                    fontSize: 10.sp,
+                    fontSize: 10.rf,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
                   ),
@@ -1619,7 +1625,7 @@ class _RequestTimeline extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 2.5.h),
+          const SizedBox(height: 20),
 
           // Stepper Node Row
           Row(
@@ -1640,7 +1646,7 @@ class _RequestTimeline extends StatelessWidget {
             ],
           ),
 
-          SizedBox(height: 2.2.h),
+          const SizedBox(height: 16),
 
           // Live Callout Box
           Container(
@@ -1661,7 +1667,7 @@ class _RequestTimeline extends StatelessWidget {
                       Text(
                         statusTitle,
                         style: TextStyle(
-                          fontSize: 11.5.sp,
+                          fontSize: 12.rf,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
                         ),
@@ -1670,7 +1676,7 @@ class _RequestTimeline extends StatelessWidget {
                       Text(
                         statusDesc,
                         style: TextStyle(
-                          fontSize: 10.sp,
+                          fontSize: 10.rf,
                           color: Colors.grey.shade700,
                         ),
                       ),
@@ -1733,7 +1739,7 @@ class _RequestTimeline extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 9.5.sp,
+            fontSize: 10.rf,
             fontWeight: isActive || isCompleted ? FontWeight.bold : FontWeight.w500,
             color: isActive
                 ? AppColors.primary
@@ -1800,232 +1806,242 @@ class __CardRequestModalContentState extends State<_CardRequestModalContent> {
     final isMemberSelf = widget.isSelf && widget.targetType == 'member';
     final isLoading = widget.controller.isLoading || _isSubmitting;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.bgBase,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Handle bar
-            Center(
-              child: Container(
-                width: 12.w,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            SizedBox(height: 2.h),
-
-            // Header title
-            Text(
-              'REQUEST ACCESS CARD',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12.rf,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: 2,
-              ),
-            ),
-            SizedBox(height: 0.5.h),
-            Text(
-              'Confirm your card request',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 9.rf,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            SizedBox(height: 2.5.h),
-
-            // Compact cardholder info row
-            Container(
-              padding: EdgeInsets.all(4.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.bgBase,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            MediaQuery.viewInsetsOf(context).bottom + 24,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Handle bar
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      image: widget.imageUrl != null && widget.imageUrl!.isNotEmpty
-                          ? DecorationImage(
-                              image: NetworkImage(widget.imageUrl!),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                    ),
-                    child: (widget.imageUrl == null || widget.imageUrl!.isEmpty)
-                        ? Icon(Icons.person_rounded,
-                            color: AppColors.primary, size: 24)
-                        : null,
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.targetName,
-                          style: TextStyle(
-                            fontSize: 12.rf,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.targetType[0].toUpperCase() + widget.targetType.substring(1),
-                          style: TextStyle(
-                            fontSize: 9.rf,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                    ),
-                    child: Icon(Icons.nfc_rounded,
-                        color: AppColors.primary, size: 20),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: 1.5.h),
-
-            // Member Info Notice OR Processing Fee Container
-            if (isMemberSelf)
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade300),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      color: Colors.grey.shade700,
-                      size: 20,
-                    ),
-                    SizedBox(width: 3.w),
-                    Expanded(
-                      child: Text(
-                        'Your request will be sent to the principal for approval before your card will be sent.',
-                        style: TextStyle(
-                          fontSize: 9.5.rf,
-                          color: Colors.grey.shade700,
-                          height: 1.4,
-                          fontWeight: FontWeight.w500,
+                const SizedBox(height: 16),
+
+                // Header title
+                Text(
+                  'REQUEST ACCESS CARD',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.rf,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    letterSpacing: 2,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Confirm your card request',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 9.rf,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Compact cardholder info row
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          image: widget.imageUrl != null && widget.imageUrl!.isNotEmpty
+                              ? DecorationImage(
+                                  image: NetworkImage(widget.imageUrl!),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
                         ),
+                        child: (widget.imageUrl == null || widget.imageUrl!.isEmpty)
+                            ? Icon(Icons.person_rounded,
+                                color: AppColors.primary, size: 24)
+                            : null,
                       ),
-                    ),
-                  ],
-                ),
-              )
-            else
-              // Processing Fee Container
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.primary.withValues(alpha: 0.1),
-                          ),
-                          child: Icon(Icons.receipt_long_rounded, color: AppColors.primary, size: 18),
-                        ),
-                        SizedBox(width: 3.w),
-                        Column(
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Processing Fee',
+                              widget.targetName,
                               style: TextStyle(
-                                fontSize: 11.rf,
+                                fontSize: 12.rf,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
+                            const SizedBox(height: 2),
                             Text(
-                              'Generated upon confirmation',
+                              widget.targetType[0].toUpperCase() + widget.targetType.substring(1),
                               style: TextStyle(
-                                fontSize: 8.5.rf,
+                                fontSize: 9.rf,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.textSecondary,
                               ),
                             ),
                           ],
                         ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                        ),
+                        child: Icon(Icons.nfc_rounded,
+                            color: AppColors.primary, size: 20),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Member Info Notice OR Processing Fee Container
+                if (isMemberSelf)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          color: Colors.grey.shade700,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Your request will be sent to the principal for approval before your card will be sent.',
+                            style: TextStyle(
+                              fontSize: 9.5.rf,
+                              color: Colors.grey.shade700,
+                              height: 1.4,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                    Text(
-                      widget.cardPriceLabel,
-                      style: TextStyle(
-                        fontSize: 15.rf,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
+                  )
+                else
+                  // Processing Fee Container
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
                     ),
-                  ],
-                ),
-              ),
-            SizedBox(height: 3.h),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.primary.withValues(alpha: 0.1),
+                              ),
+                              child: Icon(Icons.receipt_long_rounded, color: AppColors.primary, size: 18),
+                            ),
+                            const SizedBox(width: 12),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Processing Fee',
+                                  style: TextStyle(
+                                    fontSize: 11.rf,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'Generated upon confirmation',
+                                  style: TextStyle(
+                                    fontSize: 8.5.rf,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        Text(
+                          widget.cardPriceLabel,
+                          style: TextStyle(
+                            fontSize: 15.rf,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 24),
 
-            // Submit Button
-            AppButton.solid(
-              text: 'Confirm Request',
-              icon: isLoading ? null : const Icon(Icons.check_circle_outline_rounded, color: Colors.white, size: 18),
-              isLoading: isLoading,
-              onPressed: isLoading
-                  ? null
-                  : () async {
-                      setState(() => _isSubmitting = true);
-                      try {
-                        await widget.onConfirm();
-                      } finally {
-                        if (mounted) setState(() => _isSubmitting = false);
-                      }
-                      if (context.mounted) Navigator.pop(context);
-                    },
+                // Submit Button
+                AppButton.solid(
+                  text: 'Confirm Request',
+                  icon: isLoading ? null : const Icon(Icons.check_circle_outline_rounded, color: Colors.white, size: 18),
+                  isLoading: isLoading,
+                  onPressed: isLoading
+                      ? null
+                      : () async {
+                          setState(() => _isSubmitting = true);
+                          try {
+                            await widget.onConfirm();
+                          } finally {
+                            if (mounted) setState(() => _isSubmitting = false);
+                          }
+                          if (context.mounted) Navigator.pop(context);
+                        },
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -5,7 +5,6 @@ import 'package:filter_housing_management_app/src/common/widgets/section_label.d
 import 'package:filter_housing_management_app/src/modules/complaints/view/complaint_chat_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:sizer/sizer.dart';
 
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -63,14 +62,14 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
           ),
           borderRadius: BorderRadius.circular(10),
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 1.h),
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── Icon bubble ──────────────────────────────────
                 Container(
-                  width: 10.5.w,
-                  height: 10.5.w,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
                     color: AppColors.tealLight,
                     shape: BoxShape.circle,
@@ -79,14 +78,14 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                   child: Center(
                     child: SvgPicture.asset(
                       AppAssets.complaints,
-                      width: 4.w,
-                      height: 4.w,
+                      width: 18,
+                      height: 18,
                       colorFilter:
                           ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                     ),
                   ),
                 ),
-                SizedBox(width: 3.w),
+                const SizedBox(width: 12),
 
                 // ── Content ──────────────────────────────────────
                 Expanded(
@@ -114,7 +113,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                                   complaint.lastSenderId !=
                                       FirebaseAuth.instance.currentUser?.uid)
                                 Container(
-                                  margin: EdgeInsets.only(top: 0.5.h),
+                                  margin: const EdgeInsets.only(top: 4),
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: Colors.red,
@@ -134,26 +133,26 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                         ],
                       ),
                       if (conversations.isNotEmpty) ...[
-                        SizedBox(height: 0.3.h),
+                        const SizedBox(height: 3),
                         Row(
                           children: [
                             if (conversations.first.voiceNoteUrl != null &&
                                 conversations.first.voiceNoteUrl!.isNotEmpty) ...[
                               Icon(
                                 Icons.mic,
-                                size: 4.w,
+                                size: 16,
                                 color: AppColors.textMuted,
                               ),
-                              SizedBox(width: 1.w),
+                              const SizedBox(width: 4),
                             ],
                             if (conversations.first.imageUrls.isNotEmpty ||
                                 conversations.first.imageUrl.isNotEmpty) ...[
                               Icon(
                                 Icons.photo,
-                                size: 4.w,
+                                size: 16,
                                 color: AppColors.textMuted,
                               ),
-                              SizedBox(width: 1.w),
+                              const SizedBox(width: 4),
                             ],
                             Expanded(
                               child: Text(
@@ -175,24 +174,24 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                           ],
                         ),
                       ],
-                      SizedBox(height: 0.6.h),
+                      const SizedBox(height: 6),
                       Row(
                         children: [
                           Text(
                             'STATUS:',
                             style: TextStyle(
-                                fontSize: 12.sp,
+                                fontSize: 10.rf,
                                 color: AppColors.textMuted,
                                 fontWeight: FontWeight.w800),
                           ),
-                          SizedBox(width: 1.5.w),
+                          const SizedBox(width: 6),
                           Container(
                               width: 4,
                               height: 4,
                               decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: AppColors.textMuted)),
-                          SizedBox(width: 1.5.w),
+                          const SizedBox(width: 6),
                           buildStatusWidget(complaint.status),
                           const Spacer(),
                           Text(
@@ -200,7 +199,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                                 ? conversations.first.createdAt.getTimeInAmAndPm()
                                 : complaint.createdAt.getTimeInAmAndPm(),
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 10.rf,
                               color: AppColors.textMuted,
                               fontWeight: FontWeight.w500,
                             ),
@@ -213,9 +212,9 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
 
                 // ── Chevron ──────────────────────────────────────
                 Padding(
-                  padding: EdgeInsets.only(top: 0.8.h),
+                  padding: const EdgeInsets.only(top: 6),
                   child: Icon(Icons.chevron_right_rounded,
-                      size: 5.w, color: AppColors.textMuted),
+                      size: 20, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -225,7 +224,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
 
       if (i != complaints.length - 1) {
         children
-            .add(FadingDivider(horizontalPadding: 0, verticalPadding: 0.3.h));
+            .add(FadingDivider(horizontalPadding: 0, verticalPadding: 2));
       }
     }
 
@@ -245,14 +244,14 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
       children: [
         SectionLabel(title: widget.date),
         Container(
-          margin: EdgeInsets.only(bottom: 1.8.h, top: 0.5.h),
+          margin: const EdgeInsets.only(bottom: 14, top: 4),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.border),
           ),
           padding:
-              EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -262,9 +261,9 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                   child: GestureDetector(
                     onTap: () => setState(() => _isExpanded = !_isExpanded),
                     child: Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 2.5.w, vertical: 0.5.h),
-                      margin: EdgeInsets.only(bottom: 0.3.h),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      margin: const EdgeInsets.only(bottom: 4),
                       decoration: BoxDecoration(
                         color: AppColors.teal.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(20),
@@ -280,7 +279,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                               color: AppColors.teal,
                             ),
                           ),
-                          SizedBox(width: 0.8.w),
+                          const SizedBox(width: 4),
                           Icon(
                             _isExpanded
                                 ? Icons.keyboard_arrow_up_rounded
@@ -299,13 +298,13 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
               // ── Overflow count ───────────────────────────────
               if (!_isExpanded && hasMore)
                 Padding(
-                  padding: EdgeInsets.only(top: 0.8.h),
+                  padding: const EdgeInsets.only(top: 6),
                   child: Center(
                     child: GestureDetector(
                       onTap: () => setState(() => _isExpanded = !_isExpanded),
                       child: Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 3.w, vertical: 0.7.h),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF4F7FB),
                           borderRadius: BorderRadius.circular(20),

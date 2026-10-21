@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:sizer/sizer.dart';
 
 class LoadingTileWidget extends StatelessWidget {
   const LoadingTileWidget({
@@ -12,7 +11,7 @@ class LoadingTileWidget extends StatelessWidget {
     return SingleChildScrollView(
        physics: const BouncingScrollPhysics(),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 5.w),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
             children: List.generate(
           10,

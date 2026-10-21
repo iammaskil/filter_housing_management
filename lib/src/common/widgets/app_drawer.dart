@@ -20,7 +20,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:sizer/sizer.dart';
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
 const _kDrawerBg = Color(0xFFF4F7FB);
@@ -63,7 +62,7 @@ class AppDrawer extends ConsumerWidget {
     final isAccessCardsFeatureOn = estateFeatures?.accessCards ?? true;
     final accessCardsEnabled = isAccessCardsFeatureOn && !accessCardsLocked;
 
-    final drawerWidth = 82.w.clamp(280.0, 350.0);
+    final drawerWidth = (MediaQuery.sizeOf(context).width * 0.82).clamp(280.0, 350.0);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 10, 0, 10),

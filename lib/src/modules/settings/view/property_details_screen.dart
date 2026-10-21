@@ -5,7 +5,6 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_hero_car
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sizer/sizer.dart';
 
 class PropertyDetailsScreen extends ConsumerWidget {
   const PropertyDetailsScreen({super.key});
@@ -22,105 +21,115 @@ class PropertyDetailsScreen extends ConsumerWidget {
         onBackPressed: () => Navigator.pop(context),
       ),
       body: SafeArea(
-        child: planAsync.when(
-          loading: () => const _Skeleton(),
-          error: (_, __) => _MessageState(
-            icon: Icons.cloud_off_rounded,
-            color: AppColors.statusError,
-            title: 'Couldn\'t load your plan',
-            message: 'Check your connection and try again.',
-            actionLabel: 'Retry',
-            onAction: () => ref.invalidate(myHousingPlanProvider),
-          ),
-          data: (plan) {
-            if (plan == null) {
-              return _MessageState(
-                icon: Icons.home_work_outlined,
-                color: AppColors.primary,
-                title: 'No housing plan yet',
-                message: 'Once the estate manager assigns you to a plan, its details will show up here.',
-              );
-            }
-
-            final features = plan.extraFeatures;
-            final tileWidth = (100.w - 10.w - 3.w) / 2;
-
-            return RefreshIndicator(
-              color: AppColors.primary,
-              onRefresh: () async => ref.invalidate(myHousingPlanProvider),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 5.h),
-                children: [
-                  _HeroCard(planName: plan.planName, propertyType: plan.propertyType),
-                  SizedBox(height: 1.8.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _StatTile(
-                          icon: Icons.bed_rounded,
-                          value: plan.bedroomCount,
-                          label: plan.bedroomCount == 1 ? 'Bedroom' : 'Bedrooms',
-                        ),
-                      ),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: _StatTile(
-                          icon: Icons.bathtub_rounded,
-                          value: plan.bathroomCount,
-                          label: plan.bathroomCount == 1 ? 'Bathroom' : 'Bathrooms',
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (features.isNotEmpty) ...[
-                    SizedBox(height: 3.h),
-                    Row(
-                      children: [
-                        Text(
-                          'Extra features',
-                          style: TextStyle(
-                            fontSize: 13.rf,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                        SizedBox(width: 2.w),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '${features.length}',
-                            style: TextStyle(
-                              fontSize: 10.rf,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 1.4.h),
-                    Wrap(
-                      spacing: 3.w,
-                      runSpacing: 1.4.h,
-                      children: [
-                        for (final f in features)
-                          SizedBox(
-                            width: tileWidth,
-                            child: _FeatureTile(name: f.name, count: f.count),
-                          ),
-                      ],
-                    ),
-                  ],
-                ],
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: planAsync.when(
+              loading: () => const _Skeleton(),
+              error: (_, __) => _MessageState(
+                icon: Icons.cloud_off_rounded,
+                color: AppColors.statusError,
+                title: 'Couldn\'t load your plan',
+                message: 'Check your connection and try again.',
+                actionLabel: 'Retry',
+                onAction: () => ref.invalidate(myHousingPlanProvider),
               ),
-            );
-          },
+              data: (plan) {
+                if (plan == null) {
+                  return _MessageState(
+                    icon: Icons.home_work_outlined,
+                    color: AppColors.primary,
+                    title: 'No housing plan yet',
+                    message: 'Once the estate manager assigns you to a plan, its details will show up here.',
+                  );
+                }
+
+                final features = plan.extraFeatures;
+
+                return RefreshIndicator(
+                  color: AppColors.primary,
+                  onRefresh: () async => ref.invalidate(myHousingPlanProvider),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final tileWidth = (constraints.maxWidth - 32 - 12) / 2;
+
+                      return ListView(
+                        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                        children: [
+                          _HeroCard(planName: plan.planName, propertyType: plan.propertyType),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _StatTile(
+                                  icon: Icons.bed_rounded,
+                                  value: plan.bedroomCount,
+                                  label: plan.bedroomCount == 1 ? 'Bedroom' : 'Bedrooms',
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _StatTile(
+                                  icon: Icons.bathtub_rounded,
+                                  value: plan.bathroomCount,
+                                  label: plan.bathroomCount == 1 ? 'Bathroom' : 'Bathrooms',
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (features.isNotEmpty) ...[
+                            const SizedBox(height: 24),
+                            Row(
+                              children: [
+                                Text(
+                                  'Extra features',
+                                  style: TextStyle(
+                                    fontSize: 13.rf,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textPrimary,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '${features.length}',
+                                    style: TextStyle(
+                                      fontSize: 10.rf,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: [
+                                for (final f in features)
+                                  SizedBox(
+                                    width: tileWidth,
+                                    child: _FeatureTile(name: f.name, count: f.count),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -159,7 +168,7 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(4.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
@@ -176,7 +185,7 @@ class _StatTile extends StatelessWidget {
             ),
             child: Icon(icon, size: 22, color: AppColors.primary),
           ),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,7 +199,7 @@ class _StatTile extends StatelessWidget {
                     color: AppColors.textPrimary,
                   ),
                 ),
-                SizedBox(height: 0.2.h),
+                const SizedBox(height: 2),
                 Text(
                   label,
                   maxLines: 1,
@@ -245,7 +254,7 @@ class _FeatureTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.4.h),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -262,7 +271,7 @@ class _FeatureTile extends StatelessWidget {
             ),
             child: Icon(_featureIcon(name), size: 18, color: AppColors.primary),
           ),
-          SizedBox(width: 2.5.w),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               name,
@@ -277,7 +286,7 @@ class _FeatureTile extends StatelessWidget {
             ),
           ),
           if (count > 1) ...[
-            SizedBox(width: 1.5.w),
+            const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
@@ -323,7 +332,7 @@ class _MessageState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10.w),
+        padding: const EdgeInsets.symmetric(horizontal: 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -333,9 +342,9 @@ class _MessageState extends StatelessWidget {
                 color: color.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 9.w, color: color),
+              child: Icon(icon, size: 36, color: color),
             ),
-            SizedBox(height: 2.2.h),
+            const SizedBox(height: 18),
             Text(
               title,
               textAlign: TextAlign.center,
@@ -345,7 +354,7 @@ class _MessageState extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
             ),
-            SizedBox(height: 0.8.h),
+            const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
@@ -356,7 +365,7 @@ class _MessageState extends StatelessWidget {
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
-              SizedBox(height: 2.4.h),
+              const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: onAction,
                 style: FilledButton.styleFrom(
@@ -405,24 +414,24 @@ class _SkeletonState extends State<_Skeleton> with SingleTickerProviderStateMixi
     return FadeTransition(
       opacity: Tween(begin: 0.45, end: 1.0).animate(_c),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 0),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
         child: Column(
           children: [
-            _box(20.h),
-            SizedBox(height: 1.8.h),
+            _box(160),
+            const SizedBox(height: 14),
             Row(
               children: [
-                Expanded(child: _box(9.h)),
-                SizedBox(width: 3.w),
-                Expanded(child: _box(9.h)),
+                Expanded(child: _box(72)),
+                const SizedBox(width: 12),
+                Expanded(child: _box(72)),
               ],
             ),
-            SizedBox(height: 3.h),
+            const SizedBox(height: 24),
             Row(
               children: [
-                Expanded(child: _box(7.h)),
-                SizedBox(width: 3.w),
-                Expanded(child: _box(7.h)),
+                Expanded(child: _box(56)),
+                const SizedBox(width: 12),
+                Expanded(child: _box(56)),
               ],
             ),
           ],

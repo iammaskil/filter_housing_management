@@ -1,16 +1,15 @@
-import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'dart:io';
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
+import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:sizer/sizer.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -79,67 +78,72 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
-      appBar: CustomAppBar(
+      appBar: const CustomAppBar(
           title: 'ADD DEPENDENT', subtitle: 'Access Card Management'),
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Info Banner ──────────────────────────────
-                                SizedBox(height: 3.h),
-
-                // ── Photo Picker ─────────────────────────────
-                _buildSectionLabel('Profile Photo', required: true),
-                SizedBox(height: 1.5.h),
-                Center(
-                    child:
-                        _PhotoPicker(imageFile: _imageFile, onTap: _pickImage)),
-                SizedBox(height: 3.5.h),
-
-                // ── Fields ───────────────────────────────────
-                _buildSectionLabel('Personal Details', required: false),
-                SizedBox(height: 1.5.h),
-                _FieldCard(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AppTextFormField(
-                      title: 'Full Name',
-                      hint: 'e.g. John Doe Jr.',
-                      controller: _nameController,
-                      prefixIcon: Icon(Icons.person_outline_rounded,
-                          color: AppColors.textMuted, size: 20),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Please enter a name'
-                          : null,
+                    const SizedBox(height: 16),
+
+                    // ── Photo Picker ─────────────────────────────
+                    _buildSectionLabel('Profile Photo', required: true),
+                    const SizedBox(height: 12),
+                    Center(
+                        child:
+                            _PhotoPicker(imageFile: _imageFile, onTap: _pickImage)),
+                    const SizedBox(height: 24),
+
+                    // ── Fields ───────────────────────────────────
+                    _buildSectionLabel('Personal Details', required: false),
+                    const SizedBox(height: 12),
+                    _FieldCard(
+                      children: [
+                        AppTextFormField(
+                          title: 'Full Name',
+                          hint: 'e.g. John Doe Jr.',
+                          controller: _nameController,
+                          prefixIcon: Icon(Icons.person_outline_rounded,
+                              color: AppColors.textMuted, size: 20),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Please enter a name'
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        AppTextFormField(
+                          title: 'Relationship / Role',
+                          hint: 'e.g. Child, Nanny, Driver',
+                          controller: _roleController,
+                          prefixIcon: Icon(Icons.badge_outlined,
+                              color: AppColors.textMuted, size: 20),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Please enter a role'
+                              : null,
+                        ),
+                      ],
                     ),
-                    SizedBox(height: 2.h),
-                    AppTextFormField(
-                      title: 'Relationship / Role',
-                      hint: 'e.g. Child, Nanny, Driver',
-                      controller: _roleController,
-                      prefixIcon: Icon(Icons.badge_outlined,
-                          color: AppColors.textMuted, size: 20),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Please enter a role'
-                          : null,
+
+                    const SizedBox(height: 32),
+
+                    // ── Submit Button ────────────────────────────
+                    _SubmitButton(
+                      isLoading: controller.isLoading,
+                      onPressed: controller.isLoading ? null : _submit,
                     ),
+
+                    const SizedBox(height: 24),
                   ],
                 ),
-
-                SizedBox(height: 4.h),
-
-                // ── Submit Button ────────────────────────────
-                _SubmitButton(
-                  isLoading: controller.isLoading,
-                  onPressed: controller.isLoading ? null : _submit,
-                ),
-
-                SizedBox(height: 3.h),
-              ],
+              ),
             ),
           ),
         ),
@@ -156,7 +160,7 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
             decoration: BoxDecoration(
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(2))),
-        SizedBox(width: 2.w),
+        const SizedBox(width: 8),
         Text(
           label,
           style: TextStyle(
@@ -167,7 +171,7 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
           ),
         ),
         if (required) ...[
-          SizedBox(width: 1.w),
+          const SizedBox(width: 4),
           Text('*',
               style: TextStyle(
                   color: AppColors.error,
@@ -195,8 +199,8 @@ class _PhotoPicker extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            width: 28.w,
-            height: 28.w,
+            width: 100,
+            height: 100,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: hasImage ? null : AppColors.bgBase,
@@ -214,8 +218,8 @@ class _PhotoPicker extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.person_outline_rounded,
-                          size: 10.w, color: AppColors.textMuted),
-                      SizedBox(height: 0.5.h),
+                          size: 40, color: AppColors.textMuted),
+                      const SizedBox(height: 4),
                       Text('Photo',
                           style: TextStyle(
                               fontSize: 9.rf,
@@ -225,9 +229,9 @@ class _PhotoPicker extends StatelessWidget {
                   )
                 : null,
           ),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: hasImage ? AppColors.primary : AppColors.bgBase,
               borderRadius: BorderRadius.circular(20),
@@ -240,9 +244,9 @@ class _PhotoPicker extends StatelessWidget {
                 Icon(
                   hasImage ? Icons.edit_rounded : Icons.camera_alt_outlined,
                   color: hasImage ? Colors.white : AppColors.textSecondary,
-                  size: 3.5.w,
+                  size: 16,
                 ),
-                SizedBox(width: 1.5.w),
+                const SizedBox(width: 6),
                 Text(
                   hasImage ? 'Change Photo' : 'Upload Photo',
                   style: TextStyle(
@@ -269,12 +273,11 @@ class _FieldCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(4.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-
       ),
       child: Column(children: children),
     );
@@ -292,10 +295,9 @@ class _SubmitButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppButton.solid(
       text: 'Save Dependent',
-      icon: Icon(Icons.check_rounded, size: 4.5.w, color: Colors.white),
+      icon: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
       isLoading: isLoading,
       onPressed: onPressed,
     );
   }
 }
-

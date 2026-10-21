@@ -16,7 +16,6 @@ import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/widget/visitor_pass_card.dart';
 
 class InvitationTile extends ConsumerStatefulWidget {
@@ -133,7 +132,6 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
       child: Opacity(
         opacity: isExpired ? 0.6 : 1.0,
         child: Container(
-          // margin: EdgeInsets.only(bottom: 1.2.h),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
@@ -143,13 +141,13 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
             children: [
               // ── Main row ──────────────────────────────────────────────────
               Padding(
-                padding: EdgeInsets.fromLTRB(2.5.w, 0.5.h, 3.w, 0.5.h),
+                padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
                 child: Row(
                   children: [
                     // Left icon bubble
                     Container(
-                      width: 10.5.w,
-                      height: 10.5.w,
+                      width: 42,
+                      height: 42,
                       decoration: BoxDecoration(
                         color: cfg.accentColor
                             .withValues(alpha: isExpired ? 0.08 : 0.12),
@@ -162,8 +160,8 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                       child: Center(
                         child: SvgPicture.asset(
                           AppAssets.invitations,
-                          width: 4.5.w,
-                          height: 4.5.w,
+                          width: 18,
+                          height: 18,
                           colorFilter: ColorFilter.mode(
                             cfg.accentColor
                                 .withValues(alpha: isExpired ? 0.6 : 1.0),
@@ -172,7 +170,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                         ),
                       ),
                     ),
-                    SizedBox(width: 3.w),
+                    const SizedBox(width: 12),
 
                     // Content
                     Expanded(
@@ -198,10 +196,10 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              SizedBox(width: 2.w),
+                              const SizedBox(width: 8),
                               Container(
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 2.2.w, vertical: 0.1.h),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
                                   color: cfg.accentColor.withValues(
                                       alpha: isExpired ? 0.07 : 0.12),
@@ -219,7 +217,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                               ),
                             ],
                           ),
-                          SizedBox(height: 0.35.h),
+                          const SizedBox(height: 4),
 
                           // Row 2: type · context
                           Text(
@@ -283,31 +281,34 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
       isScrollControlled: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(5.w, 1.5.h, 5.w, 4.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // handle bar
-                Center(
-                  child: Container(
-                    width: 10.w,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(2),
+      builder: (ctx) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // handle bar
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.border,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                SizedBox(height: 3.h),
+                    const SizedBox(height: 20),
 
                 // Header
                 Row(
@@ -338,11 +339,11 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                               }
                             },
                             child: SvgPicture.asset(AppAssets.shareIcon,
-                                width: 3.5.w,
-                                height: 3.5.w,
+                                width: 16,
+                                height: 16,
                                 color: AppColors.teal),
                           ),
-                          SizedBox(width: 3.w),
+                          const SizedBox(width: 10),
                         ],
                         if (isOneTime && isFullyDone)
                           TextButton.icon(
@@ -354,8 +355,8 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                               ));
                             },
                             icon: SvgPicture.asset(AppAssets.reInvite,
-                                width: 3.5.w,
-                                height: 3.5.w,
+                                width: 16,
+                                height: 16,
                                 color: AppColors.teal),
                             label: Text('Recreate',
                                 style: TextStyle(
@@ -363,8 +364,8 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.teal)),
                             style: TextButton.styleFrom(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 3.w, vertical: 1.h),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
                               backgroundColor: AppColors.tealLight,
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10)),
@@ -383,7 +384,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                     ));
                                   },
                             icon: Icon(Icons.edit_rounded,
-                                size: 4.w,
+                                size: 16,
                                 color: isLockedFromEdit
                                     ? Colors.grey
                                     : AppColors.teal),
@@ -395,8 +396,8 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                         ? Colors.grey
                                         : AppColors.teal)),
                             style: TextButton.styleFrom(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 3.w, vertical: 1.h),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
                               backgroundColor: isLockedFromEdit
                                   ? AppColors.bgBase
                                   : AppColors.tealLight,
@@ -409,7 +410,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                   ],
                 ),
                 if (isLockedFromEdit && !(isOneTime && isFullyDone)) ...[
-                  SizedBox(height: 1.h),
+                  const SizedBox(height: 8),
                   Text(
                     widget.invite.inTime != null
                         ? 'Editing disabled: Guest has already arrived.'
@@ -418,17 +419,17 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                         fontSize: 9.rf, color: AppColors.textSecondary),
                   ),
                 ],
-                SizedBox(height: 2.h),
+                const SizedBox(height: 14),
                 Container(height: 1, color: AppColors.border),
-                SizedBox(height: 2.h),
+                const SizedBox(height: 14),
 
                 if (showActions) ...[
                   StatefulBuilder(
                     builder: (BuildContext context, StateSetter setModalState) {
                       return Container(
-                        margin: EdgeInsets.only(bottom: 2.5.h),
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 4.w, vertical: 1.5.h),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
                           color: AppColors.bgBase,
                           borderRadius: BorderRadius.circular(16),
@@ -437,15 +438,15 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                         child: Row(
                           children: [
                             Container(
-                              padding: EdgeInsets.all(2.w),
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: AppColors.tealLight,
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(Icons.sensor_door_rounded,
-                                  size: 4.5.w, color: AppColors.teal),
+                                  size: 18, color: AppColors.teal),
                             ),
-                            SizedBox(width: 3.w),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,7 +459,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                       color: AppColors.textPrimary,
                                     ),
                                   ),
-                                  SizedBox(height: 0.3.h),
+                                  const SizedBox(height: 3),
                                   Text(
                                     localAllowExit
                                         ? 'Guest can exit by scanning on gate'
@@ -497,11 +498,11 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                     letterSpacing: 0.5,
                   ),
                 ),
-                SizedBox(height: 1.5.h),
+                const SizedBox(height: 12),
 
                 if (isMultiple) ...[
                   ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: 40.h),
+                    constraints: const BoxConstraints(maxHeight: 300),
                     child: SingleChildScrollView(
                       child: Column(
                         children: (widget.invite.guests ?? [])
@@ -525,7 +526,9 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 
   Widget _buildGuestRow(
@@ -539,8 +542,8 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
     final bool hasExited = outTime != null;
 
     return Container(
-      margin: EdgeInsets.only(bottom: 1.5.h),
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.bgBase,
         borderRadius: BorderRadius.circular(16),
@@ -549,7 +552,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
       child: Row(
         children: [
           Container(
-            padding: EdgeInsets.all(2.w),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: isInside
                   ? AppColors.statusSuccess.withValues(alpha: 0.1)
@@ -560,7 +563,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
             ),
             child: Icon(
               Icons.person_rounded,
-              size: 4.5.w,
+              size: 18,
               color: isInside
                   ? AppColors.statusSuccess
                   : hasExited
@@ -568,7 +571,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                       : Colors.grey,
             ),
           ),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -582,7 +585,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                SizedBox(height: 0.3.h),
+                const SizedBox(height: 4),
                 Row(
                   children: [
                     Text(
@@ -614,10 +617,10 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                               color: AppColors.textSecondary)),
                     ],
                     if (isForceExited) ...[
-                      SizedBox(width: 1.w),
+                      const SizedBox(width: 4),
                       Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 1.2.w, vertical: 0.1.h),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: Colors.orange.shade50,
                           borderRadius: BorderRadius.circular(4),
@@ -634,7 +637,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
             ),
           ),
           if (isInside) ...[
-            SizedBox(width: 2.w),
+            const SizedBox(width: 8),
             GestureDetector(
               onTap: () {
                 Navigator.pop(modalContext); // close sheet before confirming
@@ -642,7 +645,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
               },
               child: Container(
                 padding:
-                    EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: Colors.orange.shade50,
                   borderRadius: BorderRadius.circular(8),
@@ -751,8 +754,8 @@ class _ActionIconButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 8.w,
-        height: 8.w,
+        width: 34,
+        height: 34,
         decoration: BoxDecoration(
           color: AppColors.tealLight,
           shape: BoxShape.circle,

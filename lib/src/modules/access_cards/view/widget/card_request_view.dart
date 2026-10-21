@@ -7,7 +7,6 @@ import 'package:filter_housing_management_app/src/modules/access_cards/state/acc
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 
@@ -33,70 +32,77 @@ class CardRequestScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
-      appBar: CustomAppBar(
+      appBar: const CustomAppBar(
           title: 'REQUEST CARD', subtitle: 'Access Card Management'),
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Info Banner ───────────────────────────────
-              if (!canRequest) ...[
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(4.w),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.amber.shade200),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.info_outline_rounded, color: Colors.amber.shade800, size: 20),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: Text(
-                          'Access cards are currently unavailable for your estate. Please check back later or contact estate management for assistance.',
-                          style: TextStyle(
-                            fontSize: 10.rf,
-                            color: Colors.amber.shade900,
-                            height: 1.35,
-                          ),
-                        ),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ── Info Banner ───────────────────────────────
+                  if (!canRequest) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.amber.shade200),
                       ),
-                    ],
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline_rounded,
+                              color: Colors.amber.shade800, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Access cards are currently unavailable for your estate. Please check back later or contact estate management for assistance.',
+                              style: TextStyle(
+                                fontSize: 10.rf,
+                                color: Colors.amber.shade900,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  const SizedBox(height: 8),
+
+                  // ── Main Card ─────────────────────────────────
+                  _MainCard(priceLabel: priceLabel),
+                  const SizedBox(height: 24),
+
+                  // ── What to Expect ────────────────────────────
+                  _StepsSection(
+                    isAutomatedPayments: isAutomatedPayments,
+                    priceLabel: priceLabel,
                   ),
-                ),
-                SizedBox(height: 2.h),
-              ],
-              SizedBox(height: 1.h),
+                  const SizedBox(height: 32),
 
-              // ── Main Card ─────────────────────────────────
-              _MainCard(priceLabel: priceLabel),
-              SizedBox(height: 3.h),
-
-              // ── What to Expect ────────────────────────────
-              _StepsSection(
-                isAutomatedPayments: isAutomatedPayments,
-                priceLabel: priceLabel,
+                  // ── Submit ────────────────────────────────────
+                  _SubmitButton(
+                    isLoading: controller.isLoading,
+                    buttonText: canRequest ? 'Confirm Request' : 'Cards Unavailable',
+                    onPressed: (!canRequest || controller.isLoading)
+                        ? null
+                        : () async {
+                            final success = await controller.requestMyCard();
+                            if (success && context.mounted) context.pop();
+                          },
+                  ),
+                  const SizedBox(height: 32),
+                ],
               ),
-              SizedBox(height: 4.h),
-
-              // ── Submit ────────────────────────────────────
-              _SubmitButton(
-                isLoading: controller.isLoading,
-                buttonText: canRequest ? 'Confirm Request' : 'Cards Unavailable',
-                onPressed: (!canRequest || controller.isLoading)
-                    ? null
-                    : () async {
-                        final success = await controller.requestMyCard();
-                        if (success && context.mounted) context.pop();
-                      },
-              ),
-              SizedBox(height: 4.h),
-            ],
+            ),
           ),
         ),
       ),
@@ -118,14 +124,13 @@ class _MainCard extends ConsumerWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
-
       ),
       child: Column(
         children: [
           // ── Header band ──────────────────────────────────
           Container(
             width: double.infinity,
-            padding: EdgeInsets.symmetric(vertical: 4.h),
+            padding: const EdgeInsets.symmetric(vertical: 32),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [AppColors.navy, const Color(0xFF1E3A5F)],
@@ -139,19 +144,18 @@ class _MainCard extends ConsumerWidget {
               children: [
                 // NFC icon with glow
                 Container(
-                  width: 18.w,
-                  height: 18.w,
+                  width: 72,
+                  height: 72,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white.withValues(alpha: 0.08),
                     border: Border.all(
                         color: Colors.white.withValues(alpha: 0.15), width: 1.5),
-
                   ),
                   child:
-                      Icon(Icons.nfc_rounded, color: Colors.white, size: 9.w),
+                      const Icon(Icons.nfc_rounded, color: Colors.white, size: 36),
                 ),
-                SizedBox(height: 2.h),
+                const SizedBox(height: 16),
                 Text(
                   'Personal Access Card',
                   style: TextStyle(
@@ -161,9 +165,9 @@ class _MainCard extends ConsumerWidget {
                     letterSpacing: -0.3,
                   ),
                 ),
-                SizedBox(height: 0.8.h),
+                const SizedBox(height: 6),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Text(
                     'A physical card linked to your profile for secure estate entry.',
                     textAlign: TextAlign.center,
@@ -180,9 +184,9 @@ class _MainCard extends ConsumerWidget {
 
           // ── Fee Row ───────────────────────────────────────
           Padding(
-            padding: EdgeInsets.all(5.w),
+            padding: const EdgeInsets.all(16),
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: AppColors.goldLight,
                 borderRadius: BorderRadius.circular(14),
@@ -194,16 +198,16 @@ class _MainCard extends ConsumerWidget {
                   Row(
                     children: [
                       Container(
-                        width: 8.w,
-                        height: 8.w,
+                        width: 32,
+                        height: 32,
                         decoration: BoxDecoration(
                           color: AppColors.gold.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(Icons.receipt_long_outlined,
-                            color: AppColors.gold, size: 4.w),
+                            color: AppColors.gold, size: 16),
                       ),
-                      SizedBox(width: 3.w),
+                      const SizedBox(width: 10),
                       Text(
                         'Processing Fee',
                         style: TextStyle(
@@ -264,12 +268,11 @@ class _StepsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(4.5.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
-
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,7 +285,7 @@ class _StepsSection extends StatelessWidget {
                   decoration: BoxDecoration(
                       color: AppColors.primary,
                       borderRadius: BorderRadius.circular(2))),
-              SizedBox(width: 2.w),
+              const SizedBox(width: 8),
               Text('What Happens Next',
                   style: TextStyle(
                       fontWeight: FontWeight.w700,
@@ -290,7 +293,7 @@ class _StepsSection extends StatelessWidget {
                       color: AppColors.textPrimary)),
             ],
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           ..._steps.asMap().entries.map((entry) {
             final i = entry.key;
             final step = entry.value;
@@ -334,12 +337,11 @@ class _StepRow extends StatelessWidget {
           Column(
             children: [
               Container(
-                width: 8.w,
-                height: 8.w,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   shape: BoxShape.circle,
-
                 ),
                 child: Center(
                   child: Text(
@@ -355,17 +357,17 @@ class _StepRow extends StatelessWidget {
                 Expanded(
                   child: Container(
                     width: 1.5,
-                    margin: EdgeInsets.symmetric(vertical: 0.5.h),
+                    margin: const EdgeInsets.symmetric(vertical: 4),
                     color: AppColors.border,
                   ),
                 ),
             ],
           ),
-          SizedBox(width: 3.5.w),
+          const SizedBox(width: 12),
           // Content
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : 2.5.h),
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -374,7 +376,7 @@ class _StepRow extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           fontSize: 12.rf,
                           color: AppColors.textPrimary)),
-                  SizedBox(height: 0.3.h),
+                  const SizedBox(height: 3),
                   Text(subtitle,
                       style: TextStyle(
                           fontSize: 10.rf,
@@ -408,4 +410,3 @@ class _SubmitButton extends StatelessWidget {
     );
   }
 }
-

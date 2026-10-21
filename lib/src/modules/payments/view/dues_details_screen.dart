@@ -10,12 +10,9 @@ import 'package:filter_housing_management_app/src/common/model/resident_billing_
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/dues_payment_card.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
-// [MY UNIT FEATURE COMMENTED OUT]
-// import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -30,25 +27,31 @@ class DuesDetailsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
-      appBar: CustomAppBar(title: 'DUES DETAILS', subtitle: 'Estate Payments'),
-      body: planAsync.when(
-        data: (plan) {
-          return statusAsync.when(
-            data: (status) {
-              final hasDues = (status?.duesAmount != null && status!.duesAmount! > 0) ||
-                  (plan != null && plan.hasDues);
+      appBar:
+          CustomAppBar(title: 'DUES DETAILS', subtitle: 'Estate Payments'),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: planAsync.when(
+            data: (plan) {
+              return statusAsync.when(
+                data: (status) {
+                  final hasDues = (status?.duesAmount != null && status!.duesAmount! > 0) ||
+                      (plan != null && plan.hasDues);
 
-              if (!hasDues) return _buildEmptyConfig();
+                  if (!hasDues) return _buildEmptyConfig();
 
-              return _buildContent(
-                  context, ref, plan, status, computedStatus);
+                  return _buildContent(
+                      context, ref, plan, status, computedStatus);
+                },
+                loading: () => _buildLoader(),
+                error: (err, _) => _buildError('$err'),
+              );
             },
             loading: () => _buildLoader(),
             error: (err, _) => _buildError('$err'),
-          );
-        },
-        loading: () => _buildLoader(),
-        error: (err, _) => _buildError('$err'),
+          ),
+        ),
       ),
     );
   }
@@ -84,13 +87,13 @@ class DuesDetailsScreen extends ConsumerWidget {
         Expanded(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── Info Banner ─────────────────────────────
                 if (status != null && status.prorataCreditRemaining > 0) ...[
-                  SizedBox(height: 2.h),
+                  const SizedBox(height: 16),
                 ],
                 if (actualStatus == PaymentStatusType.grace && status != null) ...[
                   Builder(
@@ -101,7 +104,7 @@ class DuesDetailsScreen extends ConsumerWidget {
                       final daysLeft = graceEndDate.difference(DateTime.now()).inDays;
                       if (daysLeft == 0) {
                         return Padding(
-                          padding: EdgeInsets.only(top: 1.h, bottom: 2.h),
+                          padding: const EdgeInsets.only(top: 8, bottom: 16),
                           child: Align(
                             alignment: Alignment.center,
                             child: LiveCountdownBadge(
@@ -113,11 +116,11 @@ class DuesDetailsScreen extends ConsumerWidget {
                           ),
                         );
                       }
-                      return SizedBox(height: 3.h);
+                      return const SizedBox(height: 24);
                     }
                   ),
                 ] else ...[
-                  SizedBox(height: 3.h),
+                  const SizedBox(height: 24),
                 ],
 
                 // ── Hero Amount Card ─────────────────────────
@@ -128,11 +131,11 @@ class DuesDetailsScreen extends ConsumerWidget {
                   isRestricted: isRestricted,
                   currencyFormat: currencyFormat,
                 ),
-                SizedBox(height: 3.5.h),
+                const SizedBox(height: 24),
 
                 // ── Breakdown ────────────────────────────────
-                SectionLabel(title: 'PAYMENT BREAKDOWN'),
-                SizedBox(height: .5.h),
+                const SectionLabel(title: 'PAYMENT BREAKDOWN'),
+                const SizedBox(height: 8),
                 _BreakdownCard(
                   duesAmount: duesAmount,
                   duesFrequency: duesFrequency,
@@ -142,7 +145,7 @@ class DuesDetailsScreen extends ConsumerWidget {
                   currencyFormat: currencyFormat,
                   dateFormat: dateFormat,
                 ),
-                SizedBox(height: 3.h),
+                const SizedBox(height: 24),
               ],
             ),
           ),
@@ -155,6 +158,7 @@ class DuesDetailsScreen extends ConsumerWidget {
           onPressed: () => showModalBottomSheet(
             context: context,
             isScrollControlled: true,
+            constraints: const BoxConstraints(maxWidth: 540),
             backgroundColor: AppColors.surface,
             shape: const RoundedRectangleBorder(
                 borderRadius:
@@ -194,8 +198,8 @@ class DuesDetailsScreen extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 18.w,
-            height: 18.w,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
               color: AppColors.bgBase,
               shape: BoxShape.circle,
@@ -203,11 +207,11 @@ class DuesDetailsScreen extends ConsumerWidget {
             ),
             child: Icon(
               Icons.settings_applications_outlined,
-              size: 8.w,
+              size: 32,
               color: AppColors.textMuted,
             ),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Text(
             'Dues Not Configured',
             style: TextStyle(
@@ -216,7 +220,7 @@ class DuesDetailsScreen extends ConsumerWidget {
               color: AppColors.textPrimary,
             ),
           ),
-          SizedBox(height: 0.8.h),
+          const SizedBox(height: 8),
           Text(
             'Your estate admin has not set up dues yet.',
             style: TextStyle(
@@ -229,8 +233,8 @@ class DuesDetailsScreen extends ConsumerWidget {
 
   Widget _buildLoader() => Center(
         child: SizedBox(
-          width: 5.w,
-          height: 5.w,
+          width: 24,
+          height: 24,
           child: CircularProgressIndicator(
               strokeWidth: 2, color: AppColors.teal),
         ),
@@ -300,7 +304,7 @@ class _BreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(4.w),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -363,15 +367,15 @@ class _DetailRow extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 9.w,
-          height: 9.w,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
             color: AppColors.tealLight,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 5.w, color: AppColors.teal),
+          child: Icon(icon, size: 20, color: AppColors.teal),
         ),
-        SizedBox(width: 3.w),
+        const SizedBox(width: 12),
         Expanded(
           child: Text(
             label,
@@ -398,11 +402,10 @@ class _DetailRow extends StatelessWidget {
 class _Divider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.symmetric(vertical: 1.5.h),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Divider(height: 1, thickness: 1, color: AppColors.border),
       );
 }
-
 
 class _BottomAction extends StatelessWidget {
   final bool needsPayment;
@@ -418,18 +421,24 @@ class _BottomAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final buttonColor = isRestricted ? AppColors.error : AppColors.teal;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomInset > 0 ? bottomInset + 12 : 24),
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: AppButton.solid(
-        text: needsPayment ? 'Pay Overdue Amount' : 'Pay Dues Now',
-        icon: Icon(Icons.account_balance_wallet_outlined, size: 5.w, color: Colors.white),
-        backgroundColor: buttonColor,
-        onPressed: onPressed,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: AppButton.solid(
+            text: needsPayment ? 'Pay Overdue Amount' : 'Pay Dues Now',
+            icon: const Icon(Icons.account_balance_wallet_outlined, size: 20, color: Colors.white),
+            backgroundColor: buttonColor,
+            onPressed: onPressed,
+          ),
+        ),
       ),
     );
   }

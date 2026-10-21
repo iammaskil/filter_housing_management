@@ -14,7 +14,6 @@ import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
@@ -45,21 +44,26 @@ class MyUnitScreen extends ConsumerWidget {
       backgroundColor: AppColors.bgBase,
       appBar: CustomAppBar(title: 'MY UNIT', subtitle: 'Unit Management'),
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.5.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-                            SizedBox(height: 3.h),
-              if (user.isOwner || user.isTenant || isPrincipal)
-                _buildPrincipalView(context, ref, user)
-              else if (isMember)
-                _buildSubTenantView(context, ref, user)
-              else
-                _buildStandaloneView(context, ref, user),
-              SizedBox(height: 4.h),
-            ],
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (user.isOwner || user.isTenant || isPrincipal)
+                    _buildPrincipalView(context, ref, user)
+                  else if (isMember)
+                    _buildSubTenantView(context, ref, user)
+                  else
+                    _buildStandaloneView(context, ref, user),
+                  const SizedBox(height: 32),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -78,14 +82,14 @@ class MyUnitScreen extends ConsumerWidget {
       children: [
         // ── Hero Header ─────────────────────────────────────
         _PrincipalHeroCard(user: user),
-        SizedBox(height: 4.h),
+        const SizedBox(height: 24),
 
         // ── Suggested Members ────────────────────────────────
         _buildSuggestedMembers(context, ref),
 
         // ── Members Section ──────────────────────────────────
         SectionLabel(title: 'Unit Members'),
-        SizedBox(height: 1.5.h),
+        const SizedBox(height: 12),
         Builder(builder: (context) {
           final members = membersAsync.valueOrNull;
           if (membersAsync.hasError) {
@@ -96,9 +100,9 @@ class MyUnitScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const ShimmerHeroCard(),
-                SizedBox(height: 4.h),
+                const SizedBox(height: 24),
                 const ShimmerSectionLabel(),
-                SizedBox(height: 1.5.h),
+                const SizedBox(height: 12),
                 const ShimmerTileList(count: 2),
               ],
             );
@@ -108,7 +112,7 @@ class MyUnitScreen extends ConsumerWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: members.length,
-            separatorBuilder: (_, __) => SizedBox(height: 1.5.h),
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (_, i) => _MemberTile(
               member: members[i],
               onRemove: () => _confirmRemoveMember(context, ref, members[i]),
@@ -129,10 +133,10 @@ class MyUnitScreen extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(height: 4.h),
+              const SizedBox(height: 24),
               SectionLabel(
                   title: 'Pending Invites', badgeCount: invites.length),
-              SizedBox(height: 1.5.h),
+              const SizedBox(height: 12),
               ...invites.map((invite) => _PendingInviteTile(
                     invite: invite,
                     onCancel: () => ref
@@ -163,11 +167,11 @@ class MyUnitScreen extends ConsumerWidget {
           principalAsync: principalAsync,
           principalStatusAsync: principalStatusAsync,
         ),
-        SizedBox(height: 4.h),
+        const SizedBox(height: 24),
 
         // ── Members ──────────────────────────────────────────
         SectionLabel(title: 'Unit Members'),
-        SizedBox(height: 1.5.h),
+        const SizedBox(height: 12),
         Builder(builder: (context) {
           final members = unitMembersAsync.valueOrNull;
           if (unitMembersAsync.hasError) return _buildErrorCard('Error loading members');
@@ -176,9 +180,9 @@ class MyUnitScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const ShimmerHeroCard(),
-                SizedBox(height: 4.h),
+                const SizedBox(height: 24),
                 const ShimmerSectionLabel(),
-                SizedBox(height: 1.5.h),
+                const SizedBox(height: 12),
                 const ShimmerTileList(count: 2),
               ],
             );
@@ -188,12 +192,12 @@ class MyUnitScreen extends ConsumerWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: members.length,
-            separatorBuilder: (_, __) => SizedBox(height: 1.h),
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (_, i) => _ReadOnlyMemberTile(member: members[i]),
           );
         }),
 
-        SizedBox(height: 3.h),
+        const SizedBox(height: 20),
 
         // ── Leave Unit ───────────────────────────────────────
         _DangerButton(
@@ -211,8 +215,8 @@ class MyUnitScreen extends ConsumerWidget {
       BuildContext context, WidgetRef ref, EstateUser user) {
     return Container(
       width: double.infinity,
-      margin: EdgeInsets.only(top: 4.h),
-      padding: EdgeInsets.all(8.w),
+      margin: const EdgeInsets.only(top: 24),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
@@ -222,8 +226,8 @@ class MyUnitScreen extends ConsumerWidget {
         children: [
           // Icon
           Container(
-            width: 22.w,
-            height: 22.w,
+            width: 80,
+            height: 80,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
@@ -232,10 +236,10 @@ class MyUnitScreen extends ConsumerWidget {
                 end: Alignment.bottomRight,
               ),
             ),
-            child: Icon(Icons.house_rounded,
-                color: Colors.white, size: 10.w),
+            child: const Icon(Icons.house_rounded,
+                color: Colors.white, size: 40),
           ),
-          SizedBox(height: 4.h),
+          const SizedBox(height: 24),
           Text(
             'Waiting for Access',
             style: TextStyle(
@@ -245,7 +249,7 @@ class MyUnitScreen extends ConsumerWidget {
                 letterSpacing: -0.5),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 1.5.h),
+          const SizedBox(height: 12),
           Text(
             'You have been registered, but your principal resident must accept you into their unit to unlock the app\'s features.',
             style: TextStyle(
@@ -273,7 +277,7 @@ class MyUnitScreen extends ConsumerWidget {
             onAccept: (uid) =>
                 ref.read(unitControllerProvider).acceptAssignedMember(uid, context),
           ),
-          SizedBox(height: 4.h),
+          const SizedBox(height: 24),
         ],
       );
     });
@@ -284,7 +288,7 @@ class MyUnitScreen extends ConsumerWidget {
   Widget _buildEmptyMembersCard() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(vertical: 5.h, horizontal: 5.w),
+      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -293,20 +297,20 @@ class MyUnitScreen extends ConsumerWidget {
       child: Column(
         children: [
           Container(
-            width: 14.w,
-            height: 14.w,
+            width: 52,
+            height: 52,
             decoration:
                 BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle),
             child: Icon(Icons.people_alt_outlined,
-                color: AppColors.textMuted, size: 6.w),
+                color: AppColors.textMuted, size: 24),
           ),
-          SizedBox(height: 2.h),
+          const SizedBox(height: 16),
           Text('No Members Yet',
               style: TextStyle(
                   fontSize: 13.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
-          SizedBox(height: 0.8.h),
+          const SizedBox(height: 6),
           Text(
             'When an admin assigns residents to your unit, they will appear here.',
             style: TextStyle(
@@ -320,7 +324,7 @@ class MyUnitScreen extends ConsumerWidget {
 
 
   Widget _buildErrorCard(String message) => Container(
-        padding: EdgeInsets.all(4.w),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.statusBlocked.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
@@ -375,14 +379,14 @@ class _Avatar extends StatelessWidget {
   final bool isRestricted;
   final double size;
   const _Avatar(
-      {required this.name, this.isRestricted = false, this.size = 12});
+      {required this.name, this.isRestricted = false, this.size = 44});
 
   @override
   Widget build(BuildContext context) {
     final color = isRestricted ? AppColors.statusBlocked : AppColors.primary;
     return Container(
-      width: size.w,
-      height: size.w,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: color.withValues(alpha: 0.12),
@@ -392,7 +396,7 @@ class _Avatar extends StatelessWidget {
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : '?',
           style: TextStyle(
-              fontSize: (size * 1).rf,
+              fontSize: (size * 0.42).rf,
               fontWeight: FontWeight.w800,
               color: color),
         ),
@@ -464,7 +468,7 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
           ? principalStatusAsync.when(
               data: (status) => Container(
                 padding:
-                    EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(14),
@@ -482,7 +486,7 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.2,
                                 color: Colors.white60)),
-                        SizedBox(height: 0.4.h),
+                        const SizedBox(height: 4),
                         Text(
                           status != null
                               ? DateFormat('MMMM d, yyyy')
@@ -496,23 +500,23 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                       ],
                     ),
                     Container(
-                      width: 9.w,
-                      height: 9.w,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.1),
                           shape: BoxShape.circle),
                       child: Icon(Icons.calendar_month_rounded,
                           color: Colors.white.withValues(alpha: 0.8),
-                          size: 4.5.w),
+                          size: 18),
                     ),
                   ],
                 ),
               ),
-              loading: () => Center(
+              loading: () => const Center(
                   child: SizedBox(
-                      width: 5.w,
-                      height: 5.w,
-                      child: const CircularProgressIndicator(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
                           color: Colors.white, strokeWidth: 2))),
               error: (_, __) => const SizedBox.shrink(),
             )
@@ -521,8 +525,8 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                 final isActive =
                     status?.status == PaymentStatusType.active;
                 return Container(
-                  padding: EdgeInsets.symmetric(
-                      horizontal: 4.w, vertical: 1.2.h),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 10),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
@@ -536,12 +540,12 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                         isActive
                             ? Icons.check_circle_outline_rounded
                             : Icons.block_rounded,
-                        size: 4.w,
+                        size: 16,
                         color: isActive
                             ? const Color(0xFF4ADE80)
                             : const Color(0xFFF87171),
                       ),
-                      SizedBox(width: 2.w),
+                      const SizedBox(width: 8),
                       Text(
                         isActive ? 'Access Granted' : 'Access Restricted',
                         style: TextStyle(
@@ -601,12 +605,12 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
         children: [
           // ── Info Row ───────────────────────────────────────
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
                 _Avatar(
-                    name: widget.member.name, isRestricted: isRestricted, size: 11),
-                SizedBox(width: 3.w),
+                    name: widget.member.name, isRestricted: isRestricted, size: 40),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -619,7 +623,7 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                             color: AppColors.textPrimary),
                       ),
                       if (widget.member.unitJoinDate != null) ...[
-                        SizedBox(height: 0.4.h),
+                        const SizedBox(height: 4),
                         Text(
                           'Joined ${DateFormat('MMM d, yyyy').format(widget.member.unitJoinDate!)}',
                           style: TextStyle(
@@ -635,8 +639,8 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                   GestureDetector(
                     onTap: widget.onRemove,
                     child: Container(
-                      width: 9.w,
-                      height: 9.w,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         color: AppColors.statusBlocked.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(10),
@@ -644,7 +648,7 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                             color: AppColors.statusBlocked.withValues(alpha: 0.15)),
                       ),
                       child: Icon(Icons.person_remove_rounded,
-                          color: AppColors.statusBlocked, size: 4.w),
+                          color: AppColors.statusBlocked, size: 16),
                     ),
                   ),
               ],
@@ -653,7 +657,7 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
 
           // ── Toggle Row ─────────────────────────────────────
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: activeColor.withValues(alpha: 0.05),
               border:
@@ -668,10 +672,10 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                       isRestricted
                           ? Icons.lock_rounded
                           : Icons.lock_open_rounded,
-                      size: 4.w,
+                      size: 16,
                       color: activeColor,
                     ),
-                    SizedBox(width: 2.w),
+                    const SizedBox(width: 8),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -709,7 +713,7 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                             color: activeColor,
                           ),
                         ),
-                        SizedBox(width: 2.w),
+                        const SizedBox(width: 8),
                       ],
                       CustomSwitch(
                         value: !isRestricted,
@@ -750,7 +754,7 @@ class _ReadOnlyMemberTile extends ConsumerWidget {
     final currentUserId = ref.watch(userProvider).user.value?.uid;
     final isMe = member.uid == currentUserId;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
@@ -758,8 +762,8 @@ class _ReadOnlyMemberTile extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          _Avatar(name: member.name, size: 10),
-          SizedBox(width: 3.w),
+          _Avatar(name: member.name, size: 40),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -812,7 +816,7 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
         children: [
           // Header
           Container(
-            padding: EdgeInsets.all(4.w),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: AppColors.amberLight,
               borderRadius:
@@ -823,16 +827,16 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
             child: Row(
               children: [
                 Container(
-                  width: 9.w,
-                  height: 9.w,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     color: AppColors.amber,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.notifications_active_rounded,
-                      color: Colors.white, size: 4.5.w),
+                  child: const Icon(Icons.notifications_active_rounded,
+                      color: Colors.white, size: 18),
                 ),
-                SizedBox(width: 3.w),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -842,7 +846,7 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
                               fontSize: 13.rf,
                               fontWeight: FontWeight.w800,
                               color: const Color(0xFF92400E))),
-                      SizedBox(height: 0.3.h),
+                      const SizedBox(height: 4),
                       Text('Accept residents assigned to your unit.',
                           style: TextStyle(
                               fontSize: 10.rf, color: const Color(0xFFB45309))),
@@ -855,14 +859,14 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
 
           // Member rows
           Padding(
-            padding: EdgeInsets.all(3.w),
+            padding: const EdgeInsets.all(12),
             child: Column(
               children: widget.members.map((member) {
                 final isLoading = _loadingUids.contains(member.uid);
                 return Container(
-                  margin: EdgeInsets.only(bottom: 2.w),
+                  margin: const EdgeInsets.only(bottom: 8),
                   padding:
-                      EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
                     color: AppColors.bgBase,
                     borderRadius: BorderRadius.circular(12),
@@ -870,8 +874,8 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
                   ),
                   child: Row(
                     children: [
-                      _Avatar(name: member.name, size: 10),
-                      SizedBox(width: 3.w),
+                      _Avatar(name: member.name, size: 40),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(member.name,
                             style: TextStyle(
@@ -894,8 +898,8 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
                                 }
                               },
                         child: Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 3.5.w, vertical: 0.8.h),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
                           decoration: BoxDecoration(
                             color: AppColors.amber,
                             borderRadius: BorderRadius.circular(20),
@@ -913,9 +917,9 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
                                   ),
                                 )
                               else ...[
-                                Icon(Icons.check_rounded,
-                                    color: Colors.white, size: 3.5.w),
-                                SizedBox(width: 1.w),
+                                const Icon(Icons.check_rounded,
+                                    color: Colors.white, size: 14),
+                                const SizedBox(width: 4),
                                 Text('Accept',
                                     style: TextStyle(
                                         color: Colors.white,
@@ -956,8 +960,8 @@ class _PendingInviteTileState extends State<_PendingInviteTile> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsets.only(bottom: 1.h),
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
@@ -966,14 +970,14 @@ class _PendingInviteTileState extends State<_PendingInviteTile> {
       child: Row(
         children: [
           Container(
-            width: 10.w,
-            height: 10.w,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
                 color: AppColors.amberLight, shape: BoxShape.circle),
             child: Icon(Icons.hourglass_top_rounded,
-                color: AppColors.amber, size: 4.5.w),
+                color: AppColors.amber, size: 18),
           ),
-          SizedBox(width: 3.w),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1001,7 +1005,7 @@ class _PendingInviteTileState extends State<_PendingInviteTile> {
                     }
                   },
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: AppColors.statusBlocked.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(20),
@@ -1043,7 +1047,7 @@ class _DangerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppButton.outline(
       text: label,
-      icon: Icon(icon, size: 4.5.w, color: AppColors.statusBlocked),
+      icon: Icon(icon, size: 18, color: AppColors.statusBlocked),
       backgroundColor: AppColors.statusBlocked.withValues(alpha: 0.08),
       borderColor: AppColors.statusBlocked.withValues(alpha: 0.2),
       textColor: AppColors.statusBlocked,

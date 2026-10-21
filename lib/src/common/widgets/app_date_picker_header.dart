@@ -1,10 +1,9 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
-import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
+import 'package:filter_housing_management_app/src/utils/utils.dart' as utils;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:sizer/sizer.dart';
 
 /// Reusable global DatePicker Header widget used across tabs and screens
 class AppDatePickerHeader extends StatelessWidget {
@@ -55,10 +54,10 @@ class AppDatePickerHeader extends StatelessWidget {
         ? allLabel
         : DateFormat('MMM d, yyyy').format(selectedDate!);
     final isToday = selectedDate != null &&
-        Utils.isSameDay(selectedDate!, DateTime.now());
+        utils.isSameDay(selectedDate!, DateTime.now());
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.2.h),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       color: AppColors.bgBase,
       child: Row(
         children: [
@@ -66,7 +65,7 @@ class AppDatePickerHeader extends StatelessWidget {
             child: GestureDetector(
               onTap: () => _pickDate(context),
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
@@ -75,8 +74,8 @@ class AppDatePickerHeader extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(Icons.calendar_today_rounded,
-                        size: 4.w, color: AppColors.teal),
-                    SizedBox(width: 3.w),
+                        size: 16, color: AppColors.teal),
+                    const SizedBox(width: 12),
                     Text(
                       isToday ? 'Today' : dateText,
                       style: AppTextStyles.cardTitle.copyWith(
@@ -86,18 +85,18 @@ class AppDatePickerHeader extends StatelessWidget {
                     ),
                     const Spacer(),
                     Icon(Icons.keyboard_arrow_down_rounded,
-                        size: 5.w, color: AppColors.textMuted),
+                        size: 20, color: AppColors.textMuted),
                   ],
                 ),
               ),
             ),
           ),
           if (selectedDate != null) ...[
-            SizedBox(width: 2.w),
+            const SizedBox(width: 8),
             GestureDetector(
               onTap: () => onDateChanged(null),
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),

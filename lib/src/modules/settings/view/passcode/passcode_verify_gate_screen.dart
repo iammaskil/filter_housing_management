@@ -4,7 +4,6 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/services/passcode_service.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
-import 'package:sizer/sizer.dart';
 
 import 'passcode_lock_settings_screen.dart';
 import 'passcode_widgets.dart';
@@ -126,65 +125,71 @@ class _PasscodeVerifyGateScreenState
         subtitle: 'Security Challenge',
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            SizedBox(height: 2.h),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(
+              children: [
+                const SizedBox(height: 16),
 
-            // Top Key/Lock Illustration
-            const PasscodePadlockIllustration(size: 80),
+                // Top Key/Lock Illustration
+                const PasscodePadlockIllustration(size: 80),
 
-            SizedBox(height: 2.h),
+                const SizedBox(height: 16),
 
-            // Title
-            Text(
-              'Enter your passcode',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15.rf,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
-            ),
-
-            SizedBox(height: 0.8.h),
-
-            // Subtitle
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8.w),
-              child: Text(
-                _errorMessage ??
-                    'Please enter your 4-digit passcode to modify lock settings.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 10.rf,
-                  color: _isError ? AppColors.statusBlocked : AppColors.textSecondary,
-                  height: 1.45,
-                  fontWeight: _isError ? FontWeight.w600 : FontWeight.w400,
+                // Title
+                Text(
+                  'Enter your passcode',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 15.rf,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
-              ),
+
+                const SizedBox(height: 8),
+
+                // Subtitle
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    _errorMessage ??
+                        'Please enter your 4-digit passcode to modify lock settings.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 10.rf,
+                      color: _isError ? AppColors.statusBlocked : AppColors.textSecondary,
+                      height: 1.45,
+                      fontWeight: _isError ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // 4 Dots Indicator
+                PasscodeDotIndicator(
+                  length: _enteredPin.length,
+                  isError: _isError,
+                  shakeAnimation: _shakeController,
+                ),
+
+                const Spacer(),
+
+                // Numeric Keypad
+                PasscodeNumericKeypad(
+                  onDigitPressed: _onDigitPressed,
+                  onDeletePressed: _onDeletePressed,
+                  showBiometric: _hasBiometrics,
+                  onBiometricPressed: _authenticateBiometrics,
+                ),
+
+                const SizedBox(height: 20),
+              ],
             ),
-
-            SizedBox(height: 3.h),
-
-            // 4 Dots Indicator
-            PasscodeDotIndicator(
-              length: _enteredPin.length,
-              isError: _isError,
-              shakeAnimation: _shakeController,
-            ),
-
-            const Spacer(),
-
-            // Numeric Keypad
-            PasscodeNumericKeypad(
-              onDigitPressed: _onDigitPressed,
-              onDeletePressed: _onDeletePressed,
-              showBiometric: _hasBiometrics,
-              onBiometricPressed: _authenticateBiometrics,
-            ),
-
-            SizedBox(height: 2.5.h),
-          ],
+          ),
         ),
       ),
     );

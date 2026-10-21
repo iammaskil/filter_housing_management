@@ -13,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
@@ -98,7 +97,7 @@ class DashboardNotificationList extends ConsumerWidget {
           children: [
             // Card header
             Padding(
-              padding: EdgeInsets.fromLTRB(4.w, 2.h, 3.w, 1.6.h),
+              padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
               child: Row(
                 children: [
                   Container(
