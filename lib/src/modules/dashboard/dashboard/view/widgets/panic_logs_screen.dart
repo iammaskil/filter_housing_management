@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
@@ -459,18 +460,14 @@ class PanicLogsScreenState extends State<PanicLogsScreen> {
                               date != null
                                   ? DateFormat('h:mm a').format(date)
                                   : 'Unknown time',
-                              style: const TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w700,
+                              style: AppTextStyles.titleRegular.copyWith(
                                 color: _ink,
-                                letterSpacing: -0.2,
                               ),
                             ),
                           ),
                           Text(
                             _statusLabel(status),
-                            style: TextStyle(
-                              fontSize: 12.5,
+                            style: AppTextStyles.subtitleRegular.copyWith(
                               fontWeight: FontWeight.w700,
                               color: color,
                             ),
@@ -480,7 +477,7 @@ class PanicLogsScreenState extends State<PanicLogsScreen> {
                       const SizedBox(height: 2),
                       Text(
                         date != null ? _relative(date) : 'No date recorded',
-                        style: const TextStyle(fontSize: 12, color: _muted),
+                        style: AppTextStyles.subtitleRegular.copyWith(color: _muted),
                       ),
                       const SizedBox(height: 12),
                       _buildProgress(step, color),

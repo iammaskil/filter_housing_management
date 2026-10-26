@@ -72,7 +72,8 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
             isMember: isMember,
             bannerAtTop: true,
             child: SafeArea(
-              child: Center(
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 680),
                   child: Column(
@@ -121,8 +122,9 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                     decoration: InputDecoration(
                                       labelText: 'Category',
                                       labelStyle: TextStyle(
-                                        fontSize: 12.rf,
-                                        fontWeight: FontWeight.w500,
+                                        fontSize: 10.rf,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.5,
                                       ),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -135,7 +137,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                     ),
                                     initialValue: selectedCategory,
                                     items: _categories.map((c) {
-                                      return DropdownMenuItem(value: c, child: Text(c, style: TextStyle(fontSize: 13.rf)));
+                                      return DropdownMenuItem(value: c, child: Text(c, style: TextStyle(fontSize: 11.5.rf, fontWeight: FontWeight.w500)));
                                     }).toList(),
                                     onChanged: (val) => setState(() => selectedCategory = val),
                                     validator: (val) {
@@ -148,8 +150,9 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                     decoration: InputDecoration(
                                       labelText: 'Priority (Optional)',
                                       labelStyle: TextStyle(
-                                        fontSize: 12.rf,
-                                        fontWeight: FontWeight.w500,
+                                        fontSize: 10.rf,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.5,
                                       ),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -162,7 +165,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                     ),
                                     initialValue: selectedPriority,
                                     items: _priorities.map((p) {
-                                      return DropdownMenuItem(value: p, child: Text(p, style: TextStyle(fontSize: 13.rf)));
+                                      return DropdownMenuItem(value: p, child: Text(p, style: TextStyle(fontSize: 11.5.rf, fontWeight: FontWeight.w500)));
                                     }).toList(),
                                     onChanged: (val) => setState(() => selectedPriority = val),
                                   ),

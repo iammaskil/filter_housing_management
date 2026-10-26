@@ -7,6 +7,7 @@ import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import '../../../common/model/meeting_model.dart';
 import '../../../common/colors.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -71,10 +72,10 @@ class MeetingDetails extends StatelessWidget {
                               child: Text(
                                 model.startDate.formatDateExt().toUpperCase(),
                                 style: TextStyle(
-                                    fontSize: 8.rf,
+                                    fontSize: 9.5.rf,
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
-                                    letterSpacing: 1),
+                                    letterSpacing: 0.8),
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -140,7 +141,7 @@ class MeetingDetails extends StatelessWidget {
                                     fontSize: 11.5.rf,
                                     color: AppColors.textSecondary,
                                     height: 1.75,
-                                    fontWeight: FontWeight.w400),
+                                    fontWeight: FontWeight.w500),
                                 maxLines: 5,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -152,7 +153,7 @@ class MeetingDetails extends StatelessWidget {
                                   child: Text(
                                     'Read more',
                                     style: TextStyle(
-                                        fontSize: 11.rf,
+                                        fontSize: 11.5.rf,
                                         fontWeight: FontWeight.w700,
                                         color: AppColors.teal,
                                         decoration: TextDecoration.underline,
@@ -188,16 +189,6 @@ class MeetingDetails extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _ActionTile(
-                              icon: Icons.share_rounded,
-                              title: 'Share Meeting',
-                              subtitle: 'Send details to others',
-                              onTap: () => _shareMeeting(context, model),
-                            ),
-                            Divider(
-                                height: 24,
-                                thickness: 1,
-                                color: AppColors.border),
-                            _ActionTile(
                               icon: Icons.notifications_outlined,
                               title: 'Set Reminder',
                               subtitle: 'Get notified before meeting',
@@ -217,16 +208,19 @@ class MeetingDetails extends StatelessWidget {
       ),
 
       // ── Bottom CTA ─────────────────────────────────────────────────
-      bottomNavigationBar: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.border)),
-            ),
-            child: SafeArea(
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
               child: GestureDetector(
                 onTap: () => _addToCalendar(context),
                 child: Container(
@@ -267,7 +261,9 @@ class MeetingDetails extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => Center(
+      builder: (_) => Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 540),
           child: Container(
@@ -321,7 +317,7 @@ class MeetingDetails extends StatelessWidget {
                             fontSize: 11.5.rf,
                             height: 1.8,
                             color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w400)),
+                            fontWeight: FontWeight.w500)),
                   ),
                 ),
               ],
@@ -332,18 +328,79 @@ class MeetingDetails extends StatelessWidget {
     );
   }
 
-  void _shareMeeting(BuildContext context, Meeting meeting) {
-    showInfoSnack(
-      context: context,
-      message: 'Sharing meeting details…',
-    );
+  DateTime? _getMeetingDateTime() {
+    try {
+      final date = DateTime.parse(model.startDate);
+      int hour = 9;
+      int minute = 0;
+      final timeStr = model.startTime.trim();
+      final isPm = timeStr.toUpperCase().contains('PM');
+      final isAm = timeStr.toUpperCase().contains('AM');
+      final digits = RegExp(r'(\d+):(\d+)').firstMatch(timeStr);
+      if (digits != null) {
+        hour = int.tryParse(digits.group(1) ?? '9') ?? 9;
+        minute = int.tryParse(digits.group(2) ?? '0') ?? 0;
+        if (isPm && hour < 12) hour += 12;
+        if (isAm && hour == 12) hour = 0;
+      }
+      return DateTime(date.year, date.month, date.day, hour, minute);
+    } catch (_) {
+      return DateTime.tryParse(model.startDate);
+    }
   }
 
-  void _addToCalendar(BuildContext context) {
-    showSuccessSnack(
-      context: context,
-      message: 'Added to calendar',
-    );
+  Duration _getMeetingDuration() {
+    try {
+      final d = model.duration.trim().toUpperCase();
+      if (d.endsWith('HR')) {
+        final h = int.tryParse(d.replaceAll('HR', '').trim()) ?? 1;
+        return Duration(hours: h);
+      } else if (d.endsWith('M')) {
+        final m = int.tryParse(d.replaceAll('M', '').trim()) ?? 60;
+        return Duration(minutes: m);
+      }
+    } catch (_) {}
+    return const Duration(hours: 1);
+  }
+
+  Future<void> _addToCalendar(BuildContext context) async {
+    try {
+      final start = _getMeetingDateTime() ?? DateTime.now();
+      final end = start.add(_getMeetingDuration());
+
+      String formatCalDate(DateTime dt) {
+        final u = dt.toUtc();
+        return '${u.year.toString().padLeft(4, '0')}'
+            '${u.month.toString().padLeft(2, '0')}'
+            '${u.day.toString().padLeft(2, '0')}T'
+            '${u.hour.toString().padLeft(2, '0')}'
+            '${u.minute.toString().padLeft(2, '0')}'
+            '${u.second.toString().padLeft(2, '0')}Z';
+      }
+
+      final startStr = formatCalDate(start);
+      final endStr = formatCalDate(end);
+
+      final uri = Uri.parse(
+        'https://calendar.google.com/calendar/render?action=TEMPLATE'
+        '&text=${Uri.encodeComponent(model.topic)}'
+        '&dates=$startStr/$endStr'
+        '&details=${Uri.encodeComponent(model.meetingSummary.isNotEmpty ? model.meetingSummary : model.topic)}'
+        '&location=${Uri.encodeComponent(model.venue)}',
+      );
+
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        if (context.mounted) {
+          showErrorSnack(context: context, errorMessage: 'Could not open calendar');
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showErrorSnack(context: context, errorMessage: 'Could not open calendar: $e');
+      }
+    }
   }
 
   void _setReminder(BuildContext context) {
@@ -377,9 +434,9 @@ class _MetaPill extends StatelessWidget {
           const SizedBox(width: 4),
           Text(label,
               style: TextStyle(
-                  fontSize: 9.rf,
+                  fontSize: 9.5.rf,
                   color: Colors.white,
-                  fontWeight: FontWeight.w600),
+                  fontWeight: FontWeight.w700),
               overflow: TextOverflow.ellipsis),
         ],
       ),
@@ -419,7 +476,7 @@ class _ActionTile extends StatelessWidget {
               children: [
                 Text(title,
                     style: TextStyle(
-                        fontSize: 12.rf,
+                        fontSize: 12.5.rf,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF0D1B2A))),
                 const SizedBox(height: 2),
@@ -427,7 +484,7 @@ class _ActionTile extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 10.rf,
                         color: const Color(0xFF64748B),
-                        fontWeight: FontWeight.w400)),
+                        fontWeight: FontWeight.w500)),
               ],
             ),
           ),

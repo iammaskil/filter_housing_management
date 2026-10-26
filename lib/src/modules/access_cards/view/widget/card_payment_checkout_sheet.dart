@@ -52,7 +52,9 @@ class _CardPaymentCheckoutSheetState
     final controller = ref.watch(accessCardsControllerProvider);
     final isLoading = controller.isLoading || _isPaying;
 
-    return Center(
+    return Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540),
         child: Container(

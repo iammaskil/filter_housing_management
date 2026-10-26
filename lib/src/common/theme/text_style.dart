@@ -4,10 +4,68 @@ import 'package:google_fonts/google_fonts.dart';
 import '../colors.dart';
 import '../utils/responsive_font.dart';
 
+export '../utils/responsive_font.dart';
+
 class AppTextStyles {
   /// Global multiplier to make the app fonts larger/smaller quickly.
   /// Tweak this value (e.g. 1.0 = same, 1.1 = 10% bigger).
   static const double fontScale = 1.05;
+
+  // ── Standardized Semantic Typography System ──────────────────────────────────
+  /// Tier 1: Hero title for prominent hero cards (Poll Results question, Bill/Unit/Rule hero cards)
+  static TextStyle heroTitle = GoogleFonts.poppins(
+    fontSize: 15.rf,
+    fontWeight: FontWeight.w800,
+    color: Colors.white,
+    height: 1.25,
+  );
+
+  /// Large numerical / currency value in Hero cards (e.g. ₦50,000)
+  static TextStyle heroValue = GoogleFonts.poppins(
+    fontSize: 22.rf,
+    fontWeight: FontWeight.w800,
+    color: Colors.white,
+    height: 1.2,
+  );
+
+  /// Tier 2: Standard Title (matches Resident screen list tile name)
+  /// Used for card titles, bento titles, ticket titles, poll option titles, list items.
+  static TextStyle title = GoogleFonts.poppins(
+    fontSize: 12.5.rf,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// Regular/medium weight title (for unselected or non-bold titles)
+  static TextStyle titleRegular = GoogleFonts.poppins(
+    fontSize: 12.5.rf,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+
+  /// Tier 3: Standard Subtitle / Label (matches "Contact Support" in Settings)
+  /// Used for section labels, empty states ("No visitors today"), metadata, pills.
+  static TextStyle subtitle = GoogleFonts.poppins(
+    fontSize: 10.rf,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textMuted,
+    letterSpacing: 0.5,
+  );
+
+  /// Regular weight subtitle (for secondary timestamps, address, descriptions)
+  static TextStyle subtitleRegular = GoogleFonts.poppins(
+    fontSize: 10.rf,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textSecondary,
+  );
+
+  /// Tier 4: Body text for descriptions and paragraphs
+  static TextStyle bodyText = GoogleFonts.poppins(
+    fontSize: 11.5.rf,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textSecondary,
+    height: 1.35,
+  );
 
   static TextStyle headings = GoogleFonts.poppins(
     color: AppColors.textColor,

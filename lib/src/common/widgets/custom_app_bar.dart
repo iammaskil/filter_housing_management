@@ -1,4 +1,4 @@
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/circle_button.dart';
@@ -42,29 +42,16 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 10.5.rf,
-              color: AppColors.textPrimary,
-              letterSpacing: 2.5,
-            ),
-          ),
-          if (subtitle.isNotEmpty)
-            Text(
-              subtitle,
+          Text(title.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 8.5.rf,
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w400,
-                letterSpacing: 0.5,
-              ),
-            ),
+              style: AppTextStyles.titleRegular.copyWith(letterSpacing: 2.5)),
+          if (subtitle.isNotEmpty)
+            Text(subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    AppTextStyles.subtitleRegular.copyWith(letterSpacing: 2)),
         ],
       ),
       actions: action,

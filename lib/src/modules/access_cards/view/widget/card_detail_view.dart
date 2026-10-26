@@ -1806,7 +1806,9 @@ class __CardRequestModalContentState extends State<_CardRequestModalContent> {
     final isMemberSelf = widget.isSelf && widget.targetType == 'member';
     final isLoading = widget.controller.isLoading || _isSubmitting;
 
-    return Center(
+    return Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540),
         child: Container(

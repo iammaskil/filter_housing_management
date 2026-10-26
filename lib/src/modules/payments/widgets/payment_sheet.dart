@@ -478,11 +478,14 @@ class PaymentSheetButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppButton.solid(
-      text: label,
-      height: 54,
-      icon: trailingIcon != null ? Icon(trailingIcon, size: 18) : null,
-      onPressed: onPressed,
+    return SizedBox(
+      width: double.infinity,
+      child: AppButton.solid(
+        text: label,
+        height: 54,
+        icon: trailingIcon != null ? Icon(trailingIcon, size: 18) : null,
+        onPressed: onPressed,
+      ),
     );
   }
 }

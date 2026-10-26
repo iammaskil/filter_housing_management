@@ -110,7 +110,8 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
             ),
           ),
           child: SafeArea(
-            child: Center(
+            child: Align(
+              alignment: Alignment.topCenter,
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.symmetric(

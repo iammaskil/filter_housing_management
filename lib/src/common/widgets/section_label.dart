@@ -1,5 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:flutter/material.dart';
 
 class SectionLabel extends StatelessWidget {
@@ -22,17 +22,15 @@ class SectionLabel extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           title.toUpperCase(),
-          style: TextStyle(
+          style: AppTextStyles.subtitle.copyWith(
             color: const Color(0xFF8A9BB0),
-            fontSize: 12.5.rf,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.2,
+            letterSpacing: 0.8,
           ),
         ),
         if (badgeCount != null && badgeCount! > 0) ...[
           const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(
               color: Colors.amber,
               borderRadius: BorderRadius.circular(20),
@@ -41,7 +39,7 @@ class SectionLabel extends StatelessWidget {
               badgeCount.toString(),
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 12.rf,
+                fontSize: 9.5.rf,
                 fontWeight: FontWeight.w700,
               ),
             ),

@@ -82,6 +82,7 @@ class _PasscodeLockSettingsScreenState
 
             return Align(
               alignment: Alignment.bottomCenter,
+              heightFactor: 1,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 540),
                 child: Container(

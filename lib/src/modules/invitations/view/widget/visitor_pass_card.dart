@@ -309,23 +309,22 @@ class VisitorPassCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              child: Row(
                                 children: [
-                                  Text(
-                                    '$startTime – $endTime',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                      color: Color(0xFF1E293B),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: const [
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
                                       Text(
+                                        startTime,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                          color: Color(0xFF1E293B),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      const Text(
                                         'Valid From',
                                         style: TextStyle(
                                           color: Color(0xFF94A3B8),
@@ -333,7 +332,31 @@ class VisitorPassCard extends StatelessWidget {
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
+                                    ],
+                                  ),
+                                  const Padding(
+                                    padding:
+                                        EdgeInsets.symmetric(horizontal: 10),
+                                    child: Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 14,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                  ),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
                                       Text(
+                                        endTime,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                          color: Color(0xFF1E293B),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      const Text(
                                         'Expires',
                                         style: TextStyle(
                                           color: Color(0xFF94A3B8),
@@ -671,7 +694,9 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
   Widget build(BuildContext context) {
     final maxHeight = MediaQuery.sizeOf(context).height * 0.92;
 
-    return Center(
+    return Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 540),
         child: Container(
@@ -790,7 +815,7 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
                     ),
                     const SizedBox(height: 22),
 
-                    // ── OPTION 1: Primary Action (Share Image) ────────────
+                    // ── Primary Action: Share Pass Image ────────────
                     Container(
                       width: double.infinity,
                       height: 50,
@@ -853,136 +878,50 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    const Center(
-                      child: Text(
-                        'Priority • Best for WhatsApp, Telegram, iMessage & Socials',
-                        style: TextStyle(
-                          color: Color(0xFF0D9488),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                    const SizedBox(height: 12),
+
+                    // ── Secondary Action: Share as Text ────────────
+                    Container(
+                      width: double.infinity,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDFA),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFF0D9488),
+                          width: 1.2,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // ── Divider with text ───────────────────────────────────
-                    Row(
-                      children: const [
-                        Expanded(child: Divider(color: Color(0xFFE2E8F0))),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 10),
-                          child: Text(
-                            'FOR BUTTON PHONES / PLAIN TEXT',
-                            style: TextStyle(
-                              color: Color(0xFF94A3B8),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                            ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => VisitorPassCard.shareAsText(
+                            invite: widget.invite,
+                            inviteCode: widget.inviteCode,
+                            userData: widget.userData,
                           ),
-                        ),
-                        Expanded(child: Divider(color: Color(0xFFE2E8F0))),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-                    // ── OPTION 2: Copy Code & Plain Text Actions ────────────
-                    Row(
-                      children: [
-                        // Copy 6-Digit Code
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: 13, horizontal: 10),
-                              side: const BorderSide(
-                                  color: Color(0xFF0D9488), width: 1.2),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              backgroundColor: const Color(0xFFF0FDFA),
+                          child: Center(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: const [
+                                Icon(
+                                  Icons.chat_bubble_outline_rounded,
+                                  color: Color(0xFF0D9488),
+                                  size: 19,
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Share as Text',
+                                  style: TextStyle(
+                                    color: Color(0xFF0D9488),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
+                              ],
                             ),
-                            onPressed: () => VisitorPassCard.copyCode(
-                              context: context,
-                              code: widget.inviteCode.code,
-                              formatted: true,
-                            ),
-                            icon: const Icon(
-                              Icons.copy_rounded,
-                              size: 16,
-                              color: Color(0xFF0D9488),
-                            ),
-                            label: const Text(
-                              'Copy Code',
-                              style: TextStyle(
-                                color: Color(0xFF0D9488),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-
-                        // Copy Full Plain Text for SMS
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: 13, horizontal: 10),
-                              side: const BorderSide(
-                                  color: Color(0xFFCBD5E1), width: 1.2),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              backgroundColor: const Color(0xFFF8FAFC),
-                            ),
-                            onPressed: () =>
-                                VisitorPassCard.copyPlainTextMessage(
-                              context: context,
-                              invite: widget.invite,
-                              inviteCode: widget.inviteCode,
-                              userData: widget.userData,
-                            ),
-                            icon: const Icon(
-                              Icons.text_snippet_outlined,
-                              size: 16,
-                              color: Color(0xFF1E293B),
-                            ),
-                            label: const Text(
-                              'Copy Plain Text',
-                              style: TextStyle(
-                                color: Color(0xFF1E293B),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Optional plain text share link
-                    Center(
-                      child: TextButton.icon(
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        onPressed: () => VisitorPassCard.shareAsText(
-                          invite: widget.invite,
-                          inviteCode: widget.inviteCode,
-                          userData: widget.userData,
-                        ),
-                        icon: const Icon(Icons.share_outlined,
-                            size: 14, color: Color(0xFF64748B)),
-                        label: const Text(
-                          'Share plain text directly',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -1016,4 +955,3 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
 );
   }
 }
-

@@ -29,7 +29,8 @@ class DuesDetailsScreen extends ConsumerWidget {
       backgroundColor: AppColors.bgBase,
       appBar:
           CustomAppBar(title: 'DUES DETAILS', subtitle: 'Estate Payments'),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: planAsync.when(
@@ -380,16 +381,17 @@ class _DetailRow extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 11.rf,
+              fontSize: 10.rf,
               color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
             ),
           ),
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: 11.rf,
+            fontSize: 12.5.rf,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
           ),

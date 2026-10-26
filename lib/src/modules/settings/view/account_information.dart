@@ -219,7 +219,8 @@ class _AccountInformationDetailsState
         title: 'ACCOUNT INFO',
         subtitle: 'Your Details',
       ),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: SingleChildScrollView(
@@ -423,187 +424,194 @@ class _AccountInformationDetailsState
                       ),
 
                       if (_isEditingDetails) ...[
-                        const SizedBox(height: 20),
-                        AppButton.solid(
-                          isLoading: _isSaving,
-                          onPressed: _isSaving ? null : _saveDetails,
-                          text: 'Save Details',
+                        const SizedBox(height: 28),
+                        Center(
+                          child: SizedBox(
+                            width: 200,
+                            child: AppButton.solid(
+                              isLoading: _isSaving,
+                              onPressed: _isSaving ? null : _saveDetails,
+                              text: 'Save Details',
+                              borderRadius: 12,
+                            ),
+                          ),
                         ),
                       ],
                     ],
                   ),
                 ),
 
-                const SizedBox(height: 28),
-
                 // ── Email Field with Change Request Action (Bottom) ──────
-                Consumer(
-                  builder: (context, ref, _) {
-                    final requestAsync =
-                        ref.watch(emailChangeStreamProvider(widget.user.uid));
-                    final request = requestAsync.valueOrNull;
+                if (!_isEditingDetails) ...[
+                  const SizedBox(height: 28),
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final requestAsync =
+                          ref.watch(emailChangeStreamProvider(widget.user.uid));
+                      final request = requestAsync.valueOrNull;
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Email',
-                              style: TextStyle(
-                                fontSize: 11.5.rf,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textColor,
-                              ),
-                            ),
-                            InkWell(
-                              onTap: _openEmailChange,
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                constraints: const BoxConstraints(minHeight: 36),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: request != null && request.isPending
-                                      ? const Color(0xFFFFF8E1)
-                                      : AppColors.tealLight,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: request != null && request.isPending
-                                        ? const Color(0xFFF57F17).withValues(alpha: 0.5)
-                                        : AppColors.teal.withValues(alpha: 0.3),
-                                  ),
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Email',
+                                style: TextStyle(
+                                  fontSize: 11.5.rf,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textColor,
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      request != null && request.isPending
-                                          ? Icons.hourglass_top_rounded
-                                          : Icons.edit_outlined,
-                                      size: 14,
+                              ),
+                              InkWell(
+                                onTap: _openEmailChange,
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  constraints: const BoxConstraints(minHeight: 36),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: request != null && request.isPending
+                                        ? const Color(0xFFFFF8E1)
+                                        : AppColors.tealLight,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
                                       color: request != null && request.isPending
-                                          ? const Color(0xFFF57F17)
-                                          : AppColors.teal,
+                                          ? const Color(0xFFF57F17).withValues(alpha: 0.5)
+                                          : AppColors.teal.withValues(alpha: 0.3),
                                     ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      request != null && request.isPending
-                                          ? 'Pending Approval'
-                                          : 'Change Email',
-                                      style: TextStyle(
-                                        fontSize: 9.5.rf,
-                                        fontWeight: FontWeight.w700,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        request != null && request.isPending
+                                            ? Icons.hourglass_top_rounded
+                                            : Icons.edit_outlined,
+                                        size: 14,
                                         color: request != null && request.isPending
                                             ? const Color(0xFFF57F17)
                                             : AppColors.teal,
                                       ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        request != null && request.isPending
+                                            ? 'Pending Approval'
+                                            : 'Change Email',
+                                        style: TextStyle(
+                                          fontSize: 9.5.rf,
+                                          fontWeight: FontWeight.w700,
+                                          color: request != null && request.isPending
+                                              ? const Color(0xFFF57F17)
+                                              : AppColors.teal,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          AppTextFormField(
+                            enabled: false,
+                            title: '',
+                            hint: 'Resident login email',
+                            controller: TextEditingController(text: widget.user.email),
+                          ),
+                          if (request != null && request.isPending) ...[
+                            const SizedBox(height: 8),
+                            InkWell(
+                              onTap: _openEmailChange,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF8E1),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                      color: const Color(0xFFF57F17).withValues(alpha: 0.3)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.info_outline_rounded,
+                                        color: Color(0xFFF57F17), size: 16),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Requested: ${request.newEmail} (Pending Admin Review)',
+                                        style: TextStyle(
+                                          fontSize: 9.5.rf,
+                                          color: const Color(0xFFE65100),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
+                                    const Icon(Icons.chevron_right_rounded,
+                                        color: Color(0xFFF57F17), size: 16),
                                   ],
                                 ),
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 8),
-                        AppTextFormField(
-                          enabled: false,
-                          title: '',
-                          hint: 'Resident login email',
-                          controller: TextEditingController(text: widget.user.email),
-                        ),
-                        if (request != null && request.isPending) ...[
-                          const SizedBox(height: 8),
-                          InkWell(
-                            onTap: _openEmailChange,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFF8E1),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                    color: const Color(0xFFF57F17).withValues(alpha: 0.3)),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.info_outline_rounded,
-                                      color: Color(0xFFF57F17), size: 16),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'Requested: ${request.newEmail} (Pending Admin Review)',
-                                      style: TextStyle(
-                                        fontSize: 9.5.rf,
-                                        color: const Color(0xFFE65100),
-                                        fontWeight: FontWeight.w600,
+                          if (request != null && request.isRejected) ...[
+                            const SizedBox(height: 8),
+                            InkWell(
+                              onTap: _openEmailChange,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFEBEE),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: Colors.red.shade300),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.error_outline_rounded,
+                                        color: Colors.red.shade700, size: 16),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Email change request was rejected. Tap to review & re-apply.',
+                                        style: TextStyle(
+                                          fontSize: 9.5.rf,
+                                          color: Colors.red.shade800,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  const Icon(Icons.chevron_right_rounded,
-                                      color: Color(0xFFF57F17), size: 16),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                        if (request != null && request.isRejected) ...[
-                          const SizedBox(height: 8),
-                          InkWell(
-                            onTap: _openEmailChange,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFEBEE),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: Colors.red.shade300),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(Icons.error_outline_rounded,
-                                      color: Colors.red.shade700, size: 16),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'Email change request was rejected. Tap to review & re-apply.',
-                                      style: TextStyle(
-                                        fontSize: 9.5.rf,
-                                        color: Colors.red.shade800,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  Icon(Icons.chevron_right_rounded,
-                                      color: Colors.red.shade700, size: 16),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Icon(Icons.info_outline_rounded,
-                                size: 13, color: AppColors.textSecondary),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                'Main login email cannot be edited directly. Tap "Change Email" to submit an Admin request.',
-                                style: TextStyle(
-                                  fontSize: 9.rf,
-                                  color: AppColors.textSecondary,
-                                  fontWeight: FontWeight.w500,
+                                    Icon(Icons.chevron_right_rounded,
+                                        color: Colors.red.shade700, size: 16),
+                                  ],
                                 ),
                               ),
                             ),
                           ],
-                        ),
-                      ],
-                    );
-                  },
-                ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Icon(Icons.info_outline_rounded,
+                                  size: 13, color: AppColors.textSecondary),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  'Main login email cannot be edited directly. Tap "Change Email" to submit an Admin request.',
+                                  style: TextStyle(
+                                    fontSize: 9.rf,
+                                    color: AppColors.textSecondary,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
                 const SizedBox(height: 24),
               ],
             ),

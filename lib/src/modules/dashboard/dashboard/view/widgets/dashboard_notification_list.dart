@@ -3,12 +3,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/utils/resident_notification_filter.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_screen.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -115,12 +115,7 @@ class DashboardNotificationList extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Text(
                     'Recent Notifications',
-                    style: TextStyle(
-                      fontSize: 14.rf,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1A2B3C),
-                      letterSpacing: 0.1,
-                    ),
+                    style: AppTextStyles.titleRegular,
                   ),
                   const Spacer(),
                   GestureDetector(
@@ -140,9 +135,7 @@ class DashboardNotificationList extends ConsumerWidget {
                         children: [
                           Text(
                             'View all',
-                            style: TextStyle(
-                              fontSize: 11.5.rf,
-                              fontWeight: FontWeight.w700,
+                            style: AppTextStyles.subtitleRegular.copyWith(
                               color: AppColors.teal,
                             ),
                           ),
@@ -287,12 +280,7 @@ class _NotificationTile extends StatelessWidget {
                       Expanded(
                         child: Text(
                           notification.title,
-                          style: TextStyle(
-                            fontSize: 13.5.rf,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF1A2B3C),
-                            height: 1.3,
-                          ),
+                          style: AppTextStyles.titleRegular,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -301,11 +289,7 @@ class _NotificationTile extends StatelessWidget {
                         children: [
                           Text(
                             _formatDate(notification.createdDate),
-                            style: TextStyle(
-                              fontSize: 11.rf,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF8A9BB0),
-                            ),
+                            style: AppTextStyles.subtitleRegular,
                           ),
                         ],
                       ),
@@ -318,12 +302,7 @@ class _NotificationTile extends StatelessWidget {
                     notification.details,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5.rf,
-                      fontWeight: FontWeight.w500,
-                      color: const Color(0xFF8A9BB0),
-                      height: 1.4,
-                    ),
+                    style: AppTextStyles.subtitleRegular,
                   ),
                 ],
               ),
@@ -448,20 +427,12 @@ class _EmptyNotifications extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               'All caught up',
-              style: TextStyle(
-                fontSize: 13.rf,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF1A2B3C),
-              ),
+              style: AppTextStyles.titleRegular,
             ),
             const SizedBox(height: 4),
             Text(
               'No new notifications right now',
-              style: TextStyle(
-                fontSize: 11.rf,
-                color: const Color(0xFF8A9BB0),
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTextStyles.subtitleRegular,
             ),
           ],
         ),

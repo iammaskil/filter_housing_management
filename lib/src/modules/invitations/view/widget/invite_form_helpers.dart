@@ -61,8 +61,9 @@ class InviteFormField extends StatelessWidget {
     return AppTextFormField(
       title: label,
       titleStyle: TextStyle(
-          fontSize: 11.rf,
-          fontWeight: FontWeight.w600,
+          fontSize: 10.rf,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.5,
           color: AppColors.textPrimary),
       controller: controller,
       hint: hint,
@@ -96,8 +97,9 @@ class DurationPicker extends StatelessWidget {
       children: [
         Text('Duration',
             style: TextStyle(
-                fontSize: 11.rf,
-                fontWeight: FontWeight.w600,
+                fontSize: 10.rf,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
                 color: AppColors.textPrimary)),
         const SizedBox(height: 6),
         Container(
@@ -275,7 +277,9 @@ void showInviteSuccessSheet({
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
-    builder: (_) => Center(
+    builder: (_) => Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540),
         child: Container(

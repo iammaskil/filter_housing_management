@@ -78,7 +78,8 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
       backgroundColor: AppColors.bgBase,
       appBar:
           CustomAppBar(title: 'NOTIFICATIONS', subtitle: 'Alerts & Messages'),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: StreamBuilder<List<NotificationModel>>(

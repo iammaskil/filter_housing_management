@@ -188,7 +188,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                                   : TextOverflow.ellipsis,
                               style: detailsStyle,
                             ),
-                            if (isNotice && (hasOverflow || isExpanded)) ...[
+                            if (isNotice && hasOverflow) ...[
                               const SizedBox(height: 4),
                               GestureDetector(
                                 onTap: () {
@@ -213,7 +213,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                                   child: Text(
                                     isExpanded ? 'See less' : 'See more',
                                     style: TextStyle(
-                                      fontSize: 9.5.rf,
+                                      fontSize: 10.rf,
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.primary
                                           .withValues(alpha: 0.7),

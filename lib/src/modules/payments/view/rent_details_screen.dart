@@ -24,7 +24,8 @@ class RentDetailsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.bgBase,
       appBar: CustomAppBar(title: 'RENT DETAILS', subtitle: 'Payments & Dues'),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: rentAsync.when(
@@ -245,14 +246,14 @@ class _HeroAmountCard extends StatelessWidget {
                 Text('TOTAL PAYABLE',
                     style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.75),
-                        fontSize: 9.rf,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 2)),
+                        fontSize: 10.rf,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8)),
                 const SizedBox(height: 6),
                 Text(
                   currencyFormat.format(displayAmount),
                   style: TextStyle(
-                      fontSize: 28.rf,
+                      fontSize: 22.rf,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                       letterSpacing: -1),
@@ -335,12 +336,13 @@ class _DetailRow extends StatelessWidget {
         Expanded(
             child: Text(label,
                 style: TextStyle(
-                    fontSize: 11.rf,
+                    fontSize: 10.rf,
                     color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500))),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5))),
         Text(value,
             style: TextStyle(
-                fontSize: 11.rf,
+                fontSize: 12.5.rf,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary)),
       ],

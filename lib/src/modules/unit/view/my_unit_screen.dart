@@ -243,17 +243,20 @@ class MyUnitScreen extends ConsumerWidget {
           Text(
             'Waiting for Access',
             style: TextStyle(
-                fontSize: 17.rf,
+                fontSize: 15.rf,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
-                letterSpacing: -0.5),
+                letterSpacing: -0.3),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
           Text(
             'You have been registered, but your principal resident must accept you into their unit to unlock the app\'s features.',
             style: TextStyle(
-                fontSize: 11.rf, color: AppColors.textSecondary, height: 1.6),
+                fontSize: 11.5.rf,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textSecondary,
+                height: 1.5),
             textAlign: TextAlign.center,
           ),
         ],
@@ -307,14 +310,17 @@ class MyUnitScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Text('No Members Yet',
               style: TextStyle(
-                  fontSize: 13.rf,
+                  fontSize: 12.5.rf,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
           const SizedBox(height: 6),
           Text(
             'When an admin assigns residents to your unit, they will appear here.',
             style: TextStyle(
-                fontSize: 10.rf, color: AppColors.textSecondary, height: 1.5),
+                fontSize: 10.rf,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textSecondary,
+                height: 1.5),
             textAlign: TextAlign.center,
           ),
         ],
@@ -448,20 +454,20 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
         data: (principal) => Text(
           principal?.name ?? 'Unknown',
           style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 18.rf,
+              fontWeight: FontWeight.w800,
+              fontSize: 16.rf,
               color: Colors.white,
               letterSpacing: -0.3),
         ),
         loading: () => Text('Loading...',
             style: TextStyle(
                 fontWeight: FontWeight.w800,
-                fontSize: 16.rf,
+                fontSize: 15.rf,
                 color: Colors.white60)),
         error: (_, __) => Text(user.principalResidentId ?? 'Unknown',
             style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 18.rf,
+                fontWeight: FontWeight.w800,
+                fontSize: 16.rf,
                 color: Colors.white)),
       ),
       bottomWidget: isAutomatedPayments
@@ -482,9 +488,9 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                       children: [
                         Text('NEXT PAYMENT DUE',
                             style: TextStyle(
-                                fontSize: 8.rf,
+                                fontSize: 9.5.rf,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 1.2,
+                                letterSpacing: 1.0,
                                 color: Colors.white60)),
                         const SizedBox(height: 4),
                         Text(
@@ -493,8 +499,8 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                                   .format(status.nextDueDate)
                               : 'Not set',
                           style: TextStyle(
-                              fontSize: 13.rf,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5.rf,
+                              fontWeight: FontWeight.w700,
                               color: Colors.white),
                         ),
                       ],
@@ -619,7 +625,7 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                         isMe ? '${widget.member.name} (You)' : widget.member.name,
                         style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 12.rf,
+                            fontSize: 12.5.rf,
                             color: AppColors.textPrimary),
                       ),
                       if (widget.member.unitJoinDate != null) ...[
@@ -627,7 +633,7 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                         Text(
                           'Joined ${DateFormat('MMM d, yyyy').format(widget.member.unitJoinDate!)}',
                           style: TextStyle(
-                              fontSize: 9.rf,
+                              fontSize: 10.rf,
                               color: AppColors.textMuted,
                               fontWeight: FontWeight.w500),
                         ),
@@ -684,7 +690,7 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                               ? 'Access Restricted'
                               : 'Full Access Granted',
                           style: TextStyle(
-                              fontSize: 11.rf,
+                              fontSize: 10.rf,
                               fontWeight: FontWeight.w700,
                               color: activeColor),
                         ),
@@ -693,7 +699,8 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                               ? 'App features are locked'
                               : 'Resident can use the app',
                           style: TextStyle(
-                              fontSize: 9.rf,
+                              fontSize: 9.5.rf,
+                              fontWeight: FontWeight.w500,
                               color: activeColor.withValues(alpha: 0.75)),
                         ),
                       ],
@@ -772,13 +779,15 @@ class _ReadOnlyMemberTile extends ConsumerWidget {
                   isMe ? '${member.name} (You)' : member.name,
                   style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 12.rf,
+                      fontSize: 12.5.rf,
                       color: AppColors.textPrimary),
                 ),
                 if (member.email != null && member.email!.isNotEmpty)
                   Text(member.email!,
                       style: TextStyle(
-                          fontSize: 9.5.rf, color: AppColors.textSecondary)),
+                          fontSize: 10.rf,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textSecondary)),
               ],
             ),
           ),
@@ -843,13 +852,15 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
                     children: [
                       Text('Action Required',
                           style: TextStyle(
-                              fontSize: 13.rf,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5.rf,
+                              fontWeight: FontWeight.w700,
                               color: const Color(0xFF92400E))),
                       const SizedBox(height: 4),
                       Text('Accept residents assigned to your unit.',
                           style: TextStyle(
-                              fontSize: 10.rf, color: const Color(0xFFB45309))),
+                              fontSize: 10.rf,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFFB45309))),
                     ],
                   ),
                 ),
@@ -880,7 +891,7 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
                         child: Text(member.name,
                             style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12.rf,
+                                fontSize: 12.5.rf,
                                 color: AppColors.textPrimary)),
                       ),
                       GestureDetector(
@@ -985,11 +996,13 @@ class _PendingInviteTileState extends State<_PendingInviteTile> {
                 Text(widget.invite.invitedResidentName ?? 'Resident',
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 12.rf,
+                        fontSize: 12.5.rf,
                         color: AppColors.textPrimary)),
                 Text('Awaiting response',
                     style: TextStyle(
-                        fontSize: 9.5.rf, color: AppColors.textSecondary)),
+                        fontSize: 10.rf,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary)),
               ],
             ),
           ),

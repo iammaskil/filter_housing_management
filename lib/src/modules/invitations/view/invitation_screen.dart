@@ -176,7 +176,8 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
         feature: FeatureName.invitations,
         isMember: isMember,
         child: SafeArea(
-          child: Center(
+          child: Align(
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
               child: Column(
@@ -197,7 +198,8 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                       controller: _searchController,
                       hint: 'Search by guest name…',
                       hintStyle: TextStyle(
-                          fontSize: 11.rf,
+                          fontSize: 11.5.rf,
+                          fontWeight: FontWeight.w500,
                           color: AppColors.textMuted),
                       fillColor: AppColors.surface,
                       onChanged: (v) => setState(() {

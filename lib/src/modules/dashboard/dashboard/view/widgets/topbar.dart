@@ -15,6 +15,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:filter_housing_management_app/src/modules/meetings/view/meeting_screen.dart';
+import 'package:filter_housing_management_app/src/modules/notifications/views/notification_screen.dart';
 
 /// Flattened shape every alert type gets mapped into. Add a new source
 /// later (e.g. overdue payments) by writing one more `_xItems()` method
@@ -26,6 +28,7 @@ class _AlertItem {
   final String title;
   final String subtitle;
   final VoidCallback onDismiss;
+  final VoidCallback? onTap;
 
   _AlertItem({
     required this.id,
@@ -34,6 +37,7 @@ class _AlertItem {
     required this.title,
     required this.subtitle,
     required this.onDismiss,
+    this.onTap,
   });
 }
 
@@ -186,6 +190,9 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
         title: '$label · ${meeting.topic}',
         subtitle: '${meeting.startTime} · ${meeting.venue}',
         onDismiss: () => _dismissMeeting(meeting.meetingId),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const MeetingScreen()),
+        ),
       );
     }).toList();
   }
@@ -222,6 +229,8 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
     filtered.sort((a, b) => b.createdDate.compareTo(a.createdDate));
 
     return filtered.map((notification) {
+      final isMeeting = notification.title.toLowerCase().contains('meeting') ||
+          notification.details.toLowerCase().contains('meeting');
       return _AlertItem(
         id: 'notice_${notification.id}',
         accentColor: _featureAccent,
@@ -229,6 +238,13 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
         title: notification.title,
         subtitle: notification.details,
         onDismiss: () => _dismissNotification(notification.id),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => isMeeting
+                ? const MeetingScreen()
+                : const NotificationScreen(goToNotice: true),
+          ),
+        ),
       );
     }).toList();
   }
@@ -260,6 +276,8 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
     filtered.sort((a, b) => b.createdDate.compareTo(a.createdDate));
 
     return filtered.map((notification) {
+      final isMeeting = notification.title.toLowerCase().contains('meeting') ||
+          notification.details.toLowerCase().contains('meeting');
       return _AlertItem(
         id: 'feature_${notification.id}',
         accentColor: _featureAccent,
@@ -267,6 +285,13 @@ class _TopAlertBannerState extends ConsumerState<TopAlertBanner>
         title: notification.title,
         subtitle: notification.details,
         onDismiss: () => _dismissNotification(notification.id),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => isMeeting
+                ? const MeetingScreen()
+                : const NotificationScreen(),
+          ),
+        ),
       );
     }).toList();
   }
@@ -373,58 +398,70 @@ class _BannerShell extends StatelessWidget {
                 onPageChanged: (index) => onPageChanged(index % items.length),
                 itemBuilder: (context, index) {
                   final item = items[index % items.length];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(7),
-                          decoration: BoxDecoration(
-                            color: item.accentColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child:
-                              Icon(item.icon, color: Colors.white, size: 18),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                item.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13.rf,
-                                  fontWeight: FontWeight.w700,
-                                  color: _navy,
-                                ),
+                  return Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: item.onTap,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: item.accentColor,
+                                shape: BoxShape.circle,
                               ),
-                              Text(
-                                item.subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11.rf,
-                                  fontWeight: FontWeight.w500,
-                                  color: _navy.withValues(alpha: 0.55),
-                                ),
+                              child: Icon(item.icon,
+                                  color: Colors.white, size: 18),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    item.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.rf,
+                                      fontWeight: FontWeight.w700,
+                                      color: _navy,
+                                    ),
+                                  ),
+                                  Text(
+                                    item.subtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.rf,
+                                      fontWeight: FontWeight.w500,
+                                      color: _navy.withValues(alpha: 0.55),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                            Icon(Icons.chevron_right_rounded,
+                                color: _navy.withValues(alpha: 0.25), size: 18),
+                            const SizedBox(width: 6),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: item.onDismiss,
+                              child: Padding(
+                                padding: const EdgeInsets.all(4.0),
+                                child: Icon(Icons.close_rounded,
+                                    color: _navy.withValues(alpha: 0.35),
+                                    size: 16),
+                              ),
+                            ),
+                          ],
                         ),
-                        Icon(Icons.chevron_right_rounded,
-                            color: _navy.withValues(alpha: 0.25), size: 18),
-                        const SizedBox(width: 6),
-                        GestureDetector(
-                          onTap: item.onDismiss,
-                          child: Icon(Icons.close_rounded,
-                              color: _navy.withValues(alpha: 0.35), size: 16),
-                        ),
-                      ],
+                      ),
                     ),
                   );
                 },

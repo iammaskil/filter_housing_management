@@ -21,7 +21,8 @@ class NotificationDetails extends StatelessWidget {
         title: 'NOTIFICATION',
         subtitle: 'Alerts & Messages',
       ),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: SingleChildScrollView(

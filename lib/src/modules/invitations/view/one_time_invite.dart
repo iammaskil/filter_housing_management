@@ -165,15 +165,16 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                       title: Text(
                         'Allow exit scan',
                         style: TextStyle(
-                          fontSize: 11.rf,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 12.5.rf,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       subtitle: Text(
                         'Let your guest use this code to leave the estate',
                         style: TextStyle(
-                          fontSize: 9.rf,
-                          color: Colors.grey.shade600,
+                          fontSize: 10.rf,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                       trailing: CustomSwitch(

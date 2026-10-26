@@ -353,7 +353,9 @@ void showEditBottomSheet({required BuildContext context, VoidCallback? onContinu
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
-    builder: (sheetContext) => Center(
+    builder: (sheetContext) => Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540),
         child: Container(

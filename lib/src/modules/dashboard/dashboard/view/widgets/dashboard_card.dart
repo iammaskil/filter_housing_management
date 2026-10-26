@@ -98,9 +98,7 @@ class DashboardCard extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.cardTitle.copyWith(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14.rf,
+                        style: AppTextStyles.title.copyWith(
                           color: Colors.white,
                           letterSpacing: 0.1,
                         ),
@@ -113,10 +111,8 @@ class DashboardCard extends StatelessWidget {
                           subTitle,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.hintText.copyWith(
-                            fontWeight: FontWeight.w500,
-                            fontSize: 10.5.rf,
-                            color: Colors.white.withValues(alpha: 0.7),
+                          style: AppTextStyles.subtitleRegular.copyWith(
+                            color: Colors.white.withValues(alpha: 0.75),
                           ),
                         ),
                       ),

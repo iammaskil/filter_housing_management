@@ -54,7 +54,8 @@ class SettingsScreen extends ConsumerWidget {
             onBackPressed: () => Navigator.pop(context),
           ),
           body: SafeArea(
-            child: Center(
+            child: Align(
+              alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 680),
                 child: SingleChildScrollView(
@@ -566,7 +567,7 @@ class _ProfileHeader extends ConsumerWidget {
           Text(
             user.name,
             style: TextStyle(
-                fontSize: 12.rf,
+                fontSize: 15.rf,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
                 letterSpacing: -0.2),
@@ -731,7 +732,7 @@ class _SettingsItem extends StatelessWidget {
             Expanded(
               child: Text(label,
                   style: TextStyle(
-                      fontSize: 12.rf,
+                      fontSize: 12.5.rf,
                       fontWeight: FontWeight.w600,
                       color: textColor)),
             ),
@@ -798,7 +799,7 @@ class _SettingsToggleItemState extends ConsumerState<_SettingsToggleItem> {
             child: Text(
               widget.label,
               style: TextStyle(
-                  fontSize: 12.rf,
+                  fontSize: 12.5.rf,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary),
             ),

@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../../common/colors.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
@@ -183,23 +184,21 @@ class _PollScreenState extends ConsumerState<PollScreen> {
                         children: [
                           Text(
                             poll.question,
-                            style: TextStyle(
-                              fontSize: 12.5.rf,
+                            style: AppTextStyles.titleRegular.copyWith(
                               fontWeight: userHasViewed
                                   ? FontWeight.w500
-                                  : FontWeight.w700,
+                                  : FontWeight.w600,
                               color: isEnded
                                   ? AppColors.textSecondary
                                   : AppColors.textPrimary,
-                              height: 1.3,
                             ),
                           ),
                           const SizedBox(height: 4),
                           // Status pill
                           Text(
                             isEnded ? 'Ended' : 'Ongoing',
-                            style: TextStyle(
-                              fontSize: 9.rf,
+                            style: AppTextStyles.subtitleRegular.copyWith(
+                              fontSize: 9.5.rf,
                               fontWeight: FontWeight.w700,
                               color: isEnded
                                   ? AppColors.statusError

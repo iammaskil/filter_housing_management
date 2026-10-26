@@ -8,7 +8,7 @@ class CircleBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const size = 40.0;
-    const iconSize = 18.0;
+    const iconSize = 15.0;
 
     return GestureDetector(
       onTap: onTap,

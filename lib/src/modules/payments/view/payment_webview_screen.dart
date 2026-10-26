@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/material.dart';
@@ -214,7 +215,7 @@ class _PaymentAppBar extends StatelessWidget implements PreferredSizeWidget {
                   Text(
                     'Secure Payment',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 15.rf,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
                       letterSpacing: -0.3,
@@ -235,7 +236,7 @@ class _PaymentAppBar extends StatelessWidget implements PreferredSizeWidget {
                       Text(
                         '$formatted · Paystack',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 10.rf,
                           color: AppColors.textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
@@ -329,8 +330,8 @@ class _LoadingOverlay extends StatelessWidget {
             Text(
               'Loading secure payment…',
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontSize: 12.5.rf,
+                fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary,
               ),
             ),
@@ -338,7 +339,8 @@ class _LoadingOverlay extends StatelessWidget {
             Text(
               'Powered by Paystack',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 10.rf,
+                fontWeight: FontWeight.w500,
                 color: AppColors.textMuted,
               ),
             ),
@@ -385,7 +387,7 @@ class _CancelDialog extends StatelessWidget {
             Text(
               'Cancel Payment?',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 15.rf,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
                 letterSpacing: -0.3,
@@ -396,7 +398,8 @@ class _CancelDialog extends StatelessWidget {
               'Your payment of ₦$amount has not been processed yet. Are you sure you want to leave?',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 11.5.rf,
+                fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary,
                 height: 1.5,
               ),

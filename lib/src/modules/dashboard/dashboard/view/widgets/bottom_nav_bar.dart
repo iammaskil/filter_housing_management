@@ -460,7 +460,9 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
     final rawTrackWidth = max(screenWidth - 64, 0.0);
     final cappedTrackWidth = rawTrackWidth.clamp(0.0, 420.0);
 
-    return Center(
+    return Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540),
         child: Container(
@@ -759,4 +761,3 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
 );
   }
 }
-

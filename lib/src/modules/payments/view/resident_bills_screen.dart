@@ -41,7 +41,8 @@ class ResidentBillsScreen extends ConsumerWidget {
         data: (status) => RefreshIndicator(
           onRefresh: () async => ref.refresh(myPaymentStatusProvider),
           color: AppColors.teal,
-          child: Center(
+          child: Align(
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
               child: SingleChildScrollView(
@@ -236,8 +237,8 @@ class ResidentBillsScreen extends ConsumerWidget {
                       children: [
                         Text('DUE DATE',
                             style: TextStyle(
-                                fontSize: 9.rf,
-                                fontWeight: FontWeight.w900,
+                                fontSize: 10.rf,
+                                fontWeight: FontWeight.w700,
                                 color: AppColors.textMuted,
                                 letterSpacing: 0.5)),
                         const SizedBox(height: 4),
@@ -247,8 +248,8 @@ class ResidentBillsScreen extends ConsumerWidget {
                                   .format(status.nextDueDate!)
                               : 'Not set',
                           style: TextStyle(
-                              fontSize: 12.rf,
-                              fontWeight: FontWeight.w900,
+                              fontSize: 12.5.rf,
+                              fontWeight: FontWeight.w700,
                               color: AppColors.textSecondary),
                         ),
                       ],
@@ -666,13 +667,13 @@ class _BillCardHeader extends StatelessWidget {
             children: [
               Text(title,
                   style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15.rf,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5.rf,
                       color: AppColors.textPrimary)),
               const SizedBox(height: 4),
               Text(subtitle,
                   style: TextStyle(
-                      fontSize: 12.rf,
+                      fontSize: 10.rf,
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500)),
             ],
@@ -692,7 +693,7 @@ class _BillCardHeader extends StatelessWidget {
               const SizedBox(width: 4),
               Text(statusLabel,
                   style: TextStyle(
-                      fontSize: 9.rf,
+                      fontSize: 9.5.rf,
                       fontWeight: FontWeight.w700,
                       color: statusColor)),
             ],
@@ -729,8 +730,8 @@ class _AmountDueRow extends StatelessWidget {
                     symbol: '₦',
                   ).format(amount),
                   style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 18.rf,
+                      fontSize: 16.rf,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary)),
             ],
           ),
@@ -741,7 +742,7 @@ class _AmountDueRow extends StatelessWidget {
                SizedBox(width: 6),
               Text('Due ${DateFormat('MMM d').format(dueDate)}',
                   style: TextStyle(
-                      fontSize: 12.rf,
+                      fontSize: 10.rf,
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500)),
             ],
@@ -765,8 +766,8 @@ class _AmountDisplay extends StatelessWidget {
       children: [
         Text('DUE AMOUNT',
             style: TextStyle(
-                fontSize: 9.rf,
-                fontWeight: FontWeight.w800,
+                fontSize: 10.rf,
+                fontWeight: FontWeight.w700,
                 color: AppColors.textMuted,
                 letterSpacing: 0.5)),
         const SizedBox(height: 4),
@@ -775,8 +776,8 @@ class _AmountDisplay extends StatelessWidget {
             symbol: '₦',
           ).format(amount),
           style: TextStyle(
-              fontSize: 18.rf,
-              fontWeight: FontWeight.w900,
+              fontSize: 16.rf,
+              fontWeight: FontWeight.w800,
               color: AppColors.textPrimary),
         ),
       ],
@@ -800,7 +801,7 @@ class _MiniStatusChip extends StatelessWidget {
       ),
       child: Text(label,
           style: TextStyle(
-              color: color, fontSize: 8.5.rf, fontWeight: FontWeight.w700)),
+              color: color, fontSize: 9.5.rf, fontWeight: FontWeight.w700)),
     );
   }
 }

@@ -49,7 +49,8 @@ class _CreateInvitationScreenState extends ConsumerState<CreateInvitationScreen>
               feature: FeatureName.invitations,
               isMember: isMember,
               bannerAtTop: true,
-              child: Center(
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 680),
                   child: Padding(
@@ -153,8 +154,8 @@ class _TabPill extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 11.rf,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                fontSize: 11.5.rf,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected
                     ? const Color(0xFF0D1B2A)
                     : const Color(0xFF64748B),

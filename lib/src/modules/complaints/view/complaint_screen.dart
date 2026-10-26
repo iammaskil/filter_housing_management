@@ -20,7 +20,7 @@ import 'package:shimmer/shimmer.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
@@ -178,11 +178,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                         children: [
                           Text(
                             complaint.subjectOfMatter,
-                            style: TextStyle(
-                                fontSize: 12.5.rf,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                                height: 1.3),
+                            style: AppTextStyles.titleRegular,
                           ),
                           if (compConversations.isNotEmpty) ...[
                             const SizedBox(height: 3),
@@ -211,15 +207,14 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                     ComplaintPreviewHelper.formatLastMessage(compConversations.first),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontSize: 11.rf,
+                                    style: AppTextStyles.subtitleRegular.copyWith(
+                                        fontSize: 10.5.rf,
                                         color: compConversations.first.message.startsWith('system:')
                                             ? AppColors.textMuted
                                             : AppColors.textSecondary,
                                         fontStyle: compConversations.first.message.startsWith('system:')
                                             ? FontStyle.italic
                                             : FontStyle.normal,
-                                        fontWeight: FontWeight.w400,
                                         height: 1.4),
                                   ),
                                 ),
@@ -231,10 +226,10 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                             children: [
                               Text(
                                 'STATUS:',
-                                style: TextStyle(
-                                    fontSize: 10.rf,
+                                style: AppTextStyles.subtitleRegular.copyWith(
                                     color: AppColors.textMuted,
-                                    fontWeight: FontWeight.w800),
+                                    letterSpacing: 0.5,
+                                    fontWeight: FontWeight.w700),
                               ),
                               const SizedBox(width: 6),
                               Container(
@@ -387,7 +382,8 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         feature: FeatureName.complaints,
         isMember: isMember,
         child: SafeArea(
-          child: Center(
+          child: Align(
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
               child: Column(

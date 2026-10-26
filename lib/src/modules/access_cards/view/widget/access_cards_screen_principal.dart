@@ -1385,7 +1385,9 @@ class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540),
         child: Container(
@@ -1481,4 +1483,3 @@ class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
     );
   }
 }
-

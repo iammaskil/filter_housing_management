@@ -89,7 +89,8 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
             subtitle: 'Update guest details',
           ),
           body: SafeArea(
-            child: Center(
+            child: Align(
+              alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 680),
                 child: Column(

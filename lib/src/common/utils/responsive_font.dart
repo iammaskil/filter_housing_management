@@ -21,7 +21,7 @@ class ResponsiveFont {
 
     // Keep phone scaling within a tight, tested range
     final factor =
-        (shortestSide / _designShortestSide).clamp(0.94, 1.04).toDouble();
+        (shortestSide / _designShortestSide).clamp(0.88, 1.04).toDouble();
 
     // Explicit tablet boost applied post-clamp so it is never swallowed
     final tabletBoost = Device.screenType == ScreenType.tablet ? 1.08 : 1.0;

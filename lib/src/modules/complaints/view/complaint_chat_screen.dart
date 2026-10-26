@@ -869,8 +869,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           Text(
                             estateState.estate.valueOrNull?.name ?? estate.name,
                             style: TextStyle(
-                              fontSize: 13.5.rf,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5.rf,
+                              fontWeight: FontWeight.w700,
                               color: AppColors.textPrimary,
                               letterSpacing: -0.2,
                             ),
@@ -889,7 +889,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                     child: Text(
                                       estate.address,
                                       style: TextStyle(
-                                        fontSize: 9.rf,
+                                        fontSize: 10.rf,
                                         color: AppColors.textMuted,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -937,7 +937,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           'Ticket Details',
                           style: TextStyle(
                             color: AppColors.textPrimary,
-                            fontSize: 12.rf,
+                            fontSize: 11.5.rf,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -949,7 +949,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                             'Close Ticket',
                             style: TextStyle(
                               color: AppColors.statusError,
-                              fontSize: 12.rf,
+                              fontSize: 11.5.rf,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -958,9 +958,10 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                   ),
                 ],
               ),
-              body: Center(
+              body: Align(
+                alignment: Alignment.topCenter,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
+                  constraints: const BoxConstraints(maxWidth: 680),
                   child: Column(
                     children: [
                       // Sleek top info bar
@@ -1982,7 +1983,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return Center(
+        return Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 540),
             child: Container(
@@ -2513,7 +2516,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (modalContext) {
-        return Center(
+        return Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 540),
             child: Container(

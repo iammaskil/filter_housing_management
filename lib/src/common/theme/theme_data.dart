@@ -36,6 +36,9 @@ ThemeData themeData() => ThemeData(
           textStyle: AppTextStyles.textButton,
         ),
       ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        constraints: BoxConstraints(maxWidth: 540),
+      ),
     );
 
 final appTextInputDecotation = InputDecoration(

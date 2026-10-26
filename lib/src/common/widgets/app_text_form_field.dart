@@ -295,7 +295,6 @@ class AppUneditableTextFormField extends StatelessWidget {
                   horizontal: 16,
                   vertical: 14,
                 ),
-            hintStyle: AppTextStyles.hintText,
             hintText: hint,
           ),
         ),

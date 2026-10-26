@@ -18,6 +18,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../../../common/colors.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
@@ -144,19 +145,14 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                         children: [
                           Text(
                             meeting.topic,
-                            style: TextStyle(
-                                fontSize: 12.rf,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                                height: 1.3),
+                            style: AppTextStyles.titleRegular,
                           ),
                           const SizedBox(height: 3),
                           Text(
                             meeting.createdAt.getTimeInAmAndPm(),
-                            style: TextStyle(
-                                fontSize: 10.rf,
-                                color: AppColors.textMuted,
-                                fontWeight: FontWeight.w500),
+                            style: AppTextStyles.subtitleRegular.copyWith(
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ],
                       ),

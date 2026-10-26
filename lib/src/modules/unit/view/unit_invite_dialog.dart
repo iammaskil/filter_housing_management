@@ -113,7 +113,7 @@
 //               onChanged: _search,
 //               decoration: InputDecoration(
 //                 hintText: 'Search by name or phone number',
-//                 hintStyle: AppTextStyles.hintText,
+//                 ,
 //                 prefixIcon: Icon(Icons.search, color: Colors.grey.shade500),
 //                 border: OutlineInputBorder(
 //                   borderRadius: BorderRadius.circular(12),

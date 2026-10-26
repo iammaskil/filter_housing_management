@@ -73,14 +73,16 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                   Container(
                     width: double.infinity,
                     color: AppColors.surface,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
                     child: Row(
                       children: [
                         Container(
                           width: 28,
                           height: 28,
                           decoration: BoxDecoration(
-                              color: AppColors.tealLight, shape: BoxShape.circle),
+                              color: AppColors.tealLight,
+                              shape: BoxShape.circle),
                           child: Icon(Icons.access_time_rounded,
                               size: 18, color: AppColors.teal),
                         ),
@@ -105,11 +107,12 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                       builder: (context, snapshot) {
                         Poll displayPoll = widget.poll;
 
-                        if (snapshot.hasData && snapshot.data is QuerySnapshot) {
+                        if (snapshot.hasData &&
+                            snapshot.data is QuerySnapshot) {
                           final querySnapshot = snapshot.data as QuerySnapshot;
                           final pollList = querySnapshot.docs
-                              .map((d) =>
-                                  Poll.fromMap(d.data() as Map<String, dynamic>))
+                              .map((d) => Poll.fromMap(
+                                  d.data() as Map<String, dynamic>))
                               .toList();
                           displayPoll = pollList.firstWhere(
                             (e) => e.id == widget.poll.id,
@@ -140,7 +143,8 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                                   onTap: () {
                                     DateTime timestamp = DateTime.now();
                                     try {
-                                      timestamp = DateTime.parse(displayPoll.createdAt);
+                                      timestamp =
+                                          DateTime.parse(displayPoll.createdAt);
                                     } catch (_) {}
                                     FullScreenPhotoViewer.openGallery(
                                       context,
@@ -171,7 +175,8 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                                         child: Container(
                                           padding: const EdgeInsets.all(5),
                                           decoration: BoxDecoration(
-                                            color: Colors.black.withValues(alpha: 0.5),
+                                            color: Colors.black
+                                                .withValues(alpha: 0.5),
                                             shape: BoxShape.circle,
                                           ),
                                           child: const Icon(
@@ -191,7 +196,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                               Text(
                                 displayPoll.question,
                                 style: TextStyle(
-                                    fontSize: 14.rf,
+                                    fontSize: 15.rf,
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.textPrimary,
                                     height: 1.3,
@@ -208,8 +213,10 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                               const SizedBox(height: 16),
 
                               // Options
-                              ...List.generate(displayPoll.options.length, (index) {
-                                final isSelected = selectedOptions[index].active;
+                              ...List.generate(displayPoll.options.length,
+                                  (index) {
+                                final isSelected =
+                                    selectedOptions[index].active;
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 12),
                                   child: InkWell(
@@ -222,7 +229,8 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                                     },
                                     borderRadius: BorderRadius.circular(14),
                                     child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 180),
+                                      duration:
+                                          const Duration(milliseconds: 180),
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 16, vertical: 14),
                                       decoration: BoxDecoration(
@@ -243,7 +251,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                                             child: Text(
                                               displayPoll.options[index].text,
                                               style: TextStyle(
-                                                fontSize: 12.rf,
+                                                fontSize: 12.5.rf,
                                                 fontWeight: isSelected
                                                     ? FontWeight.w700
                                                     : FontWeight.w500,
@@ -254,8 +262,8 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                                             ),
                                           ),
                                           AnimatedContainer(
-                                            duration:
-                                                const Duration(milliseconds: 180),
+                                            duration: const Duration(
+                                                milliseconds: 180),
                                             width: 22,
                                             height: 22,
                                             decoration: BoxDecoration(
@@ -270,8 +278,10 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                                                   width: 2),
                                             ),
                                             child: isSelected
-                                                ? const Icon(Icons.check_rounded,
-                                                    size: 14, color: Colors.white)
+                                                ? const Icon(
+                                                    Icons.check_rounded,
+                                                    size: 14,
+                                                    color: Colors.white)
                                                 : null,
                                           ),
                                         ],
@@ -307,16 +317,17 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                             final selectedIndex =
                                 selectedOptions.indexWhere((e) => e.active);
                             options[selectedIndex].votes++;
-                            final userId = ref.read(userProvider).user.value!.uid;
+                            final userId =
+                                ref.read(userProvider).user.value!.uid;
                             options[selectedIndex].voters = [
                               ...options[selectedIndex].voters,
                               userId,
                             ];
-                            final userIds = polldata.usersVotedId
-                              ..add(userId);
-                            final newPoll = polldata
-                                .copyWith(options: options, usersVotedId: userIds);
-                            showSnackBar(context: context, ref: ref, poll: newPoll);
+                            final userIds = polldata.usersVotedId..add(userId);
+                            final newPoll = polldata.copyWith(
+                                options: options, usersVotedId: userIds);
+                            showSnackBar(
+                                context: context, ref: ref, poll: newPoll);
                           } else {
                             showErrorSnack(
                               context: context,
@@ -350,7 +361,9 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return Center(
+        return Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 540),
             child: Container(
@@ -385,7 +398,8 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                         shape: BoxShape.circle,
                         color: const Color(0xFF059669).withValues(alpha: 0.1),
                         border: Border.all(
-                            color: const Color(0xFF059669).withValues(alpha: 0.2),
+                            color:
+                                const Color(0xFF059669).withValues(alpha: 0.2),
                             width: 2),
                       ),
                       child: const Icon(Icons.check_circle_rounded,
@@ -406,8 +420,9 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                         'Your vote has been successfully recorded',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                            fontSize: 11.rf,
+                            fontSize: 11.5.rf,
                             color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
                             height: 1.5),
                       ),
                     ),
@@ -423,12 +438,12 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                               .read(pollControllerProvider.notifier)
                               .updatePoll(poll, context);
                           Future.delayed(Duration.zero, () => context.pop())
-                              .then((_) =>
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                        builder: (_) =>
-                                            PollResultScreen(poll.id)),
-                                  ));
+                              .then(
+                                  (_) => Navigator.of(context).pushReplacement(
+                                        MaterialPageRoute(
+                                            builder: (_) =>
+                                                PollResultScreen(poll.id)),
+                                      ));
                         },
                       ),
                     ),

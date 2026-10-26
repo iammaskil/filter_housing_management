@@ -152,6 +152,7 @@ class _FacilityRulesAcceptanceScreenState
 
               // ── Sticky action bar ───────────────────────────────
               Container(
+                width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
                 decoration: BoxDecoration(
                   color: AppColors.surface,

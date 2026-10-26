@@ -90,7 +90,8 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.bgBase,
       appBar: CustomAppBar(title: 'BILL DETAILS', subtitle: 'Optional Bills'),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: Column(
@@ -268,19 +269,19 @@ class _HeroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Total Amount',
+                  'TOTAL AMOUNT',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
+                    color: Colors.white.withValues(alpha: 0.75),
                     fontSize: 10.rf,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 0.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   currencyFormat.format(displayAmount),
                   style: TextStyle(
-                    fontSize: 28.rf,
+                    fontSize: 22.rf,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                     height: 1.0,
@@ -405,9 +406,9 @@ class _DetailRow extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11.rf,
+                    fontSize: 10.rf,
                     color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -415,7 +416,7 @@ class _DetailRow extends StatelessWidget {
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 11.rf,
+                    fontSize: 12.5.rf,
                     fontWeight: FontWeight.w700,
                     color: valueColor ?? AppColors.textPrimary,
                     height: 1.4,

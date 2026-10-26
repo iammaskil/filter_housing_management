@@ -69,7 +69,8 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
       backgroundColor: AppColors.bgBase,
       appBar:
           CustomAppBar(title: 'PAYMENT HISTORY', subtitle: 'Your Transactions'),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: Column(
@@ -138,7 +139,8 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
           child: filtered.isEmpty
               ? _buildNoResultsState()
               : ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   itemCount: pageItems.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (_, i) => _TransactionCard(
@@ -167,7 +169,6 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
           AppTextFormField(
             controller: _searchController,
             hint: 'Search by bill name or reference…',
-            hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12.rf),
             style: TextStyle(fontSize: 12.rf, color: AppColors.textPrimary),
             fillColor: AppColors.surface,
             onChanged: (v) => setState(() {
@@ -360,8 +361,8 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
             Container(
               width: 60,
               height: 60,
-              decoration:
-                  BoxDecoration(color: AppColors.bgBase, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                  color: AppColors.bgBase, shape: BoxShape.circle),
               child: Icon(Icons.search_off_rounded,
                   size: 26, color: AppColors.textMuted),
             ),
@@ -433,7 +434,8 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
               onTap: () => ref.refresh(paymentHistoryProvider),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 48),
-                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppColors.teal,
                   borderRadius: BorderRadius.circular(14),
@@ -441,7 +443,8 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.refresh_rounded, color: Colors.white, size: 16),
+                    const Icon(Icons.refresh_rounded,
+                        color: Colors.white, size: 16),
                     const SizedBox(width: 8),
                     Text('Retry',
                         style: TextStyle(
@@ -525,7 +528,7 @@ class _TransactionCard extends StatelessWidget {
                         Text(
                           transaction.description,
                           style: TextStyle(
-                              fontSize: 13.rf,
+                              fontSize: 12.5.rf,
                               fontWeight: FontWeight.w700,
                               color: AppColors.textPrimary),
                           maxLines: 2,
@@ -534,7 +537,8 @@ class _TransactionCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(transaction.periodDescription,
                             style: TextStyle(
-                                fontSize: 10.5.rf,
+                                fontSize: 10.rf,
+                                fontWeight: FontWeight.w500,
                                 color: AppColors.textSecondary)),
                       ],
                     ),
@@ -546,8 +550,8 @@ class _TransactionCard extends StatelessWidget {
                       Text(
                         currencyFormat.format(transaction.amount),
                         style: TextStyle(
-                            fontSize: 13.rf,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5.rf,
+                            fontWeight: FontWeight.w700,
                             color: AppColors.teal),
                       ),
                       const SizedBox(height: 4),
@@ -560,7 +564,8 @@ class _TransactionCard extends StatelessWidget {
 
               // ── Bottom Meta Row ───────────────────────────────
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                     color: AppColors.bgBase,
                     borderRadius: BorderRadius.circular(8),
@@ -632,8 +637,8 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(label,
           style: TextStyle(
-              fontSize: 9.rf,
-              fontWeight: FontWeight.w800,
+              fontSize: 9.5.rf,
+              fontWeight: FontWeight.w700,
               color: color,
               letterSpacing: 0.5)),
     );

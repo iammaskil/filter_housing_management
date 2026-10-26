@@ -42,21 +42,32 @@ class _OptionalBillPaymentSheetState
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 540),
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 300),
-            alignment: Alignment.topCenter,
-            curve: Curves.easeInOut,
-            child: Container(
-              width: double.infinity,
-              decoration:  BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      child: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 540,
+              maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+            ),
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              alignment: Alignment.bottomCenter,
+              curve: Curves.easeInOut,
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: _buildCurrentStep(context),
+                ),
               ),
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-              child: _buildCurrentStep(context),
             ),
           ),
         ),

@@ -21,7 +21,8 @@ class PropertyDetailsScreen extends ConsumerWidget {
         onBackPressed: () => Navigator.pop(context),
       ),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
             child: planAsync.when(
@@ -85,8 +86,8 @@ class PropertyDetailsScreen extends ConsumerWidget {
                                 Text(
                                   'Extra features',
                                   style: TextStyle(
-                                    fontSize: 13.rf,
-                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12.5.rf,
+                                    fontWeight: FontWeight.w700,
                                     color: AppColors.textPrimary,
                                     letterSpacing: -0.2,
                                   ),

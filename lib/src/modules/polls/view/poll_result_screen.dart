@@ -73,7 +73,7 @@ class PollResultScreen extends ConsumerWidget {
                                     style: TextStyle(
                                         fontSize: 10.rf,
                                         color: AppColors.teal,
-                                        fontWeight: FontWeight.w600),
+                                        fontWeight: FontWeight.w700),
                                   ),
                                 ],
                               ),
@@ -101,7 +101,7 @@ class PollResultScreen extends ConsumerWidget {
                                     style: TextStyle(
                                         fontSize: 10.rf,
                                         color: AppColors.textSecondary,
-                                        fontWeight: FontWeight.w600),
+                                        fontWeight: FontWeight.w700),
                                   ),
                                 ],
                               ),
@@ -175,10 +175,10 @@ class PollResultScreen extends ConsumerWidget {
                             Text(
                               poll.question,
                               style: TextStyle(
-                                  fontSize: 14.rf,
+                                  fontSize: 15.rf,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.textPrimary,
-                                  height: 1.3,
+                                  height: 1.25,
                                   letterSpacing: -0.3),
                             ),
                             const SizedBox(height: 16),
@@ -248,7 +248,7 @@ class PollResultScreen extends ConsumerWidget {
                                                 child: Text(
                                                   poll.options[index].text,
                                                   style: TextStyle(
-                                                    fontSize: 11.rf,
+                                                    fontSize: 12.5.rf,
                                                     fontWeight: isLeading
                                                         ? FontWeight.w700
                                                         : FontWeight.w500,
@@ -280,7 +280,7 @@ class PollResultScreen extends ConsumerWidget {
                                                   '${pct.floor()}%',
                                                   style: TextStyle(
                                                     fontSize: 10.rf,
-                                                    fontWeight: FontWeight.w800,
+                                                    fontWeight: FontWeight.w700,
                                                     color: isLeading
                                                         ? Colors.white
                                                         : AppColors.textSecondary,
