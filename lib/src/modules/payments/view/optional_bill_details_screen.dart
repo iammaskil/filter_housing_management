@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -13,6 +12,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_button.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -227,12 +227,7 @@ class _HeroCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15.rf,
-                          fontWeight: FontWeight.w800,
-                          height: 1.3,
-                        ),
+                        style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Colors.white, height: 1.3),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -255,12 +250,7 @@ class _HeroCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(
                             statusLabel,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.rf,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.3,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(color: Colors.white, letterSpacing: 0.3),
                           ),
                         ],
                       ),
@@ -270,23 +260,12 @@ class _HeroCard extends StatelessWidget {
                 const SizedBox(height: 24),
                 Text(
                   'TOTAL AMOUNT',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.75),
-                    fontSize: 10.rf,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: Colors.white.withValues(alpha: 0.75), letterSpacing: 0.8),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   currencyFormat.format(displayAmount),
-                  style: TextStyle(
-                    fontSize: 22.rf,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    height: 1.0,
-                    letterSpacing: -0.5,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: Colors.white, height: 1.0, letterSpacing: -0.5),
                 ),
               ],
             ),
@@ -405,22 +384,12 @@ class _DetailRow extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 10.rf,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                  ),
+                  style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 0.5),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   value,
-                  style: TextStyle(
-                    fontSize: 12.5.rf,
-                    fontWeight: FontWeight.w700,
-                    color: valueColor ?? AppColors.textPrimary,
-                    height: 1.4,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(height: 1.4),
                 ),
               ],
             ),
@@ -492,11 +461,7 @@ class _BottomAction extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         'Payment Complete',
-                        style: TextStyle(
-                          color: AppColors.statusPaid,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.rf,
-                        ),
+                        style: AppTextStyles.titleRegular.copyWith(color: AppColors.statusPaid),
                       ),
                     ],
                   ),
@@ -617,21 +582,12 @@ class _BillDetailExpiryCountdownState
                   isExpired
                       ? 'Payment window closed'
                       : 'Payment Window Closing In',
-                  style: TextStyle(
-                    fontSize: 9.rf,
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: color),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 13.rf,
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                    letterSpacing: 0.5,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: color, letterSpacing: 0.5),
                 ),
               ],
             ),

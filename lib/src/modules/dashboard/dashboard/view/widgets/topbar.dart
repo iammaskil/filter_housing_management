@@ -10,13 +10,13 @@ import 'package:filter_housing_management_app/src/modules/notifications/utils/re
 import 'package:filter_housing_management_app/src/modules/meetings/controller/meeting_controller.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:filter_housing_management_app/src/modules/meetings/view/meeting_screen.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_screen.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 /// Flattened shape every alert type gets mapped into. Add a new source
 /// later (e.g. overdue payments) by writing one more `_xItems()` method
@@ -427,21 +427,13 @@ class _BannerShell extends StatelessWidget {
                                     item.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13.rf,
-                                      fontWeight: FontWeight.w700,
-                                      color: _navy,
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(color: _navy),
                                   ),
                                   Text(
                                     item.subtitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11.rf,
-                                      fontWeight: FontWeight.w500,
-                                      color: _navy.withValues(alpha: 0.55),
-                                    ),
+                                    style: AppTextStyles.subtitleRegular.copyWith(color: _navy.withValues(alpha: 0.55)),
                                   ),
                                 ],
                               ),

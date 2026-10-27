@@ -1,6 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/terms/controller/terms_controller.dart';
@@ -116,22 +115,12 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                       children: [
                         Text(
                           'TERMS & PRIVACY',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 10.5.rf,
-                            color: AppColors.textPrimary,
-                            letterSpacing: 2.5,
-                          ),
+                          style: AppTextStyles.titleRegular.copyWith(letterSpacing: 2.5),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'Please review before you continue',
-                          style: TextStyle(
-                            fontSize: 8.5.rf,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w400,
-                            letterSpacing: 0.5,
-                          ),
+                          style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 0.5),
                         ),
                       ],
                     ),
@@ -167,7 +156,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                       children: [
                         Text(
                           'FILTER TERMS OF SERVICE',
-                          style: AppTextStyles.onboardingTitle.copyWith(
+                          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf).copyWith(
                             fontSize: 18.rf,
                             color: AppColors.navy,
                             fontWeight: FontWeight.bold,
@@ -176,7 +165,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                         const SizedBox(height: 4),
                         Text(
                           'Last updated: 11 August 2026',
-                          style: AppTextStyles.estateInfoCardText.copyWith(
+                          style: AppTextStyles.subtitleRegular.copyWith(
                             fontSize: 12.rf,
                             color: AppColors.greyText,
                             fontStyle: FontStyle.italic,
@@ -346,7 +335,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                               user?.acceptedTermsAt != null
                                   ? 'Accepted ${DateFormat('dd MMM yyyy, HH:mm').format(user!.acceptedTermsAt!)}'
                                   : 'Agreement accepted on record',
-                              style: AppTextStyles.estateInfoCardText.copyWith(
+                              style: AppTextStyles.subtitleRegular.copyWith(
                                 fontSize: 12.5.rf,
                                 color: AppColors.textSecondary,
                                 fontWeight: FontWeight.w500,
@@ -387,7 +376,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                                       padding: const EdgeInsets.only(top: 10),
                                       child: Text(
                                         'I have read, understood, and agree to the FILTER Terms of Service and Privacy Policy.',
-                                        style: AppTextStyles.estateInfoCardText
+                                        style: AppTextStyles.subtitleRegular
                                             .copyWith(
                                           fontSize: 12.rf,
                                           color: AppColors.navy,
@@ -445,7 +434,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                                     )
                                   : Text(
                                       'Accept & Continue',
-                                      style: AppTextStyles.cardTitle.copyWith(
+                                      style: AppTextStyles.titleRegular.copyWith(
                                         fontSize: 16.rf,
                                         color: Colors.white,
                                         fontWeight: FontWeight.bold,
@@ -500,7 +489,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
         child: Text(
           label,
           textAlign: TextAlign.center,
-          style: AppTextStyles.cardTitle.copyWith(
+          style: AppTextStyles.titleRegular.copyWith(
             fontSize: 13.rf,
             color: isActive ? AppColors.navy : AppColors.textSecondary,
             fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
@@ -515,7 +504,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
       padding: const EdgeInsets.only(top: 16, bottom: 6),
       child: Text(
         title,
-        style: AppTextStyles.cardTitle.copyWith(
+        style: AppTextStyles.titleRegular.copyWith(
           fontSize: 15.rf,
           color: AppColors.navy,
           fontWeight: FontWeight.bold,
@@ -529,7 +518,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: AppTextStyles.estateInfoCardText.copyWith(
+        style: AppTextStyles.subtitleRegular.copyWith(
           fontSize: 13.rf,
           color: AppColors.textColor,
           height: 1.4,
@@ -545,14 +534,11 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('• ',
-              style: TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14.rf)),
+              style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary)),
           Expanded(
             child: Text(
               text,
-              style: AppTextStyles.estateInfoCardText.copyWith(
+              style: AppTextStyles.subtitleRegular.copyWith(
                 fontSize: 13.rf,
                 color: AppColors.textColor,
                 height: 1.4,

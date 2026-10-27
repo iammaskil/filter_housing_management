@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class StackedImageGrid extends StatelessWidget {
   final List<String> imageUrls;
@@ -89,12 +89,7 @@ class StackedImageGrid extends StatelessWidget {
               child: Center(
                 child: Text(
                   '+$remainingCount',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16.rf,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: Colors.white, letterSpacing: 0.5),
                 ),
               ),
             ),

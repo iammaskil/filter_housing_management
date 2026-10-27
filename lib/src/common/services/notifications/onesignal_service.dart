@@ -22,6 +22,19 @@ class OneSignalService {
   bool _isInitialized = false;
   static bool isAppReady = false;
   Map<String, dynamic>? _pendingNotificationData;
+  String? _currentlyActiveChallengeId;
+
+  /// Sets the currently active challenge ID to prevent duplicate screen pushes
+  void setActiveChallengeId(String? id) {
+    _currentlyActiveChallengeId = id;
+  }
+
+  /// Clears the active challenge ID once handled or dismissed
+  void clearActiveChallengeId(String id) {
+    if (_currentlyActiveChallengeId == id) {
+      _currentlyActiveChallengeId = null;
+    }
+  }
 
   /// Called after splash screen completes initial destination routing
   void onAppReady(BuildContext context) {
@@ -127,10 +140,18 @@ class OneSignalService {
         final doc = query.docs.first;
         final data = doc.data();
         final challengeId = data['challenge_id'] as String? ?? doc.id;
+
+        // Skip if this challenge is already active/open
+        if (_currentlyActiveChallengeId == challengeId) {
+          log("checkActivePendingChallenges: Challenge $challengeId is already active/open. Skipping.");
+          return;
+        }
+
         final requesterDeviceName = data['new_device_name'] as String? ??
             data['requester_device_name'] as String? ??
             'New Device';
 
+        _currentlyActiveChallengeId = challengeId;
         context.push(
           AppRoutes.deviceApproval,
           extra: {
@@ -194,6 +215,13 @@ class OneSignalService {
       final targetUid = data['uid'] as String? ?? '';
 
       if (challengeId != null && challengeId.isNotEmpty) {
+        // Prevent duplicate push if already active/open
+        if (_currentlyActiveChallengeId == challengeId) {
+          log("_handleNotificationData: Challenge $challengeId is already active/open. Skipping duplicate push.");
+          return;
+        }
+
+        _currentlyActiveChallengeId = challengeId;
         context.push(
           AppRoutes.deviceApproval,
           extra: {

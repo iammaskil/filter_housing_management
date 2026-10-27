@@ -70,7 +70,7 @@ class _NetworkSnackbar extends StatelessWidget {
       ),
       child: Text(
         message,
-        style: AppTextStyles.caption.copyWith(color: Colors.white),
+        style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white),
         textAlign: TextAlign.center,
       ),
     );

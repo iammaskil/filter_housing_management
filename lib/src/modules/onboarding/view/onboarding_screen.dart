@@ -2,7 +2,6 @@
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -136,7 +135,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     },
                     child: Text(
                       'Skip',
-                      style: AppTextStyles.cardTitle.copyWith(
+                      style: AppTextStyles.titleRegular.copyWith(
                         fontSize: 16.rf,
                         color: AppColors.greyText,
                         fontWeight: FontWeight.w600,
@@ -181,7 +180,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   const SizedBox(height: 24),
                   Text(
                     title,
-                    style: AppTextStyles.onboardingTitle.copyWith(
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf).copyWith(
                       fontSize: 26.rf,
                       height: 1.3,
                     ),
@@ -192,7 +191,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
                       description,
-                      style: AppTextStyles.estateInfoCardText.copyWith(
+                      style: AppTextStyles.subtitleRegular.copyWith(
                         fontSize: 16.rf,
                         color: AppColors.greyText,
                         height: 1.5,

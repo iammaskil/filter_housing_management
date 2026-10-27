@@ -2,7 +2,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/circle_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
@@ -36,6 +35,7 @@ import 'dart:async';
 import 'package:filter_housing_management_app/src/common/services/typing_indicator_service.dart';
 import 'package:filter_housing_management_app/src/common/widgets/typing_status_widget.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/optional_bill_payment_sheet.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class ComplaintChatScreen extends ConsumerStatefulWidget {
   final Complaint complaint;
@@ -632,12 +632,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           Expanded(
             child: Text(
               title,
-              style: TextStyle(
-                fontSize: 15.5.rf,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: -0.2,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(letterSpacing: -0.2),
             ),
           ),
           if (onClose != null)
@@ -690,12 +685,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       children: [
         Text(
           label.toUpperCase(),
-          style: TextStyle(
-            fontSize: 9.5.rf,
-            color: AppColors.textMuted,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
-          ),
+          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 0.6),
         ),
         const SizedBox(height: 8),
         child,
@@ -734,12 +724,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 9.5.rf,
-                    color: color.withValues(alpha: 0.85),
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: color.withValues(alpha: 0.85), letterSpacing: 0.2),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -748,11 +733,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           const SizedBox(height: 8),
           Text(
             value,
-            style: TextStyle(
-              fontSize: 13.rf,
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(color: color),
           ),
         ],
       ),
@@ -868,12 +849,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                         children: [
                           Text(
                             estateState.estate.valueOrNull?.name ?? estate.name,
-                            style: TextStyle(
-                              fontSize: 12.5.rf,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                              letterSpacing: -0.2,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(letterSpacing: -0.2),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -888,11 +864,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                   Expanded(
                                     child: Text(
                                       estate.address,
-                                      style: TextStyle(
-                                        fontSize: 10.rf,
-                                        color: AppColors.textMuted,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -935,11 +907,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                         value: 'info',
                         child: Text(
                           'Ticket Details',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 11.5.rf,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: AppTextStyles.titleRegular,
                         ),
                       ),
                       if (!isClosed)
@@ -947,11 +915,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           value: 'close',
                           child: Text(
                             'Close Ticket',
-                            style: TextStyle(
-                              color: AppColors.statusError,
-                              fontSize: 11.5.rf,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.statusError),
                           ),
                         ),
                     ],
@@ -986,11 +950,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                             Expanded(
                               child: Text(
                                 complaint.subjectOfMatter,
-                                style: TextStyle(
-                                  fontSize: 12.rf,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                ),
+                                style: AppTextStyles.titleRegular,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -1011,13 +971,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                 ),
                                 child: Text(
                                   complaint.priority!.toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: 8.rf,
-                                    fontWeight: FontWeight.w800,
-                                    color:
-                                        _getPriorityColor(complaint.priority),
-                                    letterSpacing: 0.3,
-                                  ),
+                                  style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: _getPriorityColor(complaint.priority), letterSpacing: 0.3),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -1059,11 +1013,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                   Expanded(
                                     child: Text(
                                       'Job Ready for Sign-off',
-                                      style: TextStyle(
-                                        fontSize: 13.rf,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.teal,
-                                      ),
+                                      style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal),
                                     ),
                                   ),
                                 ],
@@ -1071,11 +1021,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                               const SizedBox(height: 8),
                               Text(
                                 'The technician has completed the tasks. Please verify and sign off to close this complaint.',
-                                style: TextStyle(
-                                  fontSize: 11.rf,
-                                  color: Colors.grey.shade700,
-                                  height: 1.3,
-                                ),
+                                style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade700, height: 1.3),
                               ),
                               const SizedBox(height: 12),
                               _primaryActionButton(
@@ -1234,11 +1180,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                               child: Badge(
                                 label: Text(
                                   '$unreadBelowCount',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 10,
-                                  ),
+                                  style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white),
                                 ),
                                 isLabelVisible: unreadBelowCount > 0,
                                 backgroundColor: const Color(0xFFEF4444),
@@ -1293,11 +1235,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                 const SizedBox(width: 8),
                                 Text(
                                   'This complaint is closed',
-                                  style: TextStyle(
-                                    fontSize: 11.rf,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textMuted,
-                                  ),
+                                  style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
                                 ),
                               ],
                             ),
@@ -1336,21 +1274,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                             children: [
                                               Text(
                                                 '${_selectedImages.length}/5 photos attached',
-                                                style: TextStyle(
-                                                  fontSize: 10.rf,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: AppColors.textSecondary,
-                                                ),
+                                                style: AppTextStyles.subtitleRegular,
                                               ),
                                               GestureDetector(
                                                 onTap: () => setState(() => _selectedImages.clear()),
                                                 child: Text(
                                                   'Remove all',
-                                                  style: TextStyle(
-                                                    fontSize: 10.rf,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: Colors.red.shade600,
-                                                  ),
+                                                  style: AppTextStyles.titleRegular.copyWith(color: Colors.red.shade600),
                                                 ),
                                               ),
                                             ],
@@ -1386,11 +1316,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                         const SizedBox(height: 2),
                                                         Text(
                                                           'Add',
-                                                          style: TextStyle(
-                                                            fontSize: 9.rf,
-                                                            fontWeight: FontWeight.w600,
-                                                            color: AppColors.primary,
-                                                          ),
+                                                          style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
                                                         ),
                                                       ],
                                                     ),
@@ -1469,11 +1395,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                   _replyingTo!.isManger
                                                       ? 'Manager'
                                                       :  'You',
-                                                  style: TextStyle(
-                                                    color: AppColors.primary,
-                                                    fontSize: 10.rf,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
+                                                  style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
                                                 ),
                                                 const SizedBox(height: 2),
                                                 Row(
@@ -1501,10 +1423,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                         ComplaintPreviewHelper.formatLastMessage(_replyingTo),
                                                         maxLines: 1,
                                                         overflow: TextOverflow.ellipsis,
-                                                        style: TextStyle(
-                                                          fontSize: 9.rf,
-                                                          color: AppColors.textSecondary,
-                                                        ),
+                                                        style: AppTextStyles.subtitleRegular,
                                                       ),
                                                     ),
                                                   ],
@@ -1547,11 +1466,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                           ),
                                                           child: Text(
                                                             '+${rImgs.length}',
-                                                            style: const TextStyle(
-                                                              color: Colors.white,
-                                                              fontSize: 8,
-                                                              fontWeight: FontWeight.bold,
-                                                            ),
+                                                            style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: Colors.white),
                                                           ),
                                                         ),
                                                       ),
@@ -1598,22 +1513,14 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                             children: [
                                               Text(
                                                 'Editing message',
-                                                style: TextStyle(
-                                                  fontSize: 10.rf,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: AppColors.primary,
-                                                ),
+                                                style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
                                               ),
                                               const SizedBox(height: 3),
                                               Text(
                                                 _editingMsg!.message,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 10.rf,
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                ),
+                                                style: AppTextStyles.subtitleRegular,
                                               ),
                                             ],
                                           ),
@@ -1698,10 +1605,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                             key: formKey,
                                             child: TextFormField(
                                               focusNode: focusNode,
-                                              style: TextStyle(
+                                              style: AppTextStyles.chatRegular(
+                                                fontSize: 10.rf,
                                                 color: AppColors.textPrimary,
-                                                fontSize: 11.rf,
-                                                fontWeight: FontWeight.w500,
                                               ),
                                               controller: messageController,
                                               minLines: 1,
@@ -1722,11 +1628,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                   horizontal: 16,
                                                   vertical: 10,
                                                 ),
-                                                hintStyle: TextStyle(
-                                                  fontSize: 11.rf,
-                                                  color: AppColors.textMuted,
-                                                  fontWeight: FontWeight.w400,
-                                                ),
+                                                hintStyle: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
                                                 hintText: 'Type a message...',
                                               ),
                                               validator: (value) {
@@ -2136,24 +2038,17 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                 children: [
                   Text(
                     label,
-                    style: TextStyle(
-                      fontSize: 11.5.rf,
-                      fontWeight: FontWeight.w600,
-                      color: isDestructive
+                    style: AppTextStyles.titleRegular.copyWith(color: isDestructive
                           ? const Color(0xFFDC2626)
-                          : const Color(0xFF1F2937),
-                    ),
+                          : const Color(0xFF1F2937)),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: 9.5.rf,
-                        color: isDestructive
+                      style: AppTextStyles.subtitleRegular.copyWith(color: isDestructive
                             ? const Color(0xFFDC2626).withValues(alpha: 0.7)
-                            : const Color(0xFF6B7280),
-                      ),
+                            : const Color(0xFF6B7280)),
                     ),
                   ],
                 ],
@@ -2192,16 +2087,12 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               const SizedBox(height: 12),
               Text(
                 "No messages yet",
-                style: TextStyle(
-                  fontSize: 12.5.rf,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textMuted,
-                ),
+                style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
               ),
               const SizedBox(height: 4),
               Text(
                 "Start the conversation below",
-                style: TextStyle(fontSize: 10.5.rf, color: AppColors.textMuted),
+                style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
               ),
             ],
           ),
@@ -2255,11 +2146,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           ),
           child: Text(
             formatDateHeader(date),
-            style: TextStyle(
-              fontSize: 9.5.rf,
-              fontWeight: FontWeight.w700,
-              color: Colors.grey.shade600,
-            ),
+            style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade600),
           ),
         ),
       );
@@ -2306,11 +2193,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                   Text(
                     'Welcome to the chat! Support will respond to your complaint shortly.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12.rf,
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textPrimary),
                   ),
                 ],
               ),
@@ -2387,12 +2270,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                   Flexible(
                     child: Text(
                       displayMsg,
-                      style: TextStyle(
-                        fontSize: 10.rf,
-                        color: const Color(0xFF4B5563),
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.1,
-                      ),
+                      style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF4B5563), letterSpacing: 0.1),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -2554,12 +2432,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                   "Subject",
                                   Text(
                                     complaint.subjectOfMatter,
-                                    style: TextStyle(
-                                      fontSize: 14.5.rf,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary,
-                                      height: 1.3,
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(height: 1.3),
                                   )),
                               const SizedBox(height: 20),
 
@@ -2572,12 +2445,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                       children: [
                                         Text(
                                           "CURRENT STATUS",
-                                          style: TextStyle(
-                                            fontSize: 9.5.rf,
-                                            color: AppColors.textMuted,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.6,
-                                          ),
+                                          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 0.6),
                                         ),
                                         const SizedBox(height: 8),
                                         buildStatusWidget(complaint.status),
@@ -2603,12 +2471,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                 if (complaint.assignedTechnicianName != null) ...[
                                   Text(
                                     "ASSIGNED TECHNICIAN",
-                                    style: TextStyle(
-                                      fontSize: 9.5.rf,
-                                      color: AppColors.textMuted,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.6,
-                                    ),
+                                    style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 0.6),
                                   ),
                                   const SizedBox(height: 10),
                                   Container(
@@ -2632,19 +2495,12 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                             children: [
                                               Text(
                                                 complaint.assignedTechnicianName!,
-                                                style: TextStyle(
-                                                  fontSize: 12.5.rf,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: AppColors.textPrimary,
-                                                ),
+                                                style: AppTextStyles.titleRegular,
                                               ),
                                               const SizedBox(height: 3),
                                               Text(
                                                 "Technician",
-                                                style: TextStyle(
-                                                  fontSize: 10.rf,
-                                                  color: AppColors.textMuted,
-                                                ),
+                                                style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
                                               ),
                                             ],
                                           ),
@@ -2734,24 +2590,14 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                     isPaid
                                                         ? 'Damage Bill Paid'
                                                         : 'Damage Bill Pending',
-                                                    style: TextStyle(
-                                                      fontSize: 12.5.rf,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: isPaid
+                                                    style: AppTextStyles.titleRegular.copyWith(color: isPaid
                                                           ? AppColors.tealDark
-                                                          : Colors.amber.shade900,
-                                                    ),
+                                                          : Colors.amber.shade900),
                                                   ),
                                                   const SizedBox(height: 3),
                                                   Text(
                                                     'Amount: ₦${bill.amount}',
-                                                    style: TextStyle(
-                                                      fontSize: 10.5.rf,
-                                                      color: isPaid
-                                                          ? AppColors.textSecondary
-                                                          : Colors.amber.shade900
-                                                              .withValues(alpha: 0.8),
-                                                    ),
+                                                    style: AppTextStyles.subtitleRegular,
                                                   ),
                                                 ],
                                               ),

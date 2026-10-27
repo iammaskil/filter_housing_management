@@ -3,7 +3,6 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_switch.d
 
 import 'package:filter_housing_management_app/src/common/model/duration_model.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
@@ -15,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -112,16 +112,10 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                   Text.rich(TextSpan(children: [
                     TextSpan(
                         text: 'Number of Guests: ',
-                        style: TextStyle(
-                            fontSize: 11.rf,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary)),
+                        style: AppTextStyles.titleRegular),
                     TextSpan(
                         text: '${guestCount.toInt()} persons',
-                        style: TextStyle(
-                            fontSize: 11.rf,
-                            fontWeight: FontWeight.w400,
-                            color: AppColors.textSecondary)),
+                        style: AppTextStyles.subtitleRegular),
                   ])),
                   const SizedBox(height: 6),
                   SliderTheme(
@@ -234,18 +228,11 @@ class _MultipleInviteScreenState extends ConsumerState<MultipleInviteScreen>
                           horizontal: 16, vertical: 6),
                       title: Text(
                         'Allow exit scan',
-                        style: TextStyle(
-                          fontSize: 11.rf,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: AppTextStyles.titleRegular,
                       ),
                       subtitle: Text(
                         'Let your guests use this code to leave the estate',
-                        style: TextStyle(
-                          fontSize: 9.rf,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTextStyles.subtitleRegular,
                       ),
                       trailing: CustomSwitch(
                         value: _allowExitScan,
@@ -388,10 +375,7 @@ void showEditBottomSheet({required BuildContext context, VoidCallback? onContinu
                   ),
                   const SizedBox(height: 16),
                   Text('Invite Successfully Edited',
-                      style: TextStyle(
-                          fontSize: 15.rf,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary)),
+                      style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf)),
                   const SizedBox(height: 20),
                   InviteCTA(label: 'Continue', onTap: () {
                     sheetContext.pop();

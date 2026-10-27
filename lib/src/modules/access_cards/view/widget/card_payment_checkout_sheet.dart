@@ -1,6 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/access_cards/controller/access_cards_controller.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -8,6 +7,7 @@ import 'package:filter_housing_management_app/src/modules/payments/widgets/payme
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class CardPaymentCheckoutSheet extends ConsumerStatefulWidget {
   final AccessCardRequest request;
@@ -87,21 +87,13 @@ class _CardPaymentCheckoutSheetState
                 Text(
                   'CARD PAYMENT CHECKOUT',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12.rf,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                    letterSpacing: 2,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(letterSpacing: 2),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Review and complete your payment',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 9.rf,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTextStyles.subtitleRegular,
                 ),
                 const SizedBox(height: 20),
 
@@ -137,19 +129,12 @@ class _CardPaymentCheckoutSheetState
                                 children: [
                                   Text(
                                     'Access Card Request',
-                                    style: TextStyle(
-                                      fontSize: 12.rf,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary,
-                                    ),
+                                    style: AppTextStyles.titleRegular,
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
                                     'Cardholder: ${widget.request.targetName}',
-                                    style: TextStyle(
-                                      fontSize: 9.5.rf,
-                                      color: AppColors.textSecondary,
-                                    ),
+                                    style: AppTextStyles.subtitleRegular,
                                   ),
                                 ],
                               ),
@@ -165,19 +150,11 @@ class _CardPaymentCheckoutSheetState
                         children: [
                           Text(
                             'Total Payable',
-                            style: TextStyle(
-                              fontSize: 11.rf,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
-                            ),
+                            style: AppTextStyles.subtitleRegular,
                           ),
                           Text(
                             formattedPrice,
-                            style: TextStyle(
-                              fontSize: 16.rf,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.primary,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: AppColors.primary),
                           ),
                         ],
                       ),
@@ -281,18 +258,11 @@ class _CheckoutDetailRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(
-            fontSize: 9.5.rf,
-            color: AppColors.textSecondary,
-          ),
+          style: AppTextStyles.subtitleRegular,
         ),
         Text(
           value,
-          style: TextStyle(
-            fontSize: 9.5.rf,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
+          style: AppTextStyles.titleRegular,
         ),
       ],
     );

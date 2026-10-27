@@ -22,7 +22,7 @@ class SectionLabel extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           title.toUpperCase(),
-          style: AppTextStyles.subtitle.copyWith(
+          style: AppTextStyles.subtitleRegular.copyWith(
             color: const Color(0xFF8A9BB0),
             letterSpacing: 0.8,
           ),
@@ -37,11 +37,7 @@ class SectionLabel extends StatelessWidget {
             ),
             child: Text(
               badgeCount.toString(),
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 9.5.rf,
-                fontWeight: FontWeight.w700,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
             ),
           ),
         ],

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class LiveCountdownBadge extends StatefulWidget {
@@ -97,17 +96,9 @@ class _LiveCountdownBadgeState extends State<LiveCountdownBadge> {
           ],
           Text(
             text,
-            style: widget.isCompact 
-                ? AppTextStyles.caption.copyWith(
-                    color: widget.badgeColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 9.rf,
-                  )
-                : TextStyle(
-                    color: widget.badgeColor,
-                    fontSize: 8.5.rf,
-                    fontWeight: FontWeight.w700,
-                  ),
+            style: AppTextStyles.subtitleRegular.copyWith(
+              color: widget.badgeColor,
+            ),
           ),
         ],
       ),

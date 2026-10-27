@@ -1,7 +1,7 @@
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class ManagerActionConfirmDialog extends StatefulWidget {
   final String title;
@@ -94,19 +94,12 @@ class _ManagerActionConfirmDialogState
                         children: [
                           Text(
                             widget.title,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14.rf,
-                              color: const Color(0xFF1A1A2E),
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF1A1A2E)),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             widget.subtitle,
-                            style: TextStyle(
-                              fontSize: 10.5.rf,
-                              color: Colors.grey.shade600,
-                            ),
+                            style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade600),
                           ),
                         ],
                       ),
@@ -138,11 +131,7 @@ class _ManagerActionConfirmDialogState
                     else if (widget.description != null)
                       Text(
                         widget.description!,
-                        style: TextStyle(
-                          fontSize: 12.5.rf,
-                          color: const Color(0xFF1A1A2E),
-                          height: 1.5,
-                        ),
+                        style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF1A1A2E), height: 1.5),
                       ),
                     const SizedBox(height: 24),
 

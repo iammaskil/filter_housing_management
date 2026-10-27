@@ -1,9 +1,9 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -51,12 +51,7 @@ class NotificationDetails extends StatelessWidget {
                         ),
                         child: Text(
                           model.details,
-                          style: TextStyle(
-                            fontSize: 12.5.rf,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w400,
-                            height: 1.75,
-                          ),
+                          style: AppTextStyles.subtitleRegular.copyWith(height: 1.75),
                         ),
                       ),
                       const SizedBox(height: 24),
@@ -128,22 +123,13 @@ class _HeroCard extends StatelessWidget {
                       ),
                       child: Text(
                         cfg.typeLabel,
-                        style: TextStyle(
-                          fontSize: 8.5.rf,
-                          fontWeight: FontWeight.w700,
-                          color: cfg.accent,
-                        ),
+                        style: AppTextStyles.titleRegular.copyWith(color: cfg.accent),
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       model.title,
-                      style: TextStyle(
-                        fontSize: 13.5.rf,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        height: 1.3,
-                      ),
+                      style: AppTextStyles.titleRegular.copyWith(height: 1.3),
                     ),
                   ],
                 ),
@@ -160,10 +146,7 @@ class _HeroCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 '${model.createdDate.formatDateMMMDYYY()}  ·  ${model.createdDate.getTimeInAmAndPm()}',
-                style: TextStyle(
-                    fontSize: 10.rf,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500),
+                style: AppTextStyles.subtitleRegular,
               ),
             ],
           ),
@@ -250,16 +233,10 @@ class _MetaRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Text(label,
-              style: TextStyle(
-                  fontSize: 11.rf,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w500)),
+              style: AppTextStyles.subtitleRegular),
           const Spacer(),
           Text(value,
-              style: TextStyle(
-                  fontSize: 11.rf,
-                  color: valueColor ?? AppColors.textPrimary,
-                  fontWeight: FontWeight.w600)),
+              style: AppTextStyles.titleRegular),
         ],
       ),
     );
@@ -279,12 +256,7 @@ class _SectionHeader extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           label.toUpperCase(),
-          style: TextStyle(
-            fontSize: 9.rf,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textSecondary,
-            letterSpacing: 0.8,
-          ),
+          style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 0.8),
         ),
       ],
     );

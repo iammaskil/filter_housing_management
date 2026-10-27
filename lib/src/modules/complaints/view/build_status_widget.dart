@@ -1,7 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 
 Widget buildStatusWidget(String status) {
@@ -67,8 +66,7 @@ Widget buildStatusWidget(String status) {
 
   return Text(
     text,
-    style: AppTextStyles.estateInfoCardText.copyWith(
-      fontSize: 11.rf,
+    style: AppTextStyles.subtitleRegular.copyWith(
       fontWeight: FontWeight.w800,
       color: color,
     ),

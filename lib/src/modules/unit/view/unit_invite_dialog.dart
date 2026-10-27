@@ -102,7 +102,7 @@
 //           ),
 //           Padding(
 //             padding: const EdgeInsets.all(16),
-//             child: Text('Invite Resident', style: AppTextStyles.appBarTitle),
+//             child: Text('Invite Resident', style: AppTextStyles.titleRegular),
 //           ),
 
 //           // Search field
@@ -169,14 +169,14 @@
 //               const SizedBox(height: 12),
 //               Text(
 //                 message,
-//                 style: AppTextStyles.caption,
+//                 style: AppTextStyles.subtitleRegular,
 //                 textAlign: TextAlign.center,
 //               ),
 //               if (_searchController.text.isEmpty) ...[
 //                 const SizedBox(height: 8),
 //                 Text(
 //                   'Try searching by name or phone number',
-//                   style: AppTextStyles.smallLabel,
+//                   style: AppTextStyles.subtitleRegular,
 //                   textAlign: TextAlign.center,
 //                 ),
 //               ],
@@ -199,7 +199,7 @@
 //             padding: const EdgeInsets.only(bottom: 8, top: 4),
 //             child: Text(
 //               'Same Address Suggestions',
-//               style: AppTextStyles.smallLabel
+//               style: AppTextStyles.subtitleRegular
 //                   .copyWith(fontWeight: FontWeight.w600),
 //             ),
 //           );
@@ -233,11 +233,11 @@
 //           backgroundColor: AppColors.primaryLight,
 //           child: Text(
 //             resident.name.isNotEmpty ? resident.name[0].toUpperCase() : '?',
-//             style: AppTextStyles.cardTitle.copyWith(color: AppColors.primary),
+//             style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
 //           ),
 //         ),
-//         title: Text(resident.name, style: AppTextStyles.body),
-//         subtitle: Text(resident.address, style: AppTextStyles.caption),
+//         title: Text(resident.name, style: AppTextStyles.subtitleRegular),
+//         subtitle: Text(resident.address, style: AppTextStyles.subtitleRegular),
 //         trailing: ElevatedButton(
 //           onPressed: () async {
 //             final success = await ref
@@ -254,7 +254,7 @@
 //             shape: RoundedRectangleBorder(
 //               borderRadius: BorderRadius.circular(8),
 //             ),
-//             textStyle: AppTextStyles.smallLabel
+//             textStyle: AppTextStyles.subtitleRegular
 //                 .copyWith(color: Colors.white, fontWeight: FontWeight.w600),
 //           ),
 //           child: const Text('Accept'),

@@ -7,7 +7,6 @@ import 'package:filter_housing_management_app/src/common/model/duration_model.da
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/model/invite_code.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/circle_shape.dart';
@@ -19,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/widget/visitor_pass_card.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Shared SliderThemeData (replaces global themeData) ─────────────────────────
 
@@ -60,16 +60,11 @@ class InviteFormField extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppTextFormField(
       title: label,
-      titleStyle: TextStyle(
-          fontSize: 10.rf,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.5,
-          color: AppColors.textPrimary),
+      titleStyle: AppTextStyles.titleRegular.copyWith(letterSpacing: 0.5),
       controller: controller,
       hint: hint,
       readOnly: true,
       onTap: onTap,
-      fillColor: AppColors.surface,
       suffixIcon: suffixIcon,
       validator: validator,
     );
@@ -96,11 +91,7 @@ class DurationPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Duration',
-            style: TextStyle(
-                fontSize: 10.rf,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5,
-                color: AppColors.textPrimary)),
+            style: AppTextStyles.titleRegular.copyWith(letterSpacing: 0.5)),
         const SizedBox(height: 6),
         Container(
           height: 44,
@@ -136,13 +127,7 @@ class DurationPicker extends StatelessWidget {
                     child: Center(
                       child: Text(
                         durationList[index].duration,
-                        style: TextStyle(
-                          fontSize: 11.rf,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          color:
-                              selected ? Colors.white : AppColors.textSecondary,
-                        ),
+                        style: AppTextStyles.subtitleRegular,
                       ),
                     ),
                   ),
@@ -157,7 +142,7 @@ class DurationPicker extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4),
             child: Text('Select a duration',
                 style:
-                    TextStyle(fontSize: 10.rf, color: AppColors.statusError)),
+                    AppTextStyles.subtitleRegular.copyWith(color: AppColors.statusError)),
           ),
         ],
       ],
@@ -182,11 +167,7 @@ class InviteSectionLabel extends StatelessWidget {
                 color: AppColors.teal, borderRadius: BorderRadius.circular(2))),
         const SizedBox(width: 8),
         Text(text,
-            style: TextStyle(
-                fontSize: 9.rf,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.5,
-                color: AppColors.textSecondary)),
+            style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 1.5)),
       ],
     );
   }
@@ -226,10 +207,7 @@ class ModeToggleLink extends StatelessWidget {
         onTap: onTap,
         child: Text(
           showDuration ? 'Custom Date' : 'Set Time Only',
-          style: TextStyle(
-              fontSize: 11.rf,
-              fontWeight: FontWeight.w600,
-              color: AppColors.teal),
+          style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal),
         ),
       ),
     );
@@ -250,17 +228,11 @@ class ModeToggleLink extends StatelessWidget {
 //     return Text.rich(TextSpan(children: [
 //       TextSpan(
 //           text: '$prefix: ',
-//           style: TextStyle(
-//               fontSize: 11.rf,
-//               fontWeight: FontWeight.w600,
-//               color: AppColors.textPrimary)),
+//           style: AppTextStyles.subtitleRegular),
 //       TextSpan(
 //         text:
 //             '${values.start.floor()} to ${values.end.floor()} persons expected',
-//         style: TextStyle(
-//             fontSize: 11.rf,
-//             fontWeight: FontWeight.w400,
-//             color: AppColors.textSecondary),
+//         style: AppTextStyles.subtitleRegular,
 //       ),
 //     ]));
 //   }
@@ -317,17 +289,11 @@ void showInviteSuccessSheet({
                       ),
                       const SizedBox(height: 16),
                       Text(title,
-                          style: TextStyle(
-                              fontSize: 15.rf,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary)),
+                          style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf)),
                       const SizedBox(height: 8),
                       Text(subtitle,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 11.rf,
-                              color: AppColors.textSecondary,
-                              height: 1.5)),
+                          style: AppTextStyles.subtitleRegular.copyWith(height: 1.5)),
                       const SizedBox(height: 24),
                       actions,
                       const SizedBox(height: 8),

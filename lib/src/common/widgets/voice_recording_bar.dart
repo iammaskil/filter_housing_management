@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import '../colors.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class VoiceRecordingBar extends StatefulWidget {
   final Future<void> Function(File audioFile, int durationSeconds) onSend;
@@ -322,12 +323,7 @@ class _VoiceRecordingBarState extends State<VoiceRecordingBar>
         // Recording Timer
         Text(
           _formatTimer(_recordDuration),
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+          style: AppTextStyles.titleRegular,
         ),
         const SizedBox(width: 8),
 
@@ -470,12 +466,7 @@ class _VoiceRecordingBarState extends State<VoiceRecordingBar>
         // Duration indicator (current / total)
         Text(
           '${_formatTimer(currentSeconds)} / ${_formatTimer(totalSeconds)}',
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+          style: AppTextStyles.subtitleRegular,
         ),
         const SizedBox(width: 6),
 

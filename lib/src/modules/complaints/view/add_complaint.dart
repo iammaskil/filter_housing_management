@@ -2,7 +2,6 @@ import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
@@ -17,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:uuid/uuid.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class AddComplaintScreen extends ConsumerStatefulWidget {
   const AddComplaintScreen({super.key});
@@ -121,11 +121,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                   DropdownButtonFormField<String>(
                                     decoration: InputDecoration(
                                       labelText: 'Category',
-                                      labelStyle: TextStyle(
-                                        fontSize: 10.rf,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.5,
-                                      ),
+                                      labelStyle: AppTextStyles.titleRegular.copyWith(letterSpacing: 0.5),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
                                         borderSide: BorderSide(color: AppColors.border),
@@ -137,7 +133,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                     ),
                                     initialValue: selectedCategory,
                                     items: _categories.map((c) {
-                                      return DropdownMenuItem(value: c, child: Text(c, style: TextStyle(fontSize: 11.5.rf, fontWeight: FontWeight.w500)));
+                                      return DropdownMenuItem(value: c, child: Text(c, style: AppTextStyles.subtitleRegular));
                                     }).toList(),
                                     onChanged: (val) => setState(() => selectedCategory = val),
                                     validator: (val) {
@@ -149,11 +145,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                   DropdownButtonFormField<String>(
                                     decoration: InputDecoration(
                                       labelText: 'Priority (Optional)',
-                                      labelStyle: TextStyle(
-                                        fontSize: 10.rf,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.5,
-                                      ),
+                                      labelStyle: AppTextStyles.titleRegular.copyWith(letterSpacing: 0.5),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
                                         borderSide: BorderSide(color: AppColors.border),
@@ -165,7 +157,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                     ),
                                     initialValue: selectedPriority,
                                     items: _priorities.map((p) {
-                                      return DropdownMenuItem(value: p, child: Text(p, style: TextStyle(fontSize: 11.5.rf, fontWeight: FontWeight.w500)));
+                                      return DropdownMenuItem(value: p, child: Text(p, style: AppTextStyles.subtitleRegular));
                                     }).toList(),
                                     onChanged: (val) => setState(() => selectedPriority = val),
                                   ),
@@ -174,12 +166,7 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                     padding: const EdgeInsets.symmetric(horizontal: 4),
                                     child: Text(
                                       '* Priority is optional and should only be set for damaged estate properties.',
-                                      style: TextStyle(
-                                        fontSize: 9.5.rf,
-                                        color: AppColors.textSecondary,
-                                        fontStyle: FontStyle.italic,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: AppTextStyles.subtitleRegular.copyWith(fontStyle: FontStyle.italic),
                                     ),
                                   ),
                                   const SizedBox(height: 20),
@@ -227,21 +214,13 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                                   ),
                                                   const SizedBox(height: 12),
                                                   Text('Click to upload',
-                                                      style: TextStyle(
-                                                        fontSize: 11.rf,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color: AppColors
-                                                            .textPrimary,
-                                                      )),
+                                                      style: AppTextStyles.titleRegular.copyWith(color: AppColors
+                                                            .textPrimary)),
                                                   const SizedBox(height: 4),
                                                   Text(
                                                     'PNG or JPG (max. 800x400px)',
-                                                    style: TextStyle(
-                                                      fontSize: 9.5.rf,
-                                                      color: AppColors
-                                                          .textSecondary,
-                                                    ),
+                                                    style: AppTextStyles.subtitleRegular.copyWith(color: AppColors
+                                                          .textSecondary),
                                                   ),
                                                 ],
                                               ),

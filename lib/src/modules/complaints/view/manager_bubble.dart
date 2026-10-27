@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
@@ -9,6 +8,7 @@ import 'package:filter_housing_management_app/src/common/widgets/voice_note_play
 import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class ManagerBubble extends StatelessWidget {
   final EstateUser manager;
@@ -88,12 +88,7 @@ class ManagerBubble extends StatelessWidget {
                       padding: const EdgeInsets.only(left: 6, bottom: 3),
                       child: Text(
                         managerName,
-                        style: TextStyle(
-                          fontSize: 10.rf,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                          letterSpacing: 0.2,
-                        ),
+                        style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary, letterSpacing: 0.2),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -191,19 +186,11 @@ class ManagerBubble extends StatelessWidget {
                                     if (conversation.isEdited == true)
                                       Text(
                                         'edited ',
-                                        style: TextStyle(
-                                          color: const Color(0xFF9CA3AF),
-                                          fontSize: 7.rf,
-                                          fontStyle: FontStyle.italic,
-                                        ),
+                                        style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: const Color(0xFF9CA3AF), fontStyle: FontStyle.italic),
                                       ),
                                     Text(
                                       conversation.createdAt.getTimeInAmAndPm(),
-                                      style: TextStyle(
-                                        color: const Color(0xFF9CA3AF),
-                                        fontSize: 8.rf,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: const Color(0xFF9CA3AF)),
                                     ),
                                   ],
                                 ),
@@ -284,11 +271,7 @@ class _ReplyStrip extends StatelessWidget {
                         children: [
                           Text(
                             senderLabel,
-                            style: TextStyle(
-                              fontSize: 9.5.rf,
-                              fontWeight: FontWeight.w700,
-                              color: nameColor,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(color: nameColor),
                           ),
                           const SizedBox(height: 2),
                           Row(
@@ -313,10 +296,7 @@ class _ReplyStrip extends StatelessWidget {
                                   _replyPreviewText(text, imageUrl, allImages),
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 9.rf,
-                                    color: textColor,
-                                  ),
+                                  style: AppTextStyles.subtitleRegular.copyWith(color: textColor),
                                 ),
                               ),
                             ],
@@ -352,11 +332,7 @@ class _ReplyStrip extends StatelessWidget {
                                 ),
                                 child: Text(
                                   '+${allImages.length}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: Colors.white),
                                 ),
                               ),
                             ),
@@ -415,11 +391,10 @@ class _MessageTextState extends State<_MessageText> {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(
+    final style = AppTextStyles.chatRegular(
+      fontSize: 10.rf,
       color: widget.color,
-      fontSize: 10.5.rf,
       height: 1.48,
-      fontWeight: FontWeight.w400,
     );
 
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -453,13 +428,7 @@ class _MessageTextState extends State<_MessageText> {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
               _expanded ? 'See less' : 'Read more',
-              style: TextStyle(
-                fontSize: 10.rf,
-                color: AppColors.primary,
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
-                decorationColor: AppColors.primary.withValues(alpha: 0.5),
-              ),
+              style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary, decoration: TextDecoration.underline, decorationColor: AppColors.primary.withValues(alpha: 0.5)),
             ),
           ),
         ),

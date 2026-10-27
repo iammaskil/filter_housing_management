@@ -1,8 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../colors.dart';
-import '../utils/responsive_font.dart';
 import 'app_text_form_field.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 /// Shows a dialog requesting the user's current Firebase Auth password.
 /// Returns `true` if reauthentication succeeded, `false` or `null` otherwise.
@@ -150,19 +150,12 @@ class _PasswordVerificationDialogState
                         children: [
                           Text(
                             widget.title,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14.rf,
-                              color: AppColors.textPrimary,
-                            ),
+                            style: AppTextStyles.titleRegular,
                           ),
                           const SizedBox(height: 2),
                           Text(
                             widget.subtitle,
-                            style: TextStyle(
-                              fontSize: 10.5.rf,
-                              color: AppColors.textSecondary,
-                            ),
+                            style: AppTextStyles.subtitleRegular,
                           ),
                         ],
                       ),
@@ -223,11 +216,7 @@ class _PasswordVerificationDialogState
                               Expanded(
                                 child: Text(
                                   _errorMessage!,
-                                  style: TextStyle(
-                                    color: Colors.red.shade800,
-                                    fontSize: 9.5.rf,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  style: AppTextStyles.subtitleRegular.copyWith(color: Colors.red.shade800),
                                 ),
                               ),
                             ],
@@ -254,9 +243,7 @@ class _PasswordVerificationDialogState
                               ),
                               child: Text(
                                 'Cancel',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12.5.rf),
+                                style: AppTextStyles.titleRegular,
                               ),
                             ),
                           ),
@@ -285,9 +272,7 @@ class _PasswordVerificationDialogState
                                     )
                                   : Text(
                                       'Verify',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 12.5.rf),
+                                      style: AppTextStyles.titleRegular,
                                     ),
                             ),
                           ),

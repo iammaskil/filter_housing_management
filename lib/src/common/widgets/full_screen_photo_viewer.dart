@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class FullScreenPhotoViewer extends StatefulWidget {
   final ImageProvider? imageProvider;
@@ -241,20 +241,12 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
                             if (isGallery && totalCount > 1)
                               Text(
                                 '${_currentIndex + 1} of $totalCount',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13.rf,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                                style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
                               ),
                             Text(
                               DateFormat('MMM dd, yyyy · hh:mm a')
                                   .format(widget.timestamp),
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 10.5.rf,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white70),
                             ),
                           ],
                         ),
@@ -309,12 +301,7 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
                             overflow: _expanded
                                 ? TextOverflow.visible
                                 : TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12.5.rf,
-                              height: 1.45,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white, height: 1.45),
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -322,11 +309,7 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
                           onTap: () => setState(() => _expanded = !_expanded),
                           child: Text(
                             _expanded ? 'Show less' : 'Show more',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11.rf,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white70),
                           ),
                         ),
                       ],

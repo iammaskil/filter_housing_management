@@ -78,8 +78,9 @@ class AuthController extends StateNotifier<AuthState> {
           // ── Single-Device Challenge Check ────────────────────────────
           try {
             final deviceService = ref.read(deviceSessionServiceProvider);
-            final deviceId = await deviceService.getDeviceId();
-            final deviceName = await deviceService.getDeviceName();
+            final metadata = await deviceService.getDeviceMetadata();
+            final deviceId = metadata.deviceId;
+            final deviceName = metadata.deviceName;
 
             final userDoc = await FirebaseFirestore.instance
                 .collection('users')
@@ -121,6 +122,10 @@ class AuthController extends StateNotifier<AuthState> {
                 'requester_device_id': deviceId,
                 'new_device_name': deviceName,
                 'requester_device_name': deviceName,
+                'requester_platform': metadata.platform,
+                'requester_brand': metadata.brand,
+                'requester_os_version': metadata.osVersion,
+                'requester_device_type': metadata.deviceType,
                 'active_device_id': activeDeviceId,
                 'active_device_name': activeDeviceName,
                 'requester_ip': ipInfo['ip'],
@@ -300,25 +305,50 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<Map<String, String>> _getIpAndLocation() async {
+    // 1. Primary: ipwho.is (fast, generous free tier, no API key needed)
     try {
-      final client = HttpClient();
-      client.connectionTimeout = const Duration(seconds: 2);
-      final request = await client.getUrl(Uri.parse('https://ipapi.co/json/'));
+      final client = HttpClient()..connectionTimeout = const Duration(milliseconds: 3500);
+      final request = await client.getUrl(Uri.parse('https://ipwho.is/'));
       final response = await request.close();
       if (response.statusCode == 200) {
         final body = await response.transform(utf8.decoder).join();
         final data = json.decode(body) as Map<String, dynamic>;
-        final ip = data['ip'] as String? ?? 'Unknown IP';
-        final city = data['city'] as String? ?? '';
-        final region = data['region'] as String? ?? '';
-        final country = data['country_name'] as String? ?? '';
-        final location = [city, region, country].where((s) => s.isNotEmpty).join(', ');
-        return {
-          'ip': ip,
-          'location': location.isEmpty ? 'Unknown Location' : location,
-        };
+        if (data['success'] == true) {
+          final ip = data['ip'] as String? ?? 'Unknown IP';
+          final city = data['city'] as String? ?? '';
+          final region = data['region'] as String? ?? '';
+          final country = data['country'] as String? ?? '';
+          final location = [city, region, country].where((s) => s.isNotEmpty).join(', ');
+          return {
+            'ip': ip,
+            'location': location.isEmpty ? 'Unknown Location' : location,
+          };
+        }
       }
     } catch (_) {}
+
+    // 2. Fallback: ip-api.com
+    try {
+      final client = HttpClient()..connectionTimeout = const Duration(milliseconds: 3500);
+      final request = await client.getUrl(Uri.parse('http://ip-api.com/json/'));
+      final response = await request.close();
+      if (response.statusCode == 200) {
+        final body = await response.transform(utf8.decoder).join();
+        final data = json.decode(body) as Map<String, dynamic>;
+        if (data['status'] == 'success') {
+          final ip = data['query'] as String? ?? 'Unknown IP';
+          final city = data['city'] as String? ?? '';
+          final region = data['regionName'] as String? ?? '';
+          final country = data['country'] as String? ?? '';
+          final location = [city, region, country].where((s) => s.isNotEmpty).join(', ');
+          return {
+            'ip': ip,
+            'location': location.isEmpty ? 'Unknown Location' : location,
+          };
+        }
+      }
+    } catch (_) {}
+
     return {'ip': 'Unknown IP', 'location': 'Unknown Location'};
   }
 }

@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/services/passcode_service.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/activation_guard/activation_guard_provider.dart';
-import 'package:filter_housing_management_app/src/modules/auth/controller/auth_controller.dart';
 import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/passcode/passcode_widgets.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 final appLockProvider = StateProvider<bool>((ref) => false);
 
@@ -222,64 +221,6 @@ class _AppLockScreenState extends ConsumerState<_AppLockScreen>
     ref.read(appLockProvider.notifier).state = false;
   }
 
-  void _showForgotPasscodeDialog() {
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => Align(
-        alignment: Alignment.center,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: AlertDialog(
-            backgroundColor: AppColors.surface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: Text(
-              'Forgot Passcode?',
-              style: TextStyle(
-                fontSize: 14.rf,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            content: Text(
-              'To unlock your app, you will need to log out and sign in again with your email and password.',
-              style: TextStyle(
-                fontSize: 11.rf,
-                color: AppColors.textSecondary,
-                height: 1.5,
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogCtx),
-                child: Text(
-                  'Cancel',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () async {
-                  Navigator.pop(dialogCtx);
-                  _unlockApp();
-                  await ref.read(authControllerProvider.notifier).signOut();
-                },
-                child: Text(
-                  'Log Out',
-                  style: TextStyle(
-                    color: AppColors.statusBlocked,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return BackdropFilter(
@@ -298,12 +239,7 @@ class _AppLockScreenState extends ConsumerState<_AppLockScreen>
                   // App Name Brand
                   Text(
                     'FILTER RESIDENT',
-                    style: TextStyle(
-                      fontSize: 11.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
-                      letterSpacing: 3.5,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary, letterSpacing: 3.5),
                   ),
 
                   const SizedBox(height: 16),
@@ -315,24 +251,14 @@ class _AppLockScreenState extends ConsumerState<_AppLockScreen>
 
                   Text(
                     'Enter your passcode',
-                    style: TextStyle(
-                      fontSize: 15.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
                   ),
 
                   const SizedBox(height: 6),
 
                   Text(
                     _errorMessage ?? 'App is locked. Enter your 4 digits.',
-                    style: TextStyle(
-                      fontSize: 10.rf,
-                      fontWeight: _isError ? FontWeight.w600 : FontWeight.w400,
-                      color: _isError
-                          ? AppColors.statusBlocked
-                          : AppColors.textSecondary,
-                    ),
+                    style: AppTextStyles.subtitleRegular,
                   ),
 
                   const SizedBox(height: 20),
@@ -354,22 +280,7 @@ class _AppLockScreenState extends ConsumerState<_AppLockScreen>
                     onBiometricPressed: _authenticateBiometrics,
                   ),
 
-                  const SizedBox(height: 8),
-
-                  // Forgot Passcode Button
-                  TextButton(
-                    onPressed: _showForgotPasscodeDialog,
-                    child: Text(
-                      'Forgot Passcode?',
-                      style: TextStyle(
-                        fontSize: 10.5.rf,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),

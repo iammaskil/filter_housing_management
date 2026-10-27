@@ -13,7 +13,7 @@ import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class EditOneTimeInvite extends ConsumerStatefulWidget {
   final Invite invite;
@@ -176,18 +176,11 @@ class _EditOneTimeInviteState extends ConsumerState<EditOneTimeInvite> {
                                         children: [
                                           Text(
                                             'Allow exit scan',
-                                            style: TextStyle(
-                                              fontSize: 11.rf,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.textPrimary,
-                                            ),
+                                            style: AppTextStyles.titleRegular,
                                           ),
                                           Text(
                                             'Guest can use this code to leave',
-                                            style: TextStyle(
-                                              fontSize: 9.5.rf,
-                                              color: AppColors.textSecondary,
-                                            ),
+                                            style: AppTextStyles.subtitleRegular,
                                           ),
                                         ],
                                       ),

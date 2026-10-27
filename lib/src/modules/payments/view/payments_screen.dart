@@ -1,3 +1,4 @@
+// import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 // import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 // import 'package:filter_housing_management_app/src/common/model/resident_payment_status.dart';
 // import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -92,12 +93,9 @@
 //         return Column(
 //           crossAxisAlignment: CrossAxisAlignment.start,
 //           children: [
-//             const Text(
+//             Text(
 //               'Optional Bills',
-//               style: TextStyle(
-//                 fontSize: 18,
-//                 fontWeight: FontWeight.bold,
-//               ),
+//               style: AppTextStyles.subtitleRegular,
 //             ),
 //             SizedBox(height: 1.h),
 //             ...bills.map((bill) => _buildBillCard(ref.context, ref, bill)),
@@ -176,10 +174,7 @@
 //               Expanded(
 //                 child: Text(
 //                   bill.title,
-//                   style: const TextStyle(
-//                     fontSize: 16,
-//                     fontWeight: FontWeight.bold,
-//                   ),
+//                   style: AppTextStyles.subtitleRegular,
 //                 ),
 //               ),
 //               Container(
@@ -196,11 +191,7 @@
 //                     const SizedBox(width: 4),
 //                     Text(
 //                       billStatusLabel,
-//                       style: TextStyle(
-//                         color: billStatusColor,
-//                         fontSize: 12,
-//                         fontWeight: FontWeight.w600,
-//                       ),
+//                       style: AppTextStyles.subtitleRegular,
 //                     ),
 //                   ],
 //                 ),
@@ -210,17 +201,13 @@
 //           const SizedBox(height: 8),
 //           Text(
 //             currencyFormat.format(bill.amount),
-//             style: const TextStyle(
-//               fontSize: 20,
-//               fontWeight: FontWeight.bold,
-//               color: Color(0xFF2FB9B1),
-//             ),
+//             style: AppTextStyles.subtitleRegular,
 //           ),
 //           if (bill.description != null && bill.description!.isNotEmpty) ...[
 //             const SizedBox(height: 8),
 //             Text(
 //               bill.description!,
-//               style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+//               style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade600),
 //             ),
 //           ],
 //           const SizedBox(height: 16),
@@ -322,19 +309,12 @@
 //               children: [
 //                 Text(
 //                   statusTitle,
-//                   style: const TextStyle(
-//                     color: Colors.white,
-//                     fontSize: 20,
-//                     fontWeight: FontWeight.bold,
-//                   ),
+//                   style: AppTextStyles.subtitleRegular,
 //                 ),
 //                 const SizedBox(height: 4),
 //                 Text(
 //                   statusMessage,
-//                   style: TextStyle(
-//                     color: Colors.white.withValues(alpha: 0.9),
-//                     fontSize: 14,
-//                   ),
+//                   style: AppTextStyles.subtitleRegular,
 //                 ),
 //               ],
 //             ),
@@ -361,19 +341,12 @@
 //               children: [
 //                 Text(
 //                   'No Payment Data',
-//                   style: TextStyle(
-//                     color: Colors.grey.shade700,
-//                     fontSize: 18,
-//                     fontWeight: FontWeight.bold,
-//                   ),
+//                   style: AppTextStyles.subtitleRegular,
 //                 ),
 //                 const SizedBox(height: 4),
 //                 Text(
 //                   'Your payment status will appear here once configured by your estate.',
-//                   style: TextStyle(
-//                     color: Colors.grey.shade600,
-//                     fontSize: 13,
-//                   ),
+//                   style: AppTextStyles.subtitleRegular,
 //                 ),
 //               ],
 //             ),
@@ -398,7 +371,7 @@
 //           Expanded(
 //             child: Text(
 //               'Estate dues have not been configured yet. Check back later.',
-//               style: TextStyle(color: Colors.blue.shade700, fontSize: 13),
+//               style: AppTextStyles.subtitleRegular.copyWith(color: Colors.blue.shade700),
 //             ),
 //           ),
 //         ],
@@ -444,19 +417,12 @@
 //                   children: [
 //                     Text(
 //                       'Payment History',
-//                       style: TextStyle(
-//                         fontWeight: FontWeight.bold,
-//                         fontSize: 16,
-//                         color: Colors.grey.shade800,
-//                       ),
+//                       style: AppTextStyles.subtitleRegular,
 //                     ),
 //                     const SizedBox(height: 4),
 //                     Text(
 //                       'View all your past transactions and receipts',
-//                       style: TextStyle(
-//                         fontSize: 13,
-//                         color: Colors.grey.shade600,
-//                       ),
+//                       style: AppTextStyles.titleRegular,
 //                     ),
 //                   ],
 //                 ),

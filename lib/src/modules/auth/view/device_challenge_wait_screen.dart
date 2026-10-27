@@ -23,7 +23,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'package:filter_housing_management_app/src/common/services/notifications/onesignal_service.dart';
 import 'package:pinput/pinput.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 enum FlowStep { wait, emailIntro, otpInput, successApproved, successEmail, denied, expired }
 
@@ -270,6 +272,39 @@ class _DeviceChallengeWaitScreenState
     });
   }
 
+  Future<void> _resendChallengeNotification() async {
+    if (_resendCooldown > 0) return;
+    LoadingWidget.show(context, message: 'Resending request...');
+    try {
+      final deviceService = ref.read(deviceSessionServiceProvider);
+      final deviceName = await deviceService.getDeviceName();
+      await OneSignalService.instance.sendChallengeNotification(
+        targetUid: widget.uid,
+        challengeId: widget.challengeId,
+        requesterDeviceName: deviceName,
+      );
+      if (mounted) {
+        showSuccessSnack(
+          context: context,
+          message: 'Sign-in request resent to ${widget.activeDeviceName}',
+        );
+        setState(() {
+          _resendCooldown = 60;
+        });
+        _startCooldownTimer();
+      }
+    } catch (e) {
+      if (mounted) {
+        showErrorSnack(
+          context: context,
+          errorMessage: 'Failed to resend request: $e',
+        );
+      }
+    } finally {
+      if (mounted) LoadingWidget.hide(context);
+    }
+  }
+
   Future<void> _verifyOtp(String otp) async {
     if (otp.length != 6) return;
 
@@ -469,13 +504,13 @@ class _DeviceChallengeWaitScreenState
         const SizedBox(height: 24),
         Text(
           'Waiting for approval',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
         ),
         const SizedBox(height: 12),
         Text(
           "We've sent a sign-in request to your other device. Approve it there to continue.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.5),
+          style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
         ),
         const SizedBox(height: 32),
         Container(
@@ -492,7 +527,7 @@ class _DeviceChallengeWaitScreenState
               const SizedBox(width: 8),
               Text(
                 '${widget.activeDeviceName} • Ends in $_formattedTime',
-                style: TextStyle(fontSize: 14, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+                style: AppTextStyles.subtitleRegular,
               ),
             ],
           ),
@@ -509,18 +544,26 @@ class _DeviceChallengeWaitScreenState
             const SizedBox(width: 12),
             Text(
               'Checking for approval...',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+              style: AppTextStyles.subtitleRegular,
             ),
           ],
         ),
         const SizedBox(height: 64),
         AppButton.outline(
-          onPressed: () {
-            // "Resend request" logic - typically recreate challenge, or just wait
-          },
-          text: 'Resend request',
-          icon: Icon(Icons.refresh, size: 18, color: AppColors.textPrimary),
-          textColor: AppColors.textPrimary,
+          onPressed: _resendCooldown == 0 ? _resendChallengeNotification : null,
+          text: _resendCooldown == 0
+              ? 'Resend request'
+              : 'Resend request (${_resendCooldown}s)',
+          icon: Icon(
+            Icons.refresh,
+            size: 18,
+            color: _resendCooldown == 0
+                ? AppColors.textPrimary
+                : AppColors.textMuted,
+          ),
+          textColor: _resendCooldown == 0
+              ? AppColors.textPrimary
+              : AppColors.textMuted,
           borderColor: const Color(0xFFE8EDF4),
         ),
         const SizedBox(height: 16),
@@ -532,7 +575,7 @@ class _DeviceChallengeWaitScreenState
           },
           child: Text(
             'Try another way',
-            style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 16),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: AppColors.primary),
           ),
         ),
       ],
@@ -556,13 +599,13 @@ class _DeviceChallengeWaitScreenState
         const SizedBox(height: 24),
         Text(
           'Verify with email',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
         ),
         const SizedBox(height: 12),
         Text(
           "We'll send a 6-digit verification code to your email address to confirm it's you.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.5),
+          style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
         ),
         const SizedBox(height: 32),
         Container(
@@ -588,9 +631,9 @@ class _DeviceChallengeWaitScreenState
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Sending code to', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  Text('Sending code to', style: AppTextStyles.subtitleRegular),
                   const SizedBox(height: 2),
-                  Text(_maskedEmail, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                  Text(_maskedEmail, style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf)),
                 ],
               ),
             ],
@@ -611,7 +654,7 @@ class _DeviceChallengeWaitScreenState
               Expanded(
                 child: Text(
                   "The code will expire 10 minutes after it's sent. Make sure to check your spam folder if you don't see it.",
-                  style: TextStyle(color: AppColors.primary.withValues(alpha: 0.8), fontSize: 13, height: 1.4),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.primary.withValues(alpha: 0.8), height: 1.4),
                 ),
               ),
             ],
@@ -630,9 +673,9 @@ class _DeviceChallengeWaitScreenState
               _currentStep = FlowStep.wait;
             });
           },
-          child: const Text(
+          child: Text(
             'Use a different verification method',
-            style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600, fontSize: 15),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Color(0xFF64748B)),
           ),
         ),
       ],
@@ -643,11 +686,7 @@ class _DeviceChallengeWaitScreenState
     final defaultPinTheme = PinTheme(
       width: 56,
       height: 64,
-      textStyle: TextStyle(
-        fontSize: 24,
-        color: _otpError.isNotEmpty ? AppColors.error : AppColors.textPrimary,
-        fontWeight: FontWeight.bold,
-      ),
+      textStyle: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
       decoration: BoxDecoration(
         color: _otpError.isNotEmpty ? AppColors.errorLight : Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -677,13 +716,13 @@ class _DeviceChallengeWaitScreenState
         const SizedBox(height: 24),
         Text(
           'Enter verification code',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
         ),
         const SizedBox(height: 12),
         Text(
           "We sent a 6-digit code to $_maskedEmail.\nEnter it below to continue.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.5),
+          style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
         ),
         const SizedBox(height: 32),
         Pinput(
@@ -694,9 +733,11 @@ class _DeviceChallengeWaitScreenState
           keyboardType: TextInputType.number,
           onCompleted: (pin) => _verifyOtp(pin),
           onChanged: (v) {
-            if (_otpError.isNotEmpty) {
-              setState(() { _otpError = ''; });
-            }
+            setState(() {
+              if (_otpError.isNotEmpty) {
+                _otpError = '';
+              }
+            });
           },
         ),
         if (_otpError.isNotEmpty) ...[
@@ -708,7 +749,7 @@ class _DeviceChallengeWaitScreenState
               const SizedBox(width: 8),
               Text(
                 _otpError,
-                style: TextStyle(color: AppColors.error, fontSize: 13),
+                style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.error),
               ),
             ],
           ),
@@ -717,16 +758,12 @@ class _DeviceChallengeWaitScreenState
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text("Didn't get the code? ", style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+            Text("Didn't get the code? ", style: AppTextStyles.subtitleRegular),
             GestureDetector(
               onTap: _resendCooldown == 0 ? _requestEmailOtp : null,
               child: Text(
                 _resendCooldown == 0 ? 'Resend code' : 'Resend in 0:${_resendCooldown.toString().padLeft(2, '0')}',
-                style: TextStyle(
-                  color: _resendCooldown == 0 ? AppColors.primary : AppColors.textMuted,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
+                style: AppTextStyles.subtitleRegular.copyWith(color: _resendCooldown == 0 ? AppColors.primary : AppColors.textMuted),
               ),
             ),
           ],
@@ -748,7 +785,7 @@ class _DeviceChallengeWaitScreenState
                  Expanded(
                    child: Text(
                      "After 3 failed attempts, this verification method will be locked for 30 minutes for your security.",
-                     style: const TextStyle(color: Color(0xFF92400E), fontSize: 13, height: 1.4),
+                     style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF92400E), height: 1.4),
                    ),
                  ),
                ],
@@ -770,9 +807,9 @@ class _DeviceChallengeWaitScreenState
               _currentStep = FlowStep.wait;
             });
           },
-          child: const Text(
+          child: Text(
             'Try another way',
-            style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600, fontSize: 15),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Color(0xFF64748B)),
           ),
         ),
       ],
@@ -806,7 +843,7 @@ class _DeviceChallengeWaitScreenState
         const SizedBox(height: 32),
         Text(
           isEmail ? 'Email verified' : "You're signed in",
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
         ),
         const SizedBox(height: 12),
         Text(
@@ -814,7 +851,7 @@ class _DeviceChallengeWaitScreenState
             ? "Your identity has been confirmed. You're now signed in to your account on this device."
             : "Sign-in was approved from your other device. This device now has access to your account.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.5),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: AppColors.textSecondary, height: 1.5),
         ),
         const SizedBox(height: 48),
         Container(
@@ -841,9 +878,9 @@ class _DeviceChallengeWaitScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("This Device", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                    Text("This Device", style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf)),
                     const SizedBox(height: 4),
-                    Text(isEmail ? "Verified via email • Just now" : "Approved just now", style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                    Text(isEmail ? "Verified via email • Just now" : "Approved just now", style: AppTextStyles.subtitleRegular),
                   ],
                 ),
               ),
@@ -885,13 +922,13 @@ class _DeviceChallengeWaitScreenState
         const SizedBox(height: 32),
         Text(
           'Sign-in denied',
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
         ),
         const SizedBox(height: 12),
         Text(
           "Your sign-in request was denied by the active device. That device did not authorize access.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.5),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: AppColors.textSecondary, height: 1.5),
         ),
         const SizedBox(height: 48),
         Container(
@@ -918,9 +955,9 @@ class _DeviceChallengeWaitScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("This Device", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                    Text("This Device", style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf)),
                     const SizedBox(height: 4),
-                    Text("Denied just now", style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                    Text("Denied just now", style: AppTextStyles.subtitleRegular),
                   ],
                 ),
               ),
@@ -955,13 +992,13 @@ class _DeviceChallengeWaitScreenState
         const SizedBox(height: 32),
         Text(
           'This request expired',
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
         ),
         const SizedBox(height: 12),
         Text(
           "The sign-in request timed out for security reasons. Start a new sign-in attempt from your other device.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.5),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: AppColors.textSecondary, height: 1.5),
         ),
         const SizedBox(height: 48),
         Container(
@@ -988,9 +1025,9 @@ class _DeviceChallengeWaitScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("This Device", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                    Text("This Device", style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf)),
                     const SizedBox(height: 4),
-                    Text("Expired • 5 minutes ago", style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                    Text("Expired • 5 minutes ago", style: AppTextStyles.subtitleRegular),
                   ],
                 ),
               ),
@@ -1007,9 +1044,9 @@ class _DeviceChallengeWaitScreenState
         const SizedBox(height: 16),
         TextButton(
           onPressed: _cancelAndSignOut,
-          child: const Text(
+          child: Text(
             'Try another way',
-            style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600, fontSize: 15),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Color(0xFF64748B)),
           ),
         ),
       ],

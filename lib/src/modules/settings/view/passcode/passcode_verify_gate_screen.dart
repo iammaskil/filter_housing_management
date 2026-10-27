@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/services/passcode_service.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 
 import 'passcode_lock_settings_screen.dart';
 import 'passcode_widgets.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class PasscodeVerifyGateScreen extends ConsumerStatefulWidget {
   const PasscodeVerifyGateScreen({super.key});
@@ -142,11 +142,7 @@ class _PasscodeVerifyGateScreenState
                 Text(
                   'Enter your passcode',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15.rf,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
                 ),
 
                 const SizedBox(height: 8),
@@ -158,12 +154,7 @@ class _PasscodeVerifyGateScreenState
                     _errorMessage ??
                         'Please enter your 4-digit passcode to modify lock settings.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 10.rf,
-                      color: _isError ? AppColors.statusBlocked : AppColors.textSecondary,
-                      height: 1.45,
-                      fontWeight: _isError ? FontWeight.w600 : FontWeight.w400,
-                    ),
+                    style: AppTextStyles.subtitleRegular.copyWith(height: 1.45),
                   ),
                 ),
 

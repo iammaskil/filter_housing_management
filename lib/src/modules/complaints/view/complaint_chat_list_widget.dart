@@ -1,6 +1,5 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/complaint_chat_screen.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +14,7 @@ import 'package:filter_housing_management_app/src/modules/complaints/view/build_
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
 class ComplaintChatListWidget extends StatefulWidget {
@@ -98,11 +98,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                           Expanded(
                             child: Text(
                               complaint.subjectOfMatter,
-                              style: TextStyle(
-                                  fontSize: 12.5.rf,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                  height: 1.3),
+                              style: AppTextStyles.titleRegular.copyWith(height: 1.3),
                             ),
                           ),
                           Column(
@@ -121,11 +117,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                                   ),
                                   child: Text(
                                     '${complaint.unreadCount}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: Colors.white),
                                   ),
                                 ),
                             ],
@@ -159,16 +151,9 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                                 ComplaintPreviewHelper.formatLastMessage(conversations.first),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: 11.rf,
-                                    color: conversations.first.message.startsWith('system:')
-                                        ? AppColors.textMuted
-                                        : AppColors.textSecondary,
-                                    fontStyle: conversations.first.message.startsWith('system:')
+                                style: AppTextStyles.subtitleRegular.copyWith(height: 1.4, fontStyle: conversations.first.message.startsWith('system:')
                                         ? FontStyle.italic
-                                        : FontStyle.normal,
-                                    fontWeight: FontWeight.w400,
-                                    height: 1.4),
+                                        : FontStyle.normal),
                               ),
                             ),
                           ],
@@ -179,10 +164,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                         children: [
                           Text(
                             'STATUS:',
-                            style: TextStyle(
-                                fontSize: 10.rf,
-                                color: AppColors.textMuted,
-                                fontWeight: FontWeight.w800),
+                            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
                           ),
                           const SizedBox(width: 6),
                           Container(
@@ -198,11 +180,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                             conversations.isNotEmpty
                                 ? conversations.first.createdAt.getTimeInAmAndPm()
                                 : complaint.createdAt.getTimeInAmAndPm(),
-                            style: TextStyle(
-                              fontSize: 10.rf,
-                              color: AppColors.textMuted,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
                           ),
                         ],
                       ),
@@ -273,11 +251,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                         children: [
                           Text(
                             _isExpanded ? 'See less' : 'See more',
-                            style: TextStyle(
-                              fontSize: 9.5.rf,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.teal,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal),
                           ),
                           const SizedBox(width: 4),
                           Icon(
@@ -311,11 +285,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                         ),
                         child: Text(
                           '+${widget.complaints.length - 4} more',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textMuted,
-                            fontSize: 10.rf,
-                          ),
+                          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
                         ),
                       ),
                     ),

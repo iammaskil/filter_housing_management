@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 /// Pixel-perfect Visitor Access Card matching the Filter Smart Access Pass design.
 /// Can be rendered directly on screen and captured as a high-resolution PNG image
@@ -220,24 +221,14 @@ class VisitorPassCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     'Filter',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 22,
-                      letterSpacing: -0.5,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: Colors.white, letterSpacing: -0.5),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     'Secure Access, Simplified',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.92),
-                      fontWeight: FontWeight.w500,
-                      fontSize: 11.5,
-                      letterSpacing: 0.3,
-                    ),
+                    style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white.withValues(alpha: 0.92), letterSpacing: 0.3),
                   ),
                 ],
               ),
@@ -250,38 +241,23 @@ class VisitorPassCard extends StatelessWidget {
               child: Column(
                 children: [
                   // Access Code Header
-                  const Text(
+                  Text(
                     'VISITOR ACCESS CODE',
-                    style: TextStyle(
-                      color: Color(0xFF0D9488),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(color: Color(0xFF0D9488), letterSpacing: 1.5),
                   ),
                   const SizedBox(height: 6),
 
                   // Big Code
                   Text(
                     displayCode,
-                    style: const TextStyle(
-                      fontSize: 38,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F172A),
-                      letterSpacing: 1.5,
-                      height: 1.1,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: Color(0xFF0F172A), height: 1.1, letterSpacing: 1.5),
                   ),
                   const SizedBox(height: 6),
 
                   // Gate Prompt
-                  const Text(
+                  Text(
                     'Provide this code at the gate to gain entry',
-                    style: TextStyle(
-                      color: Color(0xFF64748B),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF64748B)),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 18),
@@ -317,20 +293,12 @@ class VisitorPassCard extends StatelessWidget {
                                     children: [
                                       Text(
                                         startTime,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
-                                          color: Color(0xFF1E293B),
-                                        ),
+                                        style: AppTextStyles.titleRegular.copyWith(color: Color(0xFF1E293B)),
                                       ),
                                       const SizedBox(height: 2),
-                                      const Text(
+                                      Text(
                                         'Valid From',
-                                        style: TextStyle(
-                                          color: Color(0xFF94A3B8),
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w500,
-                                        ),
+                                        style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF94A3B8)),
                                       ),
                                     ],
                                   ),
@@ -349,20 +317,12 @@ class VisitorPassCard extends StatelessWidget {
                                     children: [
                                       Text(
                                         endTime,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
-                                          color: Color(0xFF1E293B),
-                                        ),
+                                        style: AppTextStyles.titleRegular.copyWith(color: Color(0xFF1E293B)),
                                       ),
                                       const SizedBox(height: 2),
-                                      const Text(
+                                      Text(
                                         'Expires',
-                                        style: TextStyle(
-                                          color: Color(0xFF94A3B8),
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w500,
-                                        ),
+                                        style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF94A3B8)),
                                       ),
                                     ],
                                   ),
@@ -393,20 +353,12 @@ class VisitorPassCard extends StatelessWidget {
                                 children: [
                                   Text(
                                     formattedDate,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                      color: Color(0xFF1E293B),
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(color: Color(0xFF1E293B)),
                                   ),
                                   const SizedBox(height: 2),
-                                  const Text(
+                                  Text(
                                     'Date',
-                                    style: TextStyle(
-                                      color: Color(0xFF94A3B8),
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w500,
-                                    ),
+                                    style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF94A3B8)),
                                   ),
                                 ],
                               ),
@@ -442,20 +394,12 @@ class VisitorPassCard extends StatelessWidget {
                                             hostName,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 12.5,
-                                              color: Color(0xFF1E293B),
-                                            ),
+                                            style: AppTextStyles.titleRegular.copyWith(color: Color(0xFF1E293B)),
                                           ),
                                           const SizedBox(height: 2),
-                                          const Text(
+                                          Text(
                                             'Host',
-                                            style: TextStyle(
-                                              color: Color(0xFF94A3B8),
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                                            style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF94A3B8)),
                                           ),
                                         ],
                                       ),
@@ -489,20 +433,12 @@ class VisitorPassCard extends StatelessWidget {
                                             location,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 12.5,
-                                              color: Color(0xFF1E293B),
-                                            ),
+                                            style: AppTextStyles.titleRegular.copyWith(color: Color(0xFF1E293B)),
                                           ),
                                           const SizedBox(height: 2),
-                                          const Text(
+                                          Text(
                                             'Location',
-                                            style: TextStyle(
-                                              color: Color(0xFF94A3B8),
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                                            style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF94A3B8)),
                                           ),
                                         ],
                                       ),
@@ -528,21 +464,17 @@ class VisitorPassCard extends StatelessWidget {
                       border: Border.all(color: const Color(0xFFCCFBF1)),
                     ),
                     child: Row(
-                      children: const [
-                        CircleAvatar(
+                      children: [
+                        const CircleAvatar(
                           radius: 8,
                           backgroundColor: Color(0xFF0D9488),
                           child: Icon(Icons.check, size: 11, color: Colors.white),
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Show this code to the security guard for access',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF0F766E),
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF0F766E)),
                           ),
                         ),
                       ],
@@ -552,33 +484,21 @@ class VisitorPassCard extends StatelessWidget {
 
                   // Footer
                   RichText(
-                    text: const TextSpan(
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFF64748B),
-                        fontFamily: 'Inter',
-                      ),
+                    text: TextSpan(
+                      style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF64748B)),
                       children: [
-                        TextSpan(text: 'Powered by '),
+                        const TextSpan(text: 'Powered by '),
                         TextSpan(
                           text: 'FILTER',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF0D9488),
-                            letterSpacing: 0.5,
-                          ),
+                          style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF0D9488), letterSpacing: 0.5),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 2),
-                  const Text(
+                  Text(
                     'Smart Access Control',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Color(0xFF94A3B8),
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF94A3B8)),
                   ),
                   const SizedBox(height: 10),
 
@@ -618,11 +538,7 @@ class _FeatureChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          fontSize: 9.5,
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF0D9488),
-        ),
+        style: AppTextStyles.titleRegular.copyWith(color: Color(0xFF0D9488)),
       ),
     );
   }
@@ -742,20 +658,16 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
-                            children: const [
-                              Icon(
+                            children: [
+                              const Icon(
                                 Icons.check_circle_rounded,
                                 size: 14,
                                 color: Color(0xFF059669),
                               ),
-                              SizedBox(width: 5),
+                              const SizedBox(width: 5),
                               Text(
                                 'Pass Created',
-                                style: TextStyle(
-                                  color: Color(0xFF059669),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF059669)),
                               ),
                             ],
                           ),
@@ -782,23 +694,14 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
                     const SizedBox(height: 10),
 
                     // Title & Description
-                    const Text(
+                    Text(
                       'Visitor Access Pass',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
-                        letterSpacing: -0.3,
-                      ),
+                      style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: Color(0xFF0F172A), letterSpacing: -0.3),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Share this pass with your visitor so they can present it at the estate gate.',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: Color(0xFF64748B),
-                        height: 1.35,
-                      ),
+                      style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF64748B), height: 1.35),
                     ),
                     const SizedBox(height: 18),
 
@@ -832,8 +735,8 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
                             child: _isSharingImage
                                 ? Row(
                                     mainAxisSize: MainAxisSize.min,
-                                    children: const [
-                                      SizedBox(
+                                    children: [
+                                      const SizedBox(
                                         width: 20,
                                         height: 20,
                                         child: CircularProgressIndicator(
@@ -843,34 +746,25 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
                                                   Colors.white),
                                         ),
                                       ),
-                                      SizedBox(width: 10),
+                                      const SizedBox(width: 10),
                                       Text(
                                         'Generating Image...',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                        style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
                                       ),
                                     ],
                                   )
                                 : Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
-                                    children: const [
-                                      Icon(
+                                    children: [
+                                      const Icon(
                                         Icons.share_rounded,
                                         color: Colors.white,
                                         size: 20,
                                       ),
-                                      SizedBox(width: 10),
+                                      const SizedBox(width: 10),
                                       Text(
                                         'Share Pass Image',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 0.2,
-                                        ),
+                                        style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Colors.white, letterSpacing: 0.2),
                                       ),
                                     ],
                                   ),
@@ -904,21 +798,16 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
                           child: Center(
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
-                              children: const [
-                                Icon(
+                              children: [
+                                const Icon(
                                   Icons.chat_bubble_outline_rounded,
                                   color: Color(0xFF0D9488),
                                   size: 19,
                                 ),
-                                SizedBox(width: 10),
+                                const SizedBox(width: 10),
                                 Text(
                                   'Share as Text',
-                                  style: TextStyle(
-                                    color: Color(0xFF0D9488),
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.2,
-                                  ),
+                                  style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: const Color(0xFF0D9488), letterSpacing: 0.2),
                                 ),
                               ],
                             ),
@@ -933,13 +822,9 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
                     Center(
                       child: TextButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        child: const Text(
+                        child: Text(
                           'Done',
-                          style: TextStyle(
-                            color: Color(0xFF64748B),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: AppTextStyles.titleRegular.copyWith(color: Color(0xFF64748B)),
                         ),
                       ),
                     ),

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class AccessCardsMain extends ConsumerWidget {
   const AccessCardsMain({super.key});
@@ -41,10 +42,10 @@ class AccessCardsMain extends ConsumerWidget {
                       ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Access Cards are currently disabled for your estate by the management.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey),
                 ),
               ],
             ),

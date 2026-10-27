@@ -1,4 +1,3 @@
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
@@ -11,6 +10,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_button.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -41,7 +41,7 @@ class RentDetailsScreen extends ConsumerWidget {
                         strokeWidth: 2, color: AppColors.teal))),
             error: (err, _) => Center(
                 child: Text('Error: $err',
-                    style: TextStyle(color: AppColors.error, fontSize: 11.rf))),
+                    style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.error))),
           ),
         ),
       ),
@@ -162,13 +162,10 @@ class RentDetailsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Text('Rent Not Configured',
-              style: TextStyle(
-                  fontSize: 13.rf,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+              style: AppTextStyles.titleRegular),
           const SizedBox(height: 8),
           Text('Your estate admin has not configured rent yet.',
-              style: TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
+              style: AppTextStyles.subtitleRegular),
         ],
       ),
     );
@@ -235,28 +232,17 @@ class _HeroAmountCard extends StatelessWidget {
                       Icon(statusIcon, color: Colors.white, size: 14),
                       const SizedBox(width: 6),
                       Text(statusLabel,
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.rf,
-                              fontWeight: FontWeight.w700)),
+                          style: AppTextStyles.titleRegular.copyWith(color: Colors.white)),
                     ],
                   ),
                 ),
                 const SizedBox(height: 20),
                 Text('TOTAL PAYABLE',
-                    style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.75),
-                        fontSize: 10.rf,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8)),
+                    style: AppTextStyles.titleRegular.copyWith(color: Colors.white.withValues(alpha: 0.75), letterSpacing: 0.8)),
                 const SizedBox(height: 6),
                 Text(
                   currencyFormat.format(displayAmount),
-                  style: TextStyle(
-                      fontSize: 22.rf,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: -1),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: Colors.white, letterSpacing: -1),
                 ),
               ],
             ),
@@ -335,16 +321,9 @@ class _DetailRow extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
             child: Text(label,
-                style: TextStyle(
-                    fontSize: 10.rf,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5))),
+                style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 0.5))),
         Text(value,
-            style: TextStyle(
-                fontSize: 12.5.rf,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary)),
+            style: AppTextStyles.titleRegular),
       ],
     );
   }

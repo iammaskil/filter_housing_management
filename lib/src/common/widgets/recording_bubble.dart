@@ -1,5 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 /// Animated "Recording..." bubble shown when the other party is recording a
 /// voice note. Mirrors [TypingBubble] but uses a pulsing mic icon instead of
@@ -85,12 +86,7 @@ class _RecordingBubbleState extends State<RecordingBubble>
             const SizedBox(width: 6),
             Text(
               'Recording...',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color:
-                    widget.isManager ? Colors.grey.shade600 : Colors.white,
-              ),
+              style: AppTextStyles.subtitleRegular.copyWith(color: widget.isManager ? Colors.grey.shade600 : Colors.white),
             ),
           ],
         ),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class ForceUpdateScreen extends StatelessWidget {
   const ForceUpdateScreen({super.key});
@@ -35,21 +35,13 @@ class ForceUpdateScreen extends StatelessWidget {
                   const SizedBox(height: 32),
                   Text(
                     'Update Required',
-                    style: TextStyle(
-                      fontSize: 22.rf,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     'A new version of the Filter App is available. To continue using the app, please update to the latest version to enjoy new features and security improvements.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14.rf,
-                      color: AppColors.textSecondary,
-                      height: 1.5,
-                    ),
+                    style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
                   ),
                   const Spacer(flex: 3),
                   SizedBox(
@@ -74,11 +66,7 @@ class ForceUpdateScreen extends StatelessWidget {
                       ),
                       child: Text(
                         'Update Now',
-                        style: TextStyle(
-                          fontSize: 13.rf,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
+                        style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
                       ),
                     ),
                   ),

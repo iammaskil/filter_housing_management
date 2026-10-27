@@ -1,10 +1,10 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_hero_card.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class PropertyDetailsScreen extends ConsumerWidget {
   const PropertyDetailsScreen({super.key});
@@ -85,12 +85,7 @@ class PropertyDetailsScreen extends ConsumerWidget {
                               children: [
                                 Text(
                                   'Extra features',
-                                  style: TextStyle(
-                                    fontSize: 12.5.rf,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                    letterSpacing: -0.2,
-                                  ),
+                                  style: AppTextStyles.titleRegular.copyWith(letterSpacing: -0.2),
                                 ),
                                 const SizedBox(width: 8),
                                 Container(
@@ -101,11 +96,7 @@ class PropertyDetailsScreen extends ConsumerWidget {
                                   ),
                                   child: Text(
                                     '${features.length}',
-                                    style: TextStyle(
-                                      fontSize: 10.rf,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.primary,
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
                                   ),
                                 ),
                               ],
@@ -193,23 +184,14 @@ class _StatTile extends StatelessWidget {
               children: [
                 Text(
                   '$value',
-                  style: TextStyle(
-                    fontSize: 18.rf,
-                    height: 1.1,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 18.rf, height: 1.1),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.5.rf,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTextStyles.subtitleRegular,
                 ),
               ],
             ),
@@ -278,12 +260,7 @@ class _FeatureTile extends StatelessWidget {
               name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.rf,
-                height: 1.2,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(height: 1.2),
             ),
           ),
           if (count > 1) ...[
@@ -296,11 +273,7 @@ class _FeatureTile extends StatelessWidget {
               ),
               child: Text(
                 '×$count',
-                style: TextStyle(
-                  fontSize: 10.rf,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
+                style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
               ),
             ),
           ],
@@ -349,21 +322,13 @@ class _MessageState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15.rf,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
             ),
             const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.5.rf,
-                height: 1.45,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.subtitleRegular.copyWith(height: 1.45),
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 20),

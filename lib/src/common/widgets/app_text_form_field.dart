@@ -29,7 +29,6 @@ class AppTextFormField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final FocusNode? focusNode;
   final bool autofocus;
-  final Color? fillColor;
   final double? borderRadius;
   final Widget? prefixIcon;
   final Widget? prefix;
@@ -65,7 +64,6 @@ class AppTextFormField extends StatefulWidget {
     this.inputFormatters,
     this.focusNode,
     this.autofocus = false,
-    this.fillColor,
     this.borderRadius,
     this.prefixIcon,
     this.prefix,
@@ -143,7 +141,7 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
         if (hasTitle) ...[
           Text(
             widget.title!,
-            style: widget.titleStyle ?? AppTextStyles.estateInfoCardText,
+            style: widget.titleStyle ?? AppTextStyles.subtitleRegular,
           ),
           const SizedBox(height: 6),
         ],
@@ -164,8 +162,7 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
           },
           onFieldSubmitted: widget.onFieldSubmitted,
           obscureText: widget.obscureText ? hidePassword : false,
-          style: widget.style ??
-              AppTextStyles.subHeadings.copyWith(color: AppColors.textColor),
+          style: widget.style ?? AppTextStyles.titleRegular,
           keyboardType: widget.keyboardType,
           textInputAction: widget.textInputAction,
           textCapitalization: widget.textCapitalization,
@@ -180,7 +177,7 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
             suffix: widget.suffix,
             suffixIconConstraints: widget.suffixIconConstraints,
             filled: true,
-            fillColor: widget.fillColor ?? AppColors.border.withValues(alpha: 0.6),
+            fillColor: AppColors.border.withValues(alpha: 0.6),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(resolvedRadius),
               borderSide: BorderSide(
@@ -218,7 +215,9 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
                   horizontal: 16,
                   vertical: isMultiline ? 14 : 14,
                 ),
-            hintStyle: widget.hintStyle ?? AppTextStyles.hintText,
+            hintStyle: widget.hintStyle ??
+                AppTextStyles.subtitleRegular
+                    .copyWith(color: AppColors.textMuted),
             hintText: widget.hint,
           ),
           validator: widget.validator,
@@ -237,7 +236,6 @@ class AppUneditableTextFormField extends StatelessWidget {
   final TextStyle? titleStyle;
   final TextStyle? style;
   final double? borderRadius;
-  final Color? fillColor;
   final EdgeInsetsGeometry? contentPadding;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
@@ -251,7 +249,6 @@ class AppUneditableTextFormField extends StatelessWidget {
     this.titleStyle,
     this.style,
     this.borderRadius,
-    this.fillColor,
     this.contentPadding,
     this.prefixIcon,
     this.suffixIcon,
@@ -269,7 +266,7 @@ class AppUneditableTextFormField extends StatelessWidget {
         if (hasTitle) ...[
           Text(
             title,
-            style: titleStyle ?? AppTextStyles.estateInfoCardText,
+            style: titleStyle ?? AppTextStyles.subtitleRegular,
           ),
           const SizedBox(height: 6),
         ],
@@ -277,13 +274,12 @@ class AppUneditableTextFormField extends StatelessWidget {
           initialValue: initialValue,
           controller: controller,
           enabled: false,
-          style: style ??
-              AppTextStyles.subHeadings.copyWith(color: AppColors.textColor),
+          style: style ?? AppTextStyles.titleRegular,
           decoration: InputDecoration(
             prefixIcon: prefixIcon,
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: fillColor ?? Colors.grey.shade50,
+            fillColor: Colors.grey.shade50,
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(resolvedRadius),
               borderSide: BorderSide(
@@ -295,6 +291,8 @@ class AppUneditableTextFormField extends StatelessWidget {
                   horizontal: 16,
                   vertical: 14,
                 ),
+            hintStyle: AppTextStyles.subtitleRegular
+                .copyWith(color: AppColors.textMuted),
             hintText: hint,
           ),
         ),

@@ -314,11 +314,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                   children: [
                     Text(
                       'Manage Invite',
-                      style: TextStyle(
-                        fontSize: 15.rf,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
                     ),
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -357,10 +353,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                 height: 16,
                                 color: AppColors.teal),
                             label: Text('Recreate',
-                                style: TextStyle(
-                                    fontSize: 11.5.rf,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.teal)),
+                                style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal)),
                             style: TextButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 12, vertical: 8),
@@ -387,10 +380,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                     ? Colors.grey
                                     : AppColors.teal),
                             label: Text('Edit',
-                                style: TextStyle(
-                                    fontSize: 11.5.rf,
-                                    fontWeight: FontWeight.w700,
-                                    color: isLockedFromEdit
+                                style: AppTextStyles.subtitleRegular.copyWith(color: isLockedFromEdit
                                         ? Colors.grey
                                         : AppColors.teal)),
                             style: TextButton.styleFrom(
@@ -413,8 +403,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                     widget.invite.inTime != null
                         ? 'Editing disabled: Guest has already arrived.'
                         : 'Editing disabled: Invite has expired.',
-                    style: TextStyle(
-                        fontSize: 10.5.rf, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
+                    style: AppTextStyles.subtitleRegular,
                   ),
                 ],
                 const SizedBox(height: 14),
@@ -451,22 +440,14 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                 children: [
                                   Text(
                                     'Gate Exit Permitted',
-                                    style: TextStyle(
-                                      fontSize: 12.5.rf,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary,
-                                    ),
+                                    style: AppTextStyles.titleRegular,
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
                                     localAllowExit
                                         ? 'Guest can exit by scanning on gate'
                                         : 'Gate exit disabled',
-                                    style: TextStyle(
-                                      fontSize: 10.rf,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.textSecondary,
-                                    ),
+                                    style: AppTextStyles.subtitleRegular,
                                   ),
                                 ],
                               ),
@@ -490,12 +471,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
 
                 Text(
                   isMultiple ? 'ALL GUESTS' : 'GUEST',
-                  style: TextStyle(
-                    fontSize: 10.rf,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                    letterSpacing: 0.8,
-                  ),
+                  style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 0.8),
                 ),
                 const SizedBox(height: 12),
 
@@ -577,10 +553,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
               children: [
                 Text(
                   name,
-                  style: TextStyle(
-                      fontSize: 12.5.rf,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary),
+                  style: AppTextStyles.titleRegular,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -593,29 +566,15 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                           : hasExited
                               ? 'Exited'
                               : 'Not arrived',
-                      style: TextStyle(
-                        fontSize: 10.rf,
-                        fontWeight: FontWeight.w500,
-                        color: isInside
-                            ? AppColors.statusSuccess
-                            : hasExited
-                                ? Colors.orange
-                                : AppColors.textSecondary,
-                      ),
+                      style: AppTextStyles.subtitleRegular,
                     ),
                     if (inTime != null) ...[
                       Text(' · IN ${inTime.getTimeInAmAndPm()}',
-                          style: TextStyle(
-                              fontSize: 10.rf,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textSecondary)),
+                          style: AppTextStyles.subtitleRegular),
                     ],
                     if (outTime != null) ...[
                       Text(' · OUT ${outTime.getTimeInAmAndPm()}',
-                          style: TextStyle(
-                              fontSize: 10.rf,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textSecondary)),
+                          style: AppTextStyles.subtitleRegular),
                     ],
                     if (isForceExited) ...[
                       const SizedBox(width: 4),
@@ -628,8 +587,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                           border: Border.all(color: Colors.orange.shade200),
                         ),
                         child: Text('⚠',
-                            style: TextStyle(
-                                fontSize: 7.rf, color: Colors.orange.shade700)),
+                            style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: Colors.orange.shade700)),
                       ),
                     ],
                   ],
@@ -653,10 +611,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                   border: Border.all(color: Colors.orange.shade200),
                 ),
                 child: Text('Force Exit',
-                    style: TextStyle(
-                        fontSize: 9.rf,
-                        color: Colors.orange.shade700,
-                        fontWeight: FontWeight.w700)),
+                    style: AppTextStyles.titleRegular.copyWith(color: Colors.orange.shade700)),
               ),
             ),
           ],

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
@@ -20,6 +19,7 @@ import 'package:filter_housing_management_app/src/modules/payments/view/rent_det
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -236,21 +236,14 @@ class ResidentBillsScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text('DUE DATE',
-                            style: TextStyle(
-                                fontSize: 10.rf,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textMuted,
-                                letterSpacing: 0.5)),
+                            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 0.5)),
                         const SizedBox(height: 4),
                         Text(
                           status.nextDueDate != null
                               ? DateFormat('MMM d, yyyy')
                                   .format(status.nextDueDate!)
                               : 'Not set',
-                          style: TextStyle(
-                              fontSize: 12.5.rf,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textSecondary),
+                          style: AppTextStyles.subtitleRegular,
                         ),
                       ],
                     ),
@@ -366,20 +359,14 @@ class ResidentBillsScreen extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(bill.title,
-                          style: TextStyle(
-                              fontSize: 13.rf,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary),
+                          style: AppTextStyles.titleRegular,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 4),
                       Text(
                         NumberFormat.currency(symbol: '₦', decimalDigits: 0)
                             .format(displayAmount),
-                        style: TextStyle(
-                            fontSize: 11.rf,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary),
+                        style: AppTextStyles.titleRegular,
                       ),
                     ],
                   ),
@@ -390,19 +377,14 @@ class ResidentBillsScreen extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(billStatusLabel.toUpperCase(),
-                        style: TextStyle(
-                            fontSize: 8.5.rf,
-                            fontWeight: FontWeight.w700,
-                            color: billStatusColor,
-                            letterSpacing: 0.5)),
+                        style: AppTextStyles.subtitleRegular.copyWith(color: billStatusColor, letterSpacing: 0.5)),
                     const SizedBox(height: 4),
                     if (bill.isAccessCard && bill.expiryDate != null && !isPaid)
                       _BillExpiryBadge(expiryDate: bill.expiryDate!)
                     else if (bill.isAccessCard && bill.expiryDate != null)
                       Text(
                           'Exp: ${DateFormat('MMM d').format(bill.expiryDate!)}',
-                          style: TextStyle(
-                              fontSize: 9.rf, color: AppColors.textSecondary))
+                          style: AppTextStyles.subtitleRegular)
                     else if (!isPaid &&
                         userId != null &&
                         computeBillStatus(bill, userId) ==
@@ -506,14 +488,11 @@ class ResidentBillsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text('No Bills Configured',
-                style: TextStyle(
-                    fontSize: 13.rf,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary)),
+                style: AppTextStyles.titleRegular),
             const SizedBox(height: 6),
             Text('Your estate has not configured any dues yet.',
                 style:
-                    TextStyle(fontSize: 10.rf, color: AppColors.textSecondary),
+                    AppTextStyles.subtitleRegular,
                 textAlign: TextAlign.center),
           ],
         ),
@@ -538,14 +517,11 @@ class ResidentBillsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 18),
             Text('Unable to Load Bills',
-                style: TextStyle(
-                    fontSize: 14.rf,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary)),
+                style: AppTextStyles.titleRegular),
             const SizedBox(height: 6),
             Text('Please check your internet connection.',
                 style:
-                    TextStyle(fontSize: 10.rf, color: AppColors.textSecondary),
+                    AppTextStyles.subtitleRegular,
                 textAlign: TextAlign.center),
             const SizedBox(height: 20),
             GestureDetector(
@@ -562,10 +538,7 @@ class ResidentBillsScreen extends ConsumerWidget {
                     const Icon(Icons.refresh_rounded, color: Colors.white, size: 16),
                     const SizedBox(width: 8),
                     Text('Try Again',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 11.rf)),
+                        style: AppTextStyles.titleRegular.copyWith(color: Colors.white)),
                   ],
                 ),
               ),
@@ -594,11 +567,7 @@ class _BillSectionLabel extends StatelessWidget {
                 color: AppColors.teal, borderRadius: BorderRadius.circular(2))),
         const SizedBox(width: 8),
         Text(label,
-            style: TextStyle(
-                fontSize: 9.5.rf,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.5,
-                color: AppColors.textSecondary)),
+            style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 1.5)),
       ],
     );
   }
@@ -666,16 +635,10 @@ class _BillCardHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5.rf,
-                      color: AppColors.textPrimary)),
+                  style: AppTextStyles.titleRegular),
               const SizedBox(height: 4),
               Text(subtitle,
-                  style: TextStyle(
-                      fontSize: 10.rf,
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w500)),
+                  style: AppTextStyles.subtitleRegular),
             ],
           ),
         ),
@@ -692,10 +655,7 @@ class _BillCardHeader extends StatelessWidget {
               Icon(statusIcon, color: statusColor, size: 14),
               const SizedBox(width: 4),
               Text(statusLabel,
-                  style: TextStyle(
-                      fontSize: 9.5.rf,
-                      fontWeight: FontWeight.w700,
-                      color: statusColor)),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: statusColor)),
             ],
           ),
         ),
@@ -729,10 +689,7 @@ class _AmountDueRow extends StatelessWidget {
                   NumberFormat.currency(
                     symbol: '₦',
                   ).format(amount),
-                  style: TextStyle(
-                      fontSize: 16.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary)),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf)),
             ],
           ),
           Row(
@@ -741,10 +698,7 @@ class _AmountDueRow extends StatelessWidget {
                   size: 16, color: AppColors.textSecondary),
                SizedBox(width: 6),
               Text('Due ${DateFormat('MMM d').format(dueDate)}',
-                  style: TextStyle(
-                      fontSize: 10.rf,
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w500)),
+                  style: AppTextStyles.subtitleRegular),
             ],
           ),
         ],
@@ -765,20 +719,13 @@ class _AmountDisplay extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('DUE AMOUNT',
-            style: TextStyle(
-                fontSize: 10.rf,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textMuted,
-                letterSpacing: 0.5)),
+            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 0.5)),
         const SizedBox(height: 4),
         Text(
           NumberFormat.currency(
             symbol: '₦',
           ).format(amount),
-          style: TextStyle(
-              fontSize: 16.rf,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf),
         ),
       ],
     );
@@ -800,8 +747,7 @@ class _MiniStatusChip extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Text(label,
-          style: TextStyle(
-              color: color, fontSize: 9.5.rf, fontWeight: FontWeight.w700)),
+          style: AppTextStyles.titleRegular.copyWith(color: color)),
     );
   }
 }
@@ -852,11 +798,7 @@ class _BillExpiryBadgeState extends State<_BillExpiryBadge> {
         ),
         child: Text(
           'Expired',
-          style: TextStyle(
-            color: AppColors.statusError,
-            fontSize: 8.5.rf,
-            fontWeight: FontWeight.w700,
-          ),
+          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.statusError),
         ),
       );
     }
@@ -895,11 +837,7 @@ class _BillExpiryBadgeState extends State<_BillExpiryBadge> {
           const SizedBox(width: 4),
           Text(
             timeStr,
-            style: TextStyle(
-              color: badgeColor,
-              fontSize: 8.5.rf,
-              fontWeight: FontWeight.w700,
-            ),
+            style: AppTextStyles.subtitleRegular.copyWith(color: badgeColor),
           ),
         ],
       ),

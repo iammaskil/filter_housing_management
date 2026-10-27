@@ -1,6 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as utils;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -78,7 +77,7 @@ class AppDatePickerHeader extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       isToday ? 'Today' : dateText,
-                      style: AppTextStyles.cardTitle.copyWith(
+                      style: AppTextStyles.titleRegular.copyWith(
                         fontSize: 10.5.rf,
                         fontWeight: FontWeight.w600,
                       ),
@@ -104,11 +103,7 @@ class AppDatePickerHeader extends StatelessWidget {
                 ),
                 child: Text(
                   showAllText,
-                  style: TextStyle(
-                    fontSize: 10.rf,
-                    color: AppColors.teal,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal),
                 ),
               ),
             ),

@@ -1,7 +1,6 @@
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/widgets/notification_list.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/views/notification_details.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
@@ -21,6 +20,7 @@ import '../../../common/assets.dart';
 import '../../../common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -155,10 +155,8 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                             labelPadding: const EdgeInsets.symmetric(horizontal: 16),
                             labelColor: AppColors.textPrimary,
                             unselectedLabelColor: AppColors.textMuted,
-                            labelStyle: TextStyle(
-                                fontSize: 11.rf, fontWeight: FontWeight.w700),
-                            unselectedLabelStyle: TextStyle(
-                                fontSize: 11.rf, fontWeight: FontWeight.w500),
+                            labelStyle: AppTextStyles.titleRegular,
+                            unselectedLabelStyle: AppTextStyles.subtitleRegular,
                             tabs: const [
                               Tab(text: 'All'),
                               Tab(text: 'Notice'),
@@ -244,7 +242,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                 return Center(
                   child: Text('ERROR ${snapshot.error}',
                       style:
-                          TextStyle(color: Colors.red.shade700, fontSize: 12.rf)),
+                          AppTextStyles.subtitleRegular.copyWith(color: Colors.red.shade700)),
                 );
               } else {
                 return AppShimmer(child: AppShimmer.notificationList());
@@ -273,14 +271,11 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
           ),
           const SizedBox(height: 16),
           Text('No Notifications',
-              style: TextStyle(
-                  fontSize: 13.rf,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+              style: AppTextStyles.titleRegular),
           const SizedBox(height: 8),
           Text('You\'re all caught up!',
               style:
-                  TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
+                  AppTextStyles.subtitleRegular),
         ],
       ),
     );

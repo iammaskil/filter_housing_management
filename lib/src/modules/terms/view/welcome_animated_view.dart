@@ -1,9 +1,7 @@
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Premium responsive welcome experience for FILTER.
 class WelcomeAnimatedView extends StatefulWidget {
@@ -228,7 +226,7 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
                                         widget.userName.isNotEmpty
                                             ? 'Welcome, ${widget.userName}!'
                                             : 'Welcome to FILTER',
-                                        style: AppTextStyles.onboardingTitle.copyWith(
+                                        style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf).copyWith(
                                           fontSize: 24.rf,
                                           color: AppColors.navy,
                                           fontWeight: FontWeight.w800,
@@ -250,7 +248,7 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
                                         padding: const EdgeInsets.symmetric(horizontal: 8),
                                         child: Text(
                                           'Experience intelligent access control, instant emergency alerts, and unified estate management — all in one seamless place.',
-                                          style: AppTextStyles.estateInfoCardText.copyWith(
+                                          style: AppTextStyles.subtitleRegular.copyWith(
                                             fontSize: 13.rf,
                                             color: AppColors.textSecondary,
                                             height: 1.45,
@@ -316,12 +314,7 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
                                             children: [
                                               Text(
                                                 'Get Started',
-                                                style: GoogleFonts.poppins(
-                                                  fontSize: 15.rf,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: Colors.white,
-                                                  letterSpacing: 0.3,
-                                                ),
+                                                style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Colors.white, letterSpacing: 0.3),
                                               ),
                                               const SizedBox(width: 10),
                                               Container(
@@ -350,7 +343,7 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
                                     opacity: _hintFade,
                                     child: Text(
                                       'A quick review of our Terms & Privacy Policy is next',
-                                      style: AppTextStyles.caption.copyWith(
+                                      style: AppTextStyles.subtitleRegular.copyWith(
                                         fontSize: 11.rf,
                                         color: AppColors.textMuted,
                                       ),
@@ -481,11 +474,7 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
                   const SizedBox(width: 6),
                   Text(
                     f.label,
-                    style: GoogleFonts.poppins(
-                      fontSize: 10.5.rf,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.navy,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(color: AppColors.navy),
                   ),
                 ],
               ),

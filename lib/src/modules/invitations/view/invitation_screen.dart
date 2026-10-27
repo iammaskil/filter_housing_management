@@ -20,10 +20,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -197,11 +197,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                     child: AppTextFormField(
                       controller: _searchController,
                       hint: 'Search by guest name…',
-                      hintStyle: TextStyle(
-                          fontSize: 11.5.rf,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textMuted),
-                      fillColor: AppColors.surface,
+                      hintStyle: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
                       onChanged: (v) => setState(() {
                         _searchQuery =
                             v.trim().toLowerCase();
@@ -312,7 +308,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
                     } else if (codeSnapshot.hasError) {
                       return Center(
                           child: Text('ERROR ${codeSnapshot.error}',
-                              style: TextStyle(color: Colors.red.shade700)));
+                              style: AppTextStyles.subtitleRegular.copyWith(color: Colors.red.shade700)));
                     } else {
                       return AppShimmer(
                           child: AppShimmer.groupedList(
@@ -354,14 +350,11 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
           ),
           const SizedBox(height: 16),
           Text('No invitations yet',
-              style: TextStyle(
-                  fontSize: 13.rf,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+              style: AppTextStyles.titleRegular),
           const SizedBox(height: 6),
           Text('Click the + icon above to create new invites',
               style:
-                  TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
+                  AppTextStyles.subtitleRegular),
         ],
       ),
     );

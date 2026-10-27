@@ -2,7 +2,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 enum LoadingStatus { loading, success, error }
 
@@ -223,18 +223,7 @@ class LoadingWidget extends StatelessWidget {
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: isSuccess
-                            ? const Color(0xFF1B5E20)
-                            : isError
-                                ? const Color(0xFFB71C1C)
-                                : AppColors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 11.rf,
-                        height: 1.35,
-                        letterSpacing: -0.1,
-                        decoration: TextDecoration.none,
-                      ),
+                      style: AppTextStyles.titleRegular.copyWith(height: 1.35, letterSpacing: -0.1, decoration: TextDecoration.none),
                     ),
                   ],
                 ),

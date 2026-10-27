@@ -7,8 +7,8 @@ import 'package:filter_housing_management_app/src/modules/access_cards/state/acc
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -63,11 +63,7 @@ class CardRequestScreen extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               'Access cards are currently unavailable for your estate. Please check back later or contact estate management for assistance.',
-                              style: TextStyle(
-                                fontSize: 10.rf,
-                                color: Colors.amber.shade900,
-                                height: 1.35,
-                              ),
+                              style: AppTextStyles.subtitleRegular.copyWith(color: Colors.amber.shade900, height: 1.35),
                             ),
                           ),
                         ],
@@ -158,12 +154,7 @@ class _MainCard extends ConsumerWidget {
                 const SizedBox(height: 16),
                 Text(
                   'Personal Access Card',
-                  style: TextStyle(
-                    fontSize: 15.rf,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: -0.3,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Colors.white, letterSpacing: -0.3),
                 ),
                 const SizedBox(height: 6),
                 Padding(
@@ -171,11 +162,7 @@ class _MainCard extends ConsumerWidget {
                   child: Text(
                     'A physical card linked to your profile for secure estate entry.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 10.5.rf,
-                      color: Colors.white.withValues(alpha: 0.65),
-                      height: 1.5,
-                    ),
+                    style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white.withValues(alpha: 0.65), height: 1.5),
                   ),
                 ),
               ],
@@ -210,21 +197,13 @@ class _MainCard extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Text(
                         'Processing Fee',
-                        style: TextStyle(
-                            fontSize: 11.rf,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w600),
+                        style: AppTextStyles.subtitleRegular,
                       ),
                     ],
                   ),
                   Text(
                     priceLabel,
-                    style: TextStyle(
-                      fontSize: 16.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                      letterSpacing: -0.5,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, letterSpacing: -0.5),
                   ),
                 ],
               ),
@@ -287,10 +266,7 @@ class _StepsSection extends StatelessWidget {
                       borderRadius: BorderRadius.circular(2))),
               const SizedBox(width: 8),
               Text('What Happens Next',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.rf,
-                      color: AppColors.textPrimary)),
+                  style: AppTextStyles.titleRegular),
             ],
           ),
           const SizedBox(height: 16),
@@ -346,10 +322,7 @@ class _StepRow extends StatelessWidget {
                 child: Center(
                   child: Text(
                     '$stepNumber',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10.rf,
-                        fontWeight: FontWeight.w800),
+                    style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
                   ),
                 ),
               ),
@@ -372,16 +345,10 @@ class _StepRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.rf,
-                          color: AppColors.textPrimary)),
+                      style: AppTextStyles.titleRegular),
                   const SizedBox(height: 3),
                   Text(subtitle,
-                      style: TextStyle(
-                          fontSize: 10.rf,
-                          color: AppColors.textSecondary,
-                          height: 1.4)),
+                      style: AppTextStyles.subtitleRegular.copyWith(height: 1.4)),
                 ],
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/services/device_session_monitor.dart';
+import 'package:filter_housing_management_app/src/common/services/notifications/onesignal_service.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/modules/activation_guard/activation_guard_provider.dart';
@@ -11,6 +12,7 @@ import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class DeviceApprovalScreen extends ConsumerStatefulWidget {
   final String challengeId;
@@ -57,8 +59,8 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
       });
 
       final status = data['status'] as String?;
-      if (status == 'claimed') {
-        // Claimed remotely (e.g. through email OTP on Device B)
+      if (status == 'claimed' || (status == 'approved' && !_isApproving)) {
+        // Claimed or approved (e.g. through email OTP on Device B or concurrent approval)
         ref.read(activationControllerProvider).isTransferring = true;
         ref.read(deviceSessionMonitorProvider).stopMonitoring();
         ref.invalidate(userActiveDeviceStreamProvider);
@@ -66,13 +68,11 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
         if (mounted) {
           showSuccessSnack(
             context: context,
-            message: 'Login was verified on your new device. Signing out this device...',
+            message: 'Login approved for new device. Signing out this device...',
           );
           await ref.read(authControllerProvider.notifier).signOut();
         }
-      } else if (status == 'cancelled' ||
-          status == 'expired' ||
-          (status == 'approved' && !_isApproving)) {
+      } else if (status == 'cancelled' || status == 'expired') {
         if (mounted && !_isDeniedSuccess) {
           showErrorSnack(
             context: context,
@@ -88,6 +88,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
   void dispose() {
     _challengeSub?.cancel();
     ref.read(activationControllerProvider).isTransferring = false;
+    OneSignalService.instance.clearActiveChallengeId(widget.challengeId);
     super.dispose();
   }
 
@@ -228,9 +229,6 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
       if (mounted) {
         if (action != 'approve') {
           ref.read(activationControllerProvider).isTransferring = false;
-        } else {
-          // If approve fails, reset flag so listener works again
-          _isApproving = false; 
         }
       } else {
         ref.read(activationControllerProvider).isTransferring = false;
@@ -301,14 +299,14 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
         const SizedBox(height: 24),
         Text(
           'Is this you trying to sign in?',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 12),
         Text(
           "Someone is trying to sign in to your account from another device. If this is you, approve the request.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.5),
+          style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
         ),
         const SizedBox(height: 32),
         Container(
@@ -322,31 +320,31 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE8EDF4)),
-                    ),
-                    child: Icon(
-                      _getDeviceIcon(_challengeData?['requester_device_name'] ?? widget.requesterDeviceName),
-                      size: 24,
-                      color: Colors.black87,
-                    ),
+                  _buildDeviceBrandBadge(
+                    _challengeData,
+                    _challengeData?['requester_device_name'] ?? widget.requesterDeviceName,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Device", style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        Text("Device", style: AppTextStyles.subtitleRegular),
                         const SizedBox(height: 4),
                         Text(
                           _challengeData?['requester_device_name'] ?? widget.requesterDeviceName,
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                          style: AppTextStyles.titleRegular,
                         ),
+                        if (_challengeData?['requester_os_version'] != null &&
+                            (_challengeData!['requester_os_version'] as String).isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            _challengeData!['requester_os_version'] as String,
+                            style: AppTextStyles.subtitleRegular.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -357,24 +355,45 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
                 child: Divider(color: Color(0xFFE8EDF4)),
               ),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded, size: 16, color: Colors.blueGrey),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF1F5F9),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Icon(Icons.location_on_outlined, size: 18, color: AppColors.primary),
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Location Info", style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        Text("Location", style: AppTextStyles.subtitleRegular),
                         const SizedBox(height: 4),
                         Text(
-                          _challengeData?['requester_location'] ?? 'Fetching location...',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                          () {
+                            final rawLoc = _challengeData?['requester_location'] as String?;
+                            if (rawLoc == null || rawLoc.isEmpty || rawLoc == 'Unknown Location') {
+                              return 'Location Unavailable';
+                            }
+                            return rawLoc;
+                          }(),
+                          style: AppTextStyles.titleRegular,
                         ),
-                        if (_challengeData?['requester_ip'] != null) ...[
+                        if (_challengeData?['requester_ip'] != null &&
+                            _challengeData!['requester_ip'] != 'Unknown IP') ...[
                           const SizedBox(height: 2),
                           Text(
-                            "IP: ${_challengeData?['requester_ip']}",
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontFamily: 'monospace'),
+                            "IP: ${_challengeData!['requester_ip']}",
+                            style: AppTextStyles.subtitleRegular.copyWith(
+                              fontFamily: 'monospace',
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ],
                       ],
@@ -401,7 +420,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
               Expanded(
                 child: Text(
                   "Approving this request will sign you out of this current device.",
-                  style: const TextStyle(color: Color(0xFF92400E), fontSize: 13, height: 1.4, fontWeight: FontWeight.w500),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF92400E), height: 1.4),
                 ),
               ),
             ],
@@ -448,13 +467,13 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
         const SizedBox(height: 32),
         Text(
           'Sign-in denied',
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
         ),
         const SizedBox(height: 12),
         Text(
           "You denied access from your other device. Your account remains secure.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.5),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: AppColors.textSecondary, height: 1.5),
         ),
         const SizedBox(height: 48),
         Container(
@@ -468,30 +487,20 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE8EDF4)),
-                    ),
-                    child: Icon(
-                      _getDeviceIcon(_challengeData?['requester_device_name'] ?? widget.requesterDeviceName),
-                      size: 24,
-                      color: Colors.black87,
-                    ),
+                  _buildDeviceBrandBadge(
+                    _challengeData,
+                    _challengeData?['requester_device_name'] ?? widget.requesterDeviceName,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Device", style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        Text("Device", style: AppTextStyles.subtitleRegular),
                         const SizedBox(height: 4),
                         Text(
                           _challengeData?['requester_device_name'] ?? widget.requesterDeviceName,
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                          style: AppTextStyles.titleRegular,
                         ),
                       ],
                     ),
@@ -511,17 +520,17 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Location Info", style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        Text("Location Info", style: AppTextStyles.subtitleRegular),
                         const SizedBox(height: 4),
                         Text(
                           _challengeData?['requester_location'] ?? 'Fetching location...',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                          style: AppTextStyles.titleRegular,
                         ),
                         if (_challengeData?['requester_ip'] != null) ...[
                           const SizedBox(height: 2),
                           Text(
                             "IP: ${_challengeData?['requester_ip']}",
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontFamily: 'monospace'),
+                            style: AppTextStyles.subtitleRegular,
                           ),
                         ],
                       ],
@@ -548,7 +557,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
               Expanded(
                 child: Text(
                   "If you didn't request this sign-in, we recommend changing your password to ensure your account stays safe.",
-                  style: const TextStyle(color: Color(0xFF92400E), fontSize: 13, height: 1.4),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF92400E), height: 1.4),
                 ),
               ),
             ],
@@ -563,17 +572,71 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
     );
   }
 
-  IconData _getDeviceIcon(String deviceName) {
-    final lower = deviceName.toLowerCase();
-    if (lower.contains('ipad') || lower.contains('tablet')) {
-      return Icons.tablet_mac_rounded;
-    } else if (lower.contains('mac') ||
-        lower.contains('windows') ||
-        lower.contains('linux') ||
-        lower.contains('chrome') ||
-        lower.contains('desktop')) {
-      return Icons.laptop_mac_rounded;
+  Widget _buildDeviceBrandBadge(Map<String, dynamic>? data, String fallbackName) {
+    final platform = (data?['requester_platform'] as String?)?.toLowerCase() ?? '';
+    final brand = (data?['requester_brand'] as String?)?.toLowerCase() ?? '';
+    final deviceType = (data?['requester_device_type'] as String?)?.toLowerCase() ?? '';
+    final nameLower = fallbackName.toLowerCase();
+
+    final isApple = platform == 'ios' ||
+        platform == 'macos' ||
+        brand.contains('apple') ||
+        nameLower.contains('iphone') ||
+        nameLower.contains('ipad') ||
+        nameLower.contains('mac');
+    final isAndroid = platform == 'android' ||
+        brand.contains('samsung') ||
+        brand.contains('google') ||
+        brand.contains('xiaomi') ||
+        brand.contains('oppo') ||
+        brand.contains('vivo') ||
+        brand.contains('tecno') ||
+        brand.contains('infinix');
+    final isDesktop = deviceType == 'desktop' ||
+        platform == 'macos' ||
+        platform == 'windows' ||
+        platform == 'linux' ||
+        nameLower.contains('mac') ||
+        nameLower.contains('windows') ||
+        nameLower.contains('desktop');
+
+    IconData icon;
+    Color iconColor;
+    Color bgColor;
+
+    if (isApple && !isDesktop) {
+      icon = Icons.apple;
+      iconColor = const Color(0xFF1E293B);
+      bgColor = const Color(0xFFF1F5F9);
+    } else if (isAndroid) {
+      icon = Icons.android;
+      iconColor = const Color(0xFF16A34A);
+      bgColor = const Color(0xFFDCFCE7);
+    } else if (isDesktop) {
+      icon = Icons.laptop_mac_rounded;
+      iconColor = const Color(0xFF334155);
+      bgColor = const Color(0xFFF1F5F9);
+    } else if (deviceType == 'tablet' || nameLower.contains('tablet') || nameLower.contains('ipad')) {
+      icon = Icons.tablet_mac_rounded;
+      iconColor = const Color(0xFF334155);
+      bgColor = const Color(0xFFF1F5F9);
+    } else {
+      icon = Icons.smartphone_rounded;
+      iconColor = AppColors.primary;
+      bgColor = AppColors.primary.withValues(alpha: 0.1);
     }
-    return Icons.smartphone_rounded;
+
+    return Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Center(
+        child: Icon(icon, size: 28, color: iconColor),
+      ),
+    );
   }
 }

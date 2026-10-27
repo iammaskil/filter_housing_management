@@ -2,7 +2,6 @@
 import 'package:filter_housing_management_app/src/common/model/estate_payment_config.dart';
 import 'package:filter_housing_management_app/src/common/model/housing_plan.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_receipt_sheet.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_sheet.dart';
@@ -10,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
@@ -131,24 +131,14 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
               const SizedBox(height: 10),
               Text(
                 'Total Amount',
-                style: TextStyle(
-                  fontSize: 11.rf,
-                  color: AppColors.textMuted,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1,
-                ),
+                style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 1),
               ),
               const SizedBox(height: 6),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   _currencyFormat.format(totalAmount),
-                  style: TextStyle(
-                    fontSize: 32.rf,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.teal,
-                    letterSpacing: -1,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: AppColors.teal, letterSpacing: -1),
                 ),
               ),
               if (creditToApply > 0) ...[
@@ -167,10 +157,7 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
         // ── Duration selector ────────────────────────────────
         Text(
           'Payment Duration',
-          style: TextStyle(
-              fontSize: 12.5.rf,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular,
         ),
         const SizedBox(height: 8),
         PaymentDurationDropdown(
@@ -353,8 +340,7 @@ class _Pill extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: TextStyle(
-            fontSize: 10.5.rf, color: color, fontWeight: FontWeight.w700),
+        style: AppTextStyles.titleRegular.copyWith(color: color),
       ),
     );
   }

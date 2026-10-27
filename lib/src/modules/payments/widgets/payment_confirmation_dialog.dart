@@ -1,3 +1,4 @@
+// import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 // import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 // import 'package:flutter/material.dart';
 // import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -78,7 +79,7 @@
 //           Expanded(
 //             child: Text(
 //               widget.title,
-//               style: const TextStyle(fontSize: 18),
+//               style: AppTextStyles.titleRegular.copyWith(fontSize: 18.rf),
 //             ),
 //           ),
 //         ],
@@ -98,21 +99,14 @@
 //             ),
 //             child: Column(
 //               children: [
-//                 const Text(
+//                 Text(
 //                   'Amount',
-//                   style: TextStyle(
-//                     fontSize: 13,
-//                     color: Colors.grey,
-//                   ),
+//                   style: AppTextStyles.subtitleRegular,
 //                 ),
 //                 const SizedBox(height: 4),
 //                 Text(
 //                   currencyFormat.format(widget.amount),
-//                   style: const TextStyle(
-//                     fontSize: 28,
-//                     fontWeight: FontWeight.bold,
-//                     color: Color(0xFF2FB9B1),
-//                   ),
+//                   style: AppTextStyles.subtitleRegular,
 //                 ),
 //               ],
 //             ),
@@ -122,10 +116,7 @@
 //             const SizedBox(height: 12),
 //             Text(
 //               widget.description!,
-//               style: TextStyle(
-//                 color: Colors.grey.shade600,
-//                 fontSize: 13,
-//               ),
+//               style: AppTextStyles.subtitleRegular,
 //             ),
 //           ],
 
@@ -147,10 +138,7 @@
 //                 Expanded(
 //                   child: Text(
 //                     'This is a placeholder. Payment gateway coming soon.',
-//                     style: TextStyle(
-//                       fontSize: 11,
-//                       color: Colors.amber.shade700,
-//                     ),
+//                     style: AppTextStyles.subtitleRegular,
 //                   ),
 //                 ),
 //               ],
@@ -162,7 +150,7 @@
 //         TextButton(
 //           onPressed:
 //               _isProcessing ? null : () => Navigator.of(context).pop(false),
-//           child: const Text('Cancel'),
+//           child: Text('Cancel'),
 //         ),
 //         ElevatedButton(
 //           onPressed: _isProcessing ? null : _handleConfirm,
@@ -183,7 +171,7 @@
 //                 )
 //               : const Text(
 //                   'Confirm Payment',
-//                   style: TextStyle(color: Colors.white),
+//                   style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white),
 //                 ),
 //         ),
 //       ],

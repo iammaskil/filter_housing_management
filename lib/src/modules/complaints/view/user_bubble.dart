@@ -5,11 +5,11 @@ import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/voice_note_player.dart';
 import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class UserBubble extends StatelessWidget {
   final EstateUser user;
@@ -177,21 +177,13 @@ class UserBubble extends StatelessWidget {
                                     if (conversation.isEdited == true)
                                       Text(
                                         'edited Â· ',
-                                        style: TextStyle(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.6),
-                                          fontSize: 7.rf,
-                                          fontStyle: FontStyle.italic,
-                                        ),
+                                        style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: Colors.white
+                                              .withValues(alpha: 0.6), fontStyle: FontStyle.italic),
                                       ),
                                     Text(
                                       conversation.createdAt.getTimeInAmAndPm(),
-                                      style: TextStyle(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.65),
-                                        fontSize: 8.rf,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: Colors.white
+                                            .withValues(alpha: 0.65)),
                                     ),
                                     const SizedBox(width: 3),
                                     Icon(
@@ -287,11 +279,7 @@ class _ReplyStrip extends StatelessWidget {
                         children: [
                           Text(
                             senderLabel,
-                            style: TextStyle(
-                              fontSize: 9.5.rf,
-                              fontWeight: FontWeight.w700,
-                              color: nameColor,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(color: nameColor),
                           ),
                           const SizedBox(height: 2),
                           Row(
@@ -316,10 +304,7 @@ class _ReplyStrip extends StatelessWidget {
                                   _replyPreviewText(text, imageUrl, allImages),
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 9.rf,
-                                    color: textColor,
-                                  ),
+                                  style: AppTextStyles.subtitleRegular.copyWith(color: textColor),
                                 ),
                               ),
                             ],
@@ -355,11 +340,7 @@ class _ReplyStrip extends StatelessWidget {
                                 ),
                                 child: Text(
                                   '+${allImages.length}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: Colors.white),
                                 ),
                               ),
                             ),
@@ -416,11 +397,10 @@ class _MessageTextState extends State<_MessageText> {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(
+    final style = AppTextStyles.chatRegular(
+      fontSize: 10.rf,
       color: widget.color,
-      fontSize: 10.5.rf,
       height: 1.48,
-      fontWeight: FontWeight.w500,
     );
 
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -454,13 +434,7 @@ class _MessageTextState extends State<_MessageText> {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
               _expanded ? 'See less' : 'Read more',
-              style: TextStyle(
-                fontSize: 10.rf,
-                color: Colors.white.withValues(alpha: 0.9),
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
-                decorationColor: Colors.white.withValues(alpha: 0.5),
-              ),
+              style: AppTextStyles.titleRegular.copyWith(color: Colors.white.withValues(alpha: 0.9), decoration: TextDecoration.underline, decorationColor: Colors.white.withValues(alpha: 0.5)),
             ),
           ),
         ),

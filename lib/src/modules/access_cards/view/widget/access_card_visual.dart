@@ -1,8 +1,8 @@
 import 'dart:ui';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class AccessCardVisual extends StatelessWidget {
   final AccessCardRequest? request;
@@ -136,14 +136,9 @@ class AccessCardVisual extends StatelessWidget {
                               const SizedBox(height: 4),
                               Text(
                                 'ESTATE ACCESS',
-                                style: TextStyle(
-                                  color: isInactive
+                                style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: isInactive
                                       ? Colors.white30
-                                      : Colors.white54,
-                                  fontSize: 8.rf,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 1.5,
-                                ),
+                                      : Colors.white54, letterSpacing: 1.5),
                               ),
                             ],
                           ),
@@ -154,20 +149,7 @@ class AccessCardVisual extends StatelessWidget {
                       // Center/Bottom: Details
                       Text(
                         targetName.toUpperCase(),
-                        style: TextStyle(
-                          color: isInactive ? Colors.white60 : Colors.white,
-                          fontSize: 14.rf,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2.0,
-                          shadows: isInactive
-                              ? []
-                              : [
-                                  Shadow(
-                                      color: Colors.black.withValues(alpha: 0.5),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2)),
-                                ],
-                        ),
+                        style: AppTextStyles.subtitleRegular.copyWith(color: isInactive ? Colors.white60 : Colors.white, letterSpacing: 2.0),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -181,14 +163,9 @@ class AccessCardVisual extends StatelessWidget {
                             children: [
                               Text(
                                 targetType.toUpperCase(),
-                                style: TextStyle(
-                                  color: isInactive
+                                style: AppTextStyles.titleRegular.copyWith(color: isInactive
                                       ? Colors.white30
-                                      : AppColors.primaryLight.withValues(alpha: 0.8),
-                                  fontSize: 9.rf,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 1.2,
-                                ),
+                                      : AppColors.primaryLight.withValues(alpha: 0.8), letterSpacing: 1.2),
                               ),
                             ],
                           ),
@@ -198,13 +175,7 @@ class AccessCardVisual extends StatelessWidget {
                             isIssued && request?.nfcUid != null
                                 ? _formatCardNumber(request!.nfcUid!)
                                 : '---- ---- ---- ----',
-                            style: TextStyle(
-                              color: isInactive ? Colors.white30 : Colors.white60,
-                              fontSize: 8.rf,
-                              fontWeight: FontWeight.w500,
-                              fontFamily: 'monospace',
-                              letterSpacing: 2.0,
-                            ),
+                            style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: isInactive ? Colors.white30 : Colors.white60, letterSpacing: 2.0),
                           ),
                         ],
                       ),
@@ -234,12 +205,7 @@ class AccessCardVisual extends StatelessWidget {
                             ),
                             child: Text(
                               'BLOCKED',
-                              style: TextStyle(
-                                color: Colors.red.withValues(alpha: 0.8),
-                                fontSize: 18.rf,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 4.0,
-                              ),
+                              style: AppTextStyles.titleRegular.copyWith(fontSize: 18.rf, color: Colors.red.withValues(alpha: 0.8), letterSpacing: 4.0),
                             ),
                           ),
                         ),
@@ -306,12 +272,7 @@ class AccessCardVisual extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         text,
-                        style: TextStyle(
-                          color: color,
-                          fontSize: 10.rf,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.0,
-                        ),
+                        style: AppTextStyles.titleRegular.copyWith(color: color, letterSpacing: 1.0),
                       ),
                     ],
                   ),

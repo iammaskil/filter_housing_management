@@ -1,5 +1,4 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/forget_password_screen.dart';
@@ -9,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/loading_widget.dart';
 import '../../../common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -102,11 +102,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                                   ),
                                   child: Text(
                                     'Forgot Password?',
-                                    style: TextStyle(
-                                      fontSize: 10.rf,
-                                      color: AppColors.teal,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal),
                                   ),
                                 ),
                               ),

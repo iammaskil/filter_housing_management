@@ -17,7 +17,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import '../../../../../common/assets.dart';
 import '../../../../../routes/app_routes.dart';
 import 'bottom_nav_bar.dart';
@@ -26,6 +25,7 @@ import '../../../../../common/widgets/app_drawer.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/facility_rules_acceptance_screen.dart';
 import 'package:filter_housing_management_app/src/common/model/estate.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 const _kHeaderBg = Color(0xFFFFFFFF);
 const _kHeaderAccent = Color(0xFF0D9B8A);
@@ -348,9 +348,9 @@ class NotificationIconBadge extends ConsumerWidget {
         clipBehavior: Clip.none,
         children: [
           Container(
-            height: 40,
-            padding: const EdgeInsets.all(10),
-            width: 40,
+            height: 50,
+            padding: const EdgeInsets.all(12),
+            width: 50,
             decoration: BoxDecoration(
               color: Colors.transparent,
               border: Border.all(
@@ -399,12 +399,7 @@ class NotificationIconBadge extends ConsumerWidget {
                   ),
                   child: Text(
                     unreadCount > 99 ? '99+' : unreadCount.toString(),
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 8.rf,
-                      fontWeight: FontWeight.bold,
-                      height: 1.0,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: Colors.white, height: 1.0),
                   ),
                 ),
               );
@@ -508,12 +503,7 @@ class _DashboardHeader extends StatelessWidget {
                       ),
                       child: Text(
                         dateString,
-                        style: TextStyle(
-                          color: const Color(0xFF5A7184),
-                          fontSize: 11.rf,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
-                        ),
+                        style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF5A7184), letterSpacing: 0.3),
                       ),
                     ),
                     _HeaderNotificationButton(
@@ -529,25 +519,14 @@ class _DashboardHeader extends StatelessWidget {
                         children: [
                           Text(
                             greeting.toUpperCase(),
-                            style: TextStyle(
-                              color: const Color(0xFF8A9BB0),
-                              fontSize: 10.5.rf,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.8,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF8A9BB0), letterSpacing: 0.8),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             userName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: const Color(0xFF0D1B2A),
-                              fontSize: 16.rf,
-                              fontWeight: FontWeight.w800,
-                              height: 1.15,
-                              letterSpacing: -0.3,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: const Color(0xFF0D1B2A), height: 1.15, letterSpacing: -0.3),
                           ),
                         ],
                       ),
@@ -570,11 +549,7 @@ class _DashboardHeader extends StatelessWidget {
                         estateName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: const Color(0xFF5A7184),
-                          fontSize: 11.5.rf,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF5A7184)),
                       ),
                     ),
                   ],

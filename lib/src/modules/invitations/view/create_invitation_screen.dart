@@ -1,5 +1,4 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
@@ -11,6 +10,7 @@ import 'package:filter_housing_management_app/src/modules/payments/widgets/featu
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -153,13 +153,9 @@ class _TabPill extends StatelessWidget {
           child: Center(
             child: Text(
               label,
-              style: TextStyle(
-                fontSize: 11.5.rf,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected
+              style: AppTextStyles.titleRegular.copyWith(color: selected
                     ? const Color(0xFF0D1B2A)
-                    : const Color(0xFF64748B),
-              ),
+                    : const Color(0xFF64748B)),
             ),
           ),
         ),

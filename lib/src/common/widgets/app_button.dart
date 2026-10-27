@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 enum AppButtonVariant { solid, outline }
 
@@ -125,9 +125,8 @@ class AppButton extends StatelessWidget {
       final labelWidget = child ??
           Text(
             text ?? '',
-            style: TextStyle(
-              fontSize: fontSize ?? 12.rf,
-              fontWeight: fontWeight ?? FontWeight.w700,
+            style: AppTextStyles.titleRegular.copyWith(
+              color: textColor ?? defaultText,
               letterSpacing: 0.2,
             ),
           );
@@ -173,7 +172,7 @@ class _SolidAppButton extends AppButton {
     super.isLoading = false,
     super.icon,
     super.backgroundColor,
-    super.textColor,
+    super.textColor=Colors.white,
     super.borderRadius = 12.0,
     super.height = 48.0,
     super.width = double.infinity,

@@ -3,7 +3,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
@@ -32,6 +31,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../common/widgets/loading_widget.dart';
 import '../../auth/state/auth_state.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -164,9 +164,9 @@ class SettingsScreen extends ConsumerWidget {
                                   context: context,
                                   backgroundColor: Colors.transparent,
                                   isScrollControlled: true,
-                                  constraints: const BoxConstraints(maxWidth: 540),
                                   builder: (context) {
                                     return Container(
+                                      width: double.infinity,
                                       padding: EdgeInsets.fromLTRB(
                                           16,
                                           16,
@@ -205,19 +205,12 @@ class SettingsScreen extends ConsumerWidget {
                                           const SizedBox(height: 12),
                                           Text(
                                             'Estate Support',
-                                            style: TextStyle(
-                                              fontSize: 15.rf,
-                                              fontWeight: FontWeight.w800,
-                                              color: AppColors.textPrimary,
-                                            ),
+                                            style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
                                             'Tap a contact method below to reach management',
-                                            style: TextStyle(
-                                              fontSize: 11.rf,
-                                              color: AppColors.textSecondary,
-                                            ),
+                                            style: AppTextStyles.subtitleRegular,
                                             textAlign: TextAlign.center,
                                           ),
                                           const SizedBox(height: 20),
@@ -245,9 +238,7 @@ class SettingsScreen extends ConsumerWidget {
                                                       vertical: 16),
                                                   child: Text(
                                                     'No contact details provided for this estate.',
-                                                    style: TextStyle(
-                                                        fontSize: 12.rf,
-                                                        color: AppColors
+                                                    style: AppTextStyles.subtitleRegular.copyWith(color: AppColors
                                                             .textSecondary),
                                                   ),
                                                 );
@@ -337,17 +328,13 @@ class SettingsScreen extends ConsumerWidget {
                                                                                 .phone_rounded,
                                                                             color: AppColors
                                                                                 .teal),
-                                                                        title: const Text(
+                                                                        title: Text(
                                                                             'Call Number',
-                                                                            style: TextStyle(
-                                                                                fontWeight:
-                                                                                    FontWeight.w700)),
+                                                                            style: AppTextStyles.titleRegular),
                                                                         subtitle: Text(
                                                                             displayPhone
                                                                                 .trim(),
-                                                                            style: TextStyle(
-                                                                                fontSize:
-                                                                                    11.rf)),
+                                                                            style: AppTextStyles.subtitleRegular),
                                                                         trailing: const Icon(
                                                                             Icons
                                                                                 .arrow_forward_ios_rounded,
@@ -377,11 +364,9 @@ class SettingsScreen extends ConsumerWidget {
                                                                                 .whatsapp,
                                                                             color: Color(
                                                                                 0xFF25D366)),
-                                                                        title: const Text(
+                                                                        title: Text(
                                                                             'Chat on WhatsApp',
-                                                                            style: TextStyle(
-                                                                                fontWeight:
-                                                                                    FontWeight.w700)),
+                                                                            style: AppTextStyles.titleRegular),
                                                                         subtitle:
                                                                             const Text(
                                                                                 'Instant chat with estate desk'),
@@ -566,30 +551,20 @@ class _ProfileHeader extends ConsumerWidget {
           const SizedBox(height: 12),
           Text(
             user.name,
-            style: TextStyle(
-                fontSize: 15.rf,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: -0.2),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, letterSpacing: -0.2),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
           Text(
             user.address,
-            style: TextStyle(
-                fontSize: 10.rf,
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w500),
+            style: AppTextStyles.subtitleRegular,
             textAlign: TextAlign.center,
           ),
           if (planAsync.hasValue && planAsync.valueOrNull != null) ...[
             const SizedBox(height: 6),
             Text(
               planName,
-              style: TextStyle(
-                  fontSize: 10.rf,
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w700),
+              style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
               textAlign: TextAlign.center,
             ),
           ],
@@ -731,10 +706,7 @@ class _SettingsItem extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Text(label,
-                  style: TextStyle(
-                      fontSize: 12.5.rf,
-                      fontWeight: FontWeight.w600,
-                      color: textColor)),
+                  style: AppTextStyles.titleRegular.copyWith(color: textColor)),
             ),
             Icon(Icons.chevron_right_rounded,
                 color: isDestructive
@@ -798,10 +770,7 @@ class _SettingsToggleItemState extends ConsumerState<_SettingsToggleItem> {
           Expanded(
             child: Text(
               widget.label,
-              style: TextStyle(
-                  fontSize: 12.5.rf,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary),
+              style: AppTextStyles.titleRegular,
             ),
           ),
           CustomSwitch(
@@ -895,12 +864,7 @@ class _ContactUsFooterState extends State<_ContactUsFooter> {
         if (hasAnyLink) ...[
           Text(
             'Contact Support',
-            style: TextStyle(
-              fontSize: 10.rf,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textMuted,
-              letterSpacing: 0.5,
-            ),
+            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 0.5),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -960,11 +924,7 @@ class _ContactUsFooterState extends State<_ContactUsFooter> {
         ],
         Text(
           version,
-          style: TextStyle(
-            fontSize: 9.rf,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textMuted,
-          ),
+          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
         ),
       ],
     );
@@ -1055,20 +1015,12 @@ class _ContactCard extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: TextStyle(
-                        fontSize: 10.rf,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTextStyles.subtitleRegular,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       value,
-                      style: TextStyle(
-                        fontSize: 12.5.rf,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: AppTextStyles.titleRegular,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

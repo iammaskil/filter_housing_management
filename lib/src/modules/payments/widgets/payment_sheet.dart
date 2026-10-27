@@ -1,8 +1,8 @@
 // ── payment_sheet_widgets.dart ──────────────────────────────────────────────
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // Single source of truth for all shared sub-widgets used across:
 //   • dues_payment_card.dart
@@ -39,12 +39,7 @@ class PaymentSheetHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(
-                  fontSize: 19.rf,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                  letterSpacing: -0.5,
-                ),
+                style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, letterSpacing: -0.5),
               ),
               if (subtitle != null || (currentStep != null && totalSteps != null)) ...[
                 const SizedBox(height: 6),
@@ -53,11 +48,7 @@ class PaymentSheetHeader extends StatelessWidget {
                     if (subtitle != null)
                       Text(
                         subtitle!,
-                        style: TextStyle(
-                          fontSize: 11.5.rf,
-                          color: AppColors.textMuted,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
                       ),
                     if (currentStep != null && totalSteps != null) ...[
                       if (subtitle != null) const SizedBox(width: 8),
@@ -152,11 +143,7 @@ class PaymentBackHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: TextStyle(
-              fontSize: 17.rf,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 17.rf),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -236,11 +223,7 @@ class PaymentDurationDropdown extends StatelessWidget {
                   Flexible(
                     child: Text(
                       getDurationLabel(m),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                        fontSize: 13.5.rf,
-                      ),
+                      style: AppTextStyles.titleRegular,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -296,20 +279,12 @@ class PaymentInfoBox extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 10.5.rf,
-                    color: AppColors.accent,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: AppColors.accent),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: TextStyle(
-                    fontSize: 13.rf,
-                    color: AppColors.accent,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: AppColors.accent),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -364,22 +339,14 @@ class PaymentReceiptCard extends StatelessWidget {
                   children: [
                     Text(
                       r.label,
-                      style: TextStyle(
-                        fontSize: 12.5.rf,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: AppTextStyles.subtitleRegular,
                     ),
                     const SizedBox(width: 12),
                     Flexible(
                       child: Text(
                         r.value,
                         textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: 12.5.rf,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTextStyles.titleRegular,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -399,21 +366,13 @@ class PaymentReceiptCard extends StatelessWidget {
               children: [
                 Text(
                   totalLabel!,
-                  style: TextStyle(
-                    fontSize: 14.rf,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTextStyles.titleRegular,
                 ),
                 Flexible(
                   child: Text(
                     totalValue!,
                     textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: 17.rf,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.teal,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 17.rf, color: AppColors.teal),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -449,11 +408,7 @@ class PaymentErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: TextStyle(
-                color: AppColors.statusError,
-                fontSize: 12.rf,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.statusError),
             ),
           ),
         ],
@@ -528,17 +483,13 @@ class PaymentProcessingStep extends StatelessWidget {
           const SizedBox(height: 26),
           Text(
             'Verifying Payment…',
-            style: TextStyle(
-              fontSize: 16.rf,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf),
           ),
           const SizedBox(height: 6),
           Text(
             'Please do not close this screen',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5.rf, color: AppColors.textSecondary),
+            style: AppTextStyles.subtitleRegular,
           ),
         ],
       ),
@@ -570,16 +521,12 @@ class PaymentSuccessStep extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             'Payment Successful!',
-            style: TextStyle(
-              fontSize: 18.rf,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 18.rf),
           ),
           const SizedBox(height: 6),
           Text(
             'Opening your receipt…',
-            style: TextStyle(fontSize: 12.5.rf, color: AppColors.textSecondary),
+            style: AppTextStyles.subtitleRegular,
           ),
         ],
       ),

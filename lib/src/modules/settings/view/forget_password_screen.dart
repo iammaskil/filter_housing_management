@@ -1,5 +1,4 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
 import 'package:filter_housing_management_app/src/modules/settings/state/seetings_state.dart';
@@ -8,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class ForgotPasswordScreen extends ConsumerWidget {
   final bool isLoginScreen;
@@ -87,12 +87,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
 
                 Text(
                   'Reset Your Password',
-                  style: TextStyle(
-                    fontSize: 17.rf,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                    letterSpacing: -0.3,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 17.rf, letterSpacing: -0.3),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
@@ -165,34 +160,21 @@ class ForgotPasswordScreen extends ConsumerWidget {
 
           Text(
             'Check Your Email',
-            style: TextStyle(
-              fontSize: 17.rf,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-              letterSpacing: -0.3,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 17.rf, letterSpacing: -0.3),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
 
           Text(
             'We\'ve sent a password reset link to your email. Check your inbox and spam folder.',
-            style: TextStyle(
-              fontSize: 11.rf,
-              color: AppColors.textSecondary,
-              height: 1.6,
-            ),
+            style: AppTextStyles.subtitleRegular.copyWith(height: 1.6),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
 
           Text(
             'The link will expire in 1 hour.',
-            style: TextStyle(
-              fontSize: 10.rf,
-              color: AppColors.textMuted,
-              fontWeight: FontWeight.w500,
-            ),
+            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 28),
@@ -214,11 +196,7 @@ class ForgotPasswordScreen extends ConsumerWidget {
               ),
               child: Text(
                 'Try Another Email',
-                style: TextStyle(
-                  fontSize: 11.rf,
-                  color: AppColors.teal,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal),
               ),
             ),
           ),

@@ -66,12 +66,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   children: [
                                     Text(
                                       'Welcome !',
-                                      style: AppTextStyles.headings,
+                                      style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       'Please login to continue on this app',
-                                      style: AppTextStyles.subHeadings,
+                                      style: AppTextStyles.subtitleRegular,
                                     ),
                                     const SizedBox(height: 24),
                                     AppTextFormField(
@@ -115,7 +115,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           },
                                           child: Text(
                                             'Forgot Password?',
-                                            style: AppTextStyles.textButton,
+                                            style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
                                           ),
                                         ),
                                       ),

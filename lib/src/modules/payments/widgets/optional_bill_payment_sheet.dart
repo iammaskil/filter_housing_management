@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Widget ─────────────────────────────────────────────────────────────────────
 
@@ -101,12 +102,7 @@ class _OptionalBillPaymentSheetState
           children: [
              Text(
               'Review Payment',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: -0.5,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, letterSpacing: -0.5),
             ),
             GestureDetector(
               onTap: () => Navigator.pop(context),
@@ -135,23 +131,12 @@ class _OptionalBillPaymentSheetState
             children: [
                Text(
                 'Total Amount',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1,
-                ),
+                style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 1),
               ),
                SizedBox(height: 6),
               Text(
                 _currencyFormat.format(totalAmount),
-                style:  TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.teal,
-                  letterSpacing: -1,
-                  height: 1.0,
-                ),
+                style:  AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: AppColors.teal, height: 1.0, letterSpacing: -1),
               ),
             ],
           ),
@@ -189,21 +174,13 @@ class _OptionalBillPaymentSheetState
                   children: [
                     Text(
                       widget.bill.title,
-                      style:  TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+                      style:  AppTextStyles.titleRegular,
                     ),
                     if (widget.bill.description != null) ...[
                        SizedBox(height: 4),
                       Text(
                         widget.bill.description!,
-                        style:  TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                          height: 1.4,
-                        ),
+                        style:  AppTextStyles.subtitleRegular.copyWith(height: 1.4),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -283,19 +260,11 @@ class _OptionalBillPaymentSheetState
                 children: [
                    Text(
                     'Total Payment',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
                   ),
                   Text(
                     _currencyFormat.format(totalAmount),
-                    style:  TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.teal,
-                    ),
+                    style:  AppTextStyles.titleRegular.copyWith(fontSize: 18.rf, color: AppColors.teal),
                   ),
                 ],
               ),
@@ -424,21 +393,13 @@ class _InfoRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style:  TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
+            style:  AppTextStyles.subtitleRegular,
           ),
         ),
         Flexible(
           child: Text(
             value,
-            style:  TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
+            style:  AppTextStyles.titleRegular,
             textAlign: TextAlign.end,
             overflow: TextOverflow.ellipsis,
           ),

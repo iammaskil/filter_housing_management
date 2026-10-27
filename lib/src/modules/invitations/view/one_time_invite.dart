@@ -3,7 +3,6 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_switch.d
 
 import 'package:filter_housing_management_app/src/common/model/duration_model.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
@@ -13,6 +12,7 @@ import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class OneTimeInvite extends ConsumerStatefulWidget {
   const OneTimeInvite({super.key});
@@ -164,18 +164,11 @@ class _OneTimeInviteState extends ConsumerState<OneTimeInvite> {
                           horizontal: 16, vertical: 6),
                       title: Text(
                         'Allow exit scan',
-                        style: TextStyle(
-                          fontSize: 12.5.rf,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTextStyles.titleRegular,
                       ),
                       subtitle: Text(
                         'Let your guest use this code to leave the estate',
-                        style: TextStyle(
-                          fontSize: 10.rf,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTextStyles.subtitleRegular,
                       ),
                       trailing: CustomSwitch(
                         value: _allowExitScan,

@@ -1,6 +1,5 @@
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -26,6 +25,7 @@ import '../../../../common/model/dependent.dart';
 import '../../../../common/model/estate_user.dart';
 import '../../../estate/provider/user_provider.dart';
 import 'access_card_visual.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Main Screen ────────────────────────────────────────────────────────────────
 
@@ -74,9 +74,11 @@ class AccessCardsScreen extends ConsumerWidget {
                                 children: [
                                   Padding(
                                     padding: const EdgeInsets.only(top: 16),
-                                    child: _InventoryAvailableChip(availableCards: count),
+                                    child: _InventoryAvailableChip(
+                                        availableCards: count),
                                   ),
-                                  if (inv != null && (!inv.isActive || inv.isSoldOut)) ...[
+                                  if (inv != null &&
+                                      (!inv.isActive || inv.isSoldOut)) ...[
                                     const SizedBox(height: 12),
                                     _CardsSoldOutBanner(inventory: inv),
                                   ],
@@ -90,7 +92,8 @@ class AccessCardsScreen extends ConsumerWidget {
                           // ── Pending Approvals ──────────────────────
                           pendingApprovalsAsync.when(
                             data: (requests) {
-                              if (requests.isEmpty) return const SizedBox.shrink();
+                              if (requests.isEmpty)
+                                return const SizedBox.shrink();
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -100,8 +103,8 @@ class AccessCardsScreen extends ConsumerWidget {
                                     badgeCount: requests.length,
                                   ),
                                   const SizedBox(height: 12),
-                                  ...requests
-                                      .map((r) => _PendingApprovalTile(request: r)),
+                                  ...requests.map(
+                                      (r) => _PendingApprovalTile(request: r)),
                                 ],
                               );
                             },
@@ -116,14 +119,15 @@ class AccessCardsScreen extends ConsumerWidget {
                           unitMembersAsync.when(
                             data: (members) {
                               if (members.isEmpty) {
-                                return _buildEmptyState(
-                                    'No unit members found', Icons.group_outlined);
+                                return _buildEmptyState('No unit members found',
+                                    Icons.group_outlined);
                               }
                               return ListView.separated(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
                                 itemCount: members.length,
-                                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 8),
                                 itemBuilder: (_, i) =>
                                     _MemberListTile(member: members[i]),
                               );
@@ -146,16 +150,18 @@ class AccessCardsScreen extends ConsumerWidget {
                           dependentsAsync.when(
                             data: (dependents) {
                               if (dependents.isEmpty) {
-                                return _buildEmptyState('No dependents added yet',
+                                return _buildEmptyState(
+                                    'No dependents added yet',
                                     Icons.family_restroom_outlined);
                               }
                               return ListView.separated(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
                                 itemCount: dependents.length,
-                                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                                itemBuilder: (_, i) =>
-                                    _DependentListTile(dependent: dependents[i]),
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 8),
+                                itemBuilder: (_, i) => _DependentListTile(
+                                    dependent: dependents[i]),
                               );
                             },
                             loading: () => const ShimmerTileList(count: 2),
@@ -171,11 +177,13 @@ class AccessCardsScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const SizedBox(height: 16),
-                                  const SectionLabel(title: 'Blacklisted Cards'),
+                                  const SectionLabel(
+                                      title: 'Blacklisted Cards'),
                                   const SizedBox(height: 12),
                                   ListView.separated(
                                     shrinkWrap: true,
-                                    physics: const NeverScrollableScrollPhysics(),
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
                                     itemCount: cards.length,
                                     separatorBuilder: (_, __) =>
                                         const SizedBox(height: 8),
@@ -227,11 +235,8 @@ class AccessCardsScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Text(
             message,
-            style: TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 10.rf,
-              fontWeight: FontWeight.w500,
-            ),
+            style: AppTextStyles.subtitleRegular
+                .copyWith(color: AppColors.textMuted),
           ),
         ],
       ),
@@ -241,7 +246,8 @@ class AccessCardsScreen extends ConsumerWidget {
   Widget _buildError(String err) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Text('Error: $err',
-            style: TextStyle(color: AppColors.statusBlocked, fontSize: 10.rf)),
+            style: AppTextStyles.subtitleRegular
+                .copyWith(color: AppColors.statusBlocked)),
       );
 }
 
@@ -292,11 +298,8 @@ class _AddDependentButton extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               'Add Dependent',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 9.rf,
-                color: AppColors.primary,
-              ),
+              style: AppTextStyles.subtitleRegular
+                  .copyWith(color: AppColors.primary),
             ),
           ],
         ),
@@ -342,10 +345,7 @@ class _StatusChip extends StatelessWidget {
           ],
           Text(
             text,
-            style: TextStyle(
-                color: color,
-                fontSize: fontSize.rf,
-                fontWeight: FontWeight.w600),
+            style: AppTextStyles.titleRegular.copyWith(color: color),
           ),
         ],
       ),
@@ -404,7 +404,8 @@ class _PrincipalCardsCarouselState
                     itemCount: itemCount,
                     itemBuilder: (context, index) {
                       if (index == cards.length) {
-                        return _buildAddCardSlide(context, isMaxedOut: isMaxedOut);
+                        return _buildAddCardSlide(context,
+                            isMaxedOut: isMaxedOut);
                       }
 
                       final card = cards[index];
@@ -425,8 +426,9 @@ class _PrincipalCardsCarouselState
                               targetName: user.name,
                               targetType: 'principal',
                               imageUrl: user.imageUrl,
-                              isBlocked: (card.status == CardRequestStatus.issued &&
-                                  !card.isActive),
+                              isBlocked:
+                                  (card.status == CardRequestStatus.issued &&
+                                      !card.isActive),
                             ),
                           ),
                         ),
@@ -462,7 +464,10 @@ class _PrincipalCardsCarouselState
     final inventoryAsync = ref.watch(cardInventoryProvider);
     final inventory = inventoryAsync.value;
     // Block requests when management hasn't set up inventory, sold out, or 3-card limit reached
-    final bool canRequest = !isMaxedOut && inventory != null && inventory.isActive && !inventory.isSoldOut;
+    final bool canRequest = !isMaxedOut &&
+        inventory != null &&
+        inventory.isActive &&
+        !inventory.isSoldOut;
     final String priceLabel = inventory != null
         ? '₦${NumberFormat('#,###').format(inventory.cardPrice)}'
         : '₦5,000';
@@ -508,21 +513,13 @@ class _PrincipalCardsCarouselState
                           const SizedBox(height: 16),
                           Text(
                             'Maxed Out (3/3 Cards)',
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13.rf,
-                              letterSpacing: -0.3,
-                            ),
+                            style: AppTextStyles.titleRegular
+                                .copyWith(letterSpacing: -0.3),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Blacklist a card to open a slot',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500,
-                              fontSize: 9.5.rf,
-                            ),
+                            style: AppTextStyles.subtitleRegular,
                           ),
                         ],
                       )
@@ -543,12 +540,8 @@ class _PrincipalCardsCarouselState
                               const SizedBox(height: 16),
                               Text(
                                 'Request Access Card',
-                                style: TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13.rf,
-                                  letterSpacing: -0.3,
-                                ),
+                                style: AppTextStyles.titleRegular
+                                    .copyWith(letterSpacing: -0.3),
                               ),
                               const SizedBox(height: 4),
                               Container(
@@ -558,15 +551,13 @@ class _PrincipalCardsCarouselState
                                   color: AppColors.gold.withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                      color: AppColors.gold.withValues(alpha: 0.3)),
+                                      color: AppColors.gold
+                                          .withValues(alpha: 0.3)),
                                 ),
                                 child: Text(
                                   '$priceLabel Processing Fee',
-                                  style: TextStyle(
-                                    color: AppColors.gold,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 9.5.rf,
-                                  ),
+                                  style: AppTextStyles.subtitleRegular
+                                      .copyWith(color: AppColors.gold),
                                 ),
                               ),
                             ],
@@ -575,25 +566,21 @@ class _PrincipalCardsCarouselState
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.credit_card_off_rounded,
-                                  color: AppColors.textMuted.withValues(alpha: 0.5),
+                                  color: AppColors.textMuted
+                                      .withValues(alpha: 0.5),
                                   size: 24),
                               const SizedBox(height: 8),
                               Text(
                                 '0 Cards Available',
-                                style: TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 10.rf,
-                                ),
+                                style: AppTextStyles.subtitleRegular
+                                    .copyWith(color: AppColors.textMuted),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 'Awaiting card release',
-                                style: TextStyle(
-                                  color: AppColors.textMuted.withValues(alpha: 0.7),
-                                  fontWeight: FontWeight.w400,
-                                  fontSize: 8.5.rf,
-                                ),
+                                style: AppTextStyles.subtitleRegular.copyWith(
+                                    color: AppColors.textMuted
+                                        .withValues(alpha: 0.7)),
                               ),
                             ],
                           )),
@@ -664,16 +651,13 @@ class _PendingApprovalTile extends StatelessWidget {
         ),
         title: Text(
           request.targetName,
-          style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 12.rf,
-              color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular,
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(
             'Requesting access card approval',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 10.rf),
+            style: AppTextStyles.subtitleRegular,
           ),
         ),
         trailing: _StatusChip(
@@ -714,11 +698,7 @@ class _MemberListTile extends ConsumerWidget {
         leading: _Avatar(imageUrl: member.imageUrl, name: member.name),
         title: Text(
           member.name,
-          style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 10.rf,
-              letterSpacing: 0.5,
-              color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular.copyWith(letterSpacing: 0.5),
         ),
         trailing: Container(
           width: 32,
@@ -768,8 +748,7 @@ class _DependentListTile extends ConsumerWidget {
                 padding: const EdgeInsets.all(2),
               ),
               SlidableAction(
-                onPressed: (context) =>
-                    _handleDelete(context, ref, activeCard),
+                onPressed: (context) => _handleDelete(context, ref, activeCard),
                 backgroundColor: AppColors.statusBlocked,
                 foregroundColor: Colors.white,
                 icon: Icons.delete_rounded,
@@ -787,31 +766,30 @@ class _DependentListTile extends ConsumerWidget {
                 'imageUrl': dependent.imageUrl,
                 'requestId': activeCard?.id,
               }),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              leading: _Avatar(imageUrl: dependent.imageUrl, name: dependent.name),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading:
+                  _Avatar(imageUrl: dependent.imageUrl, name: dependent.name),
               title: Text(
                 dependent.name,
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 10.rf,
-                    color: AppColors.textPrimary,
-                    letterSpacing: 0.5),
+                style: AppTextStyles.titleRegular.copyWith(letterSpacing: 0.5),
               ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              subtitle: Row(
                 children: [
-                  Text(
-                    dependent.role,
-                    style: TextStyle(
-                        color: AppColors.textSecondary, fontSize: 8.rf),
+                  Flexible(
+                    child: Text(
+                      dependent.role,
+                      style: AppTextStyles.subtitleRegular,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   if (hasSchedule) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(width: 8),
                     _SchedulePill(dependent: dependent),
                   ],
                 ],
               ),
-              isThreeLine: hasSchedule,
+              isThreeLine: false,
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -908,19 +886,14 @@ class _DependentListTile extends ConsumerWidget {
                 const SizedBox(height: 16),
 
                 Text('Active card found',
-                    style: TextStyle(
-                        fontSize: 15.rf,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary)),
+                    style:
+                        AppTextStyles.titleRegular.copyWith(fontSize: 15.rf)),
                 const SizedBox(height: 8),
                 Text(
                   '${dependent.name} has an active or pending access card. '
                   'Proceeding will blacklist the card and remove the dependent.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 11.rf,
-                      color: AppColors.textSecondary,
-                      height: 1.55),
+                  style: AppTextStyles.subtitleRegular.copyWith(height: 1.55),
                 ),
 
                 const SizedBox(height: 16),
@@ -944,10 +917,8 @@ class _DependentListTile extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           'This action cannot be undone. The card will be permanently blacklisted.',
-                          style: TextStyle(
-                              fontSize: 10.rf,
-                              color: AppColors.statusError,
-                              height: 1.45),
+                          style: AppTextStyles.titleRegular.copyWith(
+                              color: AppColors.statusError, height: 1.45),
                         ),
                       ),
                     ],
@@ -969,10 +940,7 @@ class _DependentListTile extends ConsumerWidget {
                         ),
                         child: Center(
                           child: Text('Cancel',
-                              style: TextStyle(
-                                  fontSize: 12.rf,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary)),
+                              style: AppTextStyles.subtitleRegular),
                         ),
                       ),
                     ),
@@ -989,10 +957,8 @@ class _DependentListTile extends ConsumerWidget {
                         ),
                         child: Center(
                           child: Text('Blacklist & delete',
-                              style: TextStyle(
-                                  fontSize: 12.rf,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white)),
+                              style: AppTextStyles.titleRegular
+                                  .copyWith(color: Colors.white)),
                         ),
                       ),
                     ),
@@ -1067,16 +1033,12 @@ class _BlacklistedCardTile extends StatelessWidget {
         ),
         title: Text(
           card.targetName,
-          style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 12.rf,
-              color: AppColors.textPrimary),
+          style: AppTextStyles.titleRegular,
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text('Permanently prohibited',
-              style:
-                  TextStyle(color: AppColors.textSecondary, fontSize: 10.rf)),
+              style: AppTextStyles.subtitleRegular),
         ),
         trailing: Container(
           width: 28,
@@ -1097,51 +1059,18 @@ class _SchedulePill extends StatelessWidget {
   final Dependent dependent;
   const _SchedulePill({required this.dependent});
 
-  static const _dayNames = [
-    'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'
-  ];
-
-  String get _daysLabel {
-    final days = dependent.allowedDays;
-    if (days.isEmpty || days.length == 7) return 'Every day';
-    final sorted = days.toList()..sort();
-    return sorted.map((d) => _dayNames[d]).join(', ');
-  }
-
-  String _displayTime(String hhmm) {
-    final parts = hhmm.split(':');
-    if (parts.length < 2) return hhmm;
-    final h = int.tryParse(parts[0]) ?? 0;
-    final m = parts[1];
-    final period = h >= 12 ? 'PM' : 'AM';
-    final hour = h == 0 ? 12 : (h > 12 ? h - 12 : h);
-    return '$hour:$m $period';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final start = _displayTime(dependent.startTime ?? '');
-    final end = _displayTime(dependent.endTime ?? '');
-
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: AppColors.primaryLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$_daysLabel · $start – $end',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontSize: 10.rf,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+      child: Text(
+        'Scheduled',
+        style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.primary),
       ),
     );
   }
@@ -1178,11 +1107,8 @@ class _Avatar extends StatelessWidget {
           ? Center(
               child: Text(
                 initials,
-                style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 12.rf,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppTextStyles.titleRegular
+                    .copyWith(color: AppColors.primary),
               ),
             )
           : null,
@@ -1210,11 +1136,8 @@ class _InventoryAvailableChip extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           '$availableCards cards available',
-          style: TextStyle(
-            fontSize: 11.rf,
-            fontWeight: FontWeight.w600,
-            color: isAvailable ? const Color(0xFF065F46) : Colors.grey.shade600,
-          ),
+          style: AppTextStyles.subtitleRegular.copyWith(
+              color: isAvailable ? AppColors.primary : Colors.grey.shade600),
         ),
       ],
     );
@@ -1261,9 +1184,7 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                       widget.inventory.availableCards > 0
                           ? '${widget.inventory.availableCards} available - Closed'
                           : 'No cards currently available',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11.rf,
+                      style: AppTextStyles.subtitleRegular.copyWith(
                           color: widget.inventory.availableCards > 0
                               ? Colors.red.shade400
                               : Colors.grey.shade600),
@@ -1277,10 +1198,8 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                   padding: const EdgeInsets.only(left: 26),
                   child: Text(
                     widget.inventory.announcementMessage,
-                    style: TextStyle(
-                        fontSize: 10.rf,
-                        color: Colors.grey.shade500,
-                        height: 1.4),
+                    style: AppTextStyles.subtitleRegular
+                        .copyWith(color: Colors.grey.shade500, height: 1.4),
                   ),
                 ),
               ],
@@ -1302,8 +1221,7 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                             size: 15, color: Colors.grey.shade500),
                         label: Text(
                           'Remove interest (${waitlistEntryAsync.value!.cardsNeeded})',
-                          style: TextStyle(
-                              fontSize: 11.rf, fontWeight: FontWeight.w500),
+                          style: AppTextStyles.subtitleRegular,
                         ),
                       )
                     : TextButton.icon(
@@ -1318,8 +1236,7 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                             size: 15, color: Colors.grey.shade500),
                         label: Text(
                           'Notify me when available',
-                          style: TextStyle(
-                              fontSize: 11.rf, fontWeight: FontWeight.w500),
+                          style: AppTextStyles.subtitleRegular,
                         ),
                       ),
               ),
@@ -1333,11 +1250,8 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                   return Center(
                     child: Text(
                       '#$pos in queue',
-                      style: TextStyle(
-                        fontSize: 9.rf,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey.shade500,
-                      ),
+                      style: AppTextStyles.subtitleRegular
+                          .copyWith(color: Colors.grey.shade500),
                     ),
                   );
                 }),
@@ -1417,28 +1331,24 @@ class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
               ),
               const SizedBox(height: 20),
               Text('Register your interest',
-                  style: TextStyle(
-                      fontSize: 16.rf, fontWeight: FontWeight.w800)),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf)),
               const SizedBox(height: 6),
               Text(
                 'Let management know how many cards you need. You\'ll be notified when cards become available.',
-                style: TextStyle(
-                    fontSize: 12.rf,
-                    color: Colors.grey.shade600,
-                    height: 1.4),
+                style: AppTextStyles.subtitleRegular
+                    .copyWith(color: Colors.grey.shade600, height: 1.4),
               ),
               const SizedBox(height: 20),
               Text('How many cards do you need?',
-                  style: TextStyle(fontSize: 13.rf, fontWeight: FontWeight.w600)),
+                  style: AppTextStyles.titleRegular),
               const SizedBox(height: 16),
               // Count selector
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton.filled(
-                    onPressed: _count > 1
-                        ? () => setState(() => _count--)
-                        : null,
+                    onPressed:
+                        _count > 1 ? () => setState(() => _count--) : null,
                     icon: const Icon(Icons.remove),
                     style: IconButton.styleFrom(
                         backgroundColor: AppColors.primaryLight),
@@ -1447,14 +1357,13 @@ class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Text(
                       '$_count',
-                      style: TextStyle(
-                          fontSize: 22.rf, fontWeight: FontWeight.w800),
+                      style:
+                          AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
                     ),
                   ),
                   IconButton.filled(
-                    onPressed: _count < 10
-                        ? () => setState(() => _count++)
-                        : null,
+                    onPressed:
+                        _count < 10 ? () => setState(() => _count++) : null,
                     icon: const Icon(Icons.add),
                     style: IconButton.styleFrom(
                         backgroundColor: AppColors.primaryLight),

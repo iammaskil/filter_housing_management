@@ -1,6 +1,5 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
@@ -12,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import '../../../estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Item Hierarchy ─────────────────────────────────────────────────────────────
 
@@ -96,12 +96,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
         type == NotificationType.feature;
     final isExpanded = _expandedNoticeIds.contains(notification.id);
 
-    final detailsStyle = TextStyle(
-      fontSize: 10.5.rf,
-      fontWeight: FontWeight.w500,
-      color: AppColors.textSecondary,
-      height: 1.4,
-    );
+    final detailsStyle = AppTextStyles.subtitleRegular.copyWith(height: 1.4);
 
     return Material(
       color: Colors.transparent,
@@ -154,12 +149,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                         Expanded(
                           child: Text(
                             notification.title,
-                            style: TextStyle(
-                              fontSize: 12.5.rf,
-                              fontWeight: userHasViewed ? FontWeight.w600 : FontWeight.w800,
-                              color: AppColors.textPrimary,
-                              height: 1.3,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(height: 1.3),
                           ),
                         ),
                       ],
@@ -212,12 +202,8 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                                   alignment: Alignment.centerRight,
                                   child: Text(
                                     isExpanded ? 'See less' : 'See more',
-                                    style: TextStyle(
-                                      fontSize: 10.rf,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary
-                                          .withValues(alpha: 0.7),
-                                    ),
+                                    style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.primary
+                                          .withValues(alpha: 0.7)),
                                   ),
                                 ),
                               ),
@@ -232,12 +218,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                       children: [
                         Text(
                           notification.createdDate.getTimeInAmAndPm(),
-                          style: TextStyle(
-                            fontSize: 9.rf,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textMuted.withValues(alpha: 0.7),
-                            letterSpacing: 0.1,
-                          ),
+                          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted.withValues(alpha: 0.7), letterSpacing: 0.1),
                         ),
                       ],
                     ),
@@ -377,16 +358,12 @@ class _NotificationListState extends ConsumerState<NotificationList> {
           const SizedBox(height: 16),
           Text(
             'No Notifications',
-            style: TextStyle(
-              fontSize: 13.rf,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
+            style: AppTextStyles.titleRegular,
           ),
           const SizedBox(height: 8),
           Text(
             'You\'re all caught up!',
-            style: TextStyle(fontSize: 10.rf, color: AppColors.textSecondary),
+            style: AppTextStyles.subtitleRegular,
           ),
         ],
       ),

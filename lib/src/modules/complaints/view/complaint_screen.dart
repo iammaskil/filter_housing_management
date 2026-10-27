@@ -264,11 +264,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                               ),
                               child: Text(
                                 '${complaint.unreadCount}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                                style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: Colors.white),
                               ),
                             ),
                           Icon(Icons.chevron_right_rounded,
@@ -306,11 +302,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
           children: [
             Text(
               'Delete Chat / Ticket',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 10.rf,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
             ),
             const SizedBox(width: 8),
             const Icon(Icons.delete_outline_rounded, color: Colors.white),
@@ -405,7 +397,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                     if (snapshot.hasError) {
                       return Center(
                           child: Text('ERROR ${snapshot.error}',
-                              style: TextStyle(color: Colors.red.shade700)));
+                              style: AppTextStyles.subtitleRegular.copyWith(color: Colors.red.shade700)));
                     }
 
                     if (!snapshot.hasData) {
@@ -540,14 +532,11 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
           ),
           const SizedBox(height: 16),
           Text('No complaints yet',
-              style: TextStyle(
-                  fontSize: 13.rf,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+              style: AppTextStyles.titleRegular),
           const SizedBox(height: 8),
           Text('Tap + to file a new complaint',
               style:
-                  TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
+                  AppTextStyles.subtitleRegular),
           const SizedBox(height: 16),
           GestureDetector(
             onTap: () => context.push(AppRoutes.addComplaints),
@@ -563,10 +552,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                   const Icon(Icons.add_rounded, color: Colors.white, size: 18),
                   const SizedBox(width: 6),
                   Text('File a Complaint',
-                      style: TextStyle(
-                          fontSize: 11.rf,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white)),
+                      style: AppTextStyles.titleRegular.copyWith(color: Colors.white)),
                 ],
               ),
             ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/services/typing_indicator_service.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 /// Clean, modern live typing/recording pill for chat screens.
 class TypingChatPill extends StatefulWidget {
@@ -96,12 +96,7 @@ class _TypingChatPillState extends State<TypingChatPill>
               Flexible(
                 child: Text(
                   text,
-                  style: TextStyle(
-                    fontSize: 9.5.rf,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF334155),
-                    letterSpacing: 0.1,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF334155), letterSpacing: 0.1),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),

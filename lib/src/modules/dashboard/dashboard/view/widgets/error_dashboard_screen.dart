@@ -30,7 +30,7 @@ class ErrorDashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 Text(
                   'An error occurred fetching estate details',
-                  style: AppTextStyles.cardTitle,
+                  style: AppTextStyles.titleRegular,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),

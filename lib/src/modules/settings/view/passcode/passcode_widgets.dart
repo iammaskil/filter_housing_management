@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Passcode Safe & Asterisks Illustration ────────────────────────────────────
 
@@ -122,12 +122,7 @@ class PasscodeSafeIllustration extends StatelessWidget {
                       child: Center(
                         child: Text(
                           '✱',
-                          style: TextStyle(
-                            fontSize: 10.rf,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.statusSuccess,
-                            height: 1.1,
-                          ),
+                          style: AppTextStyles.titleRegular.copyWith(color: AppColors.statusSuccess, height: 1.1),
                         ),
                       ),
                     ),
@@ -349,23 +344,13 @@ class PasscodeNumericKeypad extends StatelessWidget {
         children: [
           Text(
             digit,
-            style: TextStyle(
-              fontSize: 18.rf,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-              height: 1.0,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 18.rf, height: 1.0),
           ),
           if (sub.isNotEmpty) ...[
             const SizedBox(height: 3),
             Text(
               sub,
-              style: TextStyle(
-                fontSize: 6.5.rf,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary.withValues(alpha: 0.7),
-                letterSpacing: 1.2,
-              ),
+              style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 1.2),
             ),
           ],
         ],

@@ -1,5 +1,4 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +7,7 @@ import '../../../common/model/meeting_model.dart';
 import '../../../common/colors.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -71,11 +71,7 @@ class MeetingDetails extends StatelessWidget {
                               ),
                               child: Text(
                                 model.startDate.formatDateExt().toUpperCase(),
-                                style: TextStyle(
-                                    fontSize: 9.5.rf,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.8),
+                                style: AppTextStyles.titleRegular.copyWith(color: Colors.white, letterSpacing: 0.8),
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -83,12 +79,7 @@ class MeetingDetails extends StatelessWidget {
                             // Topic
                             Text(
                               model.topic,
-                              style: TextStyle(
-                                fontSize: 16.rf,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                height: 1.2,
-                              ),
+                              style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: Colors.white, height: 1.2),
                             ),
                             const SizedBox(height: 16),
 
@@ -137,11 +128,7 @@ class MeetingDetails extends StatelessWidget {
                             children: [
                               Text(
                                 model.meetingSummary,
-                                style: TextStyle(
-                                    fontSize: 11.5.rf,
-                                    color: AppColors.textSecondary,
-                                    height: 1.75,
-                                    fontWeight: FontWeight.w500),
+                                style: AppTextStyles.subtitleRegular.copyWith(height: 1.75),
                                 maxLines: 5,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -152,12 +139,7 @@ class MeetingDetails extends StatelessWidget {
                                       context, model.meetingSummary),
                                   child: Text(
                                     'Read more',
-                                    style: TextStyle(
-                                        fontSize: 11.5.rf,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.teal,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: AppColors.teal),
+                                    style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal, decoration: TextDecoration.underline, decorationColor: AppColors.teal),
                                   ),
                                 ),
                               ],
@@ -239,10 +221,7 @@ class MeetingDetails extends StatelessWidget {
                           color: Colors.white, size: 18),
                       const SizedBox(width: 8),
                       Text('Add to Calendar',
-                          style: TextStyle(
-                              fontSize: 12.rf,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white)),
+                          style: AppTextStyles.titleRegular.copyWith(color: Colors.white)),
                     ],
                   ),
                 ),
@@ -288,10 +267,7 @@ class MeetingDetails extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Meeting Details',
-                          style: TextStyle(
-                              fontSize: 14.rf,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary)),
+                          style: AppTextStyles.titleRegular),
                       GestureDetector(
                         onTap: () => Navigator.pop(context),
                         child: Container(
@@ -313,11 +289,7 @@ class MeetingDetails extends StatelessWidget {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20),
                     child: Text(summary,
-                        style: TextStyle(
-                            fontSize: 11.5.rf,
-                            height: 1.8,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w500)),
+                        style: AppTextStyles.subtitleRegular.copyWith(height: 1.8)),
                   ),
                 ),
               ],
@@ -433,10 +405,7 @@ class _MetaPill extends StatelessWidget {
           Icon(icon, size: 12, color: Colors.white),
           const SizedBox(width: 4),
           Text(label,
-              style: TextStyle(
-                  fontSize: 9.5.rf,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700),
+              style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
               overflow: TextOverflow.ellipsis),
         ],
       ),
@@ -475,16 +444,10 @@ class _ActionTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: TextStyle(
-                        fontSize: 12.5.rf,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF0D1B2A))),
+                    style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF0D1B2A))),
                 const SizedBox(height: 2),
                 Text(subtitle,
-                    style: TextStyle(
-                        fontSize: 10.rf,
-                        color: const Color(0xFF64748B),
-                        fontWeight: FontWeight.w500)),
+                    style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF64748B))),
               ],
             ),
           ),

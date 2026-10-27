@@ -1,4 +1,3 @@
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -98,7 +97,7 @@ class DashboardCard extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.title.copyWith(
+                        style: AppTextStyles.titleRegular.copyWith(
                           color: Colors.white,
                           letterSpacing: 0.1,
                         ),
@@ -138,7 +137,7 @@ class DashboardCard extends StatelessWidget {
                           ),
                           child: Text(
                             'Unavailable',
-                            style: AppTextStyles.cardTitle.copyWith(
+                            style: AppTextStyles.titleRegular.copyWith(
                               color: Colors.white.withValues(alpha: 0.8),
                               fontSize: 10.rf,
                               fontWeight: FontWeight.w700,

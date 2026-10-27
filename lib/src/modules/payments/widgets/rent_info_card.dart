@@ -1,6 +1,5 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
 const _kCardBorder = Color(0xFFE8EDF4);
@@ -153,11 +153,7 @@ class RentInfoCard extends ConsumerWidget {
                           children: [
                             Text(
                               'Rent',
-                              style: TextStyle(
-                                fontSize: 15.rf,
-                                fontWeight: FontWeight.w800,
-                                color: _kTextDark,
-                              ),
+                              style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: _kTextDark),
                             ),
                             const SizedBox(width: 8),
                             // Status badge
@@ -178,11 +174,7 @@ class RentInfoCard extends ConsumerWidget {
                                   const SizedBox(width: 4),
                                   Text(
                                     statusLabel,
-                                    style: TextStyle(
-                                      fontSize: 11.rf,
-                                      fontWeight: FontWeight.w800,
-                                      color: statusColor,
-                                    ),
+                                    style: AppTextStyles.subtitleRegular.copyWith(color: statusColor),
                                   ),
                                 ],
                               ),
@@ -197,11 +189,7 @@ class RentInfoCard extends ConsumerWidget {
                             const SizedBox(width: 4),
                             Text(
                               'Due ${config.nextRentDueDate != null ? dateFormat.format(config.nextRentDueDate!) : 'N/A'}',
-                              style: TextStyle(
-                                fontSize: 11.rf,
-                                color: _kTextMuted,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: AppTextStyles.subtitleRegular.copyWith(color: _kTextMuted),
                             ),
                           ],
                         ),
@@ -215,12 +203,7 @@ class RentInfoCard extends ConsumerWidget {
                     children: [
                       Text(
                         currencyFormat.format(config.rentAmount ?? 0),
-                        style: TextStyle(
-                          fontSize: 15.5.rf,
-                          fontWeight: FontWeight.w900,
-                          color: _kTextDark,
-                          letterSpacing: -0.3,
-                        ),
+                        style: AppTextStyles.subtitleRegular.copyWith(fontSize: 22.rf,color: _kTextDark, letterSpacing: -0.3),
                       ),
                       const SizedBox(height: 3),
                       Container(
@@ -232,11 +215,7 @@ class RentInfoCard extends ConsumerWidget {
                         ),
                         child: Text(
                           config.billingFrequency.name,
-                          style: TextStyle(
-                            fontSize: 10.5.rf,
-                            fontWeight: FontWeight.w700,
-                            color: _kTextMuted,
-                          ),
+                          style: AppTextStyles.subtitleRegular.copyWith(color: _kTextMuted),
                         ),
                       ),
                     ],

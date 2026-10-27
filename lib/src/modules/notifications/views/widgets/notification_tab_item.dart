@@ -1,5 +1,4 @@
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 
 class NotificationTabItem extends StatelessWidget {
@@ -30,7 +29,7 @@ class NotificationTabItem extends StatelessWidget {
           ),
           child: Text(
             title,
-            style: AppTextStyles.cardTitle.copyWith(
+            style: AppTextStyles.titleRegular.copyWith(
               fontSize: 12.rf,
               fontWeight: active ? FontWeight.w600 : FontWeight.w400,
               color: !active ? Colors.grey.shade500 : null,

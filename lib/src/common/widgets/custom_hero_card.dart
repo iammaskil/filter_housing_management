@@ -1,6 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class CustomHeroCard extends StatelessWidget {
   final List<Color>? gradientColors;
@@ -68,12 +68,7 @@ class CustomHeroCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         pillText,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10.rf,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
-                        ),
+                        style: AppTextStyles.titleRegular.copyWith(color: Colors.white, letterSpacing: 0.2),
                       ),
                     ],
                   ),
@@ -81,12 +76,7 @@ class CustomHeroCard extends StatelessWidget {
                 const SizedBox(height: 18),
                 Text(
                   title,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 9.rf,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: Colors.white.withValues(alpha: 0.7), letterSpacing: 1.5),
                 ),
                 const SizedBox(height: 6),
                 if (valueWidget != null)
@@ -94,13 +84,7 @@ class CustomHeroCard extends StatelessWidget {
                 else if (value != null)
                   Text(
                     value!,
-                    style: TextStyle(
-                      fontSize: 22.rf,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: -0.5,
-                      height: 1.2,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: Colors.white, height: 1.2, letterSpacing: -0.5),
                   ),
                 if (bottomWidget != null) ...[
                   const SizedBox(height: 14),

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 /// Compact single-row voice note player:
 /// [play icon] [speed pill] [seekable waveform] [time]
@@ -334,12 +335,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
                   ),
                   child: Text(
                     '${_playbackRate.toStringAsFixed(1).replaceAll('.0', '')}X',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: speedFg,
-                      letterSpacing: 0.3,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(color: speedFg, letterSpacing: 0.3),
                   ),
                 ),
               ),
@@ -447,13 +443,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
               timeLabel,
               textAlign: TextAlign.right,
               maxLines: 1,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: widget.textColor,
-                letterSpacing: 0.2,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: AppTextStyles.titleRegular.copyWith(color: widget.textColor, letterSpacing: 0.2),
             ),
           ),
           const SizedBox(width: 4),

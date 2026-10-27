@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 /// Top-level screen for the `/welcome-terms` GoRoute.
 ///
@@ -144,11 +145,7 @@ class _WelcomeTermsScreenState extends ConsumerState<WelcomeTermsScreen> {
                         const SizedBox(height: 14),
                         Text(
                           'Loading facility rules...',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: AppTextStyles.titleRegular,
                         ),
                       ],
                     ),

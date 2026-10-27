@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -149,7 +148,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                             // ── Title ──────────────────────────────────────
                             Text(
                               'System Maintenance',
-                              style: AppTextStyles.appBarTitle.copyWith(
+                              style: AppTextStyles.titleRegular.copyWith(
                                 color: Colors.white,
                                 fontSize: 22.rf,
                                 fontWeight: FontWeight.w800,
@@ -165,11 +164,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                               widget.message ??
                                   'Filter is undergoing scheduled maintenance to improve stability and performance. We\'ll be back shortly.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.65),
-                                fontSize: 13.rf,
-                                height: 1.6,
-                              ),
+                              style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white.withValues(alpha: 0.65), height: 1.6),
                             ),
 
                             const SizedBox(height: 32),
@@ -186,13 +181,8 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                                       horizontal: 12),
                                   child: Text(
                                     'ESTIMATED RESTORATION',
-                                    style: TextStyle(
-                                      color: AppColors.primary
-                                          .withValues(alpha: 0.85),
-                                      fontSize: 9.rf,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.8,
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary
+                                          .withValues(alpha: 0.85), letterSpacing: 1.8),
                                   ),
                                 ),
                                 Expanded(
@@ -266,12 +256,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                                   Flexible(
                                     child: Text(
                                       'Expected back by $formattedEndTime',
-                                      style: TextStyle(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.7),
-                                        fontSize: 12.rf,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white.withValues(alpha: 0.7)),
                                       textAlign: TextAlign.center,
                                     ),
                                   ),
@@ -284,11 +269,7 @@ class _SystemMaintenanceScreenState extends State<SystemMaintenanceScreen>
                             // ── Apology note ───────────────────────────────
                             Text(
                               'We apologise for any inconvenience.',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.35),
-                                fontSize: 11.rf,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white.withValues(alpha: 0.35)),
                             ),
                           ],
                         ),
@@ -346,12 +327,7 @@ class _LiveStatusBadge extends StatelessWidget {
             const SizedBox(width: 7),
             Text(
               'Maintenance in Progress',
-              style: TextStyle(
-                color: Colors.orange.shade300,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.3,
-              ),
+              style: AppTextStyles.subtitleRegular.copyWith(color: Colors.orange.shade300, letterSpacing: 0.3),
             ),
           ],
         ),
@@ -451,27 +427,16 @@ class _TimeCard extends StatelessWidget {
           child: Center(
             child: Text(
               value,
-              style: TextStyle(
-                color: isActive ? AppColors.primary : Colors.white,
-                fontSize: 24.rf,
-                fontWeight: FontWeight.w800,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                height: 1,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: isActive ? AppColors.primary : Colors.white, height: 1),
             ),
           ),
         ),
         const SizedBox(height: 8),
         Text(
           label.toUpperCase(),
-          style: TextStyle(
-            color: isActive
+          style: AppTextStyles.titleRegular.copyWith(color: isActive
                 ? AppColors.primary.withValues(alpha: 0.7)
-                : Colors.white.withValues(alpha: 0.4),
-            fontSize: 9.rf,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.8,
-          ),
+                : Colors.white.withValues(alpha: 0.4), letterSpacing: 0.8),
         ),
       ],
     );
@@ -492,12 +457,7 @@ class _ColonDivider extends StatelessWidget {
           .copyWith(bottom: 24),
       child: Text(
         ':',
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.2),
-          fontSize: 22.rf,
-          fontWeight: FontWeight.w300,
-          height: 1,
-        ),
+        style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: Colors.white.withValues(alpha: 0.2), height: 1),
       ),
     );
   }

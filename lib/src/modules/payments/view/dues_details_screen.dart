@@ -1,4 +1,3 @@
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
@@ -13,6 +12,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_button.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -215,17 +215,12 @@ class DuesDetailsScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Text(
             'Dues Not Configured',
-            style: TextStyle(
-              fontSize: 13.rf,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
+            style: AppTextStyles.titleRegular,
           ),
           const SizedBox(height: 8),
           Text(
             'Your estate admin has not set up dues yet.',
-            style: TextStyle(
-                fontSize: 10.rf, color: AppColors.textSecondary),
+            style: AppTextStyles.subtitleRegular,
           ),
         ],
       ),
@@ -244,7 +239,7 @@ class DuesDetailsScreen extends ConsumerWidget {
   Widget _buildError(String err) => Center(
         child: Text(
           'Error: $err',
-          style: TextStyle(color: AppColors.error, fontSize: 11.rf),
+          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.error),
         ),
       );
 }
@@ -380,21 +375,12 @@ class _DetailRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 10.rf,
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
-            ),
+            style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 0.5),
           ),
         ),
         Text(
           value,
-          style: TextStyle(
-            fontSize: 12.5.rf,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+          style: AppTextStyles.titleRegular,
         ),
       ],
     );

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/services/passcode_service.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
@@ -10,6 +9,7 @@ import 'package:oktoast/oktoast.dart';
 
 import 'passcode_setup_flow_screen.dart';
 import 'passcode_widgets.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class PasscodeLockSettingsScreen extends ConsumerStatefulWidget {
   const PasscodeLockSettingsScreen({super.key});
@@ -111,11 +111,7 @@ class _PasscodeLockSettingsScreenState
 
                           Text(
                             'Auto-lock',
-                            style: TextStyle(
-                              fontSize: 15.rf,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
                           ),
 
                           const SizedBox(height: 16),
@@ -149,15 +145,7 @@ class _PasscodeLockSettingsScreenState
                                     children: [
                                       Text(
                                         label,
-                                        style: TextStyle(
-                                          fontSize: 11.5.rf,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          color: isSelected
-                                              ? AppColors.primary
-                                              : AppColors.textPrimary,
-                                        ),
+                                        style: AppTextStyles.titleRegular,
                                       ),
                                       if (isSelected)
                                         Icon(
@@ -214,29 +202,18 @@ class _PasscodeLockSettingsScreenState
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(
               'Turn off passcode?',
-              style: TextStyle(
-                fontSize: 14.rf,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTextStyles.titleRegular,
             ),
             content: Text(
               'Disabling passcode will remove app lock protection and biometric unlock.',
-              style: TextStyle(
-                fontSize: 11.rf,
-                color: AppColors.textSecondary,
-                height: 1.5,
-              ),
+              style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogCtx),
                 child: Text(
                   'Cancel',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTextStyles.subtitleRegular,
                 ),
               ),
               TextButton(
@@ -255,10 +232,7 @@ class _PasscodeLockSettingsScreenState
                 },
                 child: Text(
                   'Turn Off',
-                  style: TextStyle(
-                    color: AppColors.statusBlocked,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: AppColors.statusBlocked),
                 ),
               ),
             ],
@@ -298,11 +272,7 @@ class _PasscodeLockSettingsScreenState
                     child: Text(
                       'Your app is secured with a 4-digit passcode and biometric unlock.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 10.5.rf,
-                        color: AppColors.textSecondary,
-                        height: 1.45,
-                      ),
+                      style: AppTextStyles.subtitleRegular.copyWith(height: 1.45),
                     ),
                   ),
 
@@ -372,11 +342,7 @@ class _PasscodeLockSettingsScreenState
                               Expanded(
                                 child: Text(
                                   'Unlock with Fingerprint',
-                                  style: TextStyle(
-                                    fontSize: 11.5.rf,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
-                                  ),
+                                  style: AppTextStyles.titleRegular,
                                 ),
                               ),
                               CustomSwitch(
@@ -412,10 +378,7 @@ class _PasscodeLockSettingsScreenState
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                     child: Text(
                       'Require passcode if away for some time.',
-                      style: TextStyle(
-                        fontSize: 9.5.rf,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTextStyles.subtitleRegular,
                     ),
                   ),
 
@@ -457,17 +420,48 @@ class _PasscodeLockSettingsScreenState
                               Expanded(
                                 child: Text(
                                   'Turn Passcode Off',
-                                  style: TextStyle(
-                                    fontSize: 11.5.rf,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.statusBlocked,
-                                  ),
+                                  style: AppTextStyles.titleRegular.copyWith(color: AppColors.statusBlocked),
                                 ),
                               ),
                             ],
                           ),
                         ),
                       ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // ── NOTE: FORGOT PASSCODE ─────────────────────────────────────
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.15),
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'If you forget your passcode, you will need to uninstall and reinstall the app.',
+                            style: AppTextStyles.subtitleRegular.copyWith(
+                              height: 1.45,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -517,21 +511,13 @@ class _SettingsNavTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 11.5.rf,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTextStyles.titleRegular,
                 ),
               ),
               if (trailingText != null) ...[
                 Text(
                   trailingText!,
-                  style: TextStyle(
-                    fontSize: 11.rf,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.primary,
-                  ),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.primary),
                 ),
                 const SizedBox(width: 6),
               ],

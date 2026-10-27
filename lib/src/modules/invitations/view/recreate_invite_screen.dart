@@ -3,7 +3,6 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_switch.d
 
 import 'package:filter_housing_management_app/src/common/model/duration_model.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
@@ -14,6 +13,7 @@ import 'package:filter_housing_management_app/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  RecreateInvite
@@ -156,17 +156,11 @@ class _RecreateInviteState extends ConsumerState<RecreateInvite> {
                                     horizontal: 16, vertical: 4),
                                 title: Text(
                                   'Allow exit scan',
-                                  style: TextStyle(
-                                    fontSize: 11.rf,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: AppTextStyles.titleRegular,
                                 ),
                                 subtitle: Text(
                                   'Let your guest use this code to leave the estate',
-                                  style: TextStyle(
-                                    fontSize: 9.rf,
-                                    color: Colors.grey.shade600,
-                                  ),
+                                  style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade600),
                                 ),
                                 trailing: CustomSwitch(
                                   value: _allowExitScan,

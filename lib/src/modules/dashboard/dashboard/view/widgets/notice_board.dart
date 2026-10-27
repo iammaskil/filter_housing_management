@@ -3,7 +3,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/utils/resident_notification_filter.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/controller/notfication_controller.dart';
@@ -16,6 +15,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class NoticeBoard extends ConsumerStatefulWidget {
   final Stream<List<NotificationModel>> notificationStream;
@@ -135,11 +135,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                           children: [
                             Text(
                               'View all',
-                              style: TextStyle(
-                                fontSize: (10).rf,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
-                              ),
+                              style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
                             ),
                             SizedBox(width: 1.w),
                             Icon(
@@ -248,12 +244,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                           ),
                                           child: Text(
                                             'UPDATED',
-                                            style: TextStyle(
-                                              fontSize: (8).rf,
-                                              fontWeight: FontWeight.w700,
-                                              color: const Color(0xFF0D9B8A),
-                                              letterSpacing: 0.4,
-                                            ),
+                                            style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: const Color(0xFF0D9B8A), letterSpacing: 0.4),
                                           ),
                                         ),
                                       ],
@@ -275,12 +266,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                           ),
                                           child: Text(
                                             'Filter App',
-                                            style: TextStyle(
-                                              fontSize: (8).rf,
-                                              fontWeight: FontWeight.w700,
-                                              color: const Color(0xFF663A2A),
-                                              letterSpacing: 0.4,
-                                            ),
+                                            style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: const Color(0xFF663A2A), letterSpacing: 0.4),
                                           ),
                                         ),
                                       ],
@@ -307,12 +293,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                                     .value
                                                     ?.name ??
                                                 'Estate',
-                                            style: TextStyle(
-                                              fontSize: (8).rf,
-                                              fontWeight: FontWeight.w700,
-                                              color: const Color(0xFF0D9B8A),
-                                              letterSpacing: 0.4,
-                                            ),
+                                            style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: const Color(0xFF0D9B8A), letterSpacing: 0.4),
                                           ),
                                         ),
                                       ],
@@ -342,13 +323,9 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                         Text(
                                           _formatTimeRemaining(
                                               noticeItem.expiresAt!),
-                                          style: TextStyle(
-                                            fontSize: (9).rf,
-                                            fontWeight: FontWeight.w600,
-                                            color: isExpired
+                                          style: AppTextStyles.titleRegular.copyWith(color: isExpired
                                                 ? const Color(0xFFEF4444)
-                                                : const Color(0xFF8A9BB0),
-                                          ),
+                                                : const Color(0xFF8A9BB0)),
                                         ),
                                     ],
                                   ),
@@ -356,13 +333,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                   // Title
                                   Text(
                                     noticeItem.title,
-                                    style: TextStyle(
-                                      fontSize: (12.5).rf,
-                                      fontWeight: FontWeight.w800,
-                                      color: const Color(0xFF1A2B3C),
-                                      height: 1.3,
-                                      letterSpacing: -0.2,
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF1A2B3C), height: 1.3, letterSpacing: -0.2),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -371,12 +342,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                   Expanded(
                                     child: Text(
                                       noticeItem.details,
-                                      style: TextStyle(
-                                        fontSize: (10.5).rf,
-                                        height: 1.4,
-                                        color: const Color(0xFF8A9BB0),
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF8A9BB0), height: 1.4),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -531,12 +497,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                   isFromAdmin
                                       ? 'Filter App'
                                       : (estate?.name ?? 'Estate'),
-                                  style: TextStyle(
-                                    fontSize: (15).rf,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.black87,
-                                    letterSpacing: -0.3,
-                                  ),
+                                  style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Colors.black87, letterSpacing: -0.3),
                                 ),
                                 SizedBox(height: 0.3.h),
                                 Row(
@@ -551,11 +512,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                       isFromAdmin
                                           ? 'Official Notification'
                                           : 'Estate Notification',
-                                      style: TextStyle(
-                                        fontSize: (11).rf,
-                                        fontWeight: FontWeight.w500,
-                                        color: Colors.grey[600],
-                                      ),
+                                      style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey[600]),
                                     ),
                                     if (notice.updatedAt != null) ...[
                                       SizedBox(width: 2.w),
@@ -575,12 +532,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                         ),
                                         child: Text(
                                           'UPDATED',
-                                          style: TextStyle(
-                                            fontSize: (9).rf,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.teal[700],
-                                            letterSpacing: 0.8,
-                                          ),
+                                          style: AppTextStyles.titleRegular.copyWith(color: Colors.teal[700], letterSpacing: 0.8),
                                         ),
                                       ),
                                     ],
@@ -641,23 +593,12 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                       children: [
                         Text(
                           notice.title,
-                          style: TextStyle(
-                            fontSize: (20).rf,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black87,
-                            height: 1.3,
-                            letterSpacing: -0.5,
-                          ),
+                          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: Colors.black87, height: 1.3, letterSpacing: -0.5),
                         ),
                         SizedBox(height: 2.h),
                         Text(
                           notice.details,
-                          style: TextStyle(
-                            fontSize: (14).rf,
-                            height: 1.7,
-                            color: Colors.grey[700],
-                            fontWeight: FontWeight.w400,
-                          ),
+                          style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey[700], height: 1.7),
                         ),
                         if (notice.expiresAt != null) ...[
                           SizedBox(height: 2.5.h),
@@ -688,13 +629,9 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                   isExpired
                                       ? 'This notice has expired'
                                       : 'Expires in ${_formatTimeRemaining(notice.expiresAt!)}',
-                                  style: TextStyle(
-                                    fontSize: (12).rf,
-                                    fontWeight: FontWeight.w600,
-                                    color: isExpired
+                                  style: AppTextStyles.titleRegular.copyWith(color: isExpired
                                         ? Colors.red[700]
-                                        : Colors.orange[700],
-                                  ),
+                                        : Colors.orange[700]),
                                 ),
                               ),
                             ],
@@ -769,12 +706,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                   SizedBox(width: 2.w),
                                   Text(
                                     isPinned ? 'Unpin' : 'Pin Notice',
-                                    style: TextStyle(
-                                      fontSize: (14).rf,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
-                                      letterSpacing: 0.2,
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary, letterSpacing: 0.2),
                                   ),
                                 ],
                               ),
@@ -810,12 +742,7 @@ class _NoticeBoardState extends ConsumerState<NoticeBoard> {
                                   SizedBox(width: 2.w),
                                   Text(
                                     'View All',
-                                    style: TextStyle(
-                                      fontSize: (14).rf,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                      letterSpacing: 0.2,
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(color: Colors.white, letterSpacing: 0.2),
                                   ),
                                 ],
                               ),

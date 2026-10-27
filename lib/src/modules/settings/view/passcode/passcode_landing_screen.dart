@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 
 import 'passcode_setup_flow_screen.dart';
 import 'passcode_widgets.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class PasscodeLandingScreen extends StatelessWidget {
   const PasscodeLandingScreen({super.key});
@@ -38,12 +38,7 @@ class PasscodeLandingScreen extends StatelessWidget {
                   Text(
                     'Passcode Lock',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 18.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                      letterSpacing: -0.2,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 18.rf, letterSpacing: -0.2),
                   ),
 
                   const SizedBox(height: 12),
@@ -54,11 +49,7 @@ class PasscodeLandingScreen extends StatelessWidget {
                     child: Text(
                       'When a passcode is set, your app is protected whenever you leave it. You can unlock with your 4-digit passcode or fingerprint.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11.rf,
-                        color: AppColors.textSecondary,
-                        height: 1.55,
-                      ),
+                      style: AppTextStyles.subtitleRegular.copyWith(height: 1.55),
                     ),
                   ),
 

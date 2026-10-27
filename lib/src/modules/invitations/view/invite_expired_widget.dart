@@ -4,7 +4,6 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/model/invite_code.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 
 class InviteExpiredWidget extends StatefulWidget {
@@ -46,18 +45,18 @@ class _InviteExpiredWidgetState extends State<InviteExpiredWidget> {
   Widget build(BuildContext context) {
     return isExpired
         ? Text('Expired',
-            style: AppTextStyles.cardTitle
+            style: AppTextStyles.titleRegular
                 .copyWith(fontSize: 10.rf, color: AppColors.error))
         : widget.inviteCode.stillValid
             ? widget.inviteCode.count > 1
                 ? Text(widget.inviteCode.count.toString(),
-                    style: AppTextStyles.cardTitle
+                    style: AppTextStyles.titleRegular
                         .copyWith(fontSize: 10.rf, color: AppColors.primary))
                 : Text('Ongoing',
-                    style: AppTextStyles.cardTitle
+                    style: AppTextStyles.titleRegular
                         .copyWith(fontSize: 10.rf, color: AppColors.primary))
             : Text('Expired',
-                style: AppTextStyles.cardTitle
+                style: AppTextStyles.titleRegular
                     .copyWith(fontSize: 10.rf, color: AppColors.error));
   }
 }

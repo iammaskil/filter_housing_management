@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
@@ -285,24 +284,14 @@ class PanicLogsScreenState extends State<PanicLogsScreen> {
                   children: [
                     Text(
                       hasMore ? '$total+' : '$total',
-                      style: const TextStyle(
-                        fontSize: 36,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                        color: _ink,
-                        letterSpacing: -1,
-                      ),
+                      style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: _ink, height: 1, letterSpacing: -1),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       total == 1 && !hasMore
                           ? 'Panic alert\nsent'
                           : 'Panic alerts\nsent',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        height: 1.3,
-                        color: _muted,
-                      ),
+                      style: AppTextStyles.subtitleRegular.copyWith(color: _muted, height: 1.3),
                     ),
                   ],
                 ),
@@ -377,20 +366,12 @@ class PanicLogsScreenState extends State<PanicLogsScreen> {
             children: [
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: 14.rf,
-                  fontWeight: FontWeight.w700,
-                  color: _ink,
-                ),
+                style: AppTextStyles.titleRegular.copyWith(color: _ink),
               ),
               const SizedBox(height: 1),
               Text(
                 description,
-                style: TextStyle(
-                  fontSize: 12.rf,
-                  height: 1.3,
-                  color: _muted,
-                ),
+                style: AppTextStyles.subtitleRegular.copyWith(color: _muted, height: 1.3),
               ),
             ],
           ),
@@ -398,11 +379,7 @@ class PanicLogsScreenState extends State<PanicLogsScreen> {
         const SizedBox(width: 8),
         Text(
           '$count',
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: _ink,
-          ),
+          style: AppTextStyles.titleRegular.copyWith(color: _ink),
         ),
       ],
     );
@@ -545,18 +522,13 @@ class PanicLogsScreenState extends State<PanicLogsScreen> {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _ink,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: _ink, letterSpacing: -0.2),
             ),
             const SizedBox(height: 6),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _muted, fontSize: 13, height: 1.5),
+              style: AppTextStyles.subtitleRegular.copyWith(color: _muted, height: 1.5),
             ),
           ],
         ),

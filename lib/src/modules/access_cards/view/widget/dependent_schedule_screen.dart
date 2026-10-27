@@ -1,9 +1,9 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data class returned by this screen.
@@ -172,12 +172,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
                   const SizedBox(height: 10),
                   Text(
                     isStart ? 'Start Time' : 'End Time',
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 12.rf,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary, letterSpacing: 0.5),
                   ),
                   Expanded(
                     child: CupertinoDatePicker(
@@ -210,11 +205,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
                         child: Center(
                           child: Text(
                             'Confirm',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13.rf,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
                           ),
                         ),
                       ),
@@ -270,7 +261,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
         title: widget.initial == null
             ? 'Add Schedule '
             : 'Edit Schedule ',
-        subtitle: 'Restrict when ${widget.dependentName} can use their access card',
+        subtitle: '${widget.dependentName} Card Usage Time',
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -394,11 +385,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
         child: Center(
           child: Text(
             _dayShort[day],
-            style: TextStyle(
-              color: selected ? Colors.white : AppColors.textSecondary,
-              fontSize: 10.rf,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-            ),
+            style: AppTextStyles.subtitleRegular,
           ),
         ),
       ),
@@ -454,21 +441,12 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
           children: [
             Text(
               label,
-              style: TextStyle(
-                color: AppColors.primary,
-                fontSize: 8.rf,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: AppColors.primary, letterSpacing: 1.2),
             ),
             const SizedBox(height: 4),
             Text(
               _formatDisplay(time),
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 15.rf,
-                fontWeight: FontWeight.w800,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
             ),
             const SizedBox(height: 4),
             Row(
@@ -478,8 +456,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
                 const SizedBox(width: 4),
                 Text(
                   'Tap to change',
-                  style: TextStyle(
-                      color: AppColors.textSecondary, fontSize: 8.rf),
+                  style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf),
                 ),
               ],
             ),
@@ -518,12 +495,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
           Expanded(
             child: Text(
               _previewText,
-              style: TextStyle(
-                color: valid ? AppColors.primary : AppColors.textSecondary,
-                fontSize: 10.rf,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-              ),
+              style: AppTextStyles.subtitleRegular.copyWith(height: 1.4),
             ),
           ),
         ],
@@ -537,6 +509,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
     final isEdit = widget.initial != null;
 
     return Container(
+      width: double.infinity,
       padding: EdgeInsets.fromLTRB(
           16, 16, 16, MediaQuery.viewInsetsOf(context).bottom + 24),
       decoration: BoxDecoration(
@@ -576,12 +549,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
                     },
               child: Text(
                 'Remove schedule restrictions',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 10.rf,
-                  decoration: TextDecoration.underline,
-                  decorationColor: AppColors.textSecondary,
-                ),
+                style: AppTextStyles.subtitleRegular.copyWith(decoration: TextDecoration.underline, decorationColor: AppColors.textSecondary),
               ),
             ),
           ],
@@ -594,12 +562,7 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
 
   Widget _sectionLabel(String text) => Text(
         text,
-        style: TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: 9.rf,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.5,
-        ),
+        style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 1.5),
       );
 }
 
@@ -624,17 +587,11 @@ class _QuickLink extends StatelessWidget {
       onTap: onTap,
       child: Text(
         label,
-        style: TextStyle(
-          color: isDestructive
+        style: AppTextStyles.titleRegular.copyWith(color: isDestructive
               ? AppColors.statusError.withValues(alpha: 0.8)
-              : AppColors.primary,
-          fontSize: 9.rf,
-          fontWeight: FontWeight.w600,
-          decoration: TextDecoration.underline,
-          decorationColor: isDestructive
+              : AppColors.primary, decoration: TextDecoration.underline, decorationColor: isDestructive
               ? AppColors.statusError.withValues(alpha: 0.5)
-              : AppColors.primary.withValues(alpha: 0.5),
-        ),
+              : AppColors.primary.withValues(alpha: 0.5)),
       ),
     );
   }

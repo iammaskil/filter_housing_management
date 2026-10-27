@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/polls.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
@@ -11,6 +10,7 @@ import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -70,10 +70,7 @@ class PollResultScreen extends ConsumerWidget {
                                   const SizedBox(width: 6),
                                   Text(
                                     'Closes ${poll.endDate.formatDateExt()}',
-                                    style: TextStyle(
-                                        fontSize: 10.rf,
-                                        color: AppColors.teal,
-                                        fontWeight: FontWeight.w700),
+                                    style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.teal),
                                   ),
                                 ],
                               ),
@@ -98,10 +95,7 @@ class PollResultScreen extends ConsumerWidget {
                                     totalVotes == 1
                                         ? '$totalVotes Vote'
                                         : '$totalVotes Votes',
-                                    style: TextStyle(
-                                        fontSize: 10.rf,
-                                        color: AppColors.textSecondary,
-                                        fontWeight: FontWeight.w700),
+                                    style: AppTextStyles.subtitleRegular,
                                   ),
                                 ],
                               ),
@@ -174,12 +168,7 @@ class PollResultScreen extends ConsumerWidget {
                             // Question
                             Text(
                               poll.question,
-                              style: TextStyle(
-                                  fontSize: 15.rf,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textPrimary,
-                                  height: 1.25,
-                                  letterSpacing: -0.3),
+                              style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, height: 1.25, letterSpacing: -0.3),
                             ),
                             const SizedBox(height: 16),
 
@@ -247,15 +236,7 @@ class PollResultScreen extends ConsumerWidget {
                                               Expanded(
                                                 child: Text(
                                                   poll.options[index].text,
-                                                  style: TextStyle(
-                                                    fontSize: 12.5.rf,
-                                                    fontWeight: isLeading
-                                                        ? FontWeight.w700
-                                                        : FontWeight.w500,
-                                                    color: isLeading
-                                                        ? AppColors.teal
-                                                        : AppColors.textPrimary,
-                                                  ),
+                                                  style: AppTextStyles.titleRegular,
                                                 ),
                                               ),
                                               const SizedBox(width: 12),
@@ -278,13 +259,7 @@ class PollResultScreen extends ConsumerWidget {
                                                 ),
                                                 child: Text(
                                                   '${pct.floor()}%',
-                                                  style: TextStyle(
-                                                    fontSize: 10.rf,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: isLeading
-                                                        ? Colors.white
-                                                        : AppColors.textSecondary,
-                                                  ),
+                                                  style: AppTextStyles.subtitleRegular,
                                                 ),
                                               ),
                                             ],

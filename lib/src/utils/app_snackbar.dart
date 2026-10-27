@@ -38,7 +38,7 @@ void showErrorSnack(
               children: [
                 Text(
                   'Error',
-                  style: AppTextStyles.cardTitle.copyWith(
+                  style: AppTextStyles.titleRegular.copyWith(
                     color: AppColors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
@@ -47,7 +47,7 @@ void showErrorSnack(
                 const SizedBox(height: 4),
                 Text(
                   errorMessage,
-                  style: AppTextStyles.estateInfoCardText.copyWith(
+                  style: AppTextStyles.subtitleRegular.copyWith(
                     color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 13,
                   ),
@@ -97,7 +97,7 @@ void showSuccessSnack(
               children: [
                 Text(
                   'Success',
-                  style: AppTextStyles.cardTitle.copyWith(
+                  style: AppTextStyles.titleRegular.copyWith(
                     color: AppColors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
@@ -106,7 +106,7 @@ void showSuccessSnack(
                 const SizedBox(height: 4),
                 Text(
                   message,
-                  style: AppTextStyles.estateInfoCardText.copyWith(
+                  style: AppTextStyles.subtitleRegular.copyWith(
                     color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 13,
                   ),
@@ -129,7 +129,7 @@ void showToastMessage(String message, bool isError, {int? duration}) {
     position: ToastPosition.top,
     backgroundColor: isError ? AppColors.error : AppColors.primary,
     radius: 8,
-    textStyle: AppTextStyles.cardTitle.copyWith(color: Colors.white),
+    textStyle: AppTextStyles.titleRegular.copyWith(color: Colors.white),
   );
 }
 
@@ -166,7 +166,7 @@ void showInfoSnack({required BuildContext context, required String message}) {
               children: [
                 Text(
                   'Info',
-                  style: AppTextStyles.cardTitle.copyWith(
+                  style: AppTextStyles.titleRegular.copyWith(
                     color: AppColors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
@@ -175,7 +175,7 @@ void showInfoSnack({required BuildContext context, required String message}) {
                 const SizedBox(height: 4),
                 Text(
                   message,
-                  style: AppTextStyles.estateInfoCardText.copyWith(
+                  style: AppTextStyles.subtitleRegular.copyWith(
                     color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 13,
                   ),

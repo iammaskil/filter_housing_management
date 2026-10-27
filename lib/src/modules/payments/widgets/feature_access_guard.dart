@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
@@ -11,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  Tokens
@@ -245,12 +245,7 @@ class _GraceNoticeState extends State<_GraceNotice> {
                           widget.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.rf,
-                            fontWeight: FontWeight.w600,
-                            color: _ink,
-                            letterSpacing: -0.1,
-                          ),
+                          style: AppTextStyles.titleRegular.copyWith(color: _ink, letterSpacing: -0.1),
                         ),
                       ),
                       AnimatedRotation(
@@ -269,11 +264,7 @@ class _GraceNoticeState extends State<_GraceNotice> {
                       padding: const EdgeInsets.only(left: 26, right: 4, top: 6),
                       child: Text(
                         widget.detail,
-                        style: TextStyle(
-                          fontSize: 12.rf,
-                          height: 1.4,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTextStyles.subtitleRegular.copyWith(height: 1.4),
                       ),
                     ),
                     if (widget.countdownTo != null)
@@ -404,21 +395,12 @@ class _RestrictedDockState extends State<_RestrictedDock>
                   children: [
                     Text(
                       widget.title,
-                      style: TextStyle(
-                        fontSize: 14.5.rf,
-                        fontWeight: FontWeight.w700,
-                        color: _ink,
-                        letterSpacing: -0.2,
-                      ),
+                      style: AppTextStyles.titleRegular.copyWith(color: _ink, letterSpacing: -0.2),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       widget.detail,
-                      style: TextStyle(
-                        fontSize: 12.rf,
-                        height: 1.35,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTextStyles.subtitleRegular.copyWith(height: 1.35),
                     ),
                   ],
                 ),
@@ -462,12 +444,7 @@ class _PrimaryButton extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 13.5.rf,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-              letterSpacing: -0.1,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(color: Colors.white, letterSpacing: -0.1),
           ),
         ),
       ),
@@ -572,12 +549,7 @@ class PaymentStatusBadge extends ConsumerWidget {
             isRestricted
                 ? (isAutomated ? 'Payment overdue' : 'Restricted')
                 : 'Grace period',
-            style: TextStyle(
-              fontSize: 11.rf,
-              fontWeight: FontWeight.w600,
-              color: _ink,
-              letterSpacing: -0.1,
-            ),
+            style: AppTextStyles.subtitleRegular.copyWith(color: _ink, letterSpacing: -0.1),
           ),
         ],
       ),

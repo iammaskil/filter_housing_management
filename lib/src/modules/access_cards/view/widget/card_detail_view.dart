@@ -6,7 +6,6 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/common/model/dependent.dart';
 
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
@@ -24,6 +23,7 @@ import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 import 'access_card_visual.dart';
 import 'card_payment_checkout_sheet.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Design tokens (matches the app-wide system: navy/teal accents, ──
 // ── #F4F7FB body, white #E8EDF4-bordered cards, no shadows/elevation) ──
@@ -359,20 +359,12 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                               children: [
                                 Text(
                                   'Card Revoked & Blacklisted',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11.rf,
-                                    color: const Color(0xFF991B1B),
-                                  ),
+                                  style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF991B1B)),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   'This access card has been permanently prohibited and cannot be reactivated.',
-                                  style: TextStyle(
-                                    fontSize: 9.rf,
-                                    color: const Color(0xFFB91C1C),
-                                    height: 1.35,
-                                  ),
+                                  style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFFB91C1C), height: 1.35),
                                 ),
                               ],
                             ),
@@ -458,10 +450,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   'Delete Card Record',
-                  style: TextStyle(
-                    fontSize: 12.rf,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppTextStyles.titleRegular,
                 ),
               ),
               style: TextButton.styleFrom(
@@ -512,11 +501,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                       : (!inv.isActive
                           ? 'Card requests are currently closed by estate management.'
                           : 'No cards currently available.'),
-                  style: TextStyle(
-                    fontSize: 11.rf,
-                    color: Colors.grey.shade500,
-                    height: 1.3,
-                  ),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade500, height: 1.3),
                 ),
               ),
             ],
@@ -593,21 +578,18 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                             color: _kAmber, size: 18),
                         const SizedBox(width: 8),
                         Text('Card Processing Fee',
-                            style: TextStyle(
-                                fontSize: 12.rf, color: Colors.grey.shade600)),
+                            style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade600)),
                       ],
                     ),
                     Text(cardPriceLabel,
-                        style: TextStyle(
-                            fontSize: 16.rf,
-                            fontWeight: FontWeight.w800,
-                            color: _kTextPrimary)),
+                        style: AppTextStyles.titleRegular.copyWith(color: _kTextPrimary)),
                   ],
                 ),
                 const SizedBox(height: 20),
                 if (isAutomatedPayments)
                   AppButton.solid(
                     text: 'Pay Now',
+                    width: double.infinity,
                     isLoading: controller.isLoading,
                     onPressed: controller.isLoading
                         ? null
@@ -644,19 +626,12 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                                 children: [
                                   Text(
                                     'Office Collection & Payment',
-                                    style: TextStyle(
-                                      fontSize: 12.rf,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF166534),
-                                    ),
+                                    style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF166534)),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     'Card reserved for office pickup',
-                                    style: TextStyle(
-                                      fontSize: 10.rf,
-                                      color: const Color(0xFF15803D),
-                                    ),
+                                    style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF15803D)),
                                   ),
                                 ],
                               ),
@@ -666,11 +641,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                         const SizedBox(height: 12),
                         Text(
                           'Please ensure estate management is available before visiting the office to complete payment and collect your card.',
-                          style: TextStyle(
-                            fontSize: 11.rf,
-                            color: const Color(0xFF14532D),
-                            height: 1.45,
-                          ),
+                          style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF14532D), height: 1.45),
                         ),
                       ],
                     ),
@@ -689,7 +660,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               icon: const Icon(Icons.close_rounded, size: 18),
               label: Text(
                 'Cancel Request',
-                style: TextStyle(fontSize: 12.rf, fontWeight: FontWeight.w600),
+                style: AppTextStyles.titleRegular,
               ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _kRed,
@@ -731,8 +702,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
             Expanded(
               child: Text(
                 'Your card request is being processed. You will be notified when it is ready for collection.',
-                style: TextStyle(
-                    color: const Color(0xFF1E3A8A), fontSize: 11.rf, height: 1.4),
+                style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF1E3A8A), height: 1.4),
               ),
             ),
           ],
@@ -802,17 +772,12 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Card Access',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.rf,
-                                color: _kTextPrimary)),
+                            style: AppTextStyles.titleRegular.copyWith(color: _kTextPrimary)),
                         const SizedBox(height: 4),
                         Text(blockLabel,
-                            style: TextStyle(
-                                color: isBlocked
+                            style: AppTextStyles.subtitleRegular.copyWith(color: isBlocked
                                     ? AppColors.error
-                                    : AppColors.statusSuccess,
-                                fontSize: 11.rf)),
+                                    : AppColors.statusSuccess)),
                       ],
                     ),
                   ],
@@ -852,8 +817,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 label: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Text('Blacklist Card Permanently',
-                      style: TextStyle(
-                          fontSize: 12.rf, fontWeight: FontWeight.w700)),
+                      style: AppTextStyles.titleRegular),
                 ),
                 style: ElevatedButton.styleFrom(
                   foregroundColor: Colors.white,
@@ -881,8 +845,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 label: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text('Delete Card Record',
-                      style: TextStyle(
-                          fontSize: 12.rf, fontWeight: FontWeight.w700)),
+                      style: AppTextStyles.titleRegular),
                 ),
                 style: TextButton.styleFrom(
                   foregroundColor: const Color(0xFFEF4444),
@@ -1012,22 +975,13 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Set access hours?',
-                  style: TextStyle(
-                    fontSize: 17.rf,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                    letterSpacing: 0.2,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 17.rf, letterSpacing: 0.2),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Limit when ${widget.targetName}\'s card is active — perfect for staff shifts, school schedules, or specific visit windows.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12.rf,
-                    color: AppColors.textSecondary,
-                    height: 1.55,
-                  ),
+                  style: AppTextStyles.subtitleRegular.copyWith(height: 1.55),
                 ),
                 const SizedBox(height: 24),
                 Row(
@@ -1068,11 +1022,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                           child: Center(
                             child: Text(
                               'Skip',
-                              style: TextStyle(
-                                fontSize: 13.rf,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: AppTextStyles.subtitleRegular,
                             ),
                           ),
                         ),
@@ -1140,11 +1090,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                             children: [
                               Text(
                                 'Set Hours',
-                                style: TextStyle(
-                                  fontSize: 13.rf,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
+                                style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
                               ),
                               const SizedBox(width: 6),
                               const Icon(Icons.arrow_forward_rounded,
@@ -1386,31 +1332,18 @@ class _StatusCard extends StatelessWidget {
               children: [
                 Text(
                   'STATUS',
-                  style: TextStyle(
-                    fontSize: 10.rf,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.grey.shade500,
-                    letterSpacing: 0.6,
-                  ),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade500, letterSpacing: 0.6),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   statusText,
-                  style: TextStyle(
-                    fontSize: 15.rf,
-                    fontWeight: FontWeight.w800,
-                    color: _kTextPrimary,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: _kTextPrimary),
                 ),
                 if (requestedOn != null) ...[
                   const SizedBox(height: 4),
                   Text(
                     'Requested ${DateFormat('d MMM yyyy').format(requestedOn!)}',
-                    style: TextStyle(
-                      fontSize: 11.rf,
-                      color: Colors.grey.shade500,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade500),
                   ),
                 ],
               ],
@@ -1513,7 +1446,7 @@ class _CardExpiryCountdownState extends State<_CardExpiryCountdown> {
           Expanded(
             child: RichText(
               text: TextSpan(
-                style: TextStyle(color: color, fontSize: 12),
+                style: AppTextStyles.subtitleRegular.copyWith(color: color),
                 children: [
                   TextSpan(
                     text: isExpired
@@ -1527,7 +1460,7 @@ class _CardExpiryCountdownState extends State<_CardExpiryCountdown> {
                   if (!isExpired)
                     TextSpan(
                       text: label,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      style: AppTextStyles.titleRegular,
                     ),
                   if (!isExpired)
                     TextSpan(
@@ -1601,12 +1534,7 @@ class _RequestTimeline extends StatelessWidget {
             children: [
               Text(
                 'PROCESSING PROGRESS',
-                style: TextStyle(
-                  fontSize: 10.rf,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.grey.shade500,
-                  letterSpacing: 0.8,
-                ),
+                style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade500, letterSpacing: 0.8),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -1616,11 +1544,7 @@ class _RequestTimeline extends StatelessWidget {
                 ),
                 child: Text(
                   'Step $currentStep of ${steps.length}',
-                  style: TextStyle(
-                    fontSize: 10.rf,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.primary),
                 ),
               ),
             ],
@@ -1666,19 +1590,12 @@ class _RequestTimeline extends StatelessWidget {
                     children: [
                       Text(
                         statusTitle,
-                        style: TextStyle(
-                          fontSize: 12.rf,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
-                        ),
+                        style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         statusDesc,
-                        style: TextStyle(
-                          fontSize: 10.rf,
-                          color: Colors.grey.shade700,
-                        ),
+                        style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade700),
                       ),
                     ],
                   ),
@@ -1738,15 +1655,11 @@ class _RequestTimeline extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 10.rf,
-            fontWeight: isActive || isCompleted ? FontWeight.bold : FontWeight.w500,
-            color: isActive
+          style: AppTextStyles.subtitleRegular.copyWith(color: isActive
                 ? AppColors.primary
                 : isCompleted
                     ? _kGreen
-                    : Colors.grey.shade500,
-          ),
+                    : Colors.grey.shade500),
         ),
       ],
     );
@@ -1845,21 +1758,13 @@ class __CardRequestModalContentState extends State<_CardRequestModalContent> {
                 Text(
                   'REQUEST ACCESS CARD',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12.rf,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                    letterSpacing: 2,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(letterSpacing: 2),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Confirm your card request',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 9.rf,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTextStyles.subtitleRegular,
                 ),
                 const SizedBox(height: 20),
 
@@ -1898,22 +1803,14 @@ class __CardRequestModalContentState extends State<_CardRequestModalContent> {
                           children: [
                             Text(
                               widget.targetName,
-                              style: TextStyle(
-                                fontSize: 12.rf,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppTextStyles.titleRegular,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 2),
                             Text(
                               widget.targetType[0].toUpperCase() + widget.targetType.substring(1),
-                              style: TextStyle(
-                                fontSize: 9.rf,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: AppTextStyles.subtitleRegular,
                             ),
                           ],
                         ),
@@ -1954,12 +1851,7 @@ class __CardRequestModalContentState extends State<_CardRequestModalContent> {
                         Expanded(
                           child: Text(
                             'Your request will be sent to the principal for approval before your card will be sent.',
-                            style: TextStyle(
-                              fontSize: 9.5.rf,
-                              color: Colors.grey.shade700,
-                              height: 1.4,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade700, height: 1.4),
                           ),
                         ),
                       ],
@@ -1994,18 +1886,11 @@ class __CardRequestModalContentState extends State<_CardRequestModalContent> {
                               children: [
                                 Text(
                                   'Processing Fee',
-                                  style: TextStyle(
-                                    fontSize: 11.rf,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
+                                  style: AppTextStyles.titleRegular,
                                 ),
                                 Text(
                                   'Generated upon confirmation',
-                                  style: TextStyle(
-                                    fontSize: 8.5.rf,
-                                    color: AppColors.textSecondary,
-                                  ),
+                                  style: AppTextStyles.subtitleRegular,
                                 ),
                               ],
                             ),
@@ -2013,11 +1898,7 @@ class __CardRequestModalContentState extends State<_CardRequestModalContent> {
                         ),
                         Text(
                           widget.cardPriceLabel,
-                          style: TextStyle(
-                            fontSize: 15.rf,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
                         ),
                       ],
                     ),

@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
@@ -10,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -135,9 +135,11 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
                     const SizedBox(height: 32),
 
                     // ── Submit Button ────────────────────────────
-                    _SubmitButton(
-                      isLoading: controller.isLoading,
-                      onPressed: controller.isLoading ? null : _submit,
+                    Center(
+                      child: _SubmitButton(
+                        isLoading: controller.isLoading,
+                        onPressed: controller.isLoading ? null : _submit,
+                      ),
                     ),
 
                     const SizedBox(height: 24),
@@ -163,20 +165,12 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
         const SizedBox(width: 8),
         Text(
           label,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 13.rf,
-            color: AppColors.textPrimary,
-            letterSpacing: -0.3,
-          ),
+          style: AppTextStyles.titleRegular.copyWith(letterSpacing: -0.3),
         ),
         if (required) ...[
           const SizedBox(width: 4),
           Text('*',
-              style: TextStyle(
-                  color: AppColors.error,
-                  fontSize: 13.rf,
-                  fontWeight: FontWeight.w700)),
+              style: AppTextStyles.titleRegular.copyWith(color: AppColors.error)),
         ],
       ],
     );
@@ -221,10 +215,7 @@ class _PhotoPicker extends StatelessWidget {
                           size: 40, color: AppColors.textMuted),
                       const SizedBox(height: 4),
                       Text('Photo',
-                          style: TextStyle(
-                              fontSize: 9.rf,
-                              color: AppColors.textMuted,
-                              fontWeight: FontWeight.w500)),
+                          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted)),
                     ],
                   )
                 : null,
@@ -249,11 +240,7 @@ class _PhotoPicker extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   hasImage ? 'Change Photo' : 'Upload Photo',
-                  style: TextStyle(
-                    color: hasImage ? Colors.white : AppColors.textSecondary,
-                    fontSize: 10.rf,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTextStyles.subtitleRegular,
                 ),
               ],
             ),

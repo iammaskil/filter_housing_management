@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/services/passcode_service.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:oktoast/oktoast.dart';
 
 import 'passcode_lock_settings_screen.dart';
 import 'passcode_widgets.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 enum PasscodeStep {
   verifyCurrent, // only if changing passcode
@@ -177,7 +177,7 @@ class _PasscodeSetupFlowScreenState extends ConsumerState<PasscodeSetupFlowScree
       case PasscodeStep.enterNew:
         return 'Please enter any 4 digits that you will use to unlock your app.';
       case PasscodeStep.confirmNew:
-        return 'If you forget your passcode, you will need to log out of your account.';
+        return 'If you forget your passcode, you will need to uninstall and reinstall the app.';
     }
   }
 
@@ -207,11 +207,7 @@ class _PasscodeSetupFlowScreenState extends ConsumerState<PasscodeSetupFlowScree
                 Text(
                   _title,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15.rf,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
                 ),
 
                 const SizedBox(height: 8),
@@ -222,12 +218,7 @@ class _PasscodeSetupFlowScreenState extends ConsumerState<PasscodeSetupFlowScree
                   child: Text(
                     _errorMessage ?? _subtitle,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 10.rf,
-                      color: _isError ? AppColors.statusBlocked : AppColors.textSecondary,
-                      height: 1.45,
-                      fontWeight: _isError ? FontWeight.w600 : FontWeight.w400,
-                    ),
+                    style: AppTextStyles.subtitleRegular.copyWith(height: 1.45),
                   ),
                 ),
 

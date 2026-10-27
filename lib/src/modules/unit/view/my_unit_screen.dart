@@ -14,7 +14,6 @@ import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
 
@@ -93,7 +92,7 @@ class MyUnitScreen extends ConsumerWidget {
         Builder(builder: (context) {
           final members = membersAsync.valueOrNull;
           if (membersAsync.hasError) {
-            return Text('Error loading members: ${membersAsync.error}', style: AppTextStyles.error);
+            return Text('Error loading members: ${membersAsync.error}', style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.error));
           }
           if (members == null) {
             return Column(
@@ -242,21 +241,13 @@ class MyUnitScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           Text(
             'Waiting for Access',
-            style: TextStyle(
-                fontSize: 15.rf,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: -0.3),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, letterSpacing: -0.3),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
           Text(
             'You have been registered, but your principal resident must accept you into their unit to unlock the app\'s features.',
-            style: TextStyle(
-                fontSize: 11.5.rf,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-                height: 1.5),
+            style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
             textAlign: TextAlign.center,
           ),
         ],
@@ -309,18 +300,11 @@ class MyUnitScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Text('No Members Yet',
-              style: TextStyle(
-                  fontSize: 12.5.rf,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+              style: AppTextStyles.titleRegular),
           const SizedBox(height: 6),
           Text(
             'When an admin assigns residents to your unit, they will appear here.',
-            style: TextStyle(
-                fontSize: 10.rf,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-                height: 1.5),
+            style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
             textAlign: TextAlign.center,
           ),
         ],
@@ -337,7 +321,7 @@ class MyUnitScreen extends ConsumerWidget {
           border: Border.all(color: AppColors.statusBlocked.withValues(alpha: 0.2)),
         ),
         child: Text(message,
-            style: TextStyle(color: AppColors.statusBlocked, fontSize: 10.rf)),
+            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.statusBlocked)),
       );
 
   void _confirmRemoveMember(
@@ -401,10 +385,7 @@ class _Avatar extends StatelessWidget {
       child: Center(
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : '?',
-          style: TextStyle(
-              fontSize: (size * 0.42).rf,
-              fontWeight: FontWeight.w800,
-              color: color),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: color),
         ),
       ),
     );
@@ -453,22 +434,12 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
       valueWidget: principalAsync.when(
         data: (principal) => Text(
           principal?.name ?? 'Unknown',
-          style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 16.rf,
-              color: Colors.white,
-              letterSpacing: -0.3),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: Colors.white, letterSpacing: -0.3),
         ),
         loading: () => Text('Loading...',
-            style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 15.rf,
-                color: Colors.white60)),
+            style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white60)),
         error: (_, __) => Text(user.principalResidentId ?? 'Unknown',
-            style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 16.rf,
-                color: Colors.white)),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: Colors.white)),
       ),
       bottomWidget: isAutomatedPayments
           ? principalStatusAsync.when(
@@ -487,21 +458,14 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('NEXT PAYMENT DUE',
-                            style: TextStyle(
-                                fontSize: 9.5.rf,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.0,
-                                color: Colors.white60)),
+                            style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white60, letterSpacing: 1.0)),
                         const SizedBox(height: 4),
                         Text(
                           status != null
                               ? DateFormat('MMMM d, yyyy')
                                   .format(status.nextDueDate)
                               : 'Not set',
-                          style: TextStyle(
-                              fontSize: 12.5.rf,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white),
+                          style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
                         ),
                       ],
                     ),
@@ -554,13 +518,9 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Text(
                         isActive ? 'Access Granted' : 'Access Restricted',
-                        style: TextStyle(
-                          fontSize: 11.rf,
-                          fontWeight: FontWeight.w700,
-                          color: isActive
+                        style: AppTextStyles.titleRegular.copyWith(color: isActive
                               ? const Color(0xFF4ADE80)
-                              : const Color(0xFFF87171),
-                        ),
+                              : const Color(0xFFF87171)),
                       ),
                     ],
                   ),
@@ -623,19 +583,13 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                     children: [
                       Text(
                         isMe ? '${widget.member.name} (You)' : widget.member.name,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5.rf,
-                            color: AppColors.textPrimary),
+                        style: AppTextStyles.titleRegular,
                       ),
                       if (widget.member.unitJoinDate != null) ...[
                         const SizedBox(height: 4),
                         Text(
                           'Joined ${DateFormat('MMM d, yyyy').format(widget.member.unitJoinDate!)}',
-                          style: TextStyle(
-                              fontSize: 10.rf,
-                              color: AppColors.textMuted,
-                              fontWeight: FontWeight.w500),
+                          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
                         ),
                       ],
                     ],
@@ -689,19 +643,13 @@ class _MemberTileState extends ConsumerState<_MemberTile> {
                           isRestricted
                               ? 'Access Restricted'
                               : 'Full Access Granted',
-                          style: TextStyle(
-                              fontSize: 10.rf,
-                              fontWeight: FontWeight.w700,
-                              color: activeColor),
+                          style: AppTextStyles.titleRegular.copyWith(color: activeColor),
                         ),
                         Text(
                           isRestricted
                               ? 'App features are locked'
                               : 'Resident can use the app',
-                          style: TextStyle(
-                              fontSize: 9.5.rf,
-                              fontWeight: FontWeight.w500,
-                              color: activeColor.withValues(alpha: 0.75)),
+                          style: AppTextStyles.subtitleRegular.copyWith(color: activeColor.withValues(alpha: 0.75)),
                         ),
                       ],
                     ),
@@ -777,17 +725,11 @@ class _ReadOnlyMemberTile extends ConsumerWidget {
               children: [
                 Text(
                   isMe ? '${member.name} (You)' : member.name,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5.rf,
-                      color: AppColors.textPrimary),
+                  style: AppTextStyles.titleRegular,
                 ),
                 if (member.email != null && member.email!.isNotEmpty)
                   Text(member.email!,
-                      style: TextStyle(
-                          fontSize: 10.rf,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textSecondary)),
+                      style: AppTextStyles.subtitleRegular),
               ],
             ),
           ),
@@ -851,16 +793,10 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Action Required',
-                          style: TextStyle(
-                              fontSize: 12.5.rf,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF92400E))),
+                          style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF92400E))),
                       const SizedBox(height: 4),
                       Text('Accept residents assigned to your unit.',
-                          style: TextStyle(
-                              fontSize: 10.rf,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFFB45309))),
+                          style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFFB45309))),
                     ],
                   ),
                 ),
@@ -889,10 +825,7 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(member.name,
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12.5.rf,
-                                color: AppColors.textPrimary)),
+                            style: AppTextStyles.titleRegular),
                       ),
                       GestureDetector(
                         onTap: isLoading
@@ -932,10 +865,7 @@ class _ActionRequiredBannerState extends State<_ActionRequiredBanner> {
                                     color: Colors.white, size: 14),
                                 const SizedBox(width: 4),
                                 Text('Accept',
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10.rf,
-                                        fontWeight: FontWeight.w700)),
+                                    style: AppTextStyles.titleRegular.copyWith(color: Colors.white)),
                               ],
                             ],
                           ),
@@ -994,15 +924,9 @@ class _PendingInviteTileState extends State<_PendingInviteTile> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(widget.invite.invitedResidentName ?? 'Resident',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.5.rf,
-                        color: AppColors.textPrimary)),
+                    style: AppTextStyles.titleRegular),
                 Text('Awaiting response',
-                    style: TextStyle(
-                        fontSize: 10.rf,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary)),
+                    style: AppTextStyles.subtitleRegular),
               ],
             ),
           ),
@@ -1035,10 +959,7 @@ class _PendingInviteTileState extends State<_PendingInviteTile> {
                       ),
                     )
                   : Text('Cancel',
-                      style: TextStyle(
-                          color: AppColors.statusBlocked,
-                          fontSize: 10.rf,
-                          fontWeight: FontWeight.w700)),
+                      style: AppTextStyles.titleRegular.copyWith(color: AppColors.statusBlocked)),
             ),
           ),
         ],

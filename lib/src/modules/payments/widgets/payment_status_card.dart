@@ -1,7 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,10 +102,8 @@ class PaymentStatusCard extends ConsumerWidget {
       child: Center(
           child: Text(
         statusText,
-        style: AppTextStyles.caption.copyWith(
+        style: AppTextStyles.subtitleRegular.copyWith(
           color: statusColor,
-          fontWeight: FontWeight.bold,
-          fontSize: 9.rf,
         ),
       )),
     );

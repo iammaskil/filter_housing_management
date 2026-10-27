@@ -1,10 +1,10 @@
 // ── payment_receipt_sheet.dart ──────────────────────────────────────────────
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class PaymentReceiptSheet extends StatefulWidget {
   final String paymentType;
@@ -158,22 +158,13 @@ class _PaymentReceiptSheetState extends State<PaymentReceiptSheet>
               // ── Headline ─────────────────────────────────────────
               Text(
                 'Payment Successful',
-                style: TextStyle(
-                  fontSize: 21.rf,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.textPrimary,
-                  letterSpacing: -0.5,
-                ),
+                style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, letterSpacing: -0.5),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 6),
               Text(
                 widget.paymentType,
-                style: TextStyle(
-                  fontSize: 12.5.rf,
-                  color: AppColors.textMuted,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
               ),
               const SizedBox(height: 26),
 
@@ -203,11 +194,7 @@ class _PaymentReceiptSheetState extends State<PaymentReceiptSheet>
                 padding: const EdgeInsets.symmetric(horizontal: 32),
                 child: Text(
                   'Your account will reflect this payment shortly.',
-                  style: TextStyle(
-                    fontSize: 11.rf,
-                    color: AppColors.textMuted,
-                    height: 1.4,
-                  ),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, height: 1.4),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -261,24 +248,14 @@ class _ReceiptCard extends StatelessWidget {
               children: [
                 Text(
                   'AMOUNT PAID',
-                  style: TextStyle(
-                    fontSize: 10.5.rf,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textMuted,
-                    letterSpacing: 1.5,
-                  ),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 1.5),
                 ),
                 const SizedBox(height: 8),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     amountPaid,
-                    style: TextStyle(
-                      fontSize: 34.rf,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.teal,
-                      letterSpacing: -1,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: AppColors.teal, letterSpacing: -1),
                   ),
                 ),
               ],
@@ -333,11 +310,7 @@ class _ReceiptCard extends StatelessWidget {
                 _ReceiptRow(
                   label: 'Status',
                   value: 'Successful',
-                  valueStyle: TextStyle(
-                    fontSize: 12.5.rf,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF00C48C),
-                  ),
+                  valueStyle: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF00C48C)),
                   trailing: const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF00C48C)),
                 ),
               ],
@@ -371,11 +344,7 @@ class _ReceiptRow extends StatelessWidget {
           width: 100,
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 11.5.rf,
-              color: AppColors.textMuted,
-              fontWeight: FontWeight.w500,
-            ),
+            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
           ),
         ),
         Expanded(
@@ -384,11 +353,7 @@ class _ReceiptRow extends StatelessWidget {
             textAlign: TextAlign.right,
             overflow: TextOverflow.ellipsis,
             style: valueStyle ??
-                TextStyle(
-                  fontSize: 11.rf,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
+                AppTextStyles.titleRegular,
           ),
         ),
         if (trailing != null) ...[

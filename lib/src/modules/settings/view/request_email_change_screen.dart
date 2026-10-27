@@ -2,7 +2,6 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/email_change_request.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
@@ -135,14 +134,14 @@ class _RequestEmailChangeScreenState
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Row(
+            content: Row(
               children: [
-                Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                SizedBox(width: 10),
+                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Email change request submitted for Super Admin verification!',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    style: AppTextStyles.titleRegular,
                   ),
                 ),
               ],
@@ -166,7 +165,7 @@ class _RequestEmailChangeScreenState
                 Expanded(
                   child: Text(
                     errorMsg,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: AppTextStyles.titleRegular,
                   ),
                 ),
               ],
@@ -189,14 +188,14 @@ class _RequestEmailChangeScreenState
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Cancel Email Request?',
-          style: AppTextStyles.cardTitle.copyWith(
+          style: AppTextStyles.titleRegular.copyWith(
             fontSize: 14.rf,
             fontWeight: FontWeight.bold,
           ),
         ),
         content: Text(
           'Are you sure you want to withdraw your pending email change request?',
-          style: AppTextStyles.hintText.copyWith(
+          style: AppTextStyles.subtitleRegular.copyWith(
             fontSize: 11.rf,
             color: AppColors.textPrimary,
           ),
@@ -205,7 +204,7 @@ class _RequestEmailChangeScreenState
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text('Keep Request',
-                style: TextStyle(color: AppColors.textSecondary)),
+                style: AppTextStyles.subtitleRegular),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -346,21 +345,12 @@ class _RequestEmailChangeScreenState
               children: [
                 Text(
                   'CURRENT REGISTERED EMAIL',
-                  style: TextStyle(
-                    fontSize: 9.rf,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                    letterSpacing: 0.8,
-                  ),
+                  style: AppTextStyles.subtitleRegular.copyWith(letterSpacing: 0.8),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   widget.user.email ?? 'No email registered',
-                  style: TextStyle(
-                    fontSize: 12.rf,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textColor,
-                  ),
+                  style: AppTextStyles.titleRegular,
                 ),
               ],
             ),
@@ -399,11 +389,7 @@ class _RequestEmailChangeScreenState
               Expanded(
                 child: Text(
                   'Email Verification Pending',
-                  style: TextStyle(
-                    fontSize: 13.rf,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFFF57F17),
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFFF57F17)),
                 ),
               ),
               Container(
@@ -415,12 +401,7 @@ class _RequestEmailChangeScreenState
                 ),
                 child: Text(
                   'PENDING',
-                  style: TextStyle(
-                    fontSize: 8.5.rf,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: 0.5,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: Colors.white, letterSpacing: 0.5),
                 ),
               ),
             ],
@@ -428,19 +409,12 @@ class _RequestEmailChangeScreenState
           const SizedBox(height: 12),
           Text(
             'Your email change request has been submitted to Filter Super Admin for verification. Once approved, your login email will be updated automatically.',
-            style: TextStyle(
-              fontSize: 10.5.rf,
-              color: AppColors.textPrimary,
-              height: 1.45,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(height: 1.45),
           ),
           const SizedBox(height: 8),
           Text(
             'Submitted: $formattedDate',
-            style: TextStyle(
-              fontSize: 9.5.rf,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.subtitleRegular,
           ),
           const SizedBox(height: 16),
 
@@ -515,11 +489,7 @@ class _RequestEmailChangeScreenState
               Expanded(
                 child: Text(
                   'Request Not Approved',
-                  style: TextStyle(
-                    fontSize: 13.rf,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.red.shade800,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: Colors.red.shade800),
                 ),
               ),
               Container(
@@ -531,12 +501,7 @@ class _RequestEmailChangeScreenState
                 ),
                 child: Text(
                   'REJECTED',
-                  style: TextStyle(
-                    fontSize: 8.5.rf,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: 0.5,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: Colors.white, letterSpacing: 0.5),
                 ),
               ),
             ],
@@ -544,20 +509,12 @@ class _RequestEmailChangeScreenState
           const SizedBox(height: 12),
           Text(
             'Admin note:',
-            style: TextStyle(
-              fontSize: 10.5.rf,
-              fontWeight: FontWeight.w600,
-              color: Colors.red.shade900,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(color: Colors.red.shade900),
           ),
           const SizedBox(height: 4),
           Text(
             rejectionReason,
-            style: TextStyle(
-              fontSize: 11.rf,
-              color: Colors.red.shade900,
-              height: 1.4,
-            ),
+            style: AppTextStyles.subtitleRegular.copyWith(color: Colors.red.shade900, height: 1.4),
           ),
           const SizedBox(height: 16),
           AppButton.solid(
@@ -594,11 +551,7 @@ class _RequestEmailChangeScreenState
               Expanded(
                 child: Text(
                   'Email Verified & Active',
-                  style: TextStyle(
-                    fontSize: 13.rf,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.teal,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal),
                 ),
               ),
               Container(
@@ -610,12 +563,7 @@ class _RequestEmailChangeScreenState
                 ),
                 child: Text(
                   'APPROVED',
-                  style: TextStyle(
-                    fontSize: 8.5.rf,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: 0.5,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(color: Colors.white, letterSpacing: 0.5),
                 ),
               ),
             ],
@@ -623,11 +571,7 @@ class _RequestEmailChangeScreenState
           const SizedBox(height: 12),
           Text(
             'Your login email was successfully updated to ${request.newEmail}.',
-            style: TextStyle(
-              fontSize: 11.rf,
-              color: AppColors.textPrimary,
-              height: 1.4,
-            ),
+            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textPrimary, height: 1.4),
           ),
           const SizedBox(height: 16),
           AppButton.outline(
@@ -673,23 +617,14 @@ class _RequestEmailChangeScreenState
                   _isEditing && hasPending
                       ? 'EDIT EMAIL REQUEST'
                       : 'REQUEST NEW EMAIL',
-                  style: TextStyle(
-                    fontSize: 11.rf,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textColor,
-                    letterSpacing: 0.5,
-                  ),
+                  style: AppTextStyles.titleRegular.copyWith(letterSpacing: 0.5),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
               'Enter the new email address you want to use for your resident account. Filter Super Admin will verify and activate your new email.',
-              style: TextStyle(
-                fontSize: 10.rf,
-                color: AppColors.textSecondary,
-                height: 1.45,
-              ),
+              style: AppTextStyles.subtitleRegular.copyWith(height: 1.45),
             ),
             const SizedBox(height: 20),
 
@@ -807,21 +742,13 @@ class _RequestEmailChangeScreenState
           width: 120,
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 10.rf,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.subtitleRegular,
           ),
         ),
         Expanded(
           child: Text(
             value,
-            style: TextStyle(
-              fontSize: 11.rf,
-              fontWeight: isHighlighted ? FontWeight.w800 : FontWeight.w600,
-              color: isHighlighted ? AppColors.teal : AppColors.textColor,
-            ),
+            style: AppTextStyles.titleRegular,
           ),
         ),
       ],

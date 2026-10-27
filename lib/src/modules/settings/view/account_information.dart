@@ -5,7 +5,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
@@ -19,6 +18,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class AccountInformationDetails extends ConsumerStatefulWidget {
   final EstateUser user;
@@ -292,11 +292,7 @@ class _AccountInformationDetailsState
                   Center(
                     child: Text(
                       'Tap camera icon to change photo',
-                      style: TextStyle(
-                        fontSize: 9.5.rf,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: AppTextStyles.subtitleRegular,
                     ),
                   ),
                 ],
@@ -313,11 +309,7 @@ class _AccountInformationDetailsState
                         children: [
                           Text(
                             'Account Details',
-                            style: TextStyle(
-                              fontSize: 11.5.rf,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textColor,
-                            ),
+                            style: AppTextStyles.titleRegular,
                           ),
                           if (!_isEditingDetails)
                             InkWell(
@@ -342,11 +334,7 @@ class _AccountInformationDetailsState
                                     const SizedBox(width: 4),
                                     Text(
                                       'Change Details',
-                                      style: TextStyle(
-                                        fontSize: 9.5.rf,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.teal,
-                                      ),
+                                      style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.teal),
                                     ),
                                   ],
                                 ),
@@ -357,11 +345,7 @@ class _AccountInformationDetailsState
                               onPressed: _isSaving ? null : _cancelEditing,
                               child: Text(
                                 'Cancel',
-                                style: TextStyle(
-                                  color: Colors.red.shade700,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 10.rf,
-                                ),
+                                style: AppTextStyles.titleRegular.copyWith(color: Colors.red.shade700),
                               ),
                             ),
                         ],
@@ -414,11 +398,7 @@ class _AccountInformationDetailsState
                           const SizedBox(width: 5),
                           Text(
                             'Address is assigned by estate management.',
-                            style: TextStyle(
-                              fontSize: 9.rf,
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: AppTextStyles.subtitleRegular,
                           ),
                         ],
                       ),
@@ -458,11 +438,7 @@ class _AccountInformationDetailsState
                             children: [
                               Text(
                                 'Email',
-                                style: TextStyle(
-                                  fontSize: 11.5.rf,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textColor,
-                                ),
+                                style: AppTextStyles.titleRegular,
                               ),
                               InkWell(
                                 onTap: _openEmailChange,
@@ -499,13 +475,9 @@ class _AccountInformationDetailsState
                                         request != null && request.isPending
                                             ? 'Pending Approval'
                                             : 'Change Email',
-                                        style: TextStyle(
-                                          fontSize: 9.5.rf,
-                                          fontWeight: FontWeight.w700,
-                                          color: request != null && request.isPending
+                                        style: AppTextStyles.subtitleRegular.copyWith(color: request != null && request.isPending
                                               ? const Color(0xFFF57F17)
-                                              : AppColors.teal,
-                                        ),
+                                              : AppColors.teal),
                                       ),
                                     ],
                                   ),
@@ -541,11 +513,7 @@ class _AccountInformationDetailsState
                                     Expanded(
                                       child: Text(
                                         'Requested: ${request.newEmail} (Pending Admin Review)',
-                                        style: TextStyle(
-                                          fontSize: 9.5.rf,
-                                          color: const Color(0xFFE65100),
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                        style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFFE65100)),
                                       ),
                                     ),
                                     const Icon(Icons.chevron_right_rounded,
@@ -575,11 +543,7 @@ class _AccountInformationDetailsState
                                     Expanded(
                                       child: Text(
                                         'Email change request was rejected. Tap to review & re-apply.',
-                                        style: TextStyle(
-                                          fontSize: 9.5.rf,
-                                          color: Colors.red.shade800,
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                        style: AppTextStyles.titleRegular.copyWith(color: Colors.red.shade800),
                                       ),
                                     ),
                                     Icon(Icons.chevron_right_rounded,
@@ -598,11 +562,7 @@ class _AccountInformationDetailsState
                               Expanded(
                                 child: Text(
                                   'Main login email cannot be edited directly. Tap "Change Email" to submit an Admin request.',
-                                  style: TextStyle(
-                                    fontSize: 9.rf,
-                                    color: AppColors.textSecondary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  style: AppTextStyles.subtitleRegular,
                                 ),
                               ),
                             ],

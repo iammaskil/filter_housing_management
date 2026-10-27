@@ -11,7 +11,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import '../../../../../common/assets.dart';
 import '../../../../../common/colors.dart';
 import '../../../../../common/theme/text_style.dart';
@@ -84,7 +83,7 @@ class BottomNavBar extends ConsumerWidget {
                 const SizedBox(width: 5),
                 Text(
                   'Pilot Mode',
-                  style: AppTextStyles.hintText.copyWith(
+                  style: AppTextStyles.subtitleRegular.copyWith(
                     fontSize: 11,
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -231,7 +230,7 @@ class _NavIcon extends StatelessWidget {
           ),
           Text(
             label ?? '',
-            style: AppTextStyles.hintText.copyWith(
+            style: AppTextStyles.subtitleRegular.copyWith(
               fontSize: 11.rf,
               color: isEnabled
                   ? (active
@@ -504,11 +503,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                     const SizedBox(width: 4),
                     Text(
                       'Logs',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade600),
                     ),
                   ],
                 ),
@@ -567,12 +562,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
 
           Text(
             'Emergency SOS',
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: Colors.grey.shade900,
-              letterSpacing: -0.5,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: Colors.grey.shade900, letterSpacing: -0.5),
           ),
           const SizedBox(height: 8),
           Text(
@@ -581,13 +571,9 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                 : _isActivated
                     ? 'Emergency alert activated!'
                     : 'Swipe right to alert security',
-            style: TextStyle(
-              fontSize: 15,
-              color: _isSending || _isActivated
+            style: AppTextStyles.subtitleRegular.copyWith(color: _isSending || _isActivated
                   ? AppColors.error
-                  : Colors.grey.shade600,
-              fontWeight: FontWeight.w500,
-            ),
+                  : Colors.grey.shade600),
           ),
           const SizedBox(height: 40),
 
@@ -650,11 +636,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                               padding: const EdgeInsets.only(left: 80),
                               child: Text(
                                 'Swipe to activate emergency',
-                                style: TextStyle(
-                                  color: Colors.grey.shade500,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade500),
                               ),
                             ),
                           ),
@@ -664,11 +646,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                           child: Center(
                             child: Text(
                               '${(progress * 100).toInt()}%',
-                              style: TextStyle(
-                                color: AppColors.error,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: AppColors.error),
                             ),
                           ),
                         ),
@@ -677,11 +655,7 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
                           child: Center(
                             child: Text(
                               'Sending...',
-                              style: TextStyle(
-                                color: AppColors.error,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: AppColors.error),
                             ),
                           ),
                         ),

@@ -1,6 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
@@ -17,6 +16,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import '../../../common/model/polls.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Model ──────────────────────────────────────────────────────────────────────
 
@@ -89,10 +89,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                         const SizedBox(width: 8),
                         Text(
                           'Closes ${widget.poll.endDate.formatDateExt()}',
-                          style: TextStyle(
-                              fontSize: 10.rf,
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500),
+                          style: AppTextStyles.subtitleRegular,
                         ),
                       ],
                     ),
@@ -195,20 +192,12 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                               // Question
                               Text(
                                 displayPoll.question,
-                                style: TextStyle(
-                                    fontSize: 15.rf,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                    height: 1.3,
-                                    letterSpacing: -0.3),
+                                style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, height: 1.3, letterSpacing: -0.3),
                               ),
                               const SizedBox(height: 6),
                               Text(
                                 'Select one option',
-                                style: TextStyle(
-                                    fontSize: 10.rf,
-                                    color: AppColors.textSecondary,
-                                    fontWeight: FontWeight.w500),
+                                style: AppTextStyles.subtitleRegular,
                               ),
                               const SizedBox(height: 16),
 
@@ -250,15 +239,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                                           Expanded(
                                             child: Text(
                                               displayPoll.options[index].text,
-                                              style: TextStyle(
-                                                fontSize: 12.5.rf,
-                                                fontWeight: isSelected
-                                                    ? FontWeight.w700
-                                                    : FontWeight.w500,
-                                                color: isSelected
-                                                    ? AppColors.teal
-                                                    : AppColors.textPrimary,
-                                              ),
+                                              style: AppTextStyles.titleRegular,
                                             ),
                                           ),
                                           AnimatedContainer(
@@ -408,10 +389,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                     const SizedBox(height: 20),
                     Text(
                       'Vote Submitted!',
-                      style: TextStyle(
-                          fontSize: 16.rf,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary),
+                      style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf),
                     ),
                     const SizedBox(height: 8),
                     Padding(
@@ -419,11 +397,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                       child: Text(
                         'Your vote has been successfully recorded',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 11.5.rf,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w500,
-                            height: 1.5),
+                        style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
                       ),
                     ),
                     const SizedBox(height: 24),

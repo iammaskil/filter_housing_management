@@ -9,7 +9,7 @@ ThemeData themeData() => ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
       appBarTheme: AppBarTheme(
         toolbarHeight: 56,
-        titleTextStyle: AppTextStyles.appBarTitle,
+        titleTextStyle: AppTextStyles.titleRegular,
         centerTitle: true,
         backgroundColor: AppColors.white,
         elevation: 0,
@@ -27,13 +27,13 @@ ThemeData themeData() => ThemeData(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
           ),
-          textStyle: AppTextStyles.buttonTextStyle,
+          textStyle: AppTextStyles.titleRegular.copyWith(color: Colors.white),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
-          textStyle: AppTextStyles.textButton,
+          textStyle: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(

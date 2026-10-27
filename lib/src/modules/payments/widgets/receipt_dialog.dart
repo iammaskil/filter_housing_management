@@ -1,10 +1,10 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class ReceiptDialog extends StatelessWidget {
   final PaymentTransaction transaction;
@@ -58,20 +58,12 @@ class ReceiptDialog extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             isSuccess ? 'Transaction Successful' : 'Transaction Failed',
-            style: TextStyle(
-              fontSize: 16.rf,
-              fontWeight: FontWeight.bold,
-              color: isSuccess ? AppColors.teal : AppColors.error,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: isSuccess ? AppColors.teal : AppColors.error),
           ),
           const SizedBox(height: 12),
           Text(
             currencyFormat.format(transaction.amount),
-            style: TextStyle(
-              fontSize: 32.rf,
-              fontWeight: FontWeight.w900,
-              color: AppColors.textPrimary,
-            ),
+            style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
           ),
           const SizedBox(height: 32),
           
@@ -115,11 +107,7 @@ class ReceiptDialog extends StatelessWidget {
               ),
               child: Text(
                 'Share Receipt',
-                style: TextStyle(
-                  fontSize: 14.rf,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
+                style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
               ),
             ),
           ),
@@ -128,11 +116,7 @@ class ReceiptDialog extends StatelessWidget {
             onPressed: () => Navigator.of(context).pop(),
             child: Text(
               'Close',
-              style: TextStyle(
-                fontSize: 14.rf,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.subtitleRegular,
             ),
           ),
         ],
@@ -150,22 +134,14 @@ class ReceiptDialog extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
-              fontSize: 13.rf,
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
+            style: AppTextStyles.subtitleRegular,
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 13.rf,
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppTextStyles.titleRegular,
             ),
           ),
         ],
@@ -183,21 +159,13 @@ class ReceiptDialog extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
-              fontSize: 13.rf,
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
+            style: AppTextStyles.subtitleRegular,
           ),
           Row(
             children: [
               Text(
                 value,
-                style: TextStyle(
-                  fontSize: 13.rf,
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTextStyles.titleRegular,
               ),
               const SizedBox(width: 6),
               GestureDetector(

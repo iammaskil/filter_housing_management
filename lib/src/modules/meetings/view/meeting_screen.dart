@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/model/meeting_model.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
@@ -272,7 +271,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                       } else if (snapshot.hasError) {
                         return Center(
                             child: Text('ERROR ${snapshot.error}',
-                                style: TextStyle(color: Colors.red.shade700)));
+                                style: AppTextStyles.subtitleRegular.copyWith(color: Colors.red.shade700)));
                       } else {
                         return AppShimmer(
                             child: AppShimmer.groupedList(
@@ -313,14 +312,11 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
           ),
           const SizedBox(height: 16),
           Text('No meetings yet',
-              style: TextStyle(
-                  fontSize: 13.rf,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+              style: AppTextStyles.titleRegular),
           const SizedBox(height: 6),
           Text('Upcoming meetings will appear here',
               style:
-                  TextStyle(fontSize: 10.rf, color: AppColors.textSecondary)),
+                  AppTextStyles.subtitleRegular),
         ],
       ),
     );

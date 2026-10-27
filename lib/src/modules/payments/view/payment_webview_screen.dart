@@ -1,9 +1,9 @@
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'dart:async';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -214,12 +214,7 @@ class _PaymentAppBar extends StatelessWidget implements PreferredSizeWidget {
                 children: [
                   Text(
                     'Secure Payment',
-                    style: TextStyle(
-                      fontSize: 15.rf,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                      letterSpacing: -0.3,
-                    ),
+                    style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, letterSpacing: -0.3),
                   ),
                   const SizedBox(height: 1),
                   Row(
@@ -235,11 +230,7 @@ class _PaymentAppBar extends StatelessWidget implements PreferredSizeWidget {
                       const SizedBox(width: 5),
                       Text(
                         '$formatted · Paystack',
-                        style: TextStyle(
-                          fontSize: 10.rf,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: AppTextStyles.subtitleRegular,
                       ),
                     ],
                   ),
@@ -329,20 +320,12 @@ class _LoadingOverlay extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               'Loading secure payment…',
-              style: TextStyle(
-                fontSize: 12.5.rf,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.subtitleRegular,
             ),
             const SizedBox(height: 6),
             Text(
               'Powered by Paystack',
-              style: TextStyle(
-                fontSize: 10.rf,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textMuted,
-              ),
+              style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
             ),
           ],
         ),
@@ -386,23 +369,13 @@ class _CancelDialog extends StatelessWidget {
             // ── Copy ──────────────────────────────────────────
             Text(
               'Cancel Payment?',
-              style: TextStyle(
-                fontSize: 15.rf,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: -0.3,
-              ),
+              style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, letterSpacing: -0.3),
             ),
             const SizedBox(height: 8),
             Text(
               'Your payment of ₦$amount has not been processed yet. Are you sure you want to leave?',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.5.rf,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-                height: 1.5,
-              ),
+              style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
             ),
             const SizedBox(height: 24),
 

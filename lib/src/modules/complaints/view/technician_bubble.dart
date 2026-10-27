@@ -1,10 +1,10 @@
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
-import 'package:filter_housing_management_app/src/common/utils/responsive_font.dart';
 import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
 import 'package:filter_housing_management_app/src/common/widgets/voice_note_player.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class TechnicianBubble extends StatelessWidget {
   final Complaint complaint;
@@ -87,12 +87,7 @@ class TechnicianBubble extends StatelessWidget {
                           Flexible(
                             child: Text(
                               'Technician • $techName',
-                              style: TextStyle(
-                                fontSize: 10.rf,
-                                fontWeight: FontWeight.w700,
-                                color: accentColor,
-                                letterSpacing: 0.2,
-                              ),
+                              style: AppTextStyles.titleRegular.copyWith(color: accentColor, letterSpacing: 0.2),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -141,21 +136,14 @@ class TechnicianBubble extends StatelessWidget {
                                     children: [
                                       Text(
                                         conversation.repliedToSenderName ?? '',
-                                        style: TextStyle(
-                                          fontSize: 9.rf,
-                                          fontWeight: FontWeight.bold,
-                                          color: accentColor,
-                                        ),
+                                        style: AppTextStyles.titleRegular.copyWith(color: accentColor),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
                                         conversation.repliedToText ?? '',
                                         maxLines: 3,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 10.rf,
-                                          color: Colors.grey.shade700,
-                                        ),
+                                        style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade700),
                                       ),
                                     ],
                                   ),
@@ -215,19 +203,11 @@ class TechnicianBubble extends StatelessWidget {
                                     if (conversation.isEdited)
                                       Text(
                                         'edited · ',
-                                        style: TextStyle(
-                                          color: Colors.grey.shade500,
-                                          fontSize: 7.rf,
-                                          fontStyle: FontStyle.italic,
-                                        ),
+                                        style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: Colors.grey.shade500, fontStyle: FontStyle.italic),
                                       ),
                                     Text(
                                       conversation.createdAt.getTimeInAmAndPm(),
-                                      style: TextStyle(
-                                        color: Colors.grey.shade500,
-                                        fontSize: 8.rf,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: Colors.grey.shade500),
                                     ),
                                   ],
                                 ),
@@ -264,9 +244,9 @@ class _MessageTextState extends State<_MessageText> {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(
+    final style = AppTextStyles.chatRegular(
+      fontSize: 10.rf,
       color: const Color(0xFF1F2937),
-      fontSize: 12.5.rf,
       height: 1.4,
     );
 
@@ -302,13 +282,7 @@ class _MessageTextState extends State<_MessageText> {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
               _expanded ? 'See less' : 'Read more',
-              style: TextStyle(
-                fontSize: 10.rf,
-                color: widget.accentColor,
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
-                decorationColor: widget.accentColor.withValues(alpha: 0.5),
-              ),
+              style: AppTextStyles.titleRegular.copyWith(color: widget.accentColor, decoration: TextDecoration.underline, decorationColor: widget.accentColor.withValues(alpha: 0.5)),
             ),
           ),
         ),
