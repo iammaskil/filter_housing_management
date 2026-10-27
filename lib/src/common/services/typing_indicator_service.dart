@@ -129,9 +129,6 @@ class TypingIndicatorService {
         'timestamp': ServerValue.timestamp,
       });
       await ref.onDisconnect().remove();
-      Timer(const Duration(minutes: 1), () {
-        ref.remove();
-      });
     } else {
       await ref.remove();
     }

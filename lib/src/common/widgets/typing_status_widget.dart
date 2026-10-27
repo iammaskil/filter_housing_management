@@ -77,61 +77,97 @@ class _TypingChatPillState extends State<TypingChatPill>
     final isMultiRole = colors.length > 1;
     final primaryColor = colors.first;
 
-    final ringDecoration = isMultiRole
-        ? BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: colors,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          )
-        : BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: primaryColor, width: 1.5),
-          );
+    final gradient = LinearGradient(
+      colors: colors,
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+
+    final iconWidget = Icon(
+      hasRecording ? Icons.mic_rounded : Icons.edit_note_rounded,
+      size: 13,
+      color: Colors.white,
+    );
 
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-          decoration: BoxDecoration(
-            color: widget.isDark
-                ? Colors.white.withValues(alpha: 0.1)
-                : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: primaryColor.withValues(alpha: 0.18),
-              width: 0.8,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ScaleTransition(
-                scale: _pulseAnim,
-                child: Container(
-                  padding: isMultiRole ? const EdgeInsets.all(1.5) : EdgeInsets.zero,
-                  decoration: ringDecoration,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: primaryColor.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
+          padding: isMultiRole ? const EdgeInsets.all(0.8) : EdgeInsets.zero,
+          decoration: isMultiRole
+              ? BoxDecoration(
+                  gradient: gradient,
+                  borderRadius: BorderRadius.circular(20),
+                )
+              : null,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: widget.isDark
+                  ? Colors.white.withValues(alpha: 0.1)
+                  : Colors.white,
+              borderRadius: BorderRadius.circular(isMultiRole ? 19.2 : 20),
+              border: isMultiRole
+                  ? null
+                  : Border.all(
+                      color: primaryColor.withValues(alpha: 0.18),
+                      width: 0.8,
                     ),
-                    child: Icon(
-                      hasRecording ? Icons.mic_rounded : Icons.edit_note_rounded,
-                      size: 13,
-                      color: primaryColor,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ScaleTransition(
+                  scale: _pulseAnim,
+                  child: Container(
+                    padding: const EdgeInsets.all(1.5),
+                    decoration: isMultiRole
+                        ? BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: gradient,
+                          )
+                        : BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: primaryColor, width: 1.5),
+                          ),
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: isMultiRole
+                          ? BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: colors
+                                    .map((c) => c.withValues(alpha: 0.12))
+                                    .toList(),
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                            )
+                          : BoxDecoration(
+                              color: primaryColor.withValues(alpha: 0.12),
+                              shape: BoxShape.circle,
+                            ),
+                      child: isMultiRole
+                          ? ShaderMask(
+                              shaderCallback: (bounds) =>
+                                  gradient.createShader(bounds),
+                              child: iconWidget,
+                            )
+                          : Icon(
+                              hasRecording
+                                  ? Icons.mic_rounded
+                                  : Icons.edit_note_rounded,
+                              size: 13,
+                              color: primaryColor,
+                            ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              _DotPulse(colors: colors),
-            ],
+                const SizedBox(width: 6),
+                _DotPulse(colors: colors),
+              ],
+            ),
           ),
         ),
       ),
@@ -171,6 +207,13 @@ class _DotPulseState extends State<_DotPulse>
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final primaryColor = colors.first;
+    final isMultiRole = colors.length > 1;
+
+    final gradient = LinearGradient(
+      colors: colors,
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
 
     return AnimatedBuilder(
       animation: _controller,
@@ -182,18 +225,27 @@ class _DotPulseState extends State<_DotPulse>
             final delay = index * 0.22;
             final anim = ((val - delay) % 1.0).clamp(0.0, 1.0);
             final scale = 0.5 + 0.5 * (1 - (anim - 0.5).abs() * 2);
-            final dotColor = colors.length > 1
-                ? colors[index % colors.length]
-                : primaryColor;
-            return Container(
+
+            final dotWidget = Container(
               margin: const EdgeInsets.symmetric(horizontal: 1.5),
               width: 3.5 * scale,
               height: 3.5 * scale,
               decoration: BoxDecoration(
-                color: dotColor.withValues(alpha: 0.85),
+                color: isMultiRole
+                    ? Colors.white.withValues(alpha: 0.85)
+                    : primaryColor.withValues(alpha: 0.85),
                 shape: BoxShape.circle,
               ),
             );
+
+            if (isMultiRole) {
+              return ShaderMask(
+                shaderCallback: (bounds) => gradient.createShader(bounds),
+                child: dotWidget,
+              );
+            }
+
+            return dotWidget;
           }),
         );
       },

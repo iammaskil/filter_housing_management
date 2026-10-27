@@ -2262,15 +2262,18 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(systemIcon, size: 13,
-                      color: const Color(0xFF6B7280)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1.5),
+                    child: Icon(systemIcon, size: 13,
+                        color: const Color(0xFF6B7280)),
+                  ),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       displayMsg,
                       style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF4B5563), letterSpacing: 0.1),
-                      textAlign: TextAlign.center,
                     ),
                   ),
                 ],
