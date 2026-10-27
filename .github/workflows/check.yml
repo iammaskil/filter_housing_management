@@ -1,0 +1,18 @@
+name: Check settings
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "---- library settings ----"
+          grep -rn "LIBRARY_FOR_DISTRIBUTION\|LIBRARY_EVOLUTION" ios --include=*.pbxproj --include=*.xcconfig --include=Podfile || echo "NOT FOUND"
+          echo "---- bridging ----"
+          grep -n "BRIDGING" ios/Runner.xcodeproj/project.pbxproj || echo "NOT FOUND"
+          echo "---- Runner files ----"
+          ls ios/Runner
+          echo "---- bridging header ----"
+          cat ios/Runner/Runner-Bridging-Header.h
+          echo "---- AppDelegate ----"
+          cat ios/Runner/AppDelegate.swift
