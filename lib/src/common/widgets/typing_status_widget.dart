@@ -96,7 +96,7 @@ class _TypingChatPillState extends State<TypingChatPill>
               Flexible(
                 child: Text(
                   text,
-                  style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF334155), letterSpacing: 0.1),
+                  style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF334155), letterSpacing: 0.1),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),

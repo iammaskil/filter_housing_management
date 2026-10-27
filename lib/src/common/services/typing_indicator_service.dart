@@ -55,8 +55,8 @@ extension TypingParticipantsX on List<TypingParticipant> {
     if (recordingList.isNotEmpty) {
       final names = joinNames(recordingList);
       final verb = recordingList.length > 1
-          ? 'are recording audio...'
-          : 'is recording a voice note...';
+          ? 'are recording...'
+          : 'is recording...';
       return '$names $verb';
     }
 

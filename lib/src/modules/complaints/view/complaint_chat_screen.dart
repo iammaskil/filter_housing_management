@@ -2270,7 +2270,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                   Flexible(
                     child: Text(
                       displayMsg,
-                      style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF4B5563), letterSpacing: 0.1),
+                      style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF4B5563), letterSpacing: 0.1),
                       textAlign: TextAlign.center,
                     ),
                   ),
