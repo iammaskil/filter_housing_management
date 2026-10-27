@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
@@ -47,7 +48,7 @@ class PasscodeLandingScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      'When a passcode is set, your app is protected whenever you leave it. You can unlock with your 4-digit passcode or fingerprint.',
+                      'When a passcode is set, your app is protected whenever you leave it. You can unlock with your 4-digit passcode or ${Platform.isIOS ? 'Face ID' : 'fingerprint'}.',
                       textAlign: TextAlign.center,
                       style: AppTextStyles.subtitleRegular.copyWith(height: 1.55),
                     ),

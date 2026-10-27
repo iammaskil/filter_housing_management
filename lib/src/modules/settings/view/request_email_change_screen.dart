@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/model/email_change_requ
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/email_change_controller.dart';
@@ -184,40 +185,14 @@ class _RequestEmailChangeScreenState
   Future<void> _confirmCancelRequest() async {
     final shouldCancel = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Cancel Email Request?',
-          style: AppTextStyles.titleRegular.copyWith(
-            fontSize: 14.rf,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: Text(
-          'Are you sure you want to withdraw your pending email change request?',
-          style: AppTextStyles.subtitleRegular.copyWith(
-            fontSize: 11.rf,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Keep Request',
-                style: AppTextStyles.subtitleRegular),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade600,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: const Text('Cancel Request'),
-          ),
-        ],
+      builder: (ctx) => const ManagerActionConfirmDialog(
+        title: 'Cancel Request',
+        subtitle: 'Email Change',
+        description:
+            'Are you sure you want to withdraw your pending email change request?',
+        confirmText: 'Cancel Request',
+        cancelText: 'Keep Request',
+        isDelete: true,
       ),
     );
 

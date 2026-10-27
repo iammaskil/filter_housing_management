@@ -860,113 +860,14 @@ class _DependentListTile extends ConsumerWidget {
     if (hasActiveOrPendingCard) {
       final confirm = await showDialog<bool>(
         context: context,
-        builder: (ctx) => Dialog(
-          backgroundColor: AppColors.surface,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                // Warning icon bubble
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.amberLight,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                        color: AppColors.amber.withValues(alpha: 0.35),
-                        width: 1.5),
-                  ),
-                  child: Icon(Icons.warning_amber_rounded,
-                      size: 26, color: AppColors.amber),
-                ),
-                const SizedBox(height: 16),
-
-                Text('Active card found',
-                    style:
-                        AppTextStyles.titleRegular.copyWith(fontSize: 15.rf)),
-                const SizedBox(height: 8),
-                Text(
-                  '${dependent.name} has an active or pending access card. '
-                  'Proceeding will blacklist the card and remove the dependent.',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.subtitleRegular.copyWith(height: 1.55),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Consequence note
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.statusErrorLight,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: AppColors.statusError.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.block_rounded,
-                          size: 16, color: AppColors.statusError),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'This action cannot be undone. The card will be permanently blacklisted.',
-                          style: AppTextStyles.titleRegular.copyWith(
-                              color: AppColors.statusError, height: 1.45),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                Row(children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(ctx, false),
-                      child: Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: AppColors.bgBase,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Center(
-                          child: Text('Cancel',
-                              style: AppTextStyles.subtitleRegular),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(ctx, true),
-                      child: Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: AppColors.statusError,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Center(
-                          child: Text('Blacklist & delete',
-                              style: AppTextStyles.titleRegular
-                                  .copyWith(color: Colors.white)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ]),
-              ]),
-            ),
-          ),
+        builder: (ctx) => ManagerActionConfirmDialog(
+          title: 'Active Card Found',
+          subtitle: dependent.name,
+          description:
+              '${dependent.name} has an active or pending access card. Proceeding will permanently blacklist the card and remove ${dependent.name} from your household. This action cannot be undone.',
+          confirmText: 'Blacklist & Delete',
+          cancelText: 'Cancel',
+          isDelete: true,
         ),
       );
 

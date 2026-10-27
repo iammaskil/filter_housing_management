@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -6,6 +7,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_button.dart
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
 import 'package:oktoast/oktoast.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 
 import 'passcode_setup_flow_screen.dart';
 import 'passcode_widgets.dart';
@@ -50,7 +52,8 @@ class _PasscodeLockSettingsScreenState
     final service = ref.read(passcodeServiceProvider);
     if (val) {
       final success = await service.authenticateBiometrics(
-        reason: 'Confirm biometrics to enable fingerprint unlock',
+        reason:
+            'Confirm ${Platform.isIOS ? 'Face ID' : 'fingerprint'} to enable biometric unlock',
       );
       if (success) {
         await service.setBiometricUnlockEnabled(true);
@@ -193,51 +196,28 @@ class _PasscodeLockSettingsScreenState
   void _confirmTurnOffPasscode() {
     showDialog(
       context: context,
-      builder: (dialogCtx) => Align(
-        alignment: Alignment.center,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: AlertDialog(
-            backgroundColor: AppColors.surface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: Text(
-              'Turn off passcode?',
-              style: AppTextStyles.titleRegular,
-            ),
-            content: Text(
-              'Disabling passcode will remove app lock protection and biometric unlock.',
-              style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogCtx),
-                child: Text(
-                  'Cancel',
-                  style: AppTextStyles.subtitleRegular,
-                ),
-              ),
-              TextButton(
-                onPressed: () async {
-                  Navigator.pop(dialogCtx);
-                  final service = ref.read(passcodeServiceProvider);
-                  await service.disablePasscode();
-                  showToast(
-                    ' Passcode turned off ',
-                    position: ToastPosition.top,
-                    backgroundColor: AppColors.statusBlocked,
-                  );
-                  if (mounted) {
-                    Navigator.pop(context);
-                  }
-                },
-                child: Text(
-                  'Turn Off',
-                  style: AppTextStyles.titleRegular.copyWith(color: AppColors.statusBlocked),
-                ),
-              ),
-            ],
-          ),
-        ),
+      builder: (dialogCtx) => ManagerActionConfirmDialog(
+        title: 'Turn Off Passcode',
+        subtitle: 'Account Security',
+        description:
+            'Disabling passcode will remove app lock protection and biometric unlock.',
+        confirmText: 'Turn Off',
+        cancelText: 'Cancel',
+        isDelete: true,
+        iconData: Icons.lock_open_rounded,
+        onConfirm: () async {
+          Navigator.pop(dialogCtx);
+          final service = ref.read(passcodeServiceProvider);
+          await service.disablePasscode();
+          showToast(
+            ' Passcode turned off ',
+            position: ToastPosition.top,
+            backgroundColor: AppColors.statusBlocked,
+          );
+          if (mounted) {
+            Navigator.pop(context);
+          }
+        },
       ),
     );
   }
@@ -270,7 +250,7 @@ class _PasscodeLockSettingsScreenState
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      'Your app is secured with a 4-digit passcode and biometric unlock.',
+                      'Your app is secured with a 4-digit passcode and ${Platform.isIOS ? "Face ID" : "fingerprint"} unlock.',
                       textAlign: TextAlign.center,
                       style: AppTextStyles.subtitleRegular.copyWith(height: 1.45),
                     ),
@@ -319,7 +299,7 @@ class _PasscodeLockSettingsScreenState
                           color: AppColors.border.withValues(alpha: 0.7),
                         ),
 
-                        // Unlock with Fingerprint
+                        // Unlock with Fingerprint / Face ID
                         Padding(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 12),
@@ -333,7 +313,9 @@ class _PasscodeLockSettingsScreenState
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
-                                  Icons.fingerprint_rounded,
+                                  Platform.isIOS
+                                      ? Icons.face_rounded
+                                      : Icons.fingerprint_rounded,
                                   color: AppColors.primary,
                                   size: 20,
                                 ),
@@ -341,7 +323,9 @@ class _PasscodeLockSettingsScreenState
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Text(
-                                  'Unlock with Fingerprint',
+                                  Platform.isIOS
+                                      ? 'Unlock with Face ID'
+                                      : 'Unlock with Fingerprint',
                                   style: AppTextStyles.titleRegular,
                                 ),
                               ),

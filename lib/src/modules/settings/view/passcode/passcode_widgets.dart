@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -367,7 +368,9 @@ class PasscodeNumericKeypad extends StatelessWidget {
               ? _KeypadButton(
                   onTap: onBiometricPressed,
                   child: Icon(
-                    Icons.fingerprint_rounded,
+                    Platform.isIOS
+                        ? Icons.face_rounded
+                        : Icons.fingerprint_rounded,
                     color: AppColors.primary,
                     size: 28,
                   ),

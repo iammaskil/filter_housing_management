@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/modules/auth/controller/auth_controller.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
@@ -377,39 +378,19 @@ class AppDrawer extends ConsumerWidget {
   void _showSignOutDialog(BuildContext context, AuthController authNotifier) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Text(
-          'Sign Out',
-          style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF1A2B3C)),
-        ),
-        content: Text(
-          'Are you sure you want to log out of your account?',
-          style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF5A7184)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              'Cancel',
-              style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF8A9BB0)),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              Navigator.pop(context);
-              await authNotifier.signOut();
-              if (!context.mounted) return;
-              context.go(AppRoutes.login);
-            },
-            child: Text(
-              'Log Out',
-              style: AppTextStyles.titleRegular.copyWith(color: AppColors.error),
-            ),
-          ),
-        ],
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'Sign Out',
+        subtitle: 'Log out of account',
+        description: 'Are you sure you want to log out of your account?',
+        confirmText: 'Log Out',
+        cancelText: 'Cancel',
+        isDelete: true,
+        onConfirm: () async {
+          Navigator.pop(context);
+          await authNotifier.signOut();
+          if (!context.mounted) return;
+          context.go(AppRoutes.login);
+        },
       ),
     );
   }
