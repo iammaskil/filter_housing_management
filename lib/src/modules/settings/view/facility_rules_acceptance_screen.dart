@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart';
+import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class FacilityRulesAcceptanceScreen extends ConsumerStatefulWidget {
@@ -81,12 +83,16 @@ class _FacilityRulesAcceptanceScreenState
 
   @override
   Widget build(BuildContext context) {
-    final rules = widget.estate.facilityRules;
+    final liveEstate = ref.watch(estateProvider).estate.valueOrNull ?? widget.estate;
+    final rules = liveEstate.facilityRules;
     final prev = _previousRules;
     final hasPrev = prev != null && prev.isNotEmpty;
     final removedRules = hasPrev
         ? prev.where((r) => !rules.contains(r)).toList()
         : <String>[];
+
+    final updated = liveEstate.facilityRulesUpdatedAt;
+    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
 
     return PopScope(
       canPop: false,
@@ -126,7 +132,7 @@ class _FacilityRulesAcceptanceScreenState
                         text: 'Please review and accept the latest rules for ',
                         children: [
                           TextSpan(
-                            text: widget.estate.name,
+                            text: liveEstate.name,
                             style: AppTextStyles.titleRegular,
                           ),
                           const TextSpan(text: ' to continue.'),
@@ -134,21 +140,39 @@ class _FacilityRulesAcceptanceScreenState
                       ),
                       style: AppTextStyles.subtitleRegular.copyWith(height: 1.5),
                     ),
-                    if (rules.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Text(
-                          '${rules.length} rule${rules.length == 1 ? '' : 's'}',
-                          style: AppTextStyles.subtitleRegular,
-                        ),
-                      ),
-                    ],
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        if (rules.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Text(
+                              '${rules.length} rule${rules.length == 1 ? '' : 's'}',
+                              style: AppTextStyles.subtitleRegular.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        if (updated != null) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Updated: ${dateFormat.format(updated)}',
+                              style: AppTextStyles.subtitleRegular.copyWith(
+                                color: AppColors.greyText,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
               ),

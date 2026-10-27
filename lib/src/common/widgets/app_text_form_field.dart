@@ -162,7 +162,8 @@ class _AppTextFormFieldState extends State<AppTextFormField> {
           },
           onFieldSubmitted: widget.onFieldSubmitted,
           obscureText: widget.obscureText ? hidePassword : false,
-          style: widget.style ?? AppTextStyles.titleRegular,
+          style: widget.style ??
+              AppTextStyles.chatRegular(color: AppColors.textPrimary),
           keyboardType: widget.keyboardType,
           textInputAction: widget.textInputAction,
           textCapitalization: widget.textCapitalization,

@@ -398,7 +398,6 @@ class _MessageTextState extends State<_MessageText> {
   @override
   Widget build(BuildContext context) {
     final style = AppTextStyles.chatRegular(
-      fontSize: 10.rf,
       color: widget.color,
       height: 1.48,
     );

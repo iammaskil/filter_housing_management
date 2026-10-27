@@ -1,12 +1,12 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
-import 'package:filter_housing_management_app/src/common/widgets/custom_hero_card.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class FacilityRulesScreen extends ConsumerStatefulWidget {
@@ -118,7 +118,11 @@ class _FacilityRulesScreenState extends ConsumerState<FacilityRulesScreen> {
                     if (index == 0) {
                       return Column(
                         children: [
-                          _Hero(count: rules.length),
+                          _Hero(
+                            count: rules.length,
+                            updatedAt: estate.facilityRulesUpdatedAt,
+                            acceptedAt: user?.acceptedFacilityRulesAt,
+                          ),
                           const SizedBox(height: 16),
                         ],
                       );
@@ -157,18 +161,78 @@ class _FacilityRulesScreenState extends ConsumerState<FacilityRulesScreen> {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.count});
+  const _Hero({
+    required this.count,
+    this.updatedAt,
+    this.acceptedAt,
+  });
 
   final int count;
+  final DateTime? updatedAt;
+  final DateTime? acceptedAt;
 
   @override
   Widget build(BuildContext context) {
-    return CustomHeroCard(
-      watermarkIcon: Icons.gavel_rounded,
-      pillIcon: Icons.gavel_rounded,
-      pillText: 'Guidelines',
-      title: 'RULES TO FOLLOW',
-      value: '$count Rule${count == 1 ? '' : 's'}',
+    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'ESTATE REGULATIONS',
+            style: AppTextStyles.titleRegular.copyWith(
+              fontSize: 22.rf,
+              color: AppColors.navy,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text(
+                '$count rule${count == 1 ? '' : 's'} in effect',
+                style: AppTextStyles.subtitleRegular.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (updatedAt != null) ...[
+                Text(' • ', style: TextStyle(color: AppColors.greyText)),
+                Flexible(
+                  child: Text(
+                    'Updated: ${dateFormat.format(updatedAt!)}',
+                    style: AppTextStyles.subtitleRegular.copyWith(
+                      color: AppColors.greyText,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (acceptedAt != null) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(Icons.check_circle_rounded,
+                    size: 20, color: AppColors.statusSuccess),
+                const SizedBox(width: 4),
+                Text(
+                  'Accepted on ${dateFormat.format(acceptedAt!)}',
+                  style: AppTextStyles.subtitleRegular.copyWith(
+                    color: AppColors.statusSuccess,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 8),
+          Divider(height: 16, color: AppColors.border),
+        ],
+      ),
     );
   }
 }

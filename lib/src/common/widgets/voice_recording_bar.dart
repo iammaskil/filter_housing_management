@@ -193,21 +193,23 @@ class _VoiceRecordingBarState extends State<VoiceRecordingBar>
   }
 
   Future<void> _sendPreview() async {
-    if (_recordedFile == null) return;
+    final file = _recordedFile;
+    final duration = _recordedDuration;
+    if (file == null) return;
     try {
       if (_playerState == PlayerState.playing) {
         await _audioPlayer?.stop();
       }
-      if (mounted) {
-        setState(() => _isUploading = true);
-      }
-      await widget.onSend(_recordedFile!, _recordedDuration);
+    } catch (_) {}
+
+    // Immediately dismiss recording bar so UI instantly returns to text mode
+    widget.onCancel();
+
+    // Perform upload asynchronously
+    try {
+      await widget.onSend(file, duration);
     } catch (e) {
       debugPrint('Error sending preview voice note: $e');
-    } finally {
-      if (mounted) {
-        setState(() => _isUploading = false);
-      }
     }
   }
 
@@ -230,9 +232,8 @@ class _VoiceRecordingBarState extends State<VoiceRecordingBar>
       final path = await _audioRecorder.stop();
       final duration = _recordDuration;
 
-      if (mounted) {
-        setState(() => _isUploading = true);
-      }
+      // Immediately dismiss recording bar so UI returns to text mode instantly
+      widget.onCancel();
 
       if (path != null && duration > 0) {
         final file = File(path);
@@ -242,10 +243,6 @@ class _VoiceRecordingBarState extends State<VoiceRecordingBar>
       }
     } catch (e) {
       debugPrint('Error stopping and sending directly: $e');
-    } finally {
-      if (mounted) {
-        setState(() => _isUploading = false);
-      }
     }
   }
 

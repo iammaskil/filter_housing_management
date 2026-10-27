@@ -166,7 +166,6 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
           AppTextFormField(
             controller: _searchController,
             hint: 'Search by bill name or reference…',
-            style: AppTextStyles.titleRegular,
             onChanged: (v) => setState(() {
               _searchQuery = v;
               _currentPage = 0;

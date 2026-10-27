@@ -491,21 +491,6 @@ class _DashboardHeader extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF4F7FB),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: const Color(0xFFE3EAF2),
-                        ),
-                      ),
-                      child: Text(
-                        dateString,
-                        style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF5A7184), letterSpacing: 0.3),
-                      ),
-                    ),
                     _HeaderNotificationButton(
                         notificationStream: notificationStream),
                   ],

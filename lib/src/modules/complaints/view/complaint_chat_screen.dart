@@ -1606,7 +1606,6 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                             child: TextFormField(
                                               focusNode: focusNode,
                                               style: AppTextStyles.chatRegular(
-                                                fontSize: 10.rf,
                                                 color: AppColors.textPrimary,
                                               ),
                                               controller: messageController,
