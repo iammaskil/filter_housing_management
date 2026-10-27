@@ -102,13 +102,6 @@ class _TypingChatPillState extends State<TypingChatPill>
                 ? Colors.white.withValues(alpha: 0.1)
                 : Colors.white,
             borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
             border: Border.all(
               color: primaryColor.withValues(alpha: 0.18),
               width: 0.8,
