@@ -142,9 +142,42 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            meeting.topic,
-                            style: AppTextStyles.titleRegular,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  meeting.topic,
+                                  style: AppTextStyles.subtitleRegular,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (meeting.isInProgress) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFD1FAE5),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.radio_button_checked,
+                                          size: 9, color: Color(0xFF16A34A)),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        'In Progress',
+                                        style: AppTextStyles.subtitleRegular.copyWith(
+                                          color: const Color(0xFF16A34A),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                           const SizedBox(height: 3),
                           Text(

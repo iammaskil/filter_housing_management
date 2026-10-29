@@ -5,6 +5,8 @@ import 'package:filter_housing_management_app/src/common/model/payment_access_co
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
+import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,6 +74,10 @@ class _FeatureAccessGuardState extends ConsumerState<FeatureAccessGuard> {
     final isAutomated =
         ref.watch(estateProvider).estate.valueOrNull?.isAutomatedPayments ??
             true;
+    final liveUser = ref.watch(unitUserStreamProvider).value ??
+        ref.watch(userProvider).user.value;
+    final isRestrictedByPrincipal =
+        liveUser?.isRestrictedByPrincipal ?? false;
 
     // Status not loaded yet: show content, block interaction.
     if (statusType == null) {
@@ -167,13 +173,22 @@ class _FeatureAccessGuardState extends ConsumerState<FeatureAccessGuard> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 child: _RestrictedDock(
                   key: _dockKey,
-                  title: PaymentAccessControl.getRestrictedTitle(isAutomated, widget.isMember),
-                  detail: widget.restrictedMessage ?? PaymentAccessControl.getRestrictedDetail(isAutomated, widget.isMember),
+                  title: PaymentAccessControl.getRestrictedTitle(
+                    isAutomated,
+                    widget.isMember,
+                    isRestrictedByPrincipal: isRestrictedByPrincipal,
+                  ),
+                  detail: widget.restrictedMessage ??
+                      PaymentAccessControl.getRestrictedDetail(
+                        isAutomated,
+                        widget.isMember,
+                        isRestrictedByPrincipal: isRestrictedByPrincipal,
+                      ),
                   onPay: canPay ? goPay : null,
                 ),
               ),
-              ),
             ),
+          ),
         ],
       ),
     );

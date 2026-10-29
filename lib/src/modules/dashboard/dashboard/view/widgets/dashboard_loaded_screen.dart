@@ -138,12 +138,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
       }
     });
 
-    // Member-specific restrictions
     final isMember = liveUser?.isMember ?? false;
-    final isInUnit = liveUser?.isInUnit ?? false;
-    final isRestrictedByPrincipal = liveUser?.isRestrictedByPrincipal ?? false;
-    // Members not in a unit or restricted by principal: block feature cards
-    final memberBlocked = isMember && (!isInUnit || isRestrictedByPrincipal);
 
     // Pilot Mode restrictions
     final pilotSettings = estateState.estate.valueOrNull?.pilotSettings;
@@ -185,7 +180,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
               onPressed: () => context.push(AppRoutes.invitations),
               title: 'Invitations',
               subTitle: 'View invitation history',
-              isEnabled: !memberBlocked && invitationsEnabled,
+              isEnabled: invitationsEnabled,
             );
 
             final meetingsCard = DashboardCard(
@@ -194,7 +189,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
               onPressed: () => context.push(AppRoutes.meetings),
               title: 'Meetings',
               subTitle: 'Keep up with activities in your community',
-              isEnabled: !memberBlocked && !communityLocked && meetingsEnabled,
+              isEnabled: !communityLocked && meetingsEnabled,
             );
 
             final complaintsCard = DashboardCard(
@@ -203,7 +198,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
               onPressed: () => context.push(AppRoutes.complaints),
               title: 'Complaints',
               subTitle: '⁠File complaint',
-              isEnabled: !memberBlocked && !communityLocked && complaintsEnabled,
+              isEnabled: !communityLocked && complaintsEnabled,
             );
 
             final pollCard = DashboardCard(
@@ -212,7 +207,7 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
               onPressed: () => context.push(AppRoutes.poll),
               title: 'Poll',
               subTitle: 'Participate in decision making',
-              isEnabled: !memberBlocked && !communityLocked && pollsEnabled,
+              isEnabled: !communityLocked && pollsEnabled,
             );
 
             Widget actionCardsWidget;

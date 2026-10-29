@@ -346,6 +346,7 @@ void showEditBottomSheet({required BuildContext context, VoidCallback? onContinu
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540),
         child: Container(
+          width: double.infinity,
           decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),

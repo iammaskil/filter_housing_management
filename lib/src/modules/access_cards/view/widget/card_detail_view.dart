@@ -402,7 +402,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                       isAutomatedPayments,
                       isTargetMaxedOut,
                       targetNonBlacklistedCount),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 50),
                 ],
               ),
             ),

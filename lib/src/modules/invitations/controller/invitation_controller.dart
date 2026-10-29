@@ -164,4 +164,24 @@ class InvitationController extends StateNotifier<InvitationState> {
       },
     );
   }
+
+  /// Deletes the invitation and invalidates any linked invite code.
+  Future<bool> deleteInvitation(
+      BuildContext context, String inviteId) async {
+    // Invalidate code first (best-effort, no loader needed)
+    await _repository.invalidateInviteCode(inviteId);
+    final result = await _repository.deleteInvitation(inviteId);
+    return result.fold(
+      (_) => true,
+      (failure) {
+        if (context.mounted) {
+          showErrorSnack(
+            context: context,
+            errorMessage: 'Could not delete invitation: ${failure.message}',
+          );
+        }
+        return false;
+      },
+    );
+  }
 }

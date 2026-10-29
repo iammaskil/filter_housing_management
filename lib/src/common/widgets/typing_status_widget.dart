@@ -94,26 +94,26 @@ class _TypingChatPillState extends State<TypingChatPill>
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Container(
-          padding: isMultiRole ? const EdgeInsets.all(0.8) : EdgeInsets.zero,
-          decoration: isMultiRole
-              ? BoxDecoration(
-                  gradient: gradient,
-                  borderRadius: BorderRadius.circular(20),
-                )
-              : null,
+          padding: const EdgeInsets.all(1.0),
+          decoration: BoxDecoration(
+            gradient: isMultiRole
+                ? gradient
+                : LinearGradient(
+                    colors: [
+                      primaryColor.withValues(alpha: 0.35),
+                      primaryColor.withValues(alpha: 0.2),
+                    ],
+                  ),
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            constraints: const BoxConstraints(minHeight: 28),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: widget.isDark
                   ? Colors.white.withValues(alpha: 0.1)
                   : Colors.white,
-              borderRadius: BorderRadius.circular(isMultiRole ? 19.2 : 20),
-              border: isMultiRole
-                  ? null
-                  : Border.all(
-                      color: primaryColor.withValues(alpha: 0.18),
-                      width: 0.8,
-                    ),
+              borderRadius: BorderRadius.circular(19),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -121,6 +121,8 @@ class _TypingChatPillState extends State<TypingChatPill>
                 ScaleTransition(
                   scale: _pulseAnim,
                   child: Container(
+                    width: 22,
+                    height: 22,
                     padding: const EdgeInsets.all(1.5),
                     decoration: isMultiRole
                         ? BoxDecoration(

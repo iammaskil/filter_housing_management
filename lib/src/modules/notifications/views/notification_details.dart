@@ -5,11 +5,24 @@ import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
+import 'package:filter_housing_management_app/src/routes/app_routes.dart';
+import 'package:go_router/go_router.dart';
+
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
 class NotificationDetails extends StatelessWidget {
   final NotificationModel model;
   const NotificationDetails({super.key, required this.model});
+
+  bool get _isAccessCardNotification {
+    final title = model.title.toLowerCase();
+    final details = model.details.toLowerCase();
+    final type = model.notificationType.toLowerCase();
+    return title.contains('access card') ||
+        details.contains('access card') ||
+        type.contains('card') ||
+        type.contains('access');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +73,50 @@ class NotificationDetails extends StatelessWidget {
                       const _SectionHeader(label: 'Details', icon: Icons.info_outline_rounded),
                       const SizedBox(height: 12),
                       _MetaCard(model: model, cfg: cfg),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
+
+                      // ── Access Cards CTA ───────────────────────────────────
+                      if (_isAccessCardNotification) ...[
+                        GestureDetector(
+                          onTap: () {
+                            context.push(AppRoutes.accessCards);
+                          },
+                          child: Container(
+                            height: 50,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [AppColors.teal, AppColors.tealDark],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.credit_card_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'View Access Cards',
+                                  style: AppTextStyles.titleRegular
+                                      .copyWith(color: Colors.white),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                     ],
                   ),
                 ),

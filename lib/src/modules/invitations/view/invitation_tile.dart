@@ -10,6 +10,7 @@ import 'package:filter_housing_management_app/src/modules/estate/provider/user_p
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/edit_info_one_time.dart';
+import 'package:filter_housing_management_app/src/modules/invitations/view/edit_multiple_invite.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/recreate_invite_screen.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
@@ -353,7 +354,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                 height: 16,
                                 color: AppColors.teal),
                             label: Text('Recreate',
-                                style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal)),
+                                style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.teal)),
                             style: TextButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 12, vertical: 8),
@@ -370,8 +371,11 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                     Navigator.pop(ctx);
                                     Navigator.of(context)
                                         .push(MaterialPageRoute(
-                                      builder: (_) => EditOneTimeInvite(
-                                          invite: widget.invite),
+                                      builder: (_) => isMultiple
+                                          ? EditMultipleInvite(
+                                              invite: widget.invite)
+                                          : EditOneTimeInvite(
+                                              invite: widget.invite),
                                     ));
                                   },
                             icon: Icon(Icons.edit_rounded,

@@ -131,11 +131,10 @@ class BottomNavBar extends ConsumerWidget {
                     active: false,
                     label: 'Meetings',
                     asset: AppAssets.meetingBnb,
-                    onTap: !communityLocked && meetingsEnabled && !memberBlocked
+                    onTap: !communityLocked && meetingsEnabled
                         ? () => context.push(AppRoutes.meetings)
                         : null,
-                    isEnabled:
-                        !communityLocked && meetingsEnabled && !memberBlocked,
+                    isEnabled: !communityLocked && meetingsEnabled,
                   ),
                   _FloatingAddButton(
                     onTap: invitationsEnabled && !memberBlocked

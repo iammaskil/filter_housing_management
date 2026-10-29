@@ -37,7 +37,7 @@ class SectionLabel extends StatelessWidget {
             ),
             child: Text(
               badgeCount.toString(),
-              style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
+              style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white),
             ),
           ),
         ],

@@ -31,12 +31,12 @@ class VisitorPassCard extends StatelessWidget {
     this.width,
   });
 
-  /// Captures the pass widget via [boundaryKey] and shares it as a PNG file.
   static Future<bool> shareAsImage({
     required BuildContext context,
     required GlobalKey boundaryKey,
     required Invite invite,
     required InviteCode inviteCode,
+    Rect? sharePositionOrigin,
   }) async {
     try {
       final boundary = boundaryKey.currentContext?.findRenderObject()
@@ -68,15 +68,30 @@ class VisitorPassCard extends StatelessWidget {
       final file = File('${tempDir.path}/filter_pass_$sanitizedCode.png');
       await file.writeAsBytes(pngBytes);
 
+      // Guard: widget may have been dismissed (iOS modal) — check context
+      if (!context.mounted) return false;
+
       final shareText =
           'Visitor Access Pass for ${invite.guestName.isNotEmpty ? invite.guestName : 'Guest'}\n'
           'Code: ${_formatCode(inviteCode.code)}\n'
           'Show this pass at the gate for entry.';
 
+      // Compute origin from the boundary widget for iOS share sheet
+      final Rect origin = sharePositionOrigin ?? (() {
+        final box = boundaryKey.currentContext?.findRenderObject() as RenderBox?;
+        if (box != null) {
+          final pos = box.localToGlobal(Offset.zero);
+          return pos & box.size;
+        }
+        final size = MediaQuery.sizeOf(context);
+        return Rect.fromLTWH(0, size.height / 2, size.width, 1);
+      })();
+
       await Share.shareXFiles(
         [XFile(file.path, mimeType: 'image/png')],
         text: shareText,
         subject: 'Filter Visitor Pass',
+        sharePositionOrigin: origin,
       );
       return true;
     } catch (e) {
@@ -115,16 +130,30 @@ class VisitorPassCard extends StatelessWidget {
 
   /// Shares the invitation as clean text/SMS.
   static Future<void> shareAsText({
+    required BuildContext context,
     required Invite invite,
     required InviteCode inviteCode,
     required EstateUser userData,
+    Rect? sharePositionOrigin,
   }) async {
     final text = buildSmsMessage(
       invite: invite,
       inviteCode: inviteCode,
       userData: userData,
     );
-    await Share.share(text, subject: 'Filter Visitor Access Code');
+
+    if (!context.mounted) return;
+
+    // Compute a fallback origin for the iOS share sheet
+    final size = MediaQuery.sizeOf(context);
+    final origin = sharePositionOrigin ??
+        Rect.fromLTWH(0, size.height / 2, size.width, 1);
+
+    await Share.share(
+      text,
+      subject: 'Filter Visitor Access Code',
+      sharePositionOrigin: origin,
+    );
   }
 
   /// Copies the raw or formatted code to the system clipboard.
@@ -538,7 +567,7 @@ class _FeatureChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: AppTextStyles.titleRegular.copyWith(color: Color(0xFF0D9488)),
+        style: AppTextStyles.subtitleRegular.copyWith(color: Color(0xFF0D9488)),
       ),
     );
   }
@@ -791,6 +820,7 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(12),
                           onTap: () => VisitorPassCard.shareAsText(
+                            context: context,
                             invite: widget.invite,
                             inviteCode: widget.inviteCode,
                             userData: widget.userData,

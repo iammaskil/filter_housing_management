@@ -84,7 +84,10 @@ class PaymentAccessControl {
     }
   }
 
-  static String getRestrictedTitle(bool isAutomated, bool isMember) {
+  static String getRestrictedTitle(bool isAutomated, bool isMember, {bool isRestrictedByPrincipal = false}) {
+    if (isRestrictedByPrincipal) {
+      return 'Access restricted';
+    }
     if (isAutomated) {
       return 'View-only mode';
     } else {
@@ -92,7 +95,10 @@ class PaymentAccessControl {
     }
   }
 
-  static String getRestrictedDetail(bool isAutomated, bool isMember) {
+  static String getRestrictedDetail(bool isAutomated, bool isMember, {bool isRestrictedByPrincipal = false}) {
+    if (isRestrictedByPrincipal) {
+      return 'You have been restricted by your principal.';
+    }
     if (isAutomated) {
       if (isMember) {
         return 'Your access is restricted because the principal has an outstanding balance.';
@@ -101,9 +107,9 @@ class PaymentAccessControl {
       }
     } else {
       if (isMember) {
-        return 'Your access has been restricted. Please contact your principal or the estate management.';
+        return 'Your access has been restricted by estate management.';
       } else {
-        return 'Contact the estate manager to restore access.';
+        return 'Your access has been restricted by estate management. Please contact management to restore access.';
       }
     }
   }

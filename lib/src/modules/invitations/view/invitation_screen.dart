@@ -5,6 +5,8 @@ import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
+import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:filter_housing_management_app/src/common/model/invite_code.dart';
@@ -116,7 +118,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       );
     }
 
-    return Container(
+    final entryWidget = Container(
       margin: margin,
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -141,6 +143,64 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
         ),
       ),
     );
+
+    return Dismissible(
+      key: ValueKey('invite_${item.invite.inviteId}'),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) => _confirmDeleteInvite(context, item.invite),
+      background: Container(
+        margin: margin,
+        decoration: BoxDecoration(
+          color: Colors.red.shade400,
+          borderRadius: borderRadius,
+        ),
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Delete Invite',
+              style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.delete_outline_rounded, color: Colors.white),
+          ],
+        ),
+      ),
+      child: entryWidget,
+    );
+  }
+
+  Future<bool> _confirmDeleteInvite(
+      BuildContext context, Invite invite) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => const ManagerActionConfirmDialog(
+        title: 'Delete Invitation',
+        subtitle: 'Remove this invitation?',
+        description:
+            'This will permanently delete the invitation and invalidate any access code that was generated. Your guest will no longer be able to use it.',
+        confirmText: 'Delete Invitation',
+        cancelText: 'Cancel',
+        isDelete: true,
+      ),
+    );
+
+    if (confirm != true) return false;
+
+    if (!context.mounted) return false;
+    final loader =
+        LoadingWidget.show(context, message: 'Deleting invitation...');
+    final ok = await ref
+        .read(invitationControllerProvider.notifier)
+        .deleteInvitation(context, invite.inviteId);
+    if (ok) {
+      await loader.showSuccess(message: 'Invitation deleted');
+    } else {
+      loader.dismiss();
+    }
+    return ok;
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
@@ -82,29 +83,6 @@ class AccessCardsScreen extends ConsumerWidget {
                                     const SizedBox(height: 12),
                                     _CardsSoldOutBanner(inventory: inv),
                                   ],
-                                ],
-                              );
-                            },
-                            loading: () => const SizedBox.shrink(),
-                            error: (_, __) => const SizedBox.shrink(),
-                          ),
-
-                          // ── Pending Approvals ──────────────────────
-                          pendingApprovalsAsync.when(
-                            data: (requests) {
-                              if (requests.isEmpty)
-                                return const SizedBox.shrink();
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const SizedBox(height: 24),
-                                  SectionLabel(
-                                    title: 'Pending Approvals',
-                                    badgeCount: requests.length,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  ...requests.map(
-                                      (r) => _PendingApprovalTile(request: r)),
                                 ],
                               );
                             },
@@ -197,7 +175,7 @@ class AccessCardsScreen extends ConsumerWidget {
                             error: (_, __) => const SizedBox.shrink(),
                           ),
 
-                          const SizedBox(height: 32),
+                          const SizedBox(height: 40),
                         ],
                       ),
                     ),
@@ -314,12 +292,10 @@ class _StatusChip extends StatelessWidget {
   final Color color;
   final String text;
   final double? dotSize;
-  final double fontSize;
 
   const _StatusChip({
     required this.color,
     required this.text,
-    this.fontSize = 9,
     this.dotSize,
   });
 
@@ -345,7 +321,7 @@ class _StatusChip extends StatelessWidget {
           ],
           Text(
             text,
-            style: AppTextStyles.titleRegular.copyWith(color: color),
+            style: AppTextStyles.subtitleRegular.copyWith(color: color),
           ),
         ],
       ),
@@ -615,63 +591,7 @@ class _GridPatternPainter extends CustomPainter {
   bool shouldRepaint(_GridPatternPainter oldDelegate) => false;
 }
 
-// ── Pending Approval Tile ──────────────────────────────────────────────────────
-
-class _PendingApprovalTile extends StatelessWidget {
-  final AccessCardRequest request;
-  const _PendingApprovalTile({required this.request});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppColors.radius),
-        border: Border.all(color: const Color(0xFFFEF3C7)),
-      ),
-      child: ListTile(
-        onTap: () => context.push('/card-detail', extra: {
-          'targetId': request.targetId,
-          'targetName': request.targetName,
-          'targetType': request.targetType,
-          'imageUrl': null,
-          'requestId': request.id,
-        }),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: Color(0xFFFEF3C7),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(Icons.pending_actions_rounded,
-              color: AppColors.statusPending, size: 20),
-        ),
-        title: Text(
-          request.targetName,
-          style: AppTextStyles.titleRegular,
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Text(
-            'Requesting access card approval',
-            style: AppTextStyles.subtitleRegular,
-          ),
-        ),
-        trailing: _StatusChip(
-          color: AppColors.statusPending,
-          text: 'Review',
-          fontSize: 9,
-        ),
-      ),
-    );
-  }
-}
-
 // ── Member Tile ────────────────────────────────────────────────────────────────
-
 class _MemberListTile extends ConsumerWidget {
   final EstateUser member;
   const _MemberListTile({required this.member});
@@ -680,11 +600,21 @@ class _MemberListTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activeCard = ref.watch(cardRequestForTargetProvider(member.uid));
 
+    // Look up this member's pending request; never blocks the tile.
+    final pending = ref
+        .watch(memberPendingRequestsProvider)
+        .value
+        ?.where((r) => r.targetId == member.uid)
+        .firstOrNull;
+    final isPending = pending != null;
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radius),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: isPending ? const Color(0xFFFEF3C7) : AppColors.border,
+        ),
       ),
       child: ListTile(
         onTap: () => context.push('/card-detail', extra: {
@@ -692,7 +622,7 @@ class _MemberListTile extends ConsumerWidget {
           'targetName': member.name,
           'targetType': 'member',
           'imageUrl': member.imageUrl,
-          'requestId': activeCard?.id,
+          'requestId': pending?.id ?? activeCard?.id,
         }),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: _Avatar(imageUrl: member.imageUrl, name: member.name),
@@ -700,19 +630,27 @@ class _MemberListTile extends ConsumerWidget {
           member.name,
           style: AppTextStyles.titleRegular.copyWith(letterSpacing: 0.5),
         ),
-        trailing: Container(
-          width: 32,
-          height: 32,
-          decoration:
-              BoxDecoration(shape: BoxShape.circle, color: AppColors.bgBase),
-          child: Icon(Icons.chevron_right_rounded,
-              color: AppColors.textMuted, size: 18),
-        ),
+        subtitle: isPending
+            ? Text('Requesting access card approval',
+                style: AppTextStyles.subtitleRegular)
+            : Text(
+                'Member',
+                style: AppTextStyles.subtitleRegular,
+              ),
+        trailing: isPending
+            ? _StatusChip(color: AppColors.statusPending, text: 'Review')
+            : Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle, color: AppColors.bgBase),
+                child: Icon(Icons.chevron_right_rounded,
+                    color: AppColors.textMuted, size: 18),
+              ),
       ),
     );
   }
 }
-
 // ── Dependent Tile ─────────────────────────────────────────────────────────────
 
 class _DependentListTile extends ConsumerWidget {
@@ -1093,17 +1031,6 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                   ),
                 ],
               ),
-              if (widget.inventory.announcementMessage.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.only(left: 26),
-                  child: Text(
-                    widget.inventory.announcementMessage,
-                    style: AppTextStyles.subtitleRegular
-                        .copyWith(color: Colors.grey.shade500, height: 1.4),
-                  ),
-                ),
-              ],
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,

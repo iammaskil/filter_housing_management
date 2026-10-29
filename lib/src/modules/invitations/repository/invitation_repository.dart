@@ -74,6 +74,31 @@ class InvitationRepository {
     }
   }
 
+  Future<Either<void, Failure>> deleteInvitation(String inviteId) async {
+    try {
+      await _db
+          .collection(FP.invitations(_eId))
+          .doc(inviteId)
+          .delete();
+      return const Left(null);
+    } on FirebaseException catch (e) {
+      return Right(Failure(message: e.message!));
+    }
+  }
+
+  /// Sets still_valid = false on every InviteCode linked to [inviteId].
+  Future<void> invalidateInviteCode(String inviteId) async {
+    try {
+      final snap = await _db
+          .collection(FP.inviteCodes(_eId))
+          .where('invite_id', isEqualTo: inviteId)
+          .get();
+      for (final doc in snap.docs) {
+        await doc.reference.update({'still_valid': false});
+      }
+    } catch (_) {}
+  }
+
   Future<Either<String, Failure>> createInviteCode(
       InviteCode inviteCode) async {
     try {
