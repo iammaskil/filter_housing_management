@@ -10,8 +10,12 @@ workflows:
     scripts:
       - name: Get Flutter packages
         script: flutter pub get
+      - name: Disable Swift Package Manager
+        script: flutter config --no-enable-swift-package-manager
       - name: Install pods
-        script: cd ios && pod install
+        script: |
+          cd ios
+          pod install
       - name: Build without signing
         script: flutter build ios --release --no-codesign
       - name: Package unsigned IPA
@@ -22,3 +26,10 @@ workflows:
           zip -r app-unsigned.ipa Payload
     artifacts:
       - build/ios/ipa/app-unsigned.ipa
+    publishing:
+      email:
+        recipients:
+          - daisinate@gmail.com 
+        notify:
+          success: true
+          failure: true
