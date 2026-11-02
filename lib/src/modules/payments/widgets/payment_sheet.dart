@@ -453,6 +453,7 @@ class PaymentProcessingStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
+      width: double.infinity,
       height: 260,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -505,6 +506,7 @@ class PaymentSuccessStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
+      width: double.infinity,
       height: 260,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
