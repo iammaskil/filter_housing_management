@@ -997,12 +997,13 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
   @override
   Widget build(BuildContext context) {
     final waitlistEntryAsync = ref.watch(myWaitlistEntryProvider);
-    final onWaitlist = waitlistEntryAsync.value != null;
+    final waitlistEntry = waitlistEntryAsync.value;
+    final onWaitlist = waitlistEntry != null;
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ── Main sold-out card ───────────────────────────────
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
@@ -1011,6 +1012,7 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
             border: Border.all(color: Colors.grey.shade200),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min, // <-- shrink-wrap
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -1032,43 +1034,73 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                 ],
               ),
               const SizedBox(height: 12),
+
+              // Button row: no vertical Expanded, horizontal Expanded per button
               SizedBox(
-                width: double.infinity,
                 height: 40,
-                child: onWaitlist
-                    ? OutlinedButton.icon(
-                        onPressed: () => _removeFromWaitlist(context),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showWaitlistSheet(
+                          context,
+                          initialCount: waitlistEntry?.cardsNeeded ?? 1,
+                          isEditing: onWaitlist,
+                        ),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.grey.shade600,
+                          foregroundColor: Colors.grey.shade700,
                           side: BorderSide(color: Colors.grey.shade300),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10)),
                           padding: EdgeInsets.zero,
                         ),
-                        icon: Icon(Icons.notifications_off_outlined,
-                            size: 15, color: Colors.grey.shade500),
-                        label: Text(
-                          'Remove interest (${waitlistEntryAsync.value!.cardsNeeded})',
-                          style: AppTextStyles.subtitleRegular,
+                        icon: Icon(
+                          onWaitlist
+                              ? Icons.edit_outlined
+                              : Icons.notifications_active_outlined,
+                          size: 15,
+                          color: Colors.grey.shade500,
                         ),
-                      )
-                    : TextButton.icon(
-                        onPressed: () => _showWaitlistSheet(context),
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.grey.shade700,
-                          padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: Icon(Icons.notifications_active_outlined,
-                            size: 15, color: Colors.grey.shade500),
                         label: Text(
-                          'Notify me when available',
+                          onWaitlist
+                              ? 'Edit interest (${waitlistEntry!.cardsNeeded})'
+                              : 'Notify me when available',
                           style: AppTextStyles.subtitleRegular,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                    ),
+                    if (onWaitlist) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _removeFromWaitlist(context),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.grey.shade700,
+                            side: BorderSide(color: Colors.grey.shade300),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                            padding: EdgeInsets.zero,
+                          ),
+                          icon: Icon(
+                            Icons.remove_circle_outline_rounded,
+                            size: 15,
+                            color: Colors.grey.shade500,
+                          ),
+                          label: Text(
+                            'Remove interest',
+                            style: AppTextStyles.subtitleRegular,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              // Queue position indicator
+
               if (onWaitlist) ...[
                 const SizedBox(height: 8),
                 Builder(builder: (_) {
@@ -1091,12 +1123,20 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
     );
   }
 
-  void _showWaitlistSheet(BuildContext context) {
-    showModalBottomSheet(
+  Future<void> _showWaitlistSheet(
+    BuildContext context, {
+    required int initialCount,
+    required bool isEditing,
+  }) async {
+    final existingCount = initialCount.clamp(1, 10);
+
+    await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _WaitlistBottomSheet(
+        initialCount: existingCount,
+        submitLabel: isEditing ? 'Update Interest' : 'Register Interest',
         onSubmit: (count) async {
           final repo = ref.read(accessCardsRepositoryProvider);
           await repo.submitWaitlistRequest(cardsNeeded: count);
@@ -1106,7 +1146,22 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
     );
   }
 
-  void _removeFromWaitlist(BuildContext context) async {
+  Future<void> _removeFromWaitlist(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => ManagerActionConfirmDialog(
+        title: 'Cancel Waitlist',
+        subtitle: 'Remove your interest?',
+        description:
+            'This will remove your place from the waitlist. You can re-register later, but you will be placed at the back of the queue.',
+        confirmText: 'Remove',
+        cancelText: 'Keep My Place',
+        isDelete: true,
+      ),
+    );
+
+    if (confirm != true) return;
+
     final repo = ref.read(accessCardsRepositoryProvider);
     await repo.removeWaitlistRequest();
   }
@@ -1114,16 +1169,30 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
 
 /// Bottom sheet for registering interest in cards when sold out.
 class _WaitlistBottomSheet extends StatefulWidget {
+  final int initialCount;
+  final String submitLabel;
   final Future<void> Function(int count) onSubmit;
-  const _WaitlistBottomSheet({required this.onSubmit});
+
+  const _WaitlistBottomSheet({
+    required this.initialCount,
+    required this.submitLabel,
+    required this.onSubmit,
+  });
 
   @override
   State<_WaitlistBottomSheet> createState() => _WaitlistBottomSheetState();
 }
 
 class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
-  int _count = 1;
+  late int _count;
+
   bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _count = widget.initialCount.clamp(1, 10);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1153,8 +1222,9 @@ class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2)),
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -1162,7 +1232,7 @@ class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
                   style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf)),
               const SizedBox(height: 6),
               Text(
-                'Let management know how many cards you need. You\'ll be notified when cards become available.',
+                'Let management know how many cards you need. You’ll be notified when cards become available.',
                 style: AppTextStyles.subtitleRegular
                     .copyWith(color: Colors.grey.shade600, height: 1.4),
               ),
@@ -1200,7 +1270,7 @@ class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
               ),
               const SizedBox(height: 24),
               AppButton.solid(
-                text: 'Register Interest',
+                text: widget.submitLabel,
                 isLoading: _submitting,
                 onPressed: _submitting
                     ? null

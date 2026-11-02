@@ -890,19 +890,34 @@ class AccessCardsRepository {
   }
 
   /// Registers (or updates) the current resident's interest in cards when sold out.
+  /// IMPORTANT: preserves the original queue position when editing an existing entry.
   Future<void> submitWaitlistRequest({required int cardsNeeded}) async {
     final user = _currentUser;
     if (user == null) throw Exception('User not logged in');
+
     final docId = '${user.estateId}_${user.uid}';
+    final ref = _db.collection(FP.cardWaitlist(_eId)).doc(docId);
+
+    final existing = await ref.get();
+    DateTime createdAt = DateTime.now();
+
+    if (existing.exists && existing.data() != null) {
+      final raw = existing.data()!['created_at'];
+      if (raw is Timestamp) {
+        createdAt = raw.toDate();
+      }
+    }
+
     final entry = CardWaitlistEntry(
       id: docId,
       estateId: user.estateId,
       residentId: user.uid,
       residentName: user.name,
       cardsNeeded: cardsNeeded,
-      createdAt: DateTime.now(),
+      createdAt: createdAt,
     );
-    await _db.collection(FP.cardWaitlist(_eId)).doc(docId).set(entry.toMap());
+
+    await ref.set(entry.toMap());
   }
 
   /// Removes the current resident's waitlist entry.

@@ -155,8 +155,8 @@ class AppButton extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(
         minHeight: height,
-        minWidth: width != null && width != double.infinity ? width! : 0.0,
-        maxWidth: width ?? double.infinity,
+        minWidth: width != null && width != double.infinity ? width! : double.infinity,
+        maxWidth: double.infinity,
       ),
       child: buttonWidget,
     );
