@@ -21,6 +21,7 @@ class UserBubble extends StatelessWidget {
   final void Function(String messageId)? onReplyTap;
   final VoidCallback? onCancelUpload;
   final double? uploadProgress;
+  final String? uploadSizeText;
 
   const UserBubble({
     super.key,
@@ -33,6 +34,7 @@ class UserBubble extends StatelessWidget {
     this.onReplyTap,
     this.onCancelUpload,
     this.uploadProgress,
+    this.uploadSizeText,
   });
 
   @override
@@ -130,6 +132,7 @@ class UserBubble extends StatelessWidget {
                                             .any((u) => !u.startsWith('http'))),
                                 uploadProgress: uploadProgress,
                                 onCancelUpload: onCancelUpload,
+                                uploadSizeText: uploadSizeText,
                                 loadingColor:
                                     Colors.white.withValues(alpha: 0.14),
                               ),

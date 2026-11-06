@@ -159,10 +159,10 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                       builder: (context, constraints) {
                         final tp = TextPainter(
                           text: TextSpan(
-                            text: notification.details,
+                            text: notification.details.trim(),
                             style: detailsStyle,
                           ),
-                          maxLines: 2,
+                          maxLines: 6,
                           textDirection: TextDirection.ltr,
                         )..layout(maxWidth: constraints.maxWidth);
                         final bool hasOverflow = tp.didExceedMaxLines;

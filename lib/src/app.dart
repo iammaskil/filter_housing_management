@@ -8,6 +8,7 @@ import 'package:sizer/sizer.dart';
 import 'common/theme/theme_data.dart';
 import 'common/widgets/app_lock_guard.dart';
 import 'common/widgets/maintenance_guard.dart';
+import 'utils/internet_snackbar.dart';
 
 class FilterResidentApp extends ConsumerStatefulWidget {
   const FilterResidentApp({super.key});
@@ -52,7 +53,9 @@ class _FilterResidentAppState extends ConsumerState<FilterResidentApp> {
               child: AppLifecycleObserver(
                 child: MaintenanceGuard(
                   child: LockGuard(
-                    child: child!,
+                    child: NetworkOverlayWidget(
+                      child: child!,
+                    ),
                   ),
                 ),
               ),

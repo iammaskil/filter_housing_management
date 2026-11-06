@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/services/typing_indicator_service.dart';
 
@@ -25,11 +26,149 @@ class _TypingRoleColors {
   }
 }
 
+/// Opacity of the gradient fill behind the icon / dots. Tweak to taste.
+const double _kFillAlpha = 0.22;
+
+/// Draws a translucent linear-gradient fill + a linear-gradient stroke.
+/// Fully rounded (circle for square sizes, pill for wide sizes).
+/// One color => same color on both ends of the gradient.
+class _GradientOutlinePainter extends CustomPainter {
+  final List<Color> colors;
+  final double fillAlpha;
+  final double strokeAlpha;
+  final double strokeWidth;
+
+  const _GradientOutlinePainter({
+    required this.colors,
+    required this.strokeWidth,
+    this.fillAlpha = _kFillAlpha,
+    this.strokeAlpha = 1.0,
+  });
+
+  Shader _shader(List<Color> c, Rect rect) {
+    final stops = c.length == 1 ? [c.first, c.first] : c;
+    return LinearGradient(
+      colors: stops,
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ).createShader(rect);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shapeRect = rect.deflate(strokeWidth / 2);
+    final rrect = RRect.fromRectAndRadius(
+      shapeRect,
+      Radius.circular(shapeRect.shortestSide / 2),
+    );
+
+    // Translucent gradient fill
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..shader = _shader(
+          colors.map((c) => c.withValues(alpha: fillAlpha)).toList(),
+          rect,
+        ),
+    );
+
+    // Gradient stroke
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..shader = _shader(
+          colors.map((c) => c.withValues(alpha: strokeAlpha)).toList(),
+          rect,
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GradientOutlinePainter old) =>
+      !listEquals(old.colors, colors) ||
+      old.fillAlpha != fillAlpha ||
+      old.strokeAlpha != strokeAlpha ||
+      old.strokeWidth != strokeWidth;
+}
+
+/// Mic / typing icon. Single role => solid color, multi-role => gradient.
+class _RoleIcon extends StatelessWidget {
+  final bool hasRecording;
+  final List<Color> colors;
+  final double size;
+
+  const _RoleIcon({
+    required this.hasRecording,
+    required this.colors,
+    required this.size,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = hasRecording ? Icons.mic_rounded : Icons.edit_note_rounded;
+
+    if (colors.length == 1) {
+      return Icon(icon, size: size, color: colors.first);
+    }
+
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (bounds) => LinearGradient(
+        colors: colors,
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ).createShader(bounds),
+      child: Icon(icon, size: size, color: Colors.white),
+    );
+  }
+}
+
+/// Circular badge: gradient stroke + translucent gradient fill + centered icon.
+class _GradientIconBadge extends StatelessWidget {
+  final bool hasRecording;
+  final List<Color> colors;
+  final double size;
+  final double iconSize;
+  final double strokeWidth;
+
+  const _GradientIconBadge({
+    required this.hasRecording,
+    required this.colors,
+    required this.size,
+    required this.iconSize,
+    this.strokeWidth = 1.5,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _GradientOutlinePainter(
+          colors: colors,
+          strokeWidth: strokeWidth,
+        ),
+        child: Center(
+          child: _RoleIcon(
+            hasRecording: hasRecording,
+            colors: colors,
+            size: iconSize,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Compact, elegant typing/recording indicator pill for chat screens.
 /// Features:
 /// - Compact container (no text).
 /// - Icon (mic for recording, edit/typing for typing).
-/// - Tiny stroke/ring colored by role (or gradient for multi-role).
+/// - Gradient stroke + translucent gradient fill (multi-role => multi-color).
 /// - Live swiggling/pulsing dot.
 class TypingChatPill extends StatefulWidget {
   final List<TypingParticipant> participants;
@@ -75,95 +214,31 @@ class _TypingChatPillState extends State<TypingChatPill>
     final hasRecording = widget.participants.hasRecording;
     final colors = _TypingRoleColors.resolveColors(widget.participants);
     final isMultiRole = colors.length > 1;
-    final primaryColor = colors.first;
-
-    final gradient = LinearGradient(
-      colors: colors,
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    );
-
-    final iconWidget = Icon(
-      hasRecording ? Icons.mic_rounded : Icons.edit_note_rounded,
-      size: 13,
-      color: Colors.white,
-    );
 
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Container(
-          padding: const EdgeInsets.all(1.0),
-          decoration: BoxDecoration(
-            gradient: isMultiRole
-                ? gradient
-                : LinearGradient(
-                    colors: [
-                      primaryColor.withValues(alpha: 0.35),
-                      primaryColor.withValues(alpha: 0.2),
-                    ],
-                  ),
-            borderRadius: BorderRadius.circular(20),
+        child: CustomPaint(
+          painter: _GradientOutlinePainter(
+            colors: colors,
+            strokeWidth: 1.0,
+            fillAlpha: widget.isDark ? _kFillAlpha : _kFillAlpha * 0.6,
+            strokeAlpha: isMultiRole ? 1.0 : 0.35,
           ),
           child: Container(
             constraints: const BoxConstraints(minHeight: 28),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: widget.isDark
-                  ? Colors.white.withValues(alpha: 0.1)
-                  : Colors.white,
-              borderRadius: BorderRadius.circular(19),
-            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 ScaleTransition(
                   scale: _pulseAnim,
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    padding: const EdgeInsets.all(1.5),
-                    decoration: isMultiRole
-                        ? BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: gradient,
-                          )
-                        : BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: primaryColor, width: 1.5),
-                          ),
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: isMultiRole
-                          ? BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: colors
-                                    .map((c) => c.withValues(alpha: 0.12))
-                                    .toList(),
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                            )
-                          : BoxDecoration(
-                              color: primaryColor.withValues(alpha: 0.12),
-                              shape: BoxShape.circle,
-                            ),
-                      child: isMultiRole
-                          ? ShaderMask(
-                              shaderCallback: (bounds) =>
-                                  gradient.createShader(bounds),
-                              child: iconWidget,
-                            )
-                          : Icon(
-                              hasRecording
-                                  ? Icons.mic_rounded
-                                  : Icons.edit_note_rounded,
-                              size: 13,
-                              color: primaryColor,
-                            ),
-                    ),
+                  child: _GradientIconBadge(
+                    hasRecording: hasRecording,
+                    colors: colors,
+                    size: 22,
+                    iconSize: 13,
                   ),
                 ),
                 const SizedBox(width: 6),

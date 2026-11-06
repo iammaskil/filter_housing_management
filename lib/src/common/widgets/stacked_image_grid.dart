@@ -12,6 +12,7 @@ class StackedImageGrid extends StatelessWidget {
   final bool isUploading;
   final double? uploadProgress;
   final VoidCallback? onCancelUpload;
+  final String? uploadSizeText;
   final Color loadingColor;
   final double? width;
   final double? height;
@@ -25,6 +26,7 @@ class StackedImageGrid extends StatelessWidget {
     this.isUploading = false,
     this.uploadProgress,
     this.onCancelUpload,
+    this.uploadSizeText,
     this.loadingColor = const Color(0xFFDDE1E9),
     this.width,
     this.height,
@@ -99,36 +101,60 @@ class StackedImageGrid extends StatelessWidget {
   }
 
   Widget _buildCancelLoader() {
-    return GestureDetector(
-      onTap: onCancelUpload,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.62),
-          shape: BoxShape.circle,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        GestureDetector(
+          onTap: onCancelUpload,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.62),
+              shape: BoxShape.circle,
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                    value: uploadProgress,
+                  ),
+                ),
+                const Icon(
+                  Icons.close_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
         ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            SizedBox(
-              width: 36,
-              height: 36,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                value: uploadProgress,
+        if (uploadSizeText != null && uploadSizeText!.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              uploadSizeText!,
+              style: AppTextStyles.titleRegular.copyWith(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
               ),
             ),
-            const Icon(
-              Icons.close_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-          ],
-        ),
-      ),
+          ),
+        ],
+      ],
     );
   }
 

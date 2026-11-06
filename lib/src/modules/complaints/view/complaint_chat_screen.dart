@@ -57,6 +57,7 @@ class _PendingUploadItem {
   final ComplaintConversation conversation;
   final List<UploadTask> uploadTasks;
   double progress;
+  String? sizeText;
 
   _PendingUploadItem({
     required this.conversation,
@@ -380,8 +381,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         final totalSize = totalBytes.fold<int>(0, (a, b) => a + b);
         if (totalSize > 0) {
           final prog = (totalUploaded / totalSize).clamp(0.0, 1.0);
+          final uploadedMb = (totalUploaded / (1024 * 1024)).toStringAsFixed(1);
+          final totalMb = (totalSize / (1024 * 1024)).toStringAsFixed(1);
           setState(() {
             _pendingUploads[messageId]?.progress = prog;
+            _pendingUploads[messageId]?.sizeText = '$uploadedMb / $totalMb MB';
           });
         }
       });
@@ -526,17 +530,50 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   Future<void> _manuallyCloseTicket(String estateId, String complaintId) async {
     if (widget.complaint.status == StatusType.pendingApproval ||
         widget.complaint.status == StatusType.pendingSignoff) {
-      showInfoSnack(
+      await showDialog(
         context: context,
-        message:
-            'Cannot close ticket while pending approval or sign-off. Please review and resolve the pending items first.',
+        builder: (context) => const ManagerActionConfirmDialog(
+          title: 'Pending Resolution',
+          subtitle: 'Cannot close ticket yet',
+          description:
+              'Cannot close ticket while pending approval or sign-off. Please review and resolve the pending items first.',
+          confirmText: 'Understood',
+          cancelText: '',
+          iconData: Icons.lock_clock_rounded,
+        ),
+      );
+      return;
+    }
+
+    final isAssigned = (widget.complaint.assignedTechnicianId != null &&
+            widget.complaint.assignedTechnicianId!.isNotEmpty) ||
+        widget.complaint.status == StatusType.assigned ||
+        widget.complaint.status == StatusType.inProgress ||
+        widget.complaint.status == StatusType.assessment;
+
+    if (isAssigned) {
+      final techName = widget.complaint.assignedTechnicianName?.isNotEmpty == true
+          ? ' (${widget.complaint.assignedTechnicianName})'
+          : '';
+      await showDialog(
+        context: context,
+        builder: (context) => ManagerActionConfirmDialog(
+          title: 'Ticket In Progress',
+          subtitle: 'Cannot close an assigned complaint',
+          description:
+              'A technician has already been assigned to this ticket$techName. '
+              'Assigned complaints cannot be closed by residents. If you no longer require assistance, please message management in this chat.',
+          confirmText: 'Understood',
+          cancelText: '',
+          iconData: Icons.engineering_rounded,
+        ),
       );
       return;
     }
 
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => ManagerActionConfirmDialog(
+      builder: (context) => const ManagerActionConfirmDialog(
         title: 'Close Ticket',
         subtitle: 'Are you sure you want to close this ticket?',
         description:
@@ -2303,6 +2340,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             isFirstInGroup: isFirstInGroup,
             isLastInGroup: isLastInGroup,
             uploadProgress: pendingItem?.progress,
+            uploadSizeText: pendingItem?.sizeText,
             onCancelUpload: pendingItem != null
                 ? () => _cancelPendingUpload(msg.id)
                 : null,

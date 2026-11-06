@@ -138,19 +138,21 @@ class _ManagerActionConfirmDialogState
                     // ── Actions ─────────────────────────────────────────
                     Row(
                       children: [
-                        Expanded(
-                          child: AppButton.outline(
-                            text: widget.cancelText,
-                            textColor: Colors.grey.shade700,
-                            borderColor: Colors.grey.shade300,
-                            onPressed: _isLoading
-                                ? null
-                                : () => Navigator.pop(context, false),
+                        if (widget.cancelText.isNotEmpty) ...[
+                          Expanded(
+                            child: AppButton.outline(
+                              text: widget.cancelText,
+                              textColor: Colors.grey.shade700,
+                              borderColor: Colors.grey.shade300,
+                              onPressed: _isLoading
+                                  ? null
+                                  : () => Navigator.pop(context, false),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
+                          const SizedBox(width: 12),
+                        ],
                         Expanded(
-                          flex: 2,
+                          flex: widget.cancelText.isNotEmpty ? 2 : 1,
                           child: AppButton.solid(
                             text: widget.confirmText,
                             backgroundColor: resolvedConfirmBtnColor,
