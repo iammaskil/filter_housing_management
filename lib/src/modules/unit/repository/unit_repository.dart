@@ -1,3 +1,4 @@
+
 // ignore_for_file: avoid_print
 // ══════════════════════════════════════════════════════════════════════════════
 // MY UNIT FEATURE — COMMENTED OUT
@@ -12,6 +13,7 @@ import 'package:filter_housing_management_app/src/common/model/notifications_mod
 import 'package:filter_housing_management_app/src/common/model/unit_invite.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/repository/push_notification_repository.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -65,6 +67,7 @@ class UnitRepository {
     required NotificationType notificationType,
     required String estateId,
     WriteBatch? batch,
+    Transaction? tx,
   }) {
     final notification = NotificationModel(
       id: 'unit_$notificationId',
@@ -77,7 +80,10 @@ class UnitRepository {
       targetUid: [targetUid],
       source: 'estate',
     );
-    if (batch != null) {
+    if (tx != null) {
+      tx.set(
+          _notificationsCollection.doc(notificationId), notification.toMap());
+    } else if (batch != null) {
       batch.set(
           _notificationsCollection.doc(notificationId), notification.toMap());
     } else {
@@ -161,9 +167,7 @@ class UnitRepository {
     final principalPaymentDoc =
         await _billingCollection.doc('${principalId}_dues').get();
 
-    final batch = _db.batch();
-
-    // 1. Update member's user record
+    // 1. Prepare member's user record update
     final memberUpdate = <String, dynamic>{
       'principal_resident_id': principalId,
       'linked_principal_id': principalId,
@@ -173,74 +177,75 @@ class UnitRepository {
     };
 
     // Store original due date before migration — only on FIRST join.
-    final currentPaymentDoc = await _billingCollection.doc('${memberId}_dues').get();
+    final currentPaymentDoc =
+        await _billingCollection.doc('${memberId}_dues').get();
     final existingOriginalDueDate = memberData['original_due_date'];
 
     if (currentPaymentDoc.exists) {
       final currentPaymentData = currentPaymentDoc.data()!;
-
-      // Only store original_due_date if not already set (first-time join)
       if (existingOriginalDueDate == null) {
         memberUpdate['original_due_date'] = currentPaymentData['next_due_date'];
       }
-
-      // Migrate due date to principal's due date if principal has payment data
-      if (principalPaymentDoc.exists) {
-        final principalPaymentData = principalPaymentDoc.data()!;
-        batch.update(_billingCollection.doc('${memberId}_dues'), {
-          'next_due_date': principalPaymentData['next_due_date'],
-          'current_cycle_start_date':
-              principalPaymentData['current_cycle_start_date'],
-        });
-      }
     }
 
-    batch.update(_usersCollection.doc(memberId), memberUpdate);
-
-    // 2. Add member to principal's unitMembers array
-    batch.update(_usersCollection.doc(principalId), {
-      'unit_members': FieldValue.arrayUnion([memberId]),
-      'unit_size': FieldValue.increment(1),
-    });
-
-    // Unblock any 'no_longer_in_unit' blocks on member's cards
+    // Query member's cards before transaction
     final memberCardsQuery = await _db
         .collection(FP.cardRequests(_eId))
         .where('principal_resident_id', isEqualTo: principalId)
         .where('target_id', isEqualTo: memberId)
         .get();
 
-    for (final cardDoc in memberCardsQuery.docs) {
-      final cardData = cardDoc.data();
-      final cardRequest = AccessCardRequest.fromMap(cardData);
-      final updatedBlockReasons =
-          Map<String, int>.from(cardRequest.blockReasons);
-      updatedBlockReasons.remove('no_longer_in_unit');
-
-      // If no other blocks remain and card is issued, reactivate it
-      final shouldReactivate = updatedBlockReasons.isEmpty &&
-          cardRequest.status == CardRequestStatus.issued &&
-          !cardRequest.isBlacklisted;
-
-      batch.update(cardDoc.reference, {
-        'block_reasons': updatedBlockReasons,
-        if (shouldReactivate) 'is_active': true,
-      });
-    }
-
-    // 3. Create Notification for Member
     final notifId = 'unit_accepted_$memberId';
-    createNotification(
-      notificationId: notifId,
-      title: 'Unit Accepted',
-      details: '${principal.name} has accepted you into their unit.',
-      notificationType: NotificationType.resident,
-      targetUid: memberId,
-      estateId: principal.estateId,
-      batch: batch,
-    );
 
-    await batch.commit();
+    await SafeFirestore.write(_db, (tx) async {
+      // 1. Update billing if dues exist
+      if (currentPaymentDoc.exists && principalPaymentDoc.exists) {
+        final principalPaymentData = principalPaymentDoc.data()!;
+        tx.update(_billingCollection.doc('${memberId}_dues'), {
+          'next_due_date': principalPaymentData['next_due_date'],
+          'current_cycle_start_date':
+              principalPaymentData['current_cycle_start_date'],
+        });
+      }
+
+      // 2. Update member user doc
+      tx.update(_usersCollection.doc(memberId), memberUpdate);
+
+      // 3. Add member to principal's unitMembers array
+      tx.update(_usersCollection.doc(principalId), {
+        'unit_members': FieldValue.arrayUnion([memberId]),
+        'unit_size': FieldValue.increment(1),
+      });
+
+      // 4. Unblock any 'no_longer_in_unit' blocks on member's cards
+      for (final cardDoc in memberCardsQuery.docs) {
+        final cardData = cardDoc.data();
+        final cardRequest = AccessCardRequest.fromMap(cardData);
+        final updatedBlockReasons =
+            Map<String, int>.from(cardRequest.blockReasons);
+        updatedBlockReasons.remove('no_longer_in_unit');
+
+        final shouldReactivate = updatedBlockReasons.isEmpty &&
+            cardRequest.status == CardRequestStatus.issued &&
+            !cardRequest.isBlacklisted;
+
+        tx.update(cardDoc.reference, {
+          'block_reasons': updatedBlockReasons,
+          if (shouldReactivate) 'is_active': true,
+        });
+      }
+
+      // 5. Create Notification for Member
+      createNotification(
+        notificationId: notifId,
+        title: 'Unit Accepted',
+        details: '${principal.name} has accepted you into their unit.',
+        notificationType: NotificationType.resident,
+        targetUid: memberId,
+        estateId: principal.estateId,
+        tx: tx,
+      );
+    });
 
     // 4. Send push notification to the member
     sendPushNotification(
@@ -294,77 +299,74 @@ class UnitRepository {
     final principalPaymentDoc =
         await _billingCollection.doc('${principalId}_dues').get();
 
-    final batch = _db.batch();
-
-    // 1. Update invite status
-    batch.update(_invitesCollection.doc(inviteId), {
-      'status': 'accepted',
-      'resolved_at': now,
-    });
-
-    // 2. Update sub-tenant's user record
+    // Prepare sub-tenant's user record
     final subTenantUpdate = <String, dynamic>{
       'principal_resident_id': principalId,
       'unit_join_date': now,
       'unit_invite_status': 'accepted',
     };
 
-    // Store original due date before migration — only on FIRST join.
-    // On rejoin after leaving, original_due_date already holds the real
-    // original value, so we must NOT overwrite it.
-    final currentPaymentDoc = await _billingCollection.doc('${userId}_dues').get();
+    final currentPaymentDoc =
+        await _billingCollection.doc('${userId}_dues').get();
     final userDoc = await _usersCollection.doc(userId).get();
     final existingOriginalDueDate = userDoc.data()?['original_due_date'];
 
     if (currentPaymentDoc.exists) {
       final currentPaymentData = currentPaymentDoc.data()!;
-
-      // Only store original_due_date if not already set (first-time join)
       if (existingOriginalDueDate == null) {
         subTenantUpdate['original_due_date'] =
             currentPaymentData['next_due_date'];
       }
+    }
 
-      // Migrate due date to principal's due date if principal has payment data
-      if (principalPaymentDoc.exists) {
+    final notifId = 'unit_invite_accepted_$inviteId';
+
+    await SafeFirestore.write(_db, (tx) async {
+      // 1. Update invite status
+      tx.update(_invitesCollection.doc(inviteId), {
+        'status': 'accepted',
+        'resolved_at': now,
+      });
+
+      // 2. Update sub-tenant dues if principal has payment data
+      if (currentPaymentDoc.exists && principalPaymentDoc.exists) {
         final principalPaymentData = principalPaymentDoc.data()!;
-        batch.update(_billingCollection.doc('${userId}_dues'), {
+        tx.update(_billingCollection.doc('${userId}_dues'), {
           'next_due_date': principalPaymentData['next_due_date'],
           'current_cycle_start_date':
               principalPaymentData['current_cycle_start_date'],
         });
       }
-    }
 
-    batch.update(_usersCollection.doc(userId), subTenantUpdate);
+      // 3. Update sub-tenant user record
+      tx.update(_usersCollection.doc(userId), subTenantUpdate);
 
-    // 3. Add sub-tenant to principal's unitMembers array
-    batch.update(_usersCollection.doc(principalId), {
-      'unit_members': FieldValue.arrayUnion([userId]),
-      'unit_size': FieldValue.increment(1),
+      // 4. Add sub-tenant to principal's unitMembers array
+      tx.update(_usersCollection.doc(principalId), {
+        'unit_members': FieldValue.arrayUnion([userId]),
+        'unit_size': FieldValue.increment(1),
+      });
+
+      // 5. Create Notification for Principal
+      createNotification(
+        notificationId: notifId,
+        title: 'Unit Invite Accepted',
+        details: '${user.name} has accepted your invite to join your unit.',
+        notificationType: NotificationType.resident,
+        targetUid: principalId,
+        estateId: user.estateId,
+        tx: tx,
+      );
     });
 
-    // 4. Create Notification for Principal
-    createNotification(
-      notificationId: 'unit_invite_accepted_$inviteId',
-      title: 'Unit Invite Accepted',
-      details: '${user.name} has accepted your invite to join your unit.',
-      notificationType: NotificationType.resident,
-      targetUid: principalId,
-      estateId: user.estateId,
-      batch: batch,
-    );
-
-    //5. Send push notification to invited resident
+    // Send push notification to invited resident
     sendPushNotification(
       principalId,
       user,
-      'unit_invite_accepted_$inviteId',
+      notifId,
       'Unit Invite Accepted',
       '${user.name} has accepted your invite to join your unit.',
     );
-
-    await batch.commit();
   }
 
   /// Legacy method: Declines an old unit invite.
@@ -380,34 +382,34 @@ class UnitRepository {
       throw Exception('This invite is not for you');
     }
 
-    final batch = _db.batch();
-
-    batch.update(_invitesCollection.doc(inviteId), {
-      'status': 'declined',
-      'resolved_at': DateTime.now(),
-    });
-
-    batch.update(_usersCollection.doc(userId), {
-      'unit_invite_status': 'none',
-    });
-
-    // Create Notification for Principal
     final user = _currentUser;
+    final notifId = 'unit_invite_declined_$inviteId';
+
+    await SafeFirestore.write(_db, (tx) async {
+      tx.update(_invitesCollection.doc(inviteId), {
+        'status': 'declined',
+        'resolved_at': DateTime.now(),
+      });
+
+      tx.update(_usersCollection.doc(userId), {
+        'unit_invite_status': 'none',
+      });
+
+      // Create Notification for Principal
+      if (user != null) {
+        createNotification(
+          notificationId: notifId,
+          title: 'Unit Invite Declined',
+          details: '${user.name} has declined your invite to join your unit.',
+          notificationType: NotificationType.resident,
+          targetUid: invite.principalResidentId,
+          estateId: user.estateId,
+          tx: tx,
+        );
+      }
+    });
+
     if (user != null) {
-      final notifId = 'unit_invite_declined_$inviteId';
-      createNotification(
-        notificationId: notifId,
-        title: 'Unit Invite Declined',
-        details: '${user.name} has declined your invite to join your unit.',
-        notificationType: NotificationType.resident,
-        targetUid: invite.principalResidentId,
-        estateId: user.estateId,
-        batch: batch,
-      );
-
-      await batch.commit();
-
-      // Send push notification to principal
       sendPushNotification(
         invite.principalResidentId,
         user,
@@ -415,8 +417,6 @@ class UnitRepository {
         'Unit Invite Declined',
         '${user.name} has declined your invite to join your unit.',
       );
-    } else {
-      await batch.commit();
     }
   }
 
@@ -433,18 +433,16 @@ class UnitRepository {
       throw Exception('Only the principal can cancel this invite');
     }
 
-    final batch = _db.batch();
+    await SafeFirestore.write(_db, (tx) async {
+      tx.update(_invitesCollection.doc(inviteId), {
+        'status': 'cancelled',
+        'resolved_at': DateTime.now(),
+      });
 
-    batch.update(_invitesCollection.doc(inviteId), {
-      'status': 'cancelled',
-      'resolved_at': DateTime.now(),
+      tx.update(_usersCollection.doc(invite.invitedResidentId), {
+        'unit_invite_status': 'none',
+      });
     });
-
-    batch.update(_usersCollection.doc(invite.invitedResidentId), {
-      'unit_invite_status': 'none',
-    });
-
-    await batch.commit();
   }
 
   // ── Unit Membership Operations ──
@@ -466,24 +464,11 @@ class UnitRepository {
       throw Exception('This resident is not in your unit');
     }
 
-    final batch = _db.batch();
+    // Notify the removed resident
+    final principalName = _currentUser?.name ?? 'Your Principal';
+    final notifId = 'removed_from_unit_$residentId';
 
-    // Remove from principal's unitMembers
-    batch.update(_usersCollection.doc(userId), {
-      'unit_members': FieldValue.arrayRemove([residentId]),
-      'unit_size': FieldValue.increment(-1),
-    });
-
-    // Clear sub-tenant's unit fields but keep linked_principal_id so principal can re-accept
-    batch.update(_usersCollection.doc(residentId), {
-      'principal_resident_id': null,
-      'linked_principal_id': userId,
-      'unit_join_date': null,
-      'unit_invite_status': 'pending',
-      'restricted_by_principal': false,
-    });
-
-    // Block member's active cards with 'no_longer_in_unit' reason
+    // Block member's active cards query
     final memberCardsQuery = await _db
         .collection(FP.cardRequests(_eId))
         .where('principal_resident_id', isEqualTo: userId)
@@ -492,43 +477,55 @@ class UnitRepository {
         .where('is_active', isEqualTo: true)
         .get();
 
-    for (final cardDoc in memberCardsQuery.docs) {
-      final cardData = cardDoc.data();
-      final cardRequest = AccessCardRequest.fromMap(cardData);
-      final updatedBlockReasons =
-          Map<String, int>.from(cardRequest.blockReasons);
-      updatedBlockReasons['no_longer_in_unit'] =
-          BlockReasonPriority.noLongerInUnit;
-
-      batch.update(cardDoc.reference, {
-        'block_reasons': updatedBlockReasons,
-        'is_active': false,
+    await SafeFirestore.write(_db, (tx) async {
+      // Remove from principal's unitMembers
+      tx.update(_usersCollection.doc(userId), {
+        'unit_members': FieldValue.arrayRemove([residentId]),
+        'unit_size': FieldValue.increment(-1),
       });
-    }
 
-    await batch.commit();
+      // Clear sub-tenant's unit fields but keep linked_principal_id so principal can re-accept
+      tx.update(_usersCollection.doc(residentId), {
+        'principal_resident_id': null,
+        'linked_principal_id': userId,
+        'unit_join_date': null,
+        'unit_invite_status': 'pending',
+        'restricted_by_principal': false,
+      });
 
-    // Notify the removed resident
-    final principalName = _currentUser?.name ?? 'Your Principal';
+      for (final cardDoc in memberCardsQuery.docs) {
+        final cardData = cardDoc.data();
+        final cardRequest = AccessCardRequest.fromMap(cardData);
+        final updatedBlockReasons =
+            Map<String, int>.from(cardRequest.blockReasons);
+        updatedBlockReasons['no_longer_in_unit'] =
+            BlockReasonPriority.noLongerInUnit;
 
-    // Create notification separately
-    createNotification(
-      notificationId: 'removed_from_unit_$residentId',
-      title: 'Removed from Unit',
-      details:
-          'You have been removed from $principalName\'s billing unit. Your access cards have been deactivated.',
-      notificationType: NotificationType.resident,
-      targetUid: residentId,
-      estateId: memberData['estate_id'],
-      batch: null,
-    );
+        tx.update(cardDoc.reference, {
+          'block_reasons': updatedBlockReasons,
+          'is_active': false,
+        });
+      }
+
+      // Create notification
+      createNotification(
+        notificationId: notifId,
+        title: 'Removed from Unit',
+        details:
+            'You have been removed from $principalName\'s billing unit. Your access cards have been deactivated.',
+        notificationType: NotificationType.resident,
+        targetUid: residentId,
+        estateId: memberData['estate_id'],
+        tx: tx,
+      );
+    });
 
     // Send Push Notification
     if (_currentUser != null) {
       sendPushNotification(
         residentId,
         _currentUser!,
-        'removed_from_unit_$residentId',
+        notifId,
         'Removed from Unit',
         'You have been removed from $principalName\'s billing unit. Your access cards have been deactivated.',
       );
@@ -555,9 +552,11 @@ class UnitRepository {
       throw Exception('This resident is not in your unit');
     }
 
-    await _usersCollection.doc(residentId).update({
-      'restricted_by_principal': restricted,
-    });
+    await SafeFirestore.updateDoc(
+      _db,
+      _usersCollection.doc(residentId),
+      {'restricted_by_principal': restricted},
+    );
   }
 
   /// Current sub-tenant leaves their unit voluntarily.
@@ -572,24 +571,8 @@ class UnitRepository {
     }
 
     final principalId = user.principalResidentId!;
-    final batch = _db.batch();
 
-    // Remove from principal's unitMembers
-    batch.update(_usersCollection.doc(principalId), {
-      'unit_members': FieldValue.arrayRemove([userId]),
-      'unit_size': FieldValue.increment(-1),
-    });
-
-    // Clear own unit fields but keep linked_principal_id so principal can re-accept
-    batch.update(_usersCollection.doc(userId), {
-      'principal_resident_id': null,
-      'linked_principal_id': principalId,
-      'unit_join_date': null,
-      'unit_invite_status': 'pending',
-      'restricted_by_principal': false,
-    });
-
-    // Block user's active cards with 'no_longer_in_unit' reason
+    // Query active cards before transaction
     final userCardsQuery = await _db
         .collection(FP.cardRequests(_eId))
         .where('principal_resident_id', isEqualTo: principalId)
@@ -598,30 +581,49 @@ class UnitRepository {
         .where('is_active', isEqualTo: true)
         .get();
 
-    for (final cardDoc in userCardsQuery.docs) {
-      final cardData = cardDoc.data();
-      final cardRequest = AccessCardRequest.fromMap(cardData);
-      final updatedBlockReasons =
-          Map<String, int>.from(cardRequest.blockReasons);
-      updatedBlockReasons['no_longer_in_unit'] =
-          BlockReasonPriority.noLongerInUnit;
+    final notifId = 'unit_member_left_${user.uid}_${DateTime.now().millisecondsSinceEpoch}';
 
-      batch.update(cardDoc.reference, {
-        'block_reasons': updatedBlockReasons,
-        'is_active': false,
+    await SafeFirestore.write(_db, (tx) async {
+      // Remove from principal's unitMembers
+      tx.update(_usersCollection.doc(principalId), {
+        'unit_members': FieldValue.arrayRemove([userId]),
+        'unit_size': FieldValue.increment(-1),
       });
-    }
 
-    // Create Notification
-    createNotification(
-      notificationId: 'unit_member_left_${user.uid}_${DateTime.now().millisecondsSinceEpoch}',
-      title: 'Unit Member Left',
-      details: '${user.name} has left your unit.',
-      notificationType: NotificationType.resident,
-      targetUid: principalId,
-      estateId: user.estateId,
-      batch: batch,
-    );
+      // Clear own unit fields but keep linked_principal_id so principal can re-accept
+      tx.update(_usersCollection.doc(userId), {
+        'principal_resident_id': null,
+        'linked_principal_id': principalId,
+        'unit_join_date': null,
+        'unit_invite_status': 'pending',
+        'restricted_by_principal': false,
+      });
+
+      for (final cardDoc in userCardsQuery.docs) {
+        final cardData = cardDoc.data();
+        final cardRequest = AccessCardRequest.fromMap(cardData);
+        final updatedBlockReasons =
+            Map<String, int>.from(cardRequest.blockReasons);
+        updatedBlockReasons['no_longer_in_unit'] =
+            BlockReasonPriority.noLongerInUnit;
+
+        tx.update(cardDoc.reference, {
+          'block_reasons': updatedBlockReasons,
+          'is_active': false,
+        });
+      }
+
+      // Create Notification
+      createNotification(
+        notificationId: notifId,
+        title: 'Unit Member Left',
+        details: '${user.name} has left your unit.',
+        notificationType: NotificationType.resident,
+        targetUid: principalId,
+        estateId: user.estateId,
+        tx: tx,
+      );
+    });
 
     // Send Push Notification
     sendPushNotification(
@@ -631,8 +633,6 @@ class UnitRepository {
       'Unit Member Left',
       '${user.name} has left your unit.',
     );
-
-    await batch.commit();
   }
 
   // ── Query Operations ──

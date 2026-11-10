@@ -4,6 +4,7 @@ import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -97,18 +98,6 @@ class RentRepository {
         currentDue.day,
       );
 
-      await _rentCollection.doc('${userId}_rent').update({
-        'status': 'active',
-        'next_rent_due_date': newNextDue,
-        'last_payment_date': now,
-        'last_payment_amount': amount,
-        'last_paid_rate': config.rentAmount,
-        'last_transaction_ref': 'RENT_${now.millisecondsSinceEpoch}',
-        'updated_at': now,
-        'prorata_credit_remaining': 0,
-        'prorata_credit_applied': true,
-      });
-
       // Create transaction record
       final transactionRef = _transactionCollection.doc();
       final transaction = PaymentTransaction(
@@ -126,9 +115,25 @@ class RentRepository {
         status: PaymentTransactionStatus.success,
       );
 
-      await transactionRef.set(transaction.toMap());
+      await SafeFirestore.write(_db, (tx) async {
+        tx.update(_rentCollection.doc('${userId}_rent'), {
+          'status': 'active',
+          'next_rent_due_date': newNextDue,
+          'last_payment_date': now,
+          'last_payment_amount': amount,
+          'last_paid_rate': config.rentAmount,
+          'last_transaction_ref': 'RENT_${now.millisecondsSinceEpoch}',
+          'updated_at': now,
+          'prorata_credit_remaining': 0,
+          'prorata_credit_applied': true,
+        });
+
+        tx.set(transactionRef, transaction.toMap());
+      });
 
       return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
       return Right(
           Failure(message: e.message ?? 'Failed to confirm rent payment'));

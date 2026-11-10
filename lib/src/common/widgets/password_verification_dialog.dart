@@ -90,6 +90,9 @@ class _PasswordVerificationDialogState
         case 'too-many-requests':
           message = 'Too many attempts. Please try again later.';
           break;
+        case 'network-request-failed':
+          message = 'No internet connection. Please check your network and try again.';
+          break;
         default:
           message = e.message ?? 'Password verification failed.';
       }

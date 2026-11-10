@@ -7,6 +7,7 @@ import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/providers.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as reader;
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:uuid/uuid.dart';
@@ -42,15 +43,18 @@ class InvitationRepository {
 
   Future<Either<void, Failure>> createMInvite(Invite multipleInvite) async {
     try {
-      final result =
-          await _db.collection(FP.invitations(_eId)).doc(multipleInvite.inviteId).set(
-                multipleInvite.toMap(),
-              );
-      return Left(result);
+      await SafeFirestore.setDoc(
+        _db,
+        _db.collection(FP.invitations(_eId)).doc(multipleInvite.inviteId),
+        multipleInvite.toMap(),
+      );
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
       return Right(
         Failure(
-          message: e.message!,
+          message: e.message ?? 'Failed to create invitation',
         ),
       );
     }
@@ -58,17 +62,18 @@ class InvitationRepository {
 
   Future<Either<void, Failure>> updateInvite(Invite multipleInvite) async {
     try {
-      final result = await _db
-          .collection(FP.invitations(_eId))
-          .doc(multipleInvite.inviteId)
-          .update(
-            multipleInvite.toMap(),
-          );
-      return Left(result);
+      await SafeFirestore.updateDoc(
+        _db,
+        _db.collection(FP.invitations(_eId)).doc(multipleInvite.inviteId),
+        multipleInvite.toMap(),
+      );
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
       return Right(
         Failure(
-          message: e.message!,
+          message: e.message ?? 'Failed to update invitation',
         ),
       );
     }
@@ -76,13 +81,15 @@ class InvitationRepository {
 
   Future<Either<void, Failure>> deleteInvitation(String inviteId) async {
     try {
-      await _db
-          .collection(FP.invitations(_eId))
-          .doc(inviteId)
-          .delete();
+      await SafeFirestore.deleteDoc(
+        _db,
+        _db.collection(FP.invitations(_eId)).doc(inviteId),
+      );
       return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
-      return Right(Failure(message: e.message!));
+      return Right(Failure(message: e.message ?? 'Failed to delete invitation'));
     }
   }
 
@@ -93,8 +100,12 @@ class InvitationRepository {
           .collection(FP.inviteCodes(_eId))
           .where('invite_id', isEqualTo: inviteId)
           .get();
-      for (final doc in snap.docs) {
-        await doc.reference.update({'still_valid': false});
+      if (snap.docs.isNotEmpty) {
+        await SafeFirestore.write(_db, (tx) async {
+          for (final doc in snap.docs) {
+            tx.update(doc.reference, {'still_valid': false});
+          }
+        });
       }
     } catch (_) {}
   }
@@ -105,17 +116,18 @@ class InvitationRepository {
       final code = await _generateUnique6DigitCode();
       final inviteCodeWithUnique =
           inviteCode.copyWith(code: code, id: const Uuid().v4());
-      await _db
-          .collection(FP.inviteCodes(_eId))
-          .doc(inviteCodeWithUnique.id)
-          .set(
-            inviteCodeWithUnique.toMap(),
-          );
+      await SafeFirestore.setDoc(
+        _db,
+        _db.collection(FP.inviteCodes(_eId)).doc(inviteCodeWithUnique.id),
+        inviteCodeWithUnique.toMap(),
+      );
       return Left(inviteCodeWithUnique.code);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
       return Right(
         Failure(
-          message: e.message!,
+          message: e.message ?? 'Failed to generate invite code',
         ),
       );
     }
@@ -151,13 +163,16 @@ class InvitationRepository {
   Future<Either<void, Failure>> updateAllowExitScan(
       String inviteId, bool allow) async {
     try {
-      await _db
-          .collection(FP.invitations(_eId))
-          .doc(inviteId)
-          .update({'allow_exit_scan': allow});
+      await SafeFirestore.updateDoc(
+        _db,
+        _db.collection(FP.invitations(_eId)).doc(inviteId),
+        {'allow_exit_scan': allow},
+      );
       return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
-      return Right(Failure(message: e.message!));
+      return Right(Failure(message: e.message ?? 'Update failed'));
     }
   }
 
@@ -182,20 +197,27 @@ class InvitationRepository {
           }
           return g;
         }).toList();
-        await _db.collection(FP.invitations(_eId)).doc(invite.inviteId).update({
-          'guests': updatedGuests.map((g) => g.toMap()).toList(),
-        });
+        await SafeFirestore.updateDoc(
+          _db,
+          _db.collection(FP.invitations(_eId)).doc(invite.inviteId),
+          {'guests': updatedGuests.map((g) => g.toMap()).toList()},
+        );
       } else {
-        await _db.collection(FP.invitations(_eId)).doc(invite.inviteId).update({
-          'out_time': Timestamp.fromDate(now),
-          'is_force_exited': true,
-          // Invalidate the code so it cannot be used again
-          'allow_exit_scan': false,
-        });
+        await SafeFirestore.updateDoc(
+          _db,
+          _db.collection(FP.invitations(_eId)).doc(invite.inviteId),
+          {
+            'out_time': Timestamp.fromDate(now),
+            'is_force_exited': true,
+            'allow_exit_scan': false,
+          },
+        );
       }
       return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
-      return Right(Failure(message: e.message!));
+      return Right(Failure(message: e.message ?? 'Update failed'));
     }
   }
 }

@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/common/widgets/loading_widget.
 import 'package:filter_housing_management_app/src/modules/activation_guard/activation_guard_provider.dart';
 import 'package:filter_housing_management_app/src/modules/auth/controller/auth_controller.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -153,22 +154,22 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
             cData['requester_device_name'] ??
             'New Device';
 
-        final batch = FirebaseFirestore.instance.batch();
-        batch.update(challengeRef, {
-          'status': 'approved',
-          'responded_at': FieldValue.serverTimestamp(),
-        });
-
-        if (widget.uid.isNotEmpty && newDeviceId != null) {
-          final userRef =
-              FirebaseFirestore.instance.collection('users').doc(widget.uid);
-          batch.update(userRef, {
-            'active_device_id': newDeviceId,
-            'active_device_name': newDeviceName,
-            'last_active_at': FieldValue.serverTimestamp(),
+        final db = FirebaseFirestore.instance;
+        await SafeFirestore.write(db, (tx) async {
+          tx.update(challengeRef, {
+            'status': 'approved',
+            'responded_at': FieldValue.serverTimestamp(),
           });
-        }
-        await batch.commit();
+
+          if (widget.uid.isNotEmpty && newDeviceId != null) {
+            final userRef = db.collection('users').doc(widget.uid);
+            tx.update(userRef, {
+              'active_device_id': newDeviceId,
+              'active_device_name': newDeviceName,
+              'last_active_at': FieldValue.serverTimestamp(),
+            });
+          }
+        });
 
         if (mounted) {
           LoadingWidget.hide(context);
@@ -179,10 +180,14 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
           await ref.read(authControllerProvider.notifier).signOut();
         }
       } else {
-        await challengeRef.update({
-          'status': 'rejected',
-          'responded_at': FieldValue.serverTimestamp(),
-        });
+        await SafeFirestore.updateDoc(
+          FirebaseFirestore.instance,
+          challengeRef,
+          {
+            'status': 'rejected',
+            'responded_at': FieldValue.serverTimestamp(),
+          },
+        );
 
         if (mounted) {
           LoadingWidget.hide(context);

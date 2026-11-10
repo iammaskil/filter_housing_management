@@ -65,14 +65,18 @@ class AuthController extends StateNotifier<AuthState> {
       required BuildContext context,
       required WidgetRef ref}) async {
     state = AuthState(const AsyncValue.loading(), AuthLoadingState.loading);
-    final token =
-        Platform.isIOS ? null : await FirebaseMessaging.instance.getToken();
-    final result = await _authRepository.authenticate(
-      phoneNumber: phoneNumber,
-      password: password,
-    );
-
     try {
+      final token = Platform.isIOS
+          ? null
+          : await FirebaseMessaging.instance
+              .getToken()
+              .timeout(const Duration(seconds: 4), onTimeout: () => null)
+              .catchError((_) => null);
+      final result = await _authRepository.authenticate(
+        phoneNumber: phoneNumber,
+        password: password,
+      );
+
       await result.fold(
         (residentResult) async {
           // ── Single-Device Challenge Check ────────────────────────────
@@ -85,7 +89,8 @@ class AuthController extends StateNotifier<AuthState> {
             final userDoc = await FirebaseFirestore.instance
                 .collection('users')
                 .doc(residentResult.user.uid)
-                .get();
+                .get()
+                .timeout(const Duration(seconds: 6));
 
             final activeDeviceId =
                 userDoc.data()?['active_device_id'] as String?;
@@ -102,9 +107,12 @@ class AuthController extends StateNotifier<AuthState> {
                     .collection('login_challenges')
                     .where('uid', isEqualTo: residentResult.user.uid)
                     .where('status', isEqualTo: 'pending')
-                    .get();
+                    .get()
+                    .timeout(const Duration(seconds: 5));
                 for (var doc in staleChallenges.docs) {
-                  await doc.reference.update({'status': 'cancelled'});
+                  await doc.reference
+                      .update({'status': 'cancelled'})
+                      .timeout(const Duration(seconds: 4));
                 }
               } catch (_) {}
 
@@ -134,14 +142,16 @@ class AuthController extends StateNotifier<AuthState> {
                 'created_at': FieldValue.serverTimestamp(),
                 'expires_at': Timestamp.fromDate(
                     DateTime.now().add(const Duration(minutes: 5))),
-              });
+              }).timeout(const Duration(seconds: 6));
 
               // Send OneSignal push notification to Device A
-              await OneSignalService.instance.sendChallengeNotification(
-                targetUid: residentResult.user.uid,
-                challengeId: challengeId,
-                requesterDeviceName: deviceName,
-              );
+              try {
+                await OneSignalService.instance.sendChallengeNotification(
+                  targetUid: residentResult.user.uid,
+                  challengeId: challengeId,
+                  requesterDeviceName: deviceName,
+                );
+              } catch (_) {}
 
               final rawEmail = userDoc.data()?['email'] as String? ??
                   residentResult.user.email ??
@@ -171,14 +181,16 @@ class AuthController extends StateNotifier<AuthState> {
               return;
             } else {
               // Same device or first login: register this device
-              await FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(residentResult.user.uid)
-                  .update({
-                'active_device_id': deviceId,
-                'active_device_name': deviceName,
-                'last_active_at': FieldValue.serverTimestamp(),
-              });
+              try {
+                await FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(residentResult.user.uid)
+                    .update({
+                  'active_device_id': deviceId,
+                  'active_device_name': deviceName,
+                  'last_active_at': FieldValue.serverTimestamp(),
+                }).timeout(const Duration(seconds: 6));
+              } catch (_) {}
             }
           } catch (e) {
             print('[DEVICE CHECK ERROR] $e');
@@ -196,23 +208,31 @@ class AuthController extends StateNotifier<AuthState> {
           _invalidateDataProviders();
 
           // Bind OneSignal to this device immediately on login
-          OneSignal.login(residentResult.user.uid);
+          try {
+            OneSignal.login(residentResult.user.uid);
+          } catch (_) {}
 
           // Start continuous real-time session monitor on this active device
-          _ref.read(deviceSessionMonitorProvider).startMonitoring(
-                uid: residentResult.user.uid,
-                onSessionRevoked: () => signOut(),
-              );
+          try {
+            _ref.read(deviceSessionMonitorProvider).startMonitoring(
+                  uid: residentResult.user.uid,
+                  onSessionRevoked: () => signOut(),
+                );
+          } catch (_) {}
 
           // Load estate into provider before registering the FCM token so
           // the token repository can read estateProvider without crashing.
-          await ref
-              .read(estateProvider.notifier)
-              .getEstateById(residentResult.estate.estateId);
+          try {
+            await ref
+                .read(estateProvider.notifier)
+                .getEstateById(residentResult.estate.estateId);
+          } catch (_) {}
 
           if (token != null) {
-            ref.read(tokenControllerProvider).addTokenIfNotExists(
-                uid: residentResult.user.uid, fcmToken: token);
+            try {
+              ref.read(tokenControllerProvider).addTokenIfNotExists(
+                  uid: residentResult.user.uid, fcmToken: token);
+            } catch (_) {}
           }
 
           if (context.mounted) {
@@ -232,7 +252,9 @@ class AuthController extends StateNotifier<AuthState> {
           );
         },
         (failure) async {
-          showErrorSnack(context: context, errorMessage: failure.message);
+          if (context.mounted) {
+            showErrorSnack(context: context, errorMessage: failure.message);
+          }
           state = AuthState(
             AsyncValue.error(failure.message, StackTrace.current),
             AuthLoadingState.idle,
@@ -240,10 +262,21 @@ class AuthController extends StateNotifier<AuthState> {
         },
       );
     } catch (e) {
+      if (context.mounted) {
+        showErrorSnack(
+          context: context,
+          errorMessage:
+              'Connection timed out or network error. Please check your internet and try again.',
+        );
+      }
       state = AuthState(
         AsyncValue.error(e, StackTrace.current),
         AuthLoadingState.idle,
       );
+    } finally {
+      if (state.loadingState == AuthLoadingState.loading) {
+        state = AuthState(state.estate, AuthLoadingState.idle);
+      }
     }
   }
 
@@ -253,29 +286,48 @@ class AuthController extends StateNotifier<AuthState> {
       LoadingWidget.show(context, message: 'Signing out');
     }
 
-    final currentUser = _ref.read(userProvider).user.value;
-    if (currentUser != null) {
-      await TermsRepository.clearLocalAcceptance(currentUser.uid);
-      await _ref.read(tokenControllerProvider).removeToken(uid: currentUser.uid);
-    }
+    try {
+      final currentUser = _ref.read(userProvider).user.value;
+      if (currentUser != null) {
+        try {
+          await TermsRepository.clearLocalAcceptance(currentUser.uid);
+        } catch (_) {}
+        try {
+          await _ref
+              .read(tokenControllerProvider)
+              .removeToken(uid: currentUser.uid)
+              .timeout(const Duration(seconds: 4), onTimeout: () {});
+        } catch (_) {}
+      }
 
-    _ref.read(deviceSessionMonitorProvider).stopMonitoring();
-    await _authRepository.signOut();
-    OneSignal.logout();
+      try {
+        _ref.read(deviceSessionMonitorProvider).stopMonitoring();
+      } catch (_) {}
 
-    await _ref.read(biometricServiceProvider).disableBiometrics();
+      try {
+        await _authRepository
+            .signOut()
+            .timeout(const Duration(seconds: 5), onTimeout: () {});
+      } catch (_) {}
 
-    // Invalidate all data providers BEFORE clearing the user so any lingering
-    // streams are torn down and will rebuild fresh on the next login.
-    _invalidateDataProviders();
+      try {
+        OneSignal.logout();
+      } catch (_) {}
 
-    _ref.read(userProvider.notifier).clearUser();
+      try {
+        await _ref
+            .read(biometricServiceProvider)
+            .disableBiometrics()
+            .timeout(const Duration(seconds: 3), onTimeout: () {});
+      } catch (_) {}
 
-    if (context != null && context.mounted) {
-      LoadingWidget.hide(context);
-      context.go(AppRoutes.login);
-    } else {
-      final navContext = rootNavigatorKey.currentContext;
+      // Invalidate all data providers BEFORE clearing the user so any lingering
+      // streams are torn down and will rebuild fresh on the next login.
+      _invalidateDataProviders();
+
+      _ref.read(userProvider.notifier).clearUser();
+    } finally {
+      final navContext = rootNavigatorKey.currentContext ?? context;
       if (navContext != null && navContext.mounted) {
         LoadingWidget.hide(navContext);
         navContext.go(AppRoutes.login);

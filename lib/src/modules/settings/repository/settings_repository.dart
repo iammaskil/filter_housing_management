@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import '../../../common/model/failure.dart';
 import '../../../common/providers.dart';
 import '../../../utils/utils.dart' as reader;
@@ -44,15 +45,20 @@ class SettingsRepository {
 
   Future<Either<void, Failure>> updateEstate(EstateUser model) async {
     try {
-      final result =
-      await _db.collection(FP.users(_eIdRequired)).doc(model.uid).update(model.toMap());
+      await SafeFirestore.updateDoc(
+        _db,
+        _db.collection(FP.users(_eIdRequired)).doc(model.uid),
+        model.toMap(),
+      );
 
-      return Left(result);
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
       if (kDebugMode) {
         print("${e.message}🔴");
       }
-      return Right(Failure(message: e.message!));
+      return Right(Failure(message: e.message ?? 'Update failed'));
     }
   }
 
@@ -73,6 +79,8 @@ class SettingsRepository {
           errorMessage = 'Invalid email address';
         case 'too-many-requests':
           errorMessage = 'Too many requests. Please try again later.';
+        case 'network-request-failed':
+          errorMessage = 'No internet connection. Unable to send reset email.';
         default:
           errorMessage = e.message ?? 'Failed to send reset email';
       }
@@ -113,6 +121,8 @@ class SettingsRepository {
           errorMessage = 'Authentication error. Please try again.';
         case 'invalid-credential':
           errorMessage = 'Invalid credentials. Please check your password.';
+        case 'network-request-failed':
+          errorMessage = 'No internet connection. Please verify your connection.';
         default:
           errorMessage = e.message ?? 'Authentication failed';
       }
@@ -145,6 +155,8 @@ class SettingsRepository {
           errorMessage = 'The password provided is too weak.';
         case 'requires-recent-login':
           errorMessage = 'Please reauthenticate and try again.';
+        case 'network-request-failed':
+          errorMessage = 'No internet connection. Password was not changed.';
         default:
           errorMessage = e.message ?? 'Failed to update password';
       }

@@ -1,5 +1,7 @@
 // ignore_for_file: avoid_print
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
@@ -50,9 +52,11 @@ class PanicRepository {
       final url = Uri.parse('https://panic-service.onrender.com/api/panic');
 
       final body = panic.toMap();
-      final response = await http.post(url,
-          body: json.encode(body),
-          headers: {'Content-Type': 'application/json'});
+      final response = await http
+          .post(url,
+              body: json.encode(body),
+              headers: {'Content-Type': 'application/json'})
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 201) {
         final data = json.decode(response.body);
@@ -61,6 +65,10 @@ class PanicRepository {
         throw Exception(
             'Failed to send panic notification: ${response.statusCode}');
       }
+    } on TimeoutException {
+      throw Exception('Connection timed out. Alert could not be sent to server.');
+    } on SocketException {
+      throw Exception('No internet connection. Alert could not be sent.');
     } catch (e) {
       throw Exception('Error sending panic notification: $e');
     }

@@ -13,6 +13,7 @@ import 'package:filter_housing_management_app/src/common/widgets/password_verifi
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/email_change_controller.dart';
 import 'package:filter_housing_management_app/src/modules/settings/view/request_email_change_screen.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
@@ -159,38 +160,38 @@ class _AccountInformationDetailsState
         imageUrl: finalImageUrl,
       );
 
-      final batch = FirebaseFirestore.instance.batch();
+      final db = FirebaseFirestore.instance;
 
       // Estate-scoped user doc
-      final estateUserRef = FirebaseFirestore.instance
+      final estateUserRef = db
           .collection(FP.users(widget.user.estateId))
           .doc(widget.user.uid);
 
-      batch.update(estateUserRef, {
-        'name': newName,
-        'phone_number': newPhone,
-        'img_url': finalImageUrl,
-        'image_url': finalImageUrl,
-        'updated_at': FieldValue.serverTimestamp(),
-      });
-
       // Global user mirror doc
-      final globalUserRef = FirebaseFirestore.instance
+      final globalUserRef = db
           .collection('users')
           .doc(widget.user.uid);
 
-      batch.set(
-        globalUserRef,
-        {
+      await SafeFirestore.write(db, (tx) async {
+        tx.update(estateUserRef, {
           'name': newName,
           'phone_number': newPhone,
           'img_url': finalImageUrl,
-          'updatedAt': FieldValue.serverTimestamp(),
-        },
-        SetOptions(merge: true),
-      );
+          'image_url': finalImageUrl,
+          'updated_at': FieldValue.serverTimestamp(),
+        });
 
-      await batch.commit();
+        tx.set(
+          globalUserRef,
+          {
+            'name': newName,
+            'phone_number': newPhone,
+            'img_url': finalImageUrl,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+      });
 
       // 4. Update Riverpod local user state
       ref.read(userProvider.notifier).updateUservalue(updatedUser);

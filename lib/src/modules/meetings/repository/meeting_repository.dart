@@ -4,6 +4,7 @@ import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/failure.dart';
 import 'package:filter_housing_management_app/src/common/providers.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
@@ -33,17 +34,20 @@ class MeetingRepository {
 
   Future<Either<void, Failure>> createMeeting(Meeting meeting) async {
     try {
-      final result =
-          await _db.collection(FP.meetings(_eId)).doc(meeting.meetingId).set(
-                meeting.toMap(),
-              );
+      await SafeFirestore.setDoc(
+        _db,
+        _db.collection(FP.meetings(_eId)).doc(meeting.meetingId),
+        meeting.toMap(),
+      );
 
-      return Left(result);
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
       if (kDebugMode) {
         print("${e.message}🔴");
       }
-      return Right(Failure(message: e.message!));
+      return Right(Failure(message: e.message ?? 'Failed to schedule meeting'));
     }
   }
 }

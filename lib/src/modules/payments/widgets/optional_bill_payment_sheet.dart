@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -314,15 +315,20 @@ class _OptionalBillPaymentSheetState
           try {
             final eId = ref.read(userProvider).user.value?.estateId;
             if (eId != null) {
-              final reqSnap = await FirebaseFirestore.instance
+              final db = FirebaseFirestore.instance;
+              final reqSnap = await db
                   .collection(FP.cardRequests(eId))
                   .where('bill_id', isEqualTo: widget.bill.billId)
                   .get();
-              for (final doc in reqSnap.docs) {
-                await doc.reference.update({
-                  'status': 'paid',
-                  'payment_status': 'paid',
-                  'expires_at': null,
+              if (reqSnap.docs.isNotEmpty) {
+                await SafeFirestore.write(db, (tx) async {
+                  for (final doc in reqSnap.docs) {
+                    tx.update(doc.reference, {
+                      'status': 'paid',
+                      'payment_status': 'paid',
+                      'expires_at': null,
+                    });
+                  }
                 });
               }
             }

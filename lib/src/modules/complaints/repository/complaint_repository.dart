@@ -13,6 +13,7 @@ import 'package:filter_housing_management_app/src/common/providers.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/repository/push_notification_repository.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as read;
 import 'package:firebase_storage/firebase_storage.dart' as str;
 import 'package:flutter/foundation.dart';
@@ -70,67 +71,69 @@ class ComplaintRepository {
 
   Future<Either<void, Failure>> createComplaint(Complaint complaint) async {
     try {
-      final result = await _db
-          .collection(FP.complaints(eid))
-          .doc(complaint.complaintId)
-          .set(complaint.toMap());
+      await SafeFirestore.setDoc(
+        _db,
+        _db.collection(FP.complaints(eid)).doc(complaint.complaintId),
+        complaint.toMap(),
+      );
 
-      return Left(result);
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
       return Right(
-        Failure(message: e.message!),
+        Failure(message: e.message ?? 'Failed to submit complaint'),
       );
     }
   }
 
   Future<Either<void, Failure>> updateComplaintDateTime(
       {required DateTime updatedAt, required String id}) async {
-    FirebaseFirestore firestore = FirebaseFirestore.instance;
-    CollectionReference complaintsCollection =
-        firestore.collection(FP.complaints(eid));
     try {
-      Map<String, dynamic> updateData = {
-        'updated_at': updatedAt,
-      };
-      final result = await complaintsCollection.doc(id).update(updateData);
+      await SafeFirestore.updateDoc(
+        _db,
+        _db.collection(FP.complaints(eid)).doc(id),
+        {'updated_at': updatedAt},
+      );
 
-      return Left(result);
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
-      return Right(Failure(message: e.message!));
+      return Right(Failure(message: e.message ?? 'Failed to update timestamp'));
     }
   }
 
   Future<Either<void, Failure>> updateComplaint(Complaint complaint) async {
     try {
-      final result = await _db
-          .collection(FP.complaints(eid))
-          .doc(complaint.complaintId)
-          .update(complaint.toMap());
-      return Left(result);
+      await SafeFirestore.updateDoc(
+        _db,
+        _db.collection(FP.complaints(eid)).doc(complaint.complaintId),
+        complaint.toMap(),
+      );
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
-      return Right(Failure(message: e.message!));
+      return Right(Failure(message: e.message ?? 'Failed to update complaint'));
     }
   }
 
   Future<Either<void, Failure>> signOffComplaint(String complaintId, String userId) async {
     try {
-      final result = await _db
-          .collection(FP.complaints(eid))
-          .doc(complaintId)
-          .update({
-        'status': StatusType.completed,
-        'signed_off_by_resident_id': userId,
-        'signed_off_at': Timestamp.now(),
-      });
+      await SafeFirestore.write(_db, (tx) async {
+        tx.update(_db.collection(FP.complaints(eid)).doc(complaintId), {
+          'status': StatusType.completed,
+          'signed_off_by_resident_id': userId,
+          'signed_off_at': Timestamp.now(),
+        });
 
-      try {
         final woRef = _db
             .collection('estates')
             .doc(eid)
             .collection('work_orders')
             .doc(complaintId);
-        final woDoc = await woRef.get();
-        await woRef.set({
+        tx.set(woRef, {
           'status': 'completed',
           'completed_at': Timestamp.now(),
           'updated_at': Timestamp.now(),
@@ -144,37 +147,13 @@ class ComplaintRepository {
             }
           ]),
         }, SetOptions(merge: true));
+      });
 
-        if (woDoc.exists) {
-
-          final assetId = (woDoc.data())?['asset_id'] as String?;
-          if (assetId != null && assetId.isNotEmpty) {
-            final otherInProgress = await _db
-                .collection('estates')
-                .doc(eid)
-                .collection('work_orders')
-                .where('asset_id', isEqualTo: assetId)
-                .where('status', isEqualTo: 'inProgress')
-                .get();
-            final hasOtherInProgress = otherInProgress.docs.any((doc) => doc.id != complaintId);
-            final targetStatus = hasOtherInProgress ? 'maintenance' : 'active';
-
-            await _db
-                .collection('estates')
-                .doc(eid)
-                .collection('assets')
-                .doc(assetId)
-                .update({
-              'status': targetStatus,
-              'updated_at': DateTime.now().toIso8601String(),
-            });
-          }
-        }
-      } catch (_) {}
-
-      return Left(result);
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
-      return Right(Failure(message: e.message!));
+      return Right(Failure(message: e.message ?? 'Failed to sign off work order'));
     }
   }
 

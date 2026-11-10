@@ -12,6 +12,7 @@ import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:filter_housing_management_app/src/common/services/device_session_service.dart';
 import 'package:filter_housing_management_app/src/modules/terms/repository/terms_repository.dart';
 import 'package:flutter/foundation.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import '../../../common/providers.dart';
 import '../../../common/firestore_paths.dart';
 import '../../../utils/utils.dart' as reader;
@@ -40,7 +41,10 @@ class AuthRepository {
 
   Future<Either<Estate, Failure>> getEstate({required String estateId}) async {
     try {
-      final docList = await _db.collection(FP.estatesRoot).get();
+      final docList = await _db
+          .collection(FP.estatesRoot)
+          .get()
+          .timeout(const Duration(seconds: 10));
 
       final estateList =
           docList.docs.map((estate) => Estate.fromMap(estate.data())).toList();
@@ -57,7 +61,10 @@ class AuthRepository {
 
   Future<List<Estate>?> getEstateList() async {
     try {
-      final docList = await _db.collection(FP.estatesRoot).get();
+      final docList = await _db
+          .collection(FP.estatesRoot)
+          .get()
+          .timeout(const Duration(seconds: 10));
 
       final estateList =
           docList.docs.map((estate) => Estate.fromMap(estate.data())).toList();
@@ -74,7 +81,8 @@ class AuthRepository {
       final docList = await _db
           .collection(FP.usersGlobal)
           .where('user_type', isEqualTo: 'user')
-          .get();
+          .get()
+          .timeout(const Duration(seconds: 10));
 
       final estateList =
           docList.docs.map((user) => EstateUser.fromMap(user.data())).toList();
@@ -97,7 +105,11 @@ class AuthRepository {
       final estates = await getEstateList();
       final userResult = await getUsersList();
 
-      if (estates == null) return Right(Failure(message: 'An error occurred'));
+      if (estates == null) {
+        return Right(Failure(
+            message:
+                'Unable to connect to server. Please check your internet connection.'));
+      }
 
       // Find user by phone
       final users = userResult.fold((u) => u, (_) => <EstateUser>[]);
@@ -146,10 +158,19 @@ class AuthRepository {
         final email = residentResult.email!;
 
         try {
-          final credential = await _auth.signInWithEmailAndPassword(
-            email: email,
-            password: password,
-          );
+          final credential = await _auth
+              .signInWithEmailAndPassword(
+                email: email,
+                password: password,
+              )
+              .timeout(
+                const Duration(seconds: 10),
+                onTimeout: () => throw FirebaseAuthException(
+                  code: 'network-request-failed',
+                  message:
+                      'No internet connection. Please check your network and try again.',
+                ),
+              );
           final estateResult =
               await getEstate(estateId: residentResult.estate.estateId);
 
@@ -167,11 +188,22 @@ class AuthRepository {
           }
         } catch (e) {
           if (e is FirebaseAuthException) {
-            if (e.code == 'wrong-password') {
+            if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
               return Right(Failure(message: 'Wrong password'));
             }
+            if (e.code == 'network-request-failed') {
+              return Right(Failure(
+                  message:
+                      'No internet connection. Please check your network and try again.'));
+            }
+            if (e.code == 'too-many-requests') {
+              return Right(Failure(
+                  message: 'Too many attempts. Please try again later.'));
+            }
           }
-          return Right(Failure(message: 'Authentication failed'));
+          return Right(Failure(
+              message:
+                  'Authentication failed. Please check your connection and try again.'));
         }
 
         return Right(Failure(message: 'Authentication failed'));
@@ -239,10 +271,15 @@ class AuthRepository {
           // ONLY clear in Firestore if this device is the one currently recorded as active!
           if (serverActiveDeviceId != null &&
               serverActiveDeviceId == localDeviceId) {
-            await _db.collection('users').doc(userId).update({
-              'active_device_id': null,
-              'active_device_name': null,
-            });
+            await SafeFirestore.updateDoc(
+              _db,
+              _db.collection('users').doc(userId),
+              {
+                'active_device_id': null,
+                'active_device_name': null,
+              },
+              timeout: const Duration(seconds: 5),
+            );
             debugPrint('✅ Cleared active device in Firestore for user $userId');
           } else {
             debugPrint(

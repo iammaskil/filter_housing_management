@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/polls.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as reader;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,29 +56,38 @@ class PollRepository {
 
   Future<Either<void, Failure>> createPoll(Poll poll) async {
     try {
-      final result = await _db.collection(FP.polls(_eId)).doc(poll.id).set(
-            poll.toMap(),
-          );
-      return Left(result);
+      await SafeFirestore.setDoc(
+        _db,
+        _db.collection(FP.polls(_eId)).doc(poll.id),
+        poll.toMap(),
+      );
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
       if (kDebugMode) {
         print("${e.message}🔴");
       }
-      return Right(Failure(message: e.message!));
+      return Right(Failure(message: e.message ?? 'Failed to create poll'));
     }
   }
 
   Future<Either<void, Failure>> updatePoll(Poll poll) async {
     try {
-      final result =
-          await _db.collection(FP.polls(_eId)).doc(poll.id).update(poll.toMap());
+      await SafeFirestore.updateDoc(
+        _db,
+        _db.collection(FP.polls(_eId)).doc(poll.id),
+        poll.toMap(),
+      );
 
-      return Left(result);
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
       if (kDebugMode) {
         print("${e.message}🔴");
       }
-      return Right(Failure(message: e.message!));
+      return Right(Failure(message: e.message ?? 'Failed to record vote'));
     }
   }
 

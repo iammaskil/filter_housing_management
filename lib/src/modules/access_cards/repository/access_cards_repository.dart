@@ -12,6 +12,7 @@ import 'package:filter_housing_management_app/src/common/model/payment_transacti
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/repository/push_notification_repository.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common/providers.dart';
@@ -144,7 +145,7 @@ class AccessCardsRepository {
       createdAt: DateTime.now(),
     );
 
-    await docRef.set(dependent.toMap());
+    await SafeFirestore.setDoc(_db, docRef, dependent.toMap());
   }
 
   /// Toggles the restriction (card blocked/unblocked) status for a dependent.
@@ -162,9 +163,11 @@ class AccessCardsRepository {
       throw Exception('Dependent does not belong to your household');
     }
 
-    await _dependentsCollection.doc(dependentId).update({
-      'is_restricted': restricted,
-    });
+    await SafeFirestore.updateDoc(
+      _db,
+      _dependentsCollection.doc(dependentId),
+      {'is_restricted': restricted},
+    );
   }
 
   /// Updates or clears the access schedule for a dependent card.
@@ -179,12 +182,16 @@ class AccessCardsRepository {
     final userId = _currentUserId;
     if (userId == null) throw Exception('User not logged in');
 
-    await _dependentsCollection.doc(dependentId).update({
-      'schedule_enabled': scheduleEnabled,
-      'allowed_days': allowedDays,
-      'start_time': startTime,
-      'end_time': endTime,
-    });
+    await SafeFirestore.updateDoc(
+      _db,
+      _dependentsCollection.doc(dependentId),
+      {
+        'schedule_enabled': scheduleEnabled,
+        'allowed_days': allowedDays,
+        'start_time': startTime,
+        'end_time': endTime,
+      },
+    );
   }
 
   /// Asserts that a target resident does not exceed the 3-card limit.
@@ -230,7 +237,7 @@ class AccessCardsRepository {
 
     DateTime? expiresAt;
 
-    await _db.runTransaction((tx) async {
+    await SafeFirestore.write(_db, (tx) async {
       // ── Inventory check ──────────────────────────────────────────────────
       final invSnap = await tx.get(invRef);
       expiresAt = await _reserveSlotInTransaction(tx, invRef, invSnap);
@@ -295,7 +302,7 @@ class AccessCardsRepository {
 
     DateTime? expiresAt;
 
-    await _db.runTransaction((tx) async {
+    await SafeFirestore.write(_db, (tx) async {
       // ── Inventory check ──────────────────────────────────────────────────
       final invSnap = await tx.get(invRef);
       expiresAt = await _reserveSlotInTransaction(tx, invRef, invSnap);
@@ -371,7 +378,7 @@ class AccessCardsRepository {
       residentId: principalId,
     );
 
-    await reqRef.set(request.toMap());
+    await SafeFirestore.setDoc(_db, reqRef, request.toMap());
   }
 
   /// Principal approves a member's card request.
@@ -398,7 +405,7 @@ class AccessCardsRepository {
     }
     final targetName = data['target_name'] as String;
 
-    await _db.runTransaction((tx) async {
+    await SafeFirestore.write(_db, (tx) async {
       // ── Inventory check ──────────────────────────────────────────────────
       final invSnap = await tx.get(invRef);
       expiresAt = await _reserveSlotInTransaction(tx, invRef, invSnap);
@@ -444,9 +451,11 @@ class AccessCardsRepository {
       throw Exception('This request does not belong to your household');
     }
 
-    await _cardRequestsCollection.doc(requestId).update({
-      'status': CardRequestStatus.rejected,
-    });
+    await SafeFirestore.updateDoc(
+      _db,
+      _cardRequestsCollection.doc(requestId),
+      {'status': CardRequestStatus.rejected},
+    );
   }
 
   // ── Cancel Request ──
@@ -461,7 +470,7 @@ class AccessCardsRepository {
     final reqRef = _cardRequestsCollection.doc(requestId);
     final invRef = _inventoryRef(user.estateId);
 
-    await _db.runTransaction((tx) async {
+    await SafeFirestore.write(_db, (tx) async {
       // Read everything inside the transaction for consistency
       final reqSnap = await tx.get(reqRef);
       final invSnap = await tx.get(invRef);
@@ -517,7 +526,7 @@ class AccessCardsRepository {
 
     final reqRef = _cardRequestsCollection.doc(requestId);
 
-    await _db.runTransaction((tx) async {
+    await SafeFirestore.write(_db, (tx) async {
       final reqSnap = await tx.get(reqRef);
       if (!reqSnap.exists) throw Exception('Card request not found');
       final data = reqSnap.data()!;
@@ -610,7 +619,7 @@ class AccessCardsRepository {
     final reqRef = _cardRequestsCollection.doc(requestId);
     final invRef = _inventoryRef(user.estateId);
 
-    await _db.runTransaction((tx) async {
+    await SafeFirestore.write(_db, (tx) async {
       final reqSnap = await tx.get(reqRef);
       if (!reqSnap.exists) throw Exception('Card request not found');
       final data = reqSnap.data()!;
@@ -691,24 +700,22 @@ class AccessCardsRepository {
       }
     }
 
-    final batch = _db.batch();
+    await SafeFirestore.write(_db, (tx) async {
+      for (final ref in refsToDelete) {
+        tx.delete(ref);
+      }
+      for (final billId in billIdsToDelete) {
+        tx.delete(_db.collection(FP.oneTimeBills(user.estateId)).doc(billId));
+      }
+      tx.delete(_dependentsCollection.doc(dependentId));
 
-    for (final ref in refsToDelete) {
-      batch.delete(ref);
-    }
-    for (final billId in billIdsToDelete) {
-      batch.delete(_db.collection(FP.oneTimeBills(user.estateId)).doc(billId));
-    }
-    batch.delete(_dependentsCollection.doc(dependentId));
-
-    if (slotsToReturn > 0) {
-      batch.update(
-        _inventoryRef(user.estateId),
-        {'available_cards': FieldValue.increment(slotsToReturn)},
-      );
-    }
-
-    await batch.commit();
+      if (slotsToReturn > 0) {
+        tx.update(
+          _inventoryRef(user.estateId),
+          {'available_cards': FieldValue.increment(slotsToReturn)},
+        );
+      }
+    });
   }
 
   // Send push notification helper
@@ -777,10 +784,14 @@ class AccessCardsRepository {
       // Blocking the card - add member_restriction reason
       blockReasons['member_restriction'] =
           BlockReasonPriority.memberRestriction;
-      await _cardRequestsCollection.doc(requestId).update({
-        'is_active': false,
-        'block_reasons': blockReasons,
-      });
+      await SafeFirestore.updateDoc(
+        _db,
+        _cardRequestsCollection.doc(requestId),
+        {
+          'is_active': false,
+          'block_reasons': blockReasons,
+        },
+      );
 
       // Send push notification to member when principal blocks their card
       if (role == 'principal' && targetId != null && _currentUser != null) {
@@ -815,10 +826,14 @@ class AccessCardsRepository {
           blockReasons.isEmpty &&
           !isBlacklisted;
 
-      await _cardRequestsCollection.doc(requestId).update({
-        'is_active': newIsActive,
-        'block_reasons': blockReasons,
-      });
+      await SafeFirestore.updateDoc(
+        _db,
+        _cardRequestsCollection.doc(requestId),
+        {
+          'is_active': newIsActive,
+          'block_reasons': blockReasons,
+        },
+      );
 
       // Send push notification to member when principal unblocks their card
       if (role == 'principal' && targetId != null && _currentUser != null) {
@@ -859,11 +874,15 @@ class AccessCardsRepository {
     blockReasons['principal_blacklist'] =
         BlockReasonPriority.principalBlacklist;
 
-    await _cardRequestsCollection.doc(requestId).update({
-      'is_active': false,
-      'is_blacklisted': true,
-      'block_reasons': blockReasons,
-    });
+    await SafeFirestore.updateDoc(
+      _db,
+      _cardRequestsCollection.doc(requestId),
+      {
+        'is_active': false,
+        'is_blacklisted': true,
+        'block_reasons': blockReasons,
+      },
+    );
 
     // Send push notification to member when card is blacklisted
     if (targetId != null && _currentUser != null) {
@@ -917,7 +936,7 @@ class AccessCardsRepository {
       createdAt: createdAt,
     );
 
-    await ref.set(entry.toMap());
+    await SafeFirestore.setDoc(_db, ref, entry.toMap());
   }
 
   /// Removes the current resident's waitlist entry.
@@ -925,7 +944,10 @@ class AccessCardsRepository {
     final user = _currentUser;
     if (user == null) throw Exception('User not logged in');
     final docId = '${user.estateId}_${user.uid}';
-    await _db.collection(FP.cardWaitlist(_eId)).doc(docId).delete();
+    await SafeFirestore.deleteDoc(
+      _db,
+      _db.collection(FP.cardWaitlist(_eId)).doc(docId),
+    );
   }
 
   /// Streams the current resident's position in the waitlist (1-based).

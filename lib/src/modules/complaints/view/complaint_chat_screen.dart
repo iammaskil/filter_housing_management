@@ -27,6 +27,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -593,29 +594,27 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         });
       }
 
-      await FirebaseFirestore.instance
-          .collection('estates')
-          .doc(estateId)
-          .collection('complaints')
-          .doc(complaintId)
-          .update({'status': 'Closed'});
+      final db = FirebaseFirestore.instance;
+      await SafeFirestore.write(db, (tx) async {
+        final complaintRef = db
+            .collection('estates')
+            .doc(estateId)
+            .collection('complaints')
+            .doc(complaintId);
 
-      final msgId = const Uuid().v4();
-      await FirebaseFirestore.instance
-          .collection('estates')
-          .doc(estateId)
-          .collection('complaints')
-          .doc(complaintId)
-          .collection('conversations')
-          .doc(msgId)
-          .set({
-        'id': msgId,
-        'complaint_id': complaintId,
-        'created_at': Timestamp.now(),
-        'message': 'system:closed_by_resident',
-        'image_url': '',
-        'is_manger': false,
-        'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
+        tx.update(complaintRef, {'status': 'Closed'});
+
+        final msgId = const Uuid().v4();
+        final msgRef = complaintRef.collection('conversations').doc(msgId);
+        tx.set(msgRef, {
+          'id': msgId,
+          'complaint_id': complaintId,
+          'created_at': Timestamp.now(),
+          'message': 'system:closed_by_resident',
+          'image_url': '',
+          'is_manger': false,
+          'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
+        });
       });
     } catch (e) {
       debugPrint('Error manually closing ticket: $e');

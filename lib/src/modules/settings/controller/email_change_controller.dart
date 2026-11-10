@@ -2,6 +2,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/email_change_request.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -66,12 +67,6 @@ class EmailChangeController extends StateNotifier<bool> {
         'reviewed_by': null,
       };
 
-      // 1. Save / overwrite request doc
-      await _db
-          .collection(FP.emailChangeRequests)
-          .doc(uid)
-          .set(requestData, SetOptions(merge: true));
-
       // 2. Post notice for Super Admin
       List<String> adminUids = [];
       try {
@@ -85,7 +80,7 @@ class EmailChangeController extends StateNotifier<bool> {
       }
 
       final noticeId = 'email_req_$uid';
-      await _db.collection(FP.adminNotices).doc(noticeId).set({
+      final noticeData = {
         'id': noticeId,
         'title': 'Resident Email Change Request',
         'details':
@@ -104,7 +99,16 @@ class EmailChangeController extends StateNotifier<bool> {
         'new_email': trimmedNewEmail,
         'reason': reason.trim(),
         'created_date': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      };
+
+      // 3. Atomically save request doc and admin notice doc with server timeout
+      final reqRef = _db.collection(FP.emailChangeRequests).doc(uid);
+      final noticeRef = _db.collection(FP.adminNotices).doc(noticeId);
+
+      await SafeFirestore.write(_db, (tx) async {
+        tx.set(reqRef, requestData, SetOptions(merge: true));
+        tx.set(noticeRef, noticeData, SetOptions(merge: true));
+      });
 
       state = false;
       return const Left(null);
@@ -117,9 +121,11 @@ class EmailChangeController extends StateNotifier<bool> {
   Future<Either<void, String>> cancelEmailChangeRequest(String uid) async {
     state = true;
     try {
-      await _db.collection(FP.emailChangeRequests).doc(uid).delete();
       final noticeId = 'email_req_$uid';
-      await _db.collection(FP.adminNotices).doc(noticeId).delete();
+      await SafeFirestore.write(_db, (tx) async {
+        tx.delete(_db.collection(FP.emailChangeRequests).doc(uid));
+        tx.delete(_db.collection(FP.adminNotices).doc(noticeId));
+      });
       state = false;
       return const Left(null);
     } catch (e) {

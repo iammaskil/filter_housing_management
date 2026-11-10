@@ -1,3 +1,4 @@
+
 // ignore_for_file: avoid_print
 import 'dart:async';
 import 'dart:io' show Platform;
@@ -394,16 +395,19 @@ class _DeviceChallengeWaitScreenState
     LoadingWidget.show(context, message: 'Canceling request...');
     _challengeSubscription?.cancel();
     try {
-      final callable = FirebaseFunctions.instance
-          .httpsCallable('cancelDeviceLoginChallenge');
-      await callable.call({'challengeId': widget.challengeId});
-    } catch (_) {}
-    await ref
-        .read(authRepositoryProvider)
-        .signOut(clearServerActiveDevice: false);
-    if (mounted) {
-      LoadingWidget.hide(context);
-      context.go(AppRoutes.login);
+      try {
+        final callable = FirebaseFunctions.instance
+            .httpsCallable('cancelDeviceLoginChallenge');
+        await callable.call({'challengeId': widget.challengeId});
+      } catch (_) {}
+      await ref
+          .read(authRepositoryProvider)
+          .signOut(clearServerActiveDevice: false);
+    } finally {
+      if (mounted) {
+        LoadingWidget.hide(context);
+        context.go(AppRoutes.login);
+      }
     }
   }
 
