@@ -176,7 +176,7 @@ class AppDrawer extends ConsumerWidget {
                                         ),
                                         child: Text(
                                           isMember ? 'Member' : 'Resident',
-                                          style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
+                                          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.primary),
                                         ),
                                       ),
                                       const SizedBox(width: 6),

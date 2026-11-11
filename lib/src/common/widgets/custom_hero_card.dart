@@ -7,7 +7,7 @@ class CustomHeroCard extends StatelessWidget {
   final IconData watermarkIcon;
   final IconData pillIcon;
   final String pillText;
-  final String title;
+  final String? title;
   final String? value;
   final Widget? valueWidget;
   final Widget? bottomWidget;
@@ -18,7 +18,7 @@ class CustomHeroCard extends StatelessWidget {
     required this.watermarkIcon,
     required this.pillIcon,
     required this.pillText,
-    required this.title,
+    this.title,
     this.value,
     this.valueWidget,
     this.bottomWidget,
@@ -74,11 +74,13 @@ class CustomHeroCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text(
-                  title,
-                  style: AppTextStyles.titleRegular.copyWith(color: Colors.white.withValues(alpha: 0.7), letterSpacing: 1.5),
-                ),
-                const SizedBox(height: 6),
+                if (title != null && title!.isNotEmpty) ...[
+                  Text(
+                    title!,
+                    style: AppTextStyles.titleRegular.copyWith(color: Colors.white.withValues(alpha: 0.7), letterSpacing: 1.5),
+                  ),
+                  const SizedBox(height: 6),
+                ],
                 if (valueWidget != null)
                   valueWidget!
                 else if (value != null)

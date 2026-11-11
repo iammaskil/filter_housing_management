@@ -430,7 +430,6 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
       watermarkIcon: Icons.house_rounded,
       pillIcon: Icons.house_rounded,
       pillText: 'Linked Principal',
-      title: 'LINKED PRINCIPAL',
       valueWidget: principalAsync.when(
         data: (principal) => Text(
           principal?.name ?? 'Unknown',
@@ -461,9 +460,9 @@ class _SubTenantPrincipalCard extends ConsumerWidget {
                             style: AppTextStyles.subtitleRegular.copyWith(color: Colors.white60, letterSpacing: 1.0)),
                         const SizedBox(height: 4),
                         Text(
-                          status != null
+                          (status != null && status.nextDueDate != null)
                               ? DateFormat('MMMM d, yyyy')
-                                  .format(status.nextDueDate)
+                                  .format(status.nextDueDate!)
                               : 'Not set',
                           style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
                         ),

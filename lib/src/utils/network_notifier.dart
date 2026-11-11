@@ -1,4 +1,3 @@
-
 // network_provider.dart
 import 'dart:async';
 import 'package:filter_housing_management_app/src/constants/network_state.dart';
@@ -6,13 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:internet_connection_checker/internet_connection_checker.dart';
 
-
 class NetworkNotifier extends StateNotifier<NetworkState> {
-  static const Duration _checkInterval = Duration(seconds: 5);
-  static const Duration _speedTestTimeout = Duration(seconds: 5);
-  static const Duration _slowConnectionThreshold = Duration(seconds: 3);
+  static const Duration _checkInterval = Duration(seconds: 4);
+  static const Duration _speedTestTimeout = Duration(seconds: 4);
+  static const Duration _slowConnectionThreshold = Duration(milliseconds: 2500);
   static const Duration _snackbarAutoHideDuration = Duration(seconds: 3);
-  static const String _speedTestUrl = 'https://www.google.com';
+  static const String _reachabilityUrl =
+      'http://connectivitycheck.gstatic.com/generate_204';
 
   StreamSubscription<InternetConnectionStatus>? _connectionSubscription;
   Timer? _periodicCheckTimer;
@@ -46,6 +45,7 @@ class NetworkNotifier extends StateNotifier<NetworkState> {
       } else {
         _updateState(
           isOnline: false,
+          isSlow: false,
           message: 'Offline',
           showSnackbar: true,
         );
@@ -60,6 +60,7 @@ class NetworkNotifier extends StateNotifier<NetworkState> {
     if (status == InternetConnectionStatus.disconnected) {
       _updateState(
         isOnline: false,
+        isSlow: false,
         message: 'Offline',
         showSnackbar: true,
       );
@@ -68,50 +69,56 @@ class NetworkNotifier extends StateNotifier<NetworkState> {
     }
   }
 
-  /// Perform comprehensive network check (connection + speed)
+  /// Perform comprehensive network check (reachability + latency)
   Future<void> _performNetworkCheck() async {
     try {
       final stopwatch = Stopwatch()..start();
-      final response = await http.get(Uri.parse(_speedTestUrl)).timeout(
+      final response = await http.get(Uri.parse(_reachabilityUrl)).timeout(
             _speedTestTimeout,
             onTimeout: () => throw TimeoutException('Connection timeout'),
           );
       stopwatch.stop();
 
-      final bool wasOfflineBefore = !state.isOnline;
-      
-      if (stopwatch.elapsed > _slowConnectionThreshold) {
+      final bool isSuccess =
+          response.statusCode == 204 || response.statusCode == 200;
+      if (!isSuccess) {
+        // Captive portal or server error -> treated as offline
         _updateState(
           isOnline: false,
-          message: 'Slow',
-          showSnackbar: true,
-        );
-      } else if (response.statusCode == 200) {
-        _updateState(
-          isOnline: true,
-          message: wasOfflineBefore && _wasOffline ? 'Online' : '',
-          showSnackbar: wasOfflineBefore && _wasOffline,
-        );
-
-        // Auto-hide "Back online" message
-        if (wasOfflineBefore && _wasOffline) {
-          _scheduleSnackbarHide();
-        }
-      } else {
-        _updateState(
-          isOnline: false,
+          isSlow: false,
           message: 'Offline',
           showSnackbar: true,
         );
+        return;
       }
-    } catch (e) {
-      final message = e is TimeoutException
-          ? 'Slow'
-          : 'Offline';
-      
+
+      final bool wasUnhealthyBefore = !state.isOnline || state.isSlow;
+
+      if (stopwatch.elapsed > _slowConnectionThreshold) {
+        _updateState(
+          isOnline: true,
+          isSlow: true,
+          message: 'Slow',
+          showSnackbar: true,
+        );
+      } else {
+        _updateState(
+          isOnline: true,
+          isSlow: false,
+          message: wasUnhealthyBefore && _wasOffline ? 'Back online' : '',
+          showSnackbar: wasUnhealthyBefore && _wasOffline,
+        );
+
+        // Auto-hide "Back online" message
+        if (wasUnhealthyBefore && _wasOffline) {
+          _scheduleSnackbarHide();
+        }
+      }
+    } catch (_) {
       _updateState(
         isOnline: false,
-        message: message,
+        isSlow: false,
+        message: 'Offline',
         showSnackbar: true,
       );
     }
@@ -120,17 +127,19 @@ class NetworkNotifier extends StateNotifier<NetworkState> {
   /// Update state and manage offline tracking
   void _updateState({
     required bool isOnline,
+    required bool isSlow,
     required String message,
     required bool showSnackbar,
   }) {
     _snackbarHideTimer?.cancel();
-    
-    if (!isOnline) {
+
+    if (!isOnline || isSlow) {
       _wasOffline = true;
     }
-    
+
     state = state.copyWith(
       isOnline: isOnline,
+      isSlow: isSlow,
       message: message,
       showSnackbar: showSnackbar,
     );
