@@ -438,6 +438,12 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
           return PaymentStatusType.restricted;
         }
 
+        // In automated mode, "suspended" means no billing plan assigned yet.
+        // Members inherit their principal's status — treat as restricted.
+        if (status.status == PaymentStatusType.suspended) {
+          return PaymentStatusType.restricted;
+        }
+
         final now = DateTime.now();
         if (status.nextDueDate != null && now.isAfter(status.nextDueDate!)) {
           // Members inherit principal's status — use principal's plan for grace period.
@@ -553,6 +559,13 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
 
       // 0. Check explicit restriction (admin override or initial state)
       if (status.status == PaymentStatusType.restricted) {
+        return PaymentStatusType.restricted;
+      }
+
+      // In automated mode, "suspended" means the resident has no billing plan
+      // assigned yet (estate switched from manual to automatic). They should
+      // not be able to access modules until a plan is assigned.
+      if (status.status == PaymentStatusType.suspended) {
         return PaymentStatusType.restricted;
       }
 

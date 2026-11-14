@@ -31,12 +31,14 @@ enum FeatureName {
 class PaymentAccessControl {
   /// Checks if the resident is in restricted mode.
   static bool isRestrictedMode(PaymentStatusType status) {
-    return status == PaymentStatusType.restricted;
+    return status == PaymentStatusType.restricted ||
+        status == PaymentStatusType.suspended;
   }
 
   /// Checks if a feature should be read-only for the current payment status.
   static bool isFeatureReadOnly(FeatureName feature, PaymentStatusType status) {
-    if (status != PaymentStatusType.restricted) return false;
+    if (status != PaymentStatusType.restricted &&
+        status != PaymentStatusType.suspended) return false;
 
     switch (feature) {
       case FeatureName.notices:
