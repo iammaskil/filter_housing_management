@@ -571,16 +571,14 @@ class _DeviceChallengeWaitScreenState
           borderColor: const Color(0xFFE8EDF4),
         ),
         const SizedBox(height: 16),
-        TextButton(
+        AppButton.text(
           onPressed: () {
             setState(() {
               _currentStep = FlowStep.emailIntro;
             });
           },
-          child: Text(
-            'Try another way',
-            style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: AppColors.primary),
-          ),
+          text: 'Try another way',
+          textColor: AppColors.primary,
         ),
       ],
     );
@@ -671,16 +669,14 @@ class _DeviceChallengeWaitScreenState
           icon: const Icon(Icons.send_rounded, size: 18, color: Colors.white),
         ),
         const SizedBox(height: 16),
-        TextButton(
+        AppButton.text(
           onPressed: () {
             setState(() {
               _currentStep = FlowStep.wait;
             });
           },
-          child: Text(
-            'Use a different verification method',
-            style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Color(0xFF64748B)),
-          ),
+          text: 'Use a different verification method',
+          textColor: const Color(0xFF64748B),
         ),
       ],
     );
@@ -805,16 +801,14 @@ class _DeviceChallengeWaitScreenState
           icon: _otpController.text.length == 6 ? const Icon(Icons.check, size: 18, color: Colors.white) : const Icon(Icons.check, size: 18, color: Color(0xFF94A3B8)),
         ),
         const SizedBox(height: 16),
-        TextButton(
+        AppButton.text(
           onPressed: () {
             setState(() {
               _currentStep = FlowStep.wait;
             });
           },
-          child: Text(
-            'Try another way',
-            style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Color(0xFF64748B)),
-          ),
+          text: 'Try another way',
+          textColor: const Color(0xFF64748B),
         ),
       ],
     );
@@ -996,13 +990,13 @@ class _DeviceChallengeWaitScreenState
         const SizedBox(height: 32),
         Text(
           'This request expired',
-          style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf),
+          style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf),
         ),
         const SizedBox(height: 12),
         Text(
           "The sign-in request timed out for security reasons. Start a new sign-in attempt from your other device.",
           textAlign: TextAlign.center,
-          style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf, color: AppColors.textSecondary, height: 1.5),
+          style: AppTextStyles.titleRegular.copyWith( color: AppColors.textSecondary, height: 1.5),
         ),
         const SizedBox(height: 48),
         Container(
@@ -1046,12 +1040,10 @@ class _DeviceChallengeWaitScreenState
           icon: const Icon(Icons.refresh, size: 18, color: Colors.white),
         ),
         const SizedBox(height: 16),
-        TextButton(
+        AppButton.text(
           onPressed: _cancelAndSignOut,
-          child: Text(
-            'Try another way',
-            style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Color(0xFF64748B)),
-          ),
+          text: 'Try another way',
+          textColor: const Color(0xFF64748B),
         ),
       ],
     );

@@ -151,7 +151,11 @@ class _PaymentHistoryScreenState extends ConsumerState<PaymentHistoryScreen> {
         ),
 
         // ── Pagination ───────────────────────────────────────
-        if (totalPages > 1) _buildPagination(totalPages),
+        if (totalPages > 1)
+          SafeArea(
+            top: false,
+            child: _buildPagination(totalPages),
+          ),
       ],
     );
   }

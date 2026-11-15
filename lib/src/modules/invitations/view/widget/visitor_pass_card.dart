@@ -7,6 +7,7 @@ import 'package:filter_housing_management_app/src/common/model/invite_code.dart'
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -850,12 +851,10 @@ class _VisitorPassBottomSheetState extends State<VisitorPassBottomSheet> {
 
                     // Done / Dismiss button
                     Center(
-                      child: TextButton(
+                      child: AppButton.text(
                         onPressed: () => Navigator.of(context).pop(),
-                        child: Text(
-                          'Done',
-                          style: AppTextStyles.titleRegular.copyWith(color: Color(0xFF64748B)),
-                        ),
+                        text: 'Done',
+                        textColor: const Color(0xFF64748B),
                       ),
                     ),
                   ],

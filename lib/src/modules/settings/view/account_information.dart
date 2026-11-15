@@ -226,7 +226,12 @@ class _AccountInformationDetailsState
           constraints: const BoxConstraints(maxWidth: 680),
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              16 + MediaQuery.paddingOf(context).bottom,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -342,11 +347,11 @@ class _AccountInformationDetailsState
                               ),
                             )
                           else
-                            TextButton(
-                              onPressed: _isSaving ? null : _cancelEditing,
-                              child: Text(
-                                'Cancel',
-                                style: AppTextStyles.titleRegular.copyWith(color: Colors.red.shade700),
+                              Expanded(
+                                child: AppButton.text(
+                                  onPressed: _isSaving ? null : _cancelEditing,
+                                  text: 'Cancel',
+                                  textColor: Colors.red.shade700,
                               ),
                             ),
                         ],

@@ -187,17 +187,12 @@ class ForgotPasswordScreen extends ConsumerWidget {
           const SizedBox(height: 12),
 
           Center(
-            child: TextButton(
+            child: AppButton.text(
               onPressed: () {
                 ref.read(passwordResetStateProvider.notifier).resetState();
               },
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-              ),
-              child: Text(
-                'Try Another Email',
-                style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal),
-              ),
+              text: 'Try Another Email',
+              textColor: AppColors.teal,
             ),
           ),
         ],

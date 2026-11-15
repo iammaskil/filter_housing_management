@@ -312,7 +312,10 @@ class _DashboardLoadedScreenState extends ConsumerState<DashboardLoadedScreen> {
                           ),
                           const Align(
                             alignment: Alignment.bottomCenter,
-                            child: BottomNavBar(),
+                            child: SafeArea(
+                              top: false,
+                              child: BottomNavBar(),
+                            ),
                           ),
                         ],
                       ),

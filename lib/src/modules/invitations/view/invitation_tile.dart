@@ -15,6 +15,7 @@ import 'package:filter_housing_management_app/src/modules/invitations/view/recre
 import 'package:filter_housing_management_app/src/common/widgets/custom_switch.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/view/widget/visitor_pass_card.dart';
@@ -311,93 +312,104 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
 
                 // Header
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Manage Invite',
-                      style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
+                    Flexible(
+                      child: Text(
+                        'Manage Invite',
+                        style:
+                            AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
+                      ),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (!isFullyDone) ...[
-                          _ActionIconButton(
-                            onTap: () {
-                              final user = ref.read(userProvider).user.value;
-                              if (user != null) {
-                                showVisitorPassBottomSheet(
-                                  context: context,
-                                  invite: widget.invite,
-                                  inviteCode: widget.inviteCode,
-                                  userData: user,
-                                );
-                              }
-                            },
-                            child: SvgPicture.asset(AppAssets.shareIcon,
-                                width: 16,
-                                height: 16,
-                                color: AppColors.teal),
-                          ),
-                          const SizedBox(width: 10),
-                        ],
-                        if (isOneTime && isFullyDone)
-                          TextButton.icon(
-                            onPressed: () {
-                              Navigator.pop(ctx);
-                              Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) =>
-                                    RecreateInvite(invite: widget.invite),
-                              ));
-                            },
-                            icon: SvgPicture.asset(AppAssets.reInvite,
-                                width: 16,
-                                height: 16,
-                                color: AppColors.teal),
-                            label: Text('Recreate',
-                                style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.teal)),
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                              backgroundColor: AppColors.tealLight,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          if (!isFullyDone) ...[
+                            _ActionIconButton(
+                              onTap: () {
+                                final user = ref.read(userProvider).user.value;
+                                if (user != null) {
+                                  showVisitorPassBottomSheet(
+                                    context: context,
+                                    invite: widget.invite,
+                                    inviteCode: widget.inviteCode,
+                                    userData: user,
+                                  );
+                                }
+                              },
+                              child: SvgPicture.asset(AppAssets.shareIcon,
+                                  width: 16,
+                                  height: 16,
+                                  color: AppColors.teal),
                             ),
-                          )
-                        else
-                          TextButton.icon(
-                            onPressed: isLockedFromEdit
-                                ? null
-                                : () {
-                                    Navigator.pop(ctx);
-                                    Navigator.of(context)
-                                        .push(MaterialPageRoute(
-                                      builder: (_) => isMultiple
-                                          ? EditMultipleInvite(
-                                              invite: widget.invite)
-                                          : EditOneTimeInvite(
-                                              invite: widget.invite),
-                                    ));
-                                  },
-                            icon: Icon(Icons.edit_rounded,
-                                size: 16,
-                                color: isLockedFromEdit
-                                    ? Colors.grey
-                                    : AppColors.teal),
-                            label: Text('Edit',
-                                style: AppTextStyles.subtitleRegular.copyWith(color: isLockedFromEdit
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            child: isOneTime && isFullyDone
+                                ? AppButton.text(
+                                    onPressed: () {
+                                      Navigator.pop(ctx);
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => RecreateInvite(
+                                            invite: widget.invite,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    height: 40,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    backgroundColor: AppColors.tealLight,
+                                    textColor: AppColors.teal,
+                                    borderRadius: 10,
+                                    icon: SvgPicture.asset(AppAssets.reInvite,
+                                        width: 16,
+                                        height: 16,
+                                        color: AppColors.teal),
+                                    text: 'Recreate',
+                                  )
+                                : AppButton.text(
+                                    onPressed: isLockedFromEdit
+                                        ? null
+                                        : () {
+                                            Navigator.pop(ctx);
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute(
+                                                builder: (_) => isMultiple
+                                                    ? EditMultipleInvite(
+                                                        invite: widget.invite)
+                                                    : EditOneTimeInvite(
+                                                        invite: widget.invite),
+                                              ),
+                                            );
+                                          },
+                                    height: 40,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    backgroundColor: isLockedFromEdit
+                                        ? AppColors.bgBase
+                                        : AppColors.tealLight,
+                                    textColor: isLockedFromEdit
                                         ? Colors.grey
-                                        : AppColors.teal)),
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                              backgroundColor: isLockedFromEdit
-                                  ? AppColors.bgBase
-                                  : AppColors.tealLight,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10)),
-                            ),
+                                        : AppColors.teal,
+                                    borderRadius: 10,
+                                    icon: Icon(
+                                      Icons.edit_rounded,
+                                      size: 16,
+                                      color: isLockedFromEdit
+                                          ? Colors.grey
+                                          : AppColors.teal,
+                                    ),
+                                    text: 'Edit',
+                                  ),
                           ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),

@@ -187,7 +187,12 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      0,
+                      20,
+                      20 + MediaQuery.paddingOf(ctx).bottom,
+                    ),
                     child: GestureDetector(
                       onTap: () {
                         confirmed = true;
@@ -511,7 +516,13 @@ class _DependentScheduleScreenState extends State<DependentScheduleScreen>
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
-          16, 16, 16, MediaQuery.viewInsetsOf(context).bottom + 24),
+        16,
+        16,
+        16,
+        MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            24,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: AppColors.border)),

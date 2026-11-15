@@ -2,6 +2,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_transaction.dart';
 import 'package:filter_housing_management_app/src/utils/app_snackbar.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
@@ -96,28 +97,19 @@ class ReceiptDialog extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             height: 50,
-            child: ElevatedButton(
+            child: AppButton.solid(
               onPressed: () => Navigator.of(context).pop(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-              ),
-              child: Text(
-                'Share Receipt',
-                style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
-              ),
+              backgroundColor: AppColors.primary,
+              borderRadius: 12,
+              text: 'Share Receipt',
+              textColor: Colors.white,
             ),
           ),
           const SizedBox(height: 12),
-          TextButton(
+          AppButton.text(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(
-              'Close',
-              style: AppTextStyles.subtitleRegular,
-            ),
+            text: 'Close',
+            textColor: AppColors.textSecondary,
           ),
         ],
       ),

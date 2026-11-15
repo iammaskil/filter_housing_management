@@ -440,26 +440,17 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         children: [
           SizedBox(
             width: double.infinity,
-            child: TextButton.icon(
+            child: AppButton.text(
               onPressed: controller.isLoading
                   ? null
                   : () => _confirmDeleteCard(
                       context, ref, controller, request.id),
+              textColor: const Color(0xFFEF4444),
+              backgroundColor: const Color(0xFFFEF2F2),
+              borderRadius: 16,
               icon: const Icon(Icons.delete_outline_rounded),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  'Delete Card Record',
-                  style: AppTextStyles.titleRegular,
-                ),
-              ),
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFFEF4444),
-                backgroundColor: const Color(0xFFFEF2F2),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              text: 'Delete Card Record',
             ),
           ),
         ],
@@ -589,7 +580,6 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 if (isAutomatedPayments)
                   AppButton.solid(
                     text: 'Pay Now',
-                    width: double.infinity,
                     isLoading: controller.isLoading,
                     onPressed: controller.isLoading
                         ? null
@@ -652,24 +642,17 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton.icon(
+            child: AppButton.outline(
               onPressed: controller.isLoading
                   ? null
                   : () => _confirmCancelRequest(
                       context, ref, controller, request.id),
+              textColor: _kRed,
+              borderColor: const Color(0xFFFCA5A5),
+              borderRadius: 14,
+              padding: const EdgeInsets.symmetric(vertical: 12),
               icon: const Icon(Icons.close_rounded, size: 18),
-              label: Text(
-                'Cancel Request',
-                style: AppTextStyles.titleRegular,
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: _kRed,
-                side: const BorderSide(color: Color(0xFFFCA5A5)),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-              ),
+              text: 'Cancel Request',
             ),
           ),
         ],
@@ -808,25 +791,17 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
           if (isPrincipalViewing && !isBlacklisted) ...[
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
+              child: AppButton.solid(
                 onPressed: controller.isLoading
                     ? null
                     : () => _confirmBlacklistCard(
                         context, ref, controller, request.id),
+                textColor: Colors.white,
+                backgroundColor: Colors.grey.shade800,
+                borderRadius: 16,
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 icon: const Icon(Icons.block_flipped, size: 18),
-                label: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Text('Blacklist Card Permanently',
-                      style: AppTextStyles.titleRegular),
-                ),
-                style: ElevatedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  backgroundColor: Colors.grey.shade800,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                ),
+                text: 'Blacklist Card Permanently',
               ),
             ),
             const SizedBox(height: 8),
@@ -836,23 +811,18 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
-              child: TextButton.icon(
+              child: AppButton.text(
                 onPressed: controller.isLoading
                     ? null
                     : () => _confirmDeleteCard(
                         context, ref, controller, request.id),
+                textColor: const Color(0xFFEF4444),
+                backgroundColor: const Color(0xFFFEF2F2),
+                borderRadius: 16,
                 icon: const Icon(Icons.delete_outline_rounded),
-                label: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Delete Card Record',
-                      style: AppTextStyles.titleRegular),
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFEF4444),
-                  backgroundColor: const Color(0xFFFEF2F2),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                text: 'Delete Card Record',
               ),
             ),
           ],

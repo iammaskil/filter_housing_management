@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.
 import 'package:filter_housing_management_app/src/common/widgets/custom_hero_card.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
@@ -332,14 +333,12 @@ class _MessageState extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 20),
-              FilledButton.icon(
+              AppButton.solid(
                 onPressed: onAction,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+                backgroundColor: AppColors.primary,
+                borderRadius: 12,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(actionLabel!),
+                text: actionLabel!,
               ),
             ],
           ],

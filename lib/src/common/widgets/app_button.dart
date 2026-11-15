@@ -3,7 +3,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
-enum AppButtonVariant { solid, outline }
+enum AppButtonVariant { solid, outline, text }
 
 class AppButton extends StatelessWidget {
   final String? text;
@@ -12,14 +12,21 @@ class AppButton extends StatelessWidget {
   final bool isLoading;
   final AppButtonVariant variant;
   final Widget? icon;
+  final bool iconAtEnd;
+  final bool? isDisabled;
   final Color? backgroundColor;
+  final Color? disabledBackgroundColor;
   final Color? textColor;
   final Color? borderColor;
   final double borderRadius;
   final double height;
   final double? width;
+  final EdgeInsetsGeometry? padding;
+  final ButtonStyle? style;
   final double? fontSize;
   final FontWeight? fontWeight;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   const AppButton({
     super.key,
@@ -29,15 +36,23 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.variant = AppButtonVariant.solid,
     this.icon,
+    this.iconAtEnd = false,
     this.backgroundColor,
+    this.isDisabled,
+    this.disabledBackgroundColor,
     this.textColor,
     this.borderColor,
     this.borderRadius = 12.0,
     this.height = 48.0,
     this.width = double.infinity,
+    this.padding,
+    this.style,
     this.fontSize,
     this.fontWeight,
-  }) : assert(text != null || child != null, 'Either text or child must be provided.');
+    this.maxLines,
+    this.overflow,
+  }) : assert(text != null || child != null,
+            'Either text or child must be provided.');
 
   const factory AppButton.solid({
     Key? key,
@@ -46,13 +61,20 @@ class AppButton extends StatelessWidget {
     VoidCallback? onPressed,
     bool isLoading,
     Widget? icon,
+    bool iconAtEnd,
     Color? backgroundColor,
+    bool? isDisabled,
+    Color? disabledBackgroundColor,
     Color? textColor,
     double borderRadius,
     double height,
     double? width,
+    EdgeInsetsGeometry? padding,
+    ButtonStyle? style,
     double? fontSize,
     FontWeight? fontWeight,
+    int? maxLines,
+    TextOverflow? overflow,
   }) = _SolidAppButton;
 
   const factory AppButton.outline({
@@ -62,27 +84,62 @@ class AppButton extends StatelessWidget {
     VoidCallback? onPressed,
     bool isLoading,
     Widget? icon,
+    bool iconAtEnd,
     Color? backgroundColor,
+    bool? isDisabled,
+    Color? disabledBackgroundColor,
     Color? textColor,
     Color? borderColor,
     double borderRadius,
     double height,
     double? width,
+    EdgeInsetsGeometry? padding,
+    ButtonStyle? style,
     double? fontSize,
     FontWeight? fontWeight,
+    int? maxLines,
+    TextOverflow? overflow,
   }) = _OutlineAppButton;
+
+  const factory AppButton.text({
+    Key? key,
+    String? text,
+    Widget? child,
+    VoidCallback? onPressed,
+    bool isLoading,
+    Widget? icon,
+    bool iconAtEnd,
+    Color? backgroundColor,
+    bool? isDisabled,
+    Color? disabledBackgroundColor,
+    Color? textColor,
+    double borderRadius,
+    double height,
+    double? width,
+    EdgeInsetsGeometry? padding,
+    ButtonStyle? style,
+    double? fontSize,
+    FontWeight? fontWeight,
+    int? maxLines,
+    TextOverflow? overflow,
+  }) = _TextAppButton;
 
   @override
   Widget build(BuildContext context) {
     final isEnabled = onPressed != null && !isLoading;
     final isOutline = variant == AppButtonVariant.outline;
+    final isText = variant == AppButtonVariant.text;
 
     final defaultBg = isOutline
         ? (backgroundColor ?? Colors.transparent)
-        : (backgroundColor ?? AppColors.primary);
+        : isText
+            ? (backgroundColor ?? Colors.transparent)
+            : (backgroundColor ?? AppColors.primary);
     final defaultText = isOutline
         ? (textColor ?? AppColors.primary)
-        : (textColor ?? Colors.white);
+        : isText
+            ? (textColor ?? AppColors.primary)
+            : (textColor ?? Colors.white);
     final defaultBorder = isOutline
         ? (borderColor ?? AppColors.primary)
         : (borderColor ?? Colors.transparent);
@@ -92,7 +149,7 @@ class AppButton extends StatelessWidget {
       shadowColor: WidgetStateProperty.all(Colors.transparent),
       backgroundColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) {
-          return defaultBg.withValues(alpha: 0.5);
+          return disabledBackgroundColor ?? defaultBg.withValues(alpha: 0.5);
         }
         return defaultBg;
       }),
@@ -103,7 +160,9 @@ class AppButton extends StatelessWidget {
         return defaultText;
       }),
       side: WidgetStateProperty.all(
-        isOutline ? BorderSide(color: defaultBorder, width: 1.5) : BorderSide.none,
+        isOutline
+            ? BorderSide(color: defaultBorder, width: 1.5)
+            : BorderSide.none,
       ),
       shape: WidgetStateProperty.all(
         RoundedRectangleBorder(
@@ -111,9 +170,9 @@ class AppButton extends StatelessWidget {
         ),
       ),
       padding: WidgetStateProperty.all(
-        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
-    );
+    ).merge(style);
 
     Widget content;
     if (isLoading) {
@@ -125,6 +184,8 @@ class AppButton extends StatelessWidget {
       final labelWidget = child ??
           Text(
             text ?? '',
+            maxLines: maxLines,
+            overflow: overflow,
             style: AppTextStyles.titleRegular.copyWith(
               color: textColor ?? defaultText,
               letterSpacing: 0.2,
@@ -135,28 +196,36 @@ class AppButton extends StatelessWidget {
         content = Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            icon!,
-            const SizedBox(width: 8),
-            labelWidget,
-          ],
+          children: iconAtEnd
+              ? [labelWidget, const SizedBox(width: 8), icon!]
+              : [icon!, const SizedBox(width: 8), labelWidget],
         );
       } else {
         content = labelWidget;
       }
     }
 
-    final buttonWidget = ElevatedButton(
-      onPressed: isEnabled ? onPressed : null,
-      style: effectiveStyle,
-      child: content,
-    );
+    final buttonWidget = isText
+        ? TextButton(
+            onPressed: isEnabled ? onPressed : null,
+            style: effectiveStyle,
+            child: content,
+          )
+        : ElevatedButton(
+            onPressed: isEnabled ? onPressed : null,
+            style: effectiveStyle,
+            child: content,
+          );
 
     return ConstrainedBox(
       constraints: BoxConstraints(
         minHeight: height,
-        minWidth: width != null && width != double.infinity ? width! : double.infinity,
-        maxWidth: double.infinity,
+        minWidth: width != null && width != double.infinity
+            ? width!
+            : isText
+                ? 0
+                : double.infinity,
+        maxWidth: width ?? double.infinity,
       ),
       child: buttonWidget,
     );
@@ -171,13 +240,20 @@ class _SolidAppButton extends AppButton {
     super.onPressed,
     super.isLoading = false,
     super.icon,
+    super.iconAtEnd = false,
     super.backgroundColor,
-    super.textColor=Colors.white,
+    super.isDisabled,
+    super.disabledBackgroundColor,
+    super.textColor = Colors.white,
     super.borderRadius = 12.0,
     super.height = 48.0,
     super.width = double.infinity,
+    super.padding,
+    super.style,
     super.fontSize,
     super.fontWeight,
+    super.maxLines,
+    super.overflow,
   }) : super(variant: AppButtonVariant.solid);
 }
 
@@ -189,13 +265,45 @@ class _OutlineAppButton extends AppButton {
     super.onPressed,
     super.isLoading = false,
     super.icon,
+    super.iconAtEnd = false,
     super.backgroundColor,
+    super.isDisabled,
+    super.disabledBackgroundColor,
     super.textColor,
     super.borderColor,
     super.borderRadius = 12.0,
     super.height = 48.0,
     super.width = double.infinity,
+    super.padding,
+    super.style,
     super.fontSize,
     super.fontWeight,
+    super.maxLines,
+    super.overflow,
   }) : super(variant: AppButtonVariant.outline);
+}
+
+class _TextAppButton extends AppButton {
+  const _TextAppButton({
+    super.key,
+    super.text,
+    super.child,
+    super.onPressed,
+    super.isLoading = false,
+    super.icon,
+    super.iconAtEnd = false,
+    super.backgroundColor,
+    super.isDisabled,
+    super.disabledBackgroundColor,
+    super.textColor,
+    super.borderRadius = 12.0,
+    super.height = 48.0,
+    super.width,
+    super.padding,
+    super.style,
+    super.fontSize,
+    super.fontWeight,
+    super.maxLines,
+    super.overflow,
+  }) : super(variant: AppButtonVariant.text);
 }

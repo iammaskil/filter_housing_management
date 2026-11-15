@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../common/widgets/app_text_form_field.dart';
 import '../../../common/widgets/loading_widget.dart';
 import '../../../common/widgets/app_button.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -85,7 +84,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               ),
                               Align(
                                 alignment: Alignment.centerRight,
-                                child: TextButton(
+                                child: AppButton.text(
                                   onPressed: () {
                                     Navigator.push(
                                       context,
@@ -97,13 +96,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                                       ),
                                     );
                                   },
-                                  style: TextButton.styleFrom(
-                                    minimumSize: const Size(48, 48),
-                                  ),
-                                  child: Text(
-                                    'Forgot Password?',
-                                    style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal),
-                                  ),
+                                  text: 'Forgot Password?',
+                                  textColor: AppColors.teal,
                                 ),
                               ),
                               AppTextFormField(

@@ -40,6 +40,9 @@ class NotificationDetails extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 680),
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.paddingOf(context).bottom,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

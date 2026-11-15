@@ -1041,59 +1041,49 @@ class _CardsSoldOutBannerState extends ConsumerState<_CardsSoldOutBanner> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: AppButton.outline(
                         onPressed: () => _showWaitlistSheet(
                           context,
                           initialCount: waitlistEntry?.cardsNeeded ?? 1,
                           isEditing: onWaitlist,
                         ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.grey.shade700,
-                          side: BorderSide(color: Colors.grey.shade300),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                          padding: EdgeInsets.zero,
-                        ),
+                        height: 40,
+                        padding: EdgeInsets.zero,
+                        textColor: Colors.grey.shade700,
+                        borderColor: Colors.grey.shade300,
+                        borderRadius: 10,
                         icon: Icon(
                           onWaitlist
                               ? Icons.edit_outlined
                               : Icons.notifications_active_outlined,
-                          size: 15,
+                          size: 18,
                           color: Colors.grey.shade500,
                         ),
-                        label: Text(
-                          onWaitlist
-                              ? 'Edit interest (${waitlistEntry!.cardsNeeded})'
-                              : 'Notify me when available',
-                          style: AppTextStyles.subtitleRegular,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        text: onWaitlist
+                            ? 'Edit interest (${waitlistEntry!.cardsNeeded})'
+                            : 'Notify me when available',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     if (onWaitlist) ...[
                       const SizedBox(width: 8),
                       Expanded(
-                        child: OutlinedButton.icon(
+                        child: AppButton.outline(
                           onPressed: () => _removeFromWaitlist(context),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.grey.shade700,
-                            side: BorderSide(color: Colors.grey.shade300),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10)),
-                            padding: EdgeInsets.zero,
-                          ),
+                          height: 40,
+                          padding: EdgeInsets.zero,
+                          textColor: Colors.grey.shade700,
+                          borderColor: Colors.grey.shade300,
+                          borderRadius: 10,
                           icon: Icon(
                             Icons.remove_circle_outline_rounded,
                             size: 15,
                             color: Colors.grey.shade500,
                           ),
-                          label: Text(
-                            'Remove interest',
-                            style: AppTextStyles.subtitleRegular,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          text: 'Remove interest',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -1210,7 +1200,9 @@ class _WaitlistBottomSheetState extends State<_WaitlistBottomSheet> {
             left: 20,
             right: 20,
             top: 20,
-            bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
+            bottom: MediaQuery.viewInsetsOf(context).bottom +
+                MediaQuery.paddingOf(context).bottom +
+                24,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

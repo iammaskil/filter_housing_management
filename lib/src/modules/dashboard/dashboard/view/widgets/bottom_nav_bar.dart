@@ -468,7 +468,12 @@ class _PanicBottomSheetState extends State<_PanicBottomSheet> {
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
           ),
-          padding: const EdgeInsets.all(32),
+          padding: EdgeInsets.fromLTRB(
+            32,
+            32,
+            32,
+            32 + MediaQuery.viewPaddingOf(context).bottom,
+          ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

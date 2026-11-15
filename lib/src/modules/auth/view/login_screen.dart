@@ -106,17 +106,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       alignment: Alignment.centerRight,
                                       child: Padding(
                                         padding: const EdgeInsets.only(top: 8),
-                                        child: TextButton(
-                                          style: TextButton.styleFrom(
-                                            minimumSize: const Size(48, 48),
-                                          ),
+                                        child: AppButton.text(
                                           onPressed: () {
                                             context.push('/forgetPassword');
                                           },
-                                          child: Text(
-                                            'Forgot Password?',
-                                            style: AppTextStyles.titleRegular.copyWith(color: AppColors.primary),
-                                          ),
+                                          text: 'Forgot Password?',
+                                          textColor: AppColors.primary,
                                         ),
                                       ),
                                     ),

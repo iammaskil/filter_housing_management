@@ -2,6 +2,7 @@ import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 
 /// Premium responsive welcome experience for FILTER.
 class WelcomeAnimatedView extends StatefulWidget {
@@ -293,45 +294,30 @@ class _WelcomeAnimatedViewState extends State<WelcomeAnimatedView>
                                     opacity: _btnFade,
                                     child: ScaleTransition(
                                       scale: _btnScale,
-                                      child: SizedBox(
-                                        width: double.infinity,
-                                        height: 54,
-                                        child: ElevatedButton(
+                                      child: AppButton.solid(
                                           onPressed: _main.value >= 0.75
                                               ? widget.onContinue
                                               : null,
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: AppColors.primary,
-                                            foregroundColor: Colors.white,
-                                            elevation: 0,
-                                            shadowColor: Colors.transparent,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(14),
+                                          backgroundColor: AppColors.primary,
+                                          textColor: Colors.white,
+                                          borderRadius: 14,
+                                          height: 54,
+                                          text: 'Get Started',
+                                          iconAtEnd: true,
+                                          icon: Container(
+                                            padding: const EdgeInsets.all(5),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.22),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: const Icon(
+                                              Icons.arrow_forward_rounded,
+                                              color: Colors.white,
+                                              size: 16,
                                             ),
                                           ),
-                                          child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Text(
-                                                'Get Started',
-                                                style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf, color: Colors.white, letterSpacing: 0.3),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Container(
-                                                padding: const EdgeInsets.all(5),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white.withValues(alpha: 0.22),
-                                                  borderRadius: BorderRadius.circular(8),
-                                                ),
-                                                child: const Icon(
-                                                  Icons.arrow_forward_rounded,
-                                                  color: Colors.white,
-                                                  size: 16,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
                                       ),
                                     ),
                                   ),

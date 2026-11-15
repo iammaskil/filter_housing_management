@@ -4,6 +4,7 @@ import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
@@ -23,11 +24,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void initState() {
     super.initState();
     controller = PageController();
-    controller.addListener(() {
-      setState(() {
-        currentPage = controller.page?.round() ?? 0;
-      });
-    });
+  }
+
+  Future<void> _finishOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('onboarding_done', true);
+    if (!mounted) return;
+    context.go(AppRoutes.login);
+  }
+
+  void _advanceOrFinish() {
+    if (currentPage < 1) {
+      controller.nextPage(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      _finishOnboarding();
+    }
   }
 
   @override
@@ -52,6 +66,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     Flexible(
                       child: PageView(
                         controller: controller,
+                        onPageChanged: (page) {
+                          setState(() => currentPage = page);
+                        },
                         children: [
                           _buildPage(
                             image: AppAssets.onboard_one,
@@ -85,33 +102,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               expansionFactor: 4,
                             ),
                           ),
-                          GestureDetector(
-                            onTap: () async {
-                              if (currentPage < 1) {
-                                controller.nextPage(
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeInOut,
-                                );
-                              } else {
-                                final prefs = await SharedPreferences.getInstance();
-                                await prefs.setBool('onboarding_done', true);
-                                context.go(AppRoutes.login);
-                              }
-                            },
-                            child: Container(
-                              constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+                          IconButton(
+                            tooltip: currentPage == 1
+                                ? 'Continue to login'
+                                : 'Next onboarding page',
+                            onPressed: _advanceOrFinish,
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              fixedSize: const Size(56, 56),
+                              shape: const CircleBorder(),
                               padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                currentPage == 1
-                                    ? Icons.done
-                                    : Icons.chevron_right,
-                                color: Colors.white,
-                                size: 28,
-                              ),
+                            ),
+                            icon: Icon(
+                              currentPage == 1
+                                  ? Icons.done
+                                  : Icons.chevron_right,
+                              size: 28,
                             ),
                           ),
                         ],
@@ -124,23 +131,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 Positioned(
                   top: 16,
                   right: 24,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: () async {
-                      final prefs = await SharedPreferences.getInstance();
-                      await prefs.setBool('onboarding_done', true);
-                      context.go(AppRoutes.login);
-                    },
-                    child: Text(
-                      'Skip',
-                      style: AppTextStyles.titleRegular.copyWith(
-                        fontSize: 16.rf,
-                        color: AppColors.greyText,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                  child: AppButton.text(
+                    width: 80,
+                    height: 40,
+                    padding: EdgeInsets.zero,
+                    onPressed: _finishOnboarding,
+                    text: 'Skip',
+                    textColor: AppColors.greyText,
                   ),
                 ),
               ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
@@ -30,7 +31,8 @@ class ForceUpdateScreen extends StatelessWidget {
                       color: AppColors.teal.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.system_update_rounded, color: AppColors.teal, size: 40),
+                    child: Icon(Icons.system_update_rounded,
+                        color: AppColors.teal, size: 40),
                   ),
                   const SizedBox(height: 32),
                   Text(
@@ -47,27 +49,23 @@ class ForceUpdateScreen extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     height: 54,
-                    child: ElevatedButton(
+                    child: AppButton.solid(
                       onPressed: () {
                         // In a production scenario, you would link to the specific App Store / Play Store URL
                         // Or use an in-app update plugin.
-                        final appId = Platform.isIOS ? 'idYOUR_APP_ID' : 'com.filterapps.housing';
+                        final appId = Platform.isIOS
+                            ? 'idYOUR_APP_ID'
+                            : 'com.filterapps.housing';
                         final url = Platform.isIOS
                             ? 'https://apps.apple.com/app/$appId'
                             : 'market://details?id=$appId';
-                        launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                        launchUrl(Uri.parse(url),
+                            mode: LaunchMode.externalApplication);
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        'Update Now',
-                        style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
-                      ),
+                      borderRadius: 12,
+                      height: 54,
+                      text: 'Update Now',
+                      textColor: Colors.white,
                     ),
                   ),
                   const SizedBox(height: 32),

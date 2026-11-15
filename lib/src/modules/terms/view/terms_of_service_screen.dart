@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/terms/controller/terms_controller.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -393,7 +394,7 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                           SizedBox(
                             width: double.infinity,
                             height: 52,
-                            child: ElevatedButton(
+                            child: AppButton.solid(
                               onPressed: (_agreedToTerms && !isLoading)
                                   ? () async {
                                       final controller = ref.read(
@@ -414,32 +415,13 @@ class _TermsOfServiceScreenState extends ConsumerState<TermsOfServiceScreen> {
                                       }
                                     }
                                   : null,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                disabledBackgroundColor: AppColors.greyStroke,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: isLoading
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        valueColor: AlwaysStoppedAnimation<
-                                            Color>(Colors.white),
-                                      ),
-                                    )
-                                  : Text(
-                                      'Accept & Continue',
-                                      style: AppTextStyles.titleRegular.copyWith(
-                                        fontSize: 16.rf,
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                              isLoading: isLoading,
+                              text: 'Accept & Continue',
+                              textColor: Colors.white,
+                              backgroundColor: AppColors.primary,
+                              disabledBackgroundColor: AppColors.greyStroke,
+                              borderRadius: 14,
+                              height: 52,
                             ),
                           ),
                         ],

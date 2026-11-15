@@ -50,7 +50,14 @@ class _DuesPaymentCardState extends ConsumerState<DuesPaymentCard> {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(20),
         ),
-        padding: const EdgeInsets.fromLTRB(22, 22, 22, 28),
+        padding: EdgeInsets.fromLTRB(
+          22,
+          22,
+          22,
+          28 +
+              MediaQuery.viewInsetsOf(context).bottom +
+              MediaQuery.paddingOf(context).bottom,
+        ),
         child: _buildCurrentStep(context),
       ),
     );

@@ -48,7 +48,12 @@ class ResidentBillsScreen extends ConsumerWidget {
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics()),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  20,
+                  16,
+                  20 + MediaQuery.paddingOf(context).bottom,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

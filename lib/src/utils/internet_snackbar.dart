@@ -66,7 +66,7 @@ class _NetworkOverlayWidgetState extends ConsumerState<NetworkOverlayWidget>
   void _onRouteChanged() {
     if (!mounted) return;
     _checkAndUpdateBannerState(ref.read(networkProvider));
-    setState(() {});
+    // setState(() {});
   }
 
   void _checkAndUpdateBannerState(NetworkState state) {

@@ -120,7 +120,13 @@ class _AppPaginatedListViewState<T> extends State<AppPaginatedListView<T>> {
           : ListView.builder(
               controller: _scrollController,
               physics: widget.physics,
-              padding: widget.padding ?? const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: widget.padding ??
+                  EdgeInsets.fromLTRB(
+                    16,
+                    8,
+                    16,
+                    32 + MediaQuery.paddingOf(context).bottom,
+                  ),
               itemCount: totalCount + (widget.isMoreLoading ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index == totalCount) {

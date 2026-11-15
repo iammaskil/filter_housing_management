@@ -280,50 +280,53 @@ class MeetingDetails extends StatelessWidget {
                 color: AppColors.surface,
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(24))),
-            child: Column(
-              children: [
-                Container(
-                  margin: const EdgeInsets.only(top: 12, bottom: 8),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(2)),
-                ),
-                Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Meeting Details',
-                          style: AppTextStyles.titleRegular),
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                              color: AppColors.bgBase,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.border)),
-                          child: Icon(Icons.close_rounded,
-                              size: 16, color: AppColors.textSecondary),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 12, bottom: 8),
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(2)),
+                  ),
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Meeting Details',
+                            style: AppTextStyles.titleRegular),
+                        GestureDetector(
+                          onTap: () => Navigator.pop(context),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                                color: AppColors.bgBase,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.border)),
+                            child: Icon(Icons.close_rounded,
+                                size: 16, color: AppColors.textSecondary),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                Divider(height: 1, color: AppColors.border),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(summary,
-                        style: AppTextStyles.subtitleRegular
-                            .copyWith(height: 1.8)),
+                  Divider(height: 1, color: AppColors.border),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(summary,
+                          style: AppTextStyles.subtitleRegular
+                              .copyWith(height: 1.8)),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

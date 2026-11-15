@@ -4,6 +4,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_paginated_l
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
@@ -473,14 +474,12 @@ class _MessageState extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 20),
-              FilledButton.icon(
+              AppButton.solid(
                 onPressed: onAction,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+                backgroundColor: AppColors.primary,
+                borderRadius: 12,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(actionLabel!),
+                text: actionLabel!,
               ),
             ],
           ],

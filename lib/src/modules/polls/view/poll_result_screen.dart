@@ -42,6 +42,9 @@ class PollResultScreen extends ConsumerWidget {
 
                 return SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.paddingOf(context).bottom,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

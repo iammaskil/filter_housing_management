@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
 import '../colors.dart';
 import 'app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
@@ -232,51 +233,28 @@ class _PasswordVerificationDialogState
                       Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton(
+                            child: AppButton.outline(
                               onPressed: _isLoading
                                   ? null
                                   : () => Navigator.pop(context, false),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.grey.shade700,
-                                side: BorderSide(color: Colors.grey.shade300),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12)),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 13),
-                              ),
-                              child: Text(
-                                'Cancel',
-                                style: AppTextStyles.titleRegular,
-                              ),
+                              textColor: Colors.grey.shade700,
+                              borderColor: Colors.grey.shade300,
+                              borderRadius: 12,
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              text: 'Cancel',
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             flex: 2,
-                            child: ElevatedButton(
+                            child: AppButton.solid(
                               onPressed: _isLoading ? null : _verifyPassword,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12)),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 13),
-                              ),
-                              child: _isLoading
-                                  ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : Text(
-                                      'Verify',
-                                      style: AppTextStyles.titleRegular,
-                                    ),
+                              isLoading: _isLoading,
+                              text: 'Verify',
+                              backgroundColor: AppColors.primary,
+                              textColor: Colors.white,
+                              borderRadius: 12,
+                              padding: const EdgeInsets.symmetric(vertical: 13),
                             ),
                           ),
                         ],

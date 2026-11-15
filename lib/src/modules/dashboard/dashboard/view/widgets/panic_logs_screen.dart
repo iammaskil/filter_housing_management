@@ -189,7 +189,12 @@ class PanicLogsScreenState extends State<PanicLogsScreen> {
                             hasMore: hasMore,
                             isLoading: false,
                             isMoreLoading: _isMoreLoading,
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                            padding: EdgeInsets.fromLTRB(
+                              20,
+                              0,
+                              20,
+                              24 + MediaQuery.paddingOf(context).bottom,
+                            ),
                             onRefresh: () async {
                               setState(() => _limit = 20);
                             },
