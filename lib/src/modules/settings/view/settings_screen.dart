@@ -6,6 +6,7 @@ import 'package:filter_housing_management_app/src/common/model/estate_user.dart'
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/modules/auth/controller/auth_controller.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/settings_controller.dart';
@@ -484,7 +485,24 @@ class SettingsScreen extends ConsumerWidget {
                             icon: Icons.logout_rounded,
                             label: 'Log Out',
                             isDestructive: true,
-                            onTap: () => authNotifier.signOut(),
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => ManagerActionConfirmDialog(
+                                  title: 'Sign Out',
+                                  subtitle: 'Log out of account',
+                                  description:
+                                      'Are you sure you want to log out of your account?',
+                                  confirmText: 'Log Out',
+                                  cancelText: 'Cancel',
+                                  isDelete: true,
+                                  onConfirm: () async {
+                                    Navigator.pop(ctx);
+                                    await authNotifier.signOut();
+                                  },
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),

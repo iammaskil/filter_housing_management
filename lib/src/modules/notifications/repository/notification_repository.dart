@@ -6,6 +6,7 @@ import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/providers.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../utils/utils.dart' as reader;
@@ -129,7 +130,7 @@ class NotificationRepository {
           ? db.collection(FP.adminNotices).doc(notificationId)
           : db.collection(FP.notifications(actualEstateId)).doc(notificationId);
 
-      await docRef.update({
+      await SafeFirestore.updateDoc(db, docRef, {
         'users_viewed': FieldValue.arrayUnion([userId])
       });
     } catch (e) {
@@ -140,19 +141,19 @@ class NotificationRepository {
   Future<void> markNotificationsAsRead(
       List<NotificationModel> notifications, String userId) async {
     try {
-      final batch = db.batch();
-      for (var notification in notifications) {
-        final actualEstateId = notification.estateId.isNotEmpty ? notification.estateId : (_eId ?? '');
-        if (notification.source != 'admin' && actualEstateId.isEmpty) continue;
+      await SafeFirestore.write(db, (tx) async {
+        for (var notification in notifications) {
+          final actualEstateId = notification.estateId.isNotEmpty ? notification.estateId : (_eId ?? '');
+          if (notification.source != 'admin' && actualEstateId.isEmpty) continue;
 
-        final docRef = (notification.source == 'admin')
-            ? db.collection(FP.adminNotices).doc(notification.id)
-            : db.collection(FP.notifications(actualEstateId)).doc(notification.id);
-        batch.update(docRef, {
-          'users_viewed': FieldValue.arrayUnion([userId])
-        });
-      }
-      await batch.commit();
+          final docRef = (notification.source == 'admin')
+              ? db.collection(FP.adminNotices).doc(notification.id)
+              : db.collection(FP.notifications(actualEstateId)).doc(notification.id);
+          tx.update(docRef, {
+            'users_viewed': FieldValue.arrayUnion([userId])
+          });
+        }
+      });
     } catch (e) {
       print('Error batch marking notifications as read: $e');
     }
@@ -186,7 +187,7 @@ class NotificationRepository {
         pinnedByList.removeWhere((item) => item == userId);
       }
 
-      await notificationReference.update({'pinned_by': pinnedByList});
+      await SafeFirestore.updateDoc(db, notificationReference, {'pinned_by': pinnedByList});
     } catch (e) {
       print('Error toggling pin notice: $e');
     }

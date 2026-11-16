@@ -38,7 +38,9 @@ class PaymentAccessControl {
   /// Checks if a feature should be read-only for the current payment status.
   static bool isFeatureReadOnly(FeatureName feature, PaymentStatusType status) {
     if (status != PaymentStatusType.restricted &&
-        status != PaymentStatusType.suspended) return false;
+        status != PaymentStatusType.suspended) {
+      return false;
+    }
 
     switch (feature) {
       case FeatureName.notices:
@@ -86,7 +88,11 @@ class PaymentAccessControl {
     }
   }
 
-  static String getRestrictedTitle(bool isAutomated, bool isMember, {bool isRestrictedByPrincipal = false}) {
+  static String getRestrictedTitle(bool isAutomated, bool isMember,
+      {bool isRestrictedByPrincipal = false, PaymentStatusType? status}) {
+    if (status == PaymentStatusType.suspended) {
+      return 'Pending Plan';
+    }
     if (isRestrictedByPrincipal) {
       return 'Access restricted';
     }
@@ -97,7 +103,11 @@ class PaymentAccessControl {
     }
   }
 
-  static String getRestrictedDetail(bool isAutomated, bool isMember, {bool isRestrictedByPrincipal = false}) {
+  static String getRestrictedDetail(bool isAutomated, bool isMember,
+      {bool isRestrictedByPrincipal = false, PaymentStatusType? status}) {
+    if (status == PaymentStatusType.suspended) {
+      return 'You don\'t have a plan assigned yet. Please await your estate manager to assign you a plan.';
+    }
     if (isRestrictedByPrincipal) {
       return 'You have been restricted by your principal.';
     }

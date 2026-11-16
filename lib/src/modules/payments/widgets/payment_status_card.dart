@@ -46,20 +46,15 @@ class PaymentStatusCard extends ConsumerWidget {
     final effectiveStatus = computedStatus ?? status?.status;
     if (effectiveStatus == null) return const SizedBox.shrink();
     Color statusColor;
-    IconData statusIcon;
     String statusText;
-    String actionText;
 
     switch (effectiveStatus) {
       case PaymentStatusType.active:
         statusColor = AppColors.primary;
-        statusIcon = Icons.check_circle;
         statusText = 'Active';
-        actionText = 'View details';
         break;
       case PaymentStatusType.grace:
         statusColor = Colors.orange;
-        statusIcon = Icons.schedule;
         final daysLeft = graceEndDate != null
             ? graceEndDate.difference(DateTime.now()).inDays
             : 0;
@@ -76,19 +71,14 @@ class PaymentStatusCard extends ConsumerWidget {
         }
         
         statusText = '${daysLeft}D Grace';
-        actionText = 'Pay now';
         break;
       case PaymentStatusType.restricted:
         statusColor = Colors.red;
-        statusIcon = Icons.warning;
         statusText = 'Restricted';
-        actionText = isAutomatedPayments ? 'Resolve' : 'Contact manager';
         break;
       case PaymentStatusType.suspended:
-        statusColor = Colors.blueGrey;
-        statusIcon = Icons.hourglass_top_rounded;
+        statusColor = const Color(0xFFD97706);
         statusText = 'Pending Plan';
-        actionText = 'Contact manager';
         break;
     }
 

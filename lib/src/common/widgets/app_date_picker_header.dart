@@ -12,6 +12,8 @@ class AppDatePickerHeader extends StatelessWidget {
   final String showAllText;
   final DateTime? firstDate;
   final DateTime? lastDate;
+  final Widget? trailing;
+  final EdgeInsetsGeometry? padding;
 
   const AppDatePickerHeader({
     super.key,
@@ -21,6 +23,8 @@ class AppDatePickerHeader extends StatelessWidget {
     this.showAllText = 'Show All',
     this.firstDate,
     this.lastDate,
+    this.trailing,
+    this.padding,
   });
 
   Future<void> _pickDate(BuildContext context) async {
@@ -56,7 +60,7 @@ class AppDatePickerHeader extends StatelessWidget {
         utils.isSameDay(selectedDate!, DateTime.now());
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      padding: padding ?? const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       color: AppColors.bgBase,
       child: Row(
         children: [
@@ -107,6 +111,10 @@ class AppDatePickerHeader extends StatelessWidget {
                 ),
               ),
             ),
+          ],
+          if (trailing != null) ...[
+            const SizedBox(width: 8),
+            trailing!,
           ],
         ],
       ),

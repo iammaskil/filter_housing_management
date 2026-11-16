@@ -134,7 +134,11 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
           currentStatus == 'expired' ||
           currentStatus == 'cancelled') {
         if (currentStatus == 'pending') {
-          await challengeRef.update({'status': 'expired'});
+          await SafeFirestore.updateDoc(
+            FirebaseFirestore.instance,
+            challengeRef,
+            {'status': 'expired'},
+          );
         }
         if (mounted) {
           LoadingWidget.hide(context);

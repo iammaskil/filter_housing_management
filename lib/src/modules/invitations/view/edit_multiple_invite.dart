@@ -20,7 +20,12 @@ import 'package:uuid/uuid.dart';
 /// and gate note.
 class EditMultipleInvite extends ConsumerStatefulWidget {
   final Invite invite;
-  const EditMultipleInvite({super.key, required this.invite});
+  final bool isRecreating;
+  const EditMultipleInvite({
+    super.key,
+    required this.invite,
+    this.isRecreating = false,
+  });
 
   @override
   ConsumerState<EditMultipleInvite> createState() => _EditMultipleInviteState();
@@ -72,7 +77,7 @@ class _EditMultipleInviteState extends ConsumerState<EditMultipleInvite>
 
     // Pre-populate from existing invite
     _allowExitScan = inv.allowExitScan;
-    noteToGate.text = inv.noteToGate ?? '';
+    noteToGate.text = inv.noteToGate;
 
     // Guest list
     final guests = inv.guests ?? [];
@@ -141,9 +146,11 @@ class _EditMultipleInviteState extends ConsumerState<EditMultipleInvite>
 
     return Scaffold(
       backgroundColor: AppColors.bgBase,
-      appBar: const CustomAppBar(
-        title: 'EDIT INVITATION',
-        subtitle: 'Update your multiple invite',
+      appBar: CustomAppBar(
+        title: widget.isRecreating ? 'RECREATE INVITE' : 'EDIT INVITATION',
+        subtitle: widget.isRecreating
+            ? 'Renew group guest access'
+            : 'Update your multiple invite',
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -320,61 +327,129 @@ class _EditMultipleInviteState extends ConsumerState<EditMultipleInvite>
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 child: SafeArea(
                   child: InviteCTA(
-                    label: 'Save Changes',
+                    label: widget.isRecreating ? 'Recreate Invite' : 'Save Changes',
                     onTap: () {
                       closeKeyboard(context);
                       if (showDurationWidget) {
                         setState(() => durationError = duration.isEmpty);
                         if (formkey.currentState!.validate() && !durationError) {
-                          final updated = widget.invite.copyWith(
-                            duration: duration,
-                            userCount: guestCount.toInt(),
-                            guestName: guestControllers.first.text,
-                            startDateTime: DateTime.now(),
-                            endDateTime: addTimeToCurrent(duration),
-                            limitCount: _allowExitScan
-                                ? guestCount.toInt() * 2
-                                : guestCount.toInt(),
-                            noteToGate: noteToGate.text,
-                            allowExitScan: _allowExitScan,
-                            guests: guestControllers
-                                .map((c) => InviteGuest(
-                                    id: const Uuid().v4(), name: c.text))
-                                .toList(),
-                          );
-                          inviteNotifier.updateInvitation(updated, context);
+                          if (widget.isRecreating) {
+                            inviteNotifier.createInvitation(
+                              Invite(
+                                inviteId: '',
+                                duration: duration,
+                                userCount: guestCount.toInt(),
+                                guestName: guestControllers.first.text,
+                                startDateTime: DateTime.now(),
+                                endDateTime: addTimeToCurrent(duration),
+                                type: widget.invite.type,
+                                limitCount: _allowExitScan
+                                    ? guestCount.toInt() * 2
+                                    : guestCount.toInt(),
+                                userId: widget.invite.userId,
+                                noteToGate: noteToGate.text,
+                                estateId: widget.invite.estateId,
+                                createdAt: DateTime.now(),
+                                allowExitScan: _allowExitScan,
+                                guests: guestControllers
+                                    .map((c) => InviteGuest(
+                                        id: const Uuid().v4(), name: c.text))
+                                    .toList(),
+                              ),
+                              context,
+                              ref,
+                            );
+                          } else {
+                            final updated = widget.invite.copyWith(
+                              duration: duration,
+                              userCount: guestCount.toInt(),
+                              guestName: guestControllers.first.text,
+                              startDateTime: DateTime.now(),
+                              endDateTime: addTimeToCurrent(duration),
+                              limitCount: _allowExitScan
+                                  ? guestCount.toInt() * 2
+                                  : guestCount.toInt(),
+                              noteToGate: noteToGate.text,
+                              allowExitScan: _allowExitScan,
+                              guests: guestControllers
+                                  .map((c) => InviteGuest(
+                                      id: const Uuid().v4(), name: c.text))
+                                  .toList(),
+                            );
+                            inviteNotifier.updateInvitation(updated, context);
+                          }
                         }
                       } else {
                         if (formkey.currentState!.validate()) {
-                          final updated = widget.invite.copyWith(
-                            duration: null,
-                            userCount: guestCount.toInt(),
-                            guestName: guestControllers.first.text,
-                            startDateTime: DateTime(
-                              startDateTime.year,
-                              startDateTime.month,
-                              startDateTime.day,
-                              startTimeValue.hour,
-                              startTimeValue.minute,
-                            ),
-                            endDateTime: DateTime(
-                              endDateTime.year,
-                              endDateTime.month,
-                              endDateTime.day,
-                              endTimeValue.hour,
-                              endTimeValue.minute,
-                            ),
-                            limitCount: _allowExitScan
-                                ? guestCount.toInt() * 2
-                                : guestCount.toInt(),
-                            noteToGate: noteToGate.text,
-                            allowExitScan: _allowExitScan,
-                            guests: guestControllers
-                                .map((c) => InviteGuest(
-                                    id: const Uuid().v4(), name: c.text))
-                                .toList(),
-                          );
-                          inviteNotifier.updateInvitation(updated, context);
+                          if (widget.isRecreating) {
+                            inviteNotifier.createInvitation(
+                              Invite(
+                                inviteId: '',
+                                duration: null,
+                                userCount: guestCount.toInt(),
+                                guestName: guestControllers.first.text,
+                                startDateTime: DateTime(
+                                  startDateTime.year,
+                                  startDateTime.month,
+                                  startDateTime.day,
+                                  startTimeValue.hour,
+                                  startTimeValue.minute,
+                                ),
+                                endDateTime: DateTime(
+                                  endDateTime.year,
+                                  endDateTime.month,
+                                  endDateTime.day,
+                                  endTimeValue.hour,
+                                  endTimeValue.minute,
+                                ),
+                                type: widget.invite.type,
+                                limitCount: _allowExitScan
+                                    ? guestCount.toInt() * 2
+                                    : guestCount.toInt(),
+                                userId: widget.invite.userId,
+                                noteToGate: noteToGate.text,
+                                estateId: widget.invite.estateId,
+                                createdAt: DateTime.now(),
+                                allowExitScan: _allowExitScan,
+                                guests: guestControllers
+                                    .map((c) => InviteGuest(
+                                        id: const Uuid().v4(), name: c.text))
+                                    .toList(),
+                              ),
+                              context,
+                              ref,
+                            );
+                          } else {
+                            final updated = widget.invite.copyWith(
+                              duration: null,
+                              userCount: guestCount.toInt(),
+                              guestName: guestControllers.first.text,
+                              startDateTime: DateTime(
+                                startDateTime.year,
+                                startDateTime.month,
+                                startDateTime.day,
+                                startTimeValue.hour,
+                                startTimeValue.minute,
+                              ),
+                              endDateTime: DateTime(
+                                endDateTime.year,
+                                endDateTime.month,
+                                endDateTime.day,
+                                endTimeValue.hour,
+                                endTimeValue.minute,
+                              ),
+                              limitCount: _allowExitScan
+                                  ? guestCount.toInt() * 2
+                                  : guestCount.toInt(),
+                              noteToGate: noteToGate.text,
+                              allowExitScan: _allowExitScan,
+                              guests: guestControllers
+                                  .map((c) => InviteGuest(
+                                      id: const Uuid().v4(), name: c.text))
+                                  .toList(),
+                            );
+                            inviteNotifier.updateInvitation(updated, context);
+                          }
                         }
                       }
                     },

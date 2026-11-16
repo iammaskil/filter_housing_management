@@ -86,7 +86,8 @@ class _FeatureAccessGuardState extends ConsumerState<FeatureAccessGuard> {
 
     final isReadOnly =
         PaymentAccessControl.isFeatureReadOnly(widget.feature, statusType);
-    final canPay = isAutomated && !widget.isMember;
+    final isSuspended = statusType == PaymentStatusType.suspended;
+    final canPay = isAutomated && !widget.isMember && !isSuspended;
     void goPay() => context.push('/payments');
 
     final showTopGrace =
@@ -173,16 +174,19 @@ class _FeatureAccessGuardState extends ConsumerState<FeatureAccessGuard> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 child: _RestrictedDock(
                   key: _dockKey,
+                  isSuspended: isSuspended,
                   title: PaymentAccessControl.getRestrictedTitle(
                     isAutomated,
                     widget.isMember,
                     isRestrictedByPrincipal: isRestrictedByPrincipal,
+                    status: statusType,
                   ),
                   detail: widget.restrictedMessage ??
                       PaymentAccessControl.getRestrictedDetail(
                         isAutomated,
                         widget.isMember,
                         isRestrictedByPrincipal: isRestrictedByPrincipal,
+                        status: statusType,
                       ),
                   onPay: canPay ? goPay : null,
                 ),
@@ -318,11 +322,13 @@ class _RestrictedDock extends StatefulWidget {
     super.key,
     required this.title,
     required this.detail,
+    this.isSuspended = false,
     this.onPay,
   });
 
   final String title;
   final String detail;
+  final bool isSuspended;
   final VoidCallback? onPay;
 
   @override
@@ -394,13 +400,19 @@ class _RestrictedDockState extends State<_RestrictedDock>
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.statusErrorLight,
+                  color: widget.isSuspended
+                      ? Colors.orange.shade50
+                      : AppColors.statusErrorLight,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  Icons.lock_outline_rounded,
+                  widget.isSuspended
+                      ? Icons.hourglass_top_rounded
+                      : Icons.lock_outline_rounded,
                   size: 20,
-                  color: AppColors.statusError,
+                  color: widget.isSuspended
+                      ? Colors.orange.shade700
+                      : AppColors.statusError,
                 ),
               ),
               const SizedBox(width: 12),

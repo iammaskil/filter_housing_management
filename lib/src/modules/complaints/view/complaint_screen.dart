@@ -16,6 +16,7 @@ import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +25,7 @@ import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
 
 import 'package:filter_housing_management_app/src/modules/complaints/view/complaint_chat_screen.dart';
@@ -45,6 +47,15 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
   DateTime? _selectedDate;
   int _limit = 20;
   bool _isMoreLoading = false;
+  bool _showDatePicker = true;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -380,15 +391,195 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
               constraints: const BoxConstraints(maxWidth: 680),
               child: Column(
                 children: [
-                  AppDatePickerHeader(
-                    selectedDate: _selectedDate,
-                    allLabel: 'All Complaints',
-                    onDateChanged: (newDate) {
-                      setState(() {
-                        _selectedDate = newDate;
-                        _limit = 20;
-                      });
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: child,
+                      );
                     },
+                    child: _showDatePicker
+                        ? KeyedSubtree(
+                            key: const ValueKey('housing_complaint_date_picker_header'),
+                            child: AppDatePickerHeader(
+                              selectedDate: _selectedDate,
+                              allLabel: 'All Complaints',
+                              onDateChanged: (newDate) {
+                                setState(() {
+                                  _selectedDate = newDate;
+                                  _limit = 20;
+                                });
+                              },
+                              trailing: GestureDetector(
+                                onTap: () {
+                                  setState(() => _showDatePicker = false);
+                                },
+                                child: Tooltip(
+                                  message: 'Switch to Search',
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _searchQuery.isNotEmpty
+                                          ? AppColors.tealLight
+                                          : AppColors.surface,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: _searchQuery.isNotEmpty
+                                            ? AppColors.teal
+                                            : AppColors.border,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.search_rounded,
+                                          size: 16,
+                                          color: _searchQuery.isNotEmpty
+                                              ? AppColors.teal
+                                              : AppColors.textMuted,
+                                        ),
+                                        if (_searchQuery.isNotEmpty) ...[
+                                          const SizedBox(width: 6),
+                                          ConstrainedBox(
+                                            constraints:
+                                                const BoxConstraints(maxWidth: 80),
+                                            child: Text(
+                                              _searchQuery,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTextStyles.titleRegular
+                                                  .copyWith(color: AppColors.teal),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : KeyedSubtree(
+                            key: const ValueKey('housing_complaint_search_bar_header'),
+                            child: Container(
+                              color: AppColors.bgBase,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: AppTextFormField(
+                                      controller: _searchController,
+                                      hint: 'Search by subject or description...',
+                                      borderRadius: 12,
+                                      contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 10,
+                                      ),
+                                      prefixIcon: Padding(
+                                        padding:
+                                            const EdgeInsets.only(left: 12, right: 8),
+                                        child: Icon(
+                                          Icons.search_rounded,
+                                          color: AppColors.textMuted,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      prefixIconConstraints: const BoxConstraints(
+                                        minWidth: 40,
+                                        minHeight: 20,
+                                      ),
+                                      suffixIcon:
+                                          _searchController.text.isNotEmpty
+                                              ? IconButton(
+                                                  onPressed: () {
+                                                    _searchController.clear();
+                                                    closeKeyboard(context);
+                                                    setState(() {
+                                                      _searchQuery = '';
+                                                      _limit = 20;
+                                                    });
+                                                  },
+                                                  icon: Icon(
+                                                    Icons.close_rounded,
+                                                    size: 18,
+                                                    color: AppColors.textMuted,
+                                                  ),
+                                                )
+                                              : null,
+                                      onChanged: (val) {
+                                        setState(() {
+                                          _searchQuery = val;
+                                          _limit = 20;
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  GestureDetector(
+                                    onTap: () {
+                                      closeKeyboard(context);
+                                      setState(() => _showDatePicker = true);
+                                    },
+                                    child: Tooltip(
+                                      message: 'Filter by Date',
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 12,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: _selectedDate != null
+                                              ? AppColors.tealLight
+                                              : AppColors.surface,
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: _selectedDate != null
+                                                ? AppColors.teal
+                                                : AppColors.border,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.calendar_today_rounded,
+                                              size: 16,
+                                              color: _selectedDate != null
+                                                  ? AppColors.teal
+                                                  : AppColors.textMuted,
+                                            ),
+                                            if (_selectedDate != null) ...[
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                isSameDay(
+                                                        _selectedDate!,
+                                                        DateTime.now())
+                                                    ? 'Today'
+                                                    : DateFormat('MMM d')
+                                                        .format(_selectedDate!),
+                                                style: AppTextStyles.titleRegular
+                                                    .copyWith(color: AppColors.teal),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                   ),
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
@@ -434,9 +625,17 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                         .where((c) => !c.deletedForUids.contains(myUid))
                         .toList();
                     if (_selectedDate != null) {
-                      filteredComplaints = complaints.where((c) {
+                      filteredComplaints = filteredComplaints.where((c) {
                         return isSameDay(
-                            c.createdAt, _selectedDate!);
+                            c.updatedAt, _selectedDate!);
+                      }).toList();
+                    }
+                    if (_searchQuery.trim().isNotEmpty) {
+                      final q = _searchQuery.trim().toLowerCase();
+                      filteredComplaints = filteredComplaints.where((c) {
+                        final subject = c.subjectOfMatter.toLowerCase();
+                        final category = (c.category ?? '').toLowerCase();
+                        return subject.contains(q) || category.contains(q);
                       }).toList();
                     }
 
@@ -531,32 +730,43 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('No complaints yet',
-              style: AppTextStyles.titleRegular),
+          Text(
+            _searchQuery.isNotEmpty
+                ? 'No complaints match "$_searchQuery"'
+                : _selectedDate == null
+                    ? 'No complaints yet'
+                    : 'No complaints on this date',
+            style: AppTextStyles.titleRegular,
+          ),
           const SizedBox(height: 8),
-          Text('Tap + to file a new complaint',
-              style:
-                  AppTextStyles.subtitleRegular),
-          const SizedBox(height: 16),
-          GestureDetector(
-            onTap: () => context.push(AppRoutes.addComplaints),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.teal,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.add_rounded, color: Colors.white, size: 18),
-                  const SizedBox(width: 6),
-                  Text('File a Complaint',
-                      style: AppTextStyles.titleRegular.copyWith(color: Colors.white)),
-                ],
+          Text(
+            _searchQuery.isNotEmpty
+                ? 'Try a different search term or clear the filter'
+                : 'Tap + to file a new complaint',
+            style: AppTextStyles.subtitleRegular,
+          ),
+          if (_searchQuery.isEmpty && _selectedDate == null) ...[
+            const SizedBox(height: 16),
+            GestureDetector(
+              onTap: () => context.push(AppRoutes.addComplaints),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.teal,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.add_rounded, color: Colors.white, size: 18),
+                    const SizedBox(width: 6),
+                    Text('File a Complaint',
+                        style: AppTextStyles.titleRegular.copyWith(color: Colors.white)),
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

@@ -21,10 +21,11 @@ import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_paginated_list_view.dart';
-import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
+import 'package:filter_housing_management_app/src/utils/utils.dart' as utils;
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
@@ -42,6 +43,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   DateTime? _selectedDate;
   int _limit = 20;
   bool _isMoreLoading = false;
+  bool _showDatePicker = true;
 
   @override
   void dispose() {
@@ -242,45 +244,195 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
               constraints: const BoxConstraints(maxWidth: 680),
               child: Column(
                 children: [
-                  AppDatePickerHeader(
-                    selectedDate: _selectedDate,
-                    allLabel: 'All Invitations',
-                    onDateChanged: (newDate) {
-                      setState(() {
-                        _selectedDate = newDate;
-                        _limit = 20;
-                      });
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: child,
+                      );
                     },
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: AppTextFormField(
-                      controller: _searchController,
-                      hint: 'Search by guest name…',
-                      hintStyle: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
-                      onChanged: (v) => setState(() {
-                        _searchQuery =
-                            v.trim().toLowerCase();
-                        _limit = 20;
-                      }),
-                      prefixIcon: Icon(
-                          Icons.search_rounded,
-                          color: AppColors.textMuted,
-                          size: 20),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? GestureDetector(
-                              onTap: () => setState(() {
-                                _searchController.clear();
-                                _searchQuery = '';
-                                _limit = 20;
-                              }),
-                              child: Icon(
-                                  Icons.close_rounded,
-                                  color: AppColors.textMuted,
-                                  size: 18),
-                            )
-                          : null,
-                    ),
+                    child: _showDatePicker
+                        ? KeyedSubtree(
+                            key: const ValueKey('housing_invitation_date_picker_header'),
+                            child: AppDatePickerHeader(
+                              selectedDate: _selectedDate,
+                              allLabel: 'All Invitations',
+                              onDateChanged: (newDate) {
+                                setState(() {
+                                  _selectedDate = newDate;
+                                  _limit = 20;
+                                });
+                              },
+                              trailing: GestureDetector(
+                                onTap: () {
+                                  setState(() => _showDatePicker = false);
+                                },
+                                child: Tooltip(
+                                  message: 'Switch to Search',
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _searchQuery.isNotEmpty
+                                          ? AppColors.tealLight
+                                          : AppColors.surface,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: _searchQuery.isNotEmpty
+                                            ? AppColors.teal
+                                            : AppColors.border,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.search_rounded,
+                                          size: 16,
+                                          color: _searchQuery.isNotEmpty
+                                              ? AppColors.teal
+                                              : AppColors.textMuted,
+                                        ),
+                                        if (_searchQuery.isNotEmpty) ...[
+                                          const SizedBox(width: 6),
+                                          ConstrainedBox(
+                                            constraints:
+                                                const BoxConstraints(maxWidth: 80),
+                                            child: Text(
+                                              _searchQuery,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTextStyles.titleRegular
+                                                  .copyWith(color: AppColors.teal),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : KeyedSubtree(
+                            key: const ValueKey('housing_invitation_search_bar_header'),
+                            child: Container(
+                              color: AppColors.bgBase,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: AppTextFormField(
+                                      controller: _searchController,
+                                      hint: 'Search by guest name, pass code...',
+                                      borderRadius: 12,
+                                      contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 10,
+                                      ),
+                                      prefixIcon: Padding(
+                                        padding:
+                                            const EdgeInsets.only(left: 12, right: 8),
+                                        child: Icon(
+                                          Icons.search_rounded,
+                                          color: AppColors.textMuted,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      prefixIconConstraints: const BoxConstraints(
+                                        minWidth: 40,
+                                        minHeight: 20,
+                                      ),
+                                      suffixIcon:
+                                          _searchController.text.isNotEmpty
+                                              ? IconButton(
+                                                  onPressed: () {
+                                                    _searchController.clear();
+                                                    utils.closeKeyboard(context);
+                                                    setState(() {
+                                                      _searchQuery = '';
+                                                      _limit = 20;
+                                                    });
+                                                  },
+                                                  icon: Icon(
+                                                    Icons.close_rounded,
+                                                    size: 18,
+                                                    color: AppColors.textMuted,
+                                                  ),
+                                                )
+                                              : null,
+                                      onChanged: (val) {
+                                        setState(() {
+                                          _searchQuery = val;
+                                          _limit = 20;
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  GestureDetector(
+                                    onTap: () {
+                                      utils.closeKeyboard(context);
+                                      setState(() => _showDatePicker = true);
+                                    },
+                                    child: Tooltip(
+                                      message: 'Filter by Date',
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 12,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: _selectedDate != null
+                                              ? AppColors.tealLight
+                                              : AppColors.surface,
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: _selectedDate != null
+                                                ? AppColors.teal
+                                                : AppColors.border,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.calendar_today_rounded,
+                                              size: 16,
+                                              color: _selectedDate != null
+                                                  ? AppColors.teal
+                                                  : AppColors.textMuted,
+                                            ),
+                                            if (_selectedDate != null) ...[
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                utils.isSameDay(
+                                                        _selectedDate!,
+                                                        DateTime.now())
+                                                    ? 'Today'
+                                                    : DateFormat('MMM d')
+                                                        .format(_selectedDate!),
+                                                style: AppTextStyles.titleRegular
+                                                    .copyWith(color: AppColors.teal),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                   ),
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
@@ -303,15 +455,26 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
 
                             var filtered = _searchQuery.isEmpty
                                 ? invitations
-                                : invitations
-                                    .where((inv) => inv.guestName
-                                        .toLowerCase()
-                                        .contains(_searchQuery))
-                                    .toList();
+                                : invitations.where((inv) {
+                                    final q = _searchQuery.trim().toLowerCase();
+                                    final guestMatch = inv.guestName
+                                            .toLowerCase()
+                                            .contains(q) ||
+                                        (inv.guests ?? []).any((g) => g.name
+                                            .toLowerCase()
+                                            .contains(q)) ||
+                                        inv.noteToGate
+                                            .toLowerCase()
+                                            .contains(q);
+                                    final codeMatch = invitationCodes.any((c) =>
+                                        c.inviteId == inv.inviteId &&
+                                        c.code.toLowerCase().contains(q));
+                                    return guestMatch || codeMatch;
+                                  }).toList();
 
                             if (_selectedDate != null) {
                               filtered = filtered.where((inv) {
-                                return Utils.isSameDay(inv.createdAt, _selectedDate!);
+                                return utils.isSameDay(inv.createdAt, _selectedDate!);
                               }).toList();
                             }
 
@@ -409,12 +572,21 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('No invitations yet',
-              style: AppTextStyles.titleRegular),
+          Text(
+            _searchQuery.isNotEmpty
+                ? 'No invitations match "$_searchQuery"'
+                : _selectedDate == null
+                    ? 'No invitations yet'
+                    : 'No invitations on this date',
+            style: AppTextStyles.titleRegular,
+          ),
           const SizedBox(height: 6),
-          Text('Click the + icon above to create new invites',
-              style:
-                  AppTextStyles.subtitleRegular),
+          Text(
+            _searchQuery.isNotEmpty
+                ? 'Try a different search term or clear the filter'
+                : 'Click the + icon above to create new invites',
+            style: AppTextStyles.subtitleRegular,
+          ),
         ],
       ),
     );

@@ -35,6 +35,7 @@ import 'package:filter_housing_management_app/src/common/model/one_time_bill.dar
 import 'dart:async';
 import 'package:filter_housing_management_app/src/common/services/typing_indicator_service.dart';
 import 'package:filter_housing_management_app/src/common/widgets/typing_status_widget.dart';
+import 'package:filter_housing_management_app/src/modules/complaints/view/widgets/sleek_chat_loading_view.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/optional_bill_payment_sheet.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
@@ -77,6 +78,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   final Map<String, GlobalKey> _messageKeys = {};
   final ScrollController _scrollController = ScrollController();
   int _messageLimit = 30;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
   bool _showScrollToBottom = false;
   int _lastMessageCount = 0;
   List<ComplaintConversation> _latestConversations = [];
@@ -84,6 +87,14 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   final List<File> _selectedImages = [];
   bool _isRecordingVoice = false;
   final Map<String, _PendingUploadItem> _pendingUploads = {};
+
+  void _loadMoreMessages() {
+    if (_isLoadingMore || !_hasMore) return;
+    setState(() {
+      _isLoadingMore = true;
+      _messageLimit += 30;
+    });
+  }
 
   void _cancelPendingUpload(String messageId) {
     final item = _pendingUploads[messageId];
@@ -135,11 +146,12 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent - 200) {
-        setState(() {
-          _messageLimit += 30;
-        });
+      if (_scrollController.hasClients &&
+          _scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent - 200) {
+        if (!_isLoadingMore && _hasMore) {
+          _loadMoreMessages();
+        }
       }
       if (_scrollController.offset > 200 && !_showScrollToBottom) {
         setState(() => _showScrollToBottom = true);
@@ -1124,6 +1136,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                     limit: _messageLimit),
                             builder: (context, snapshot) {
                               if (snapshot.hasData) {
+                                final docs = snapshot.data!.docs;
+                                _hasMore = docs.length >= _messageLimit;
+                                _isLoadingMore = false;
                                 final myUid = userState.user.value?.uid ?? '';
                                 List<ComplaintConversation> conversations =
                                     snapshot.data!.docs.map((e) {
@@ -1177,6 +1192,13 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                         widget.complaintConversation)
                                     .where((c) => !c.deletedForUids.contains(myUid) && !c.isInternal)
                                     .toList();
+
+                                if (snapshot.connectionState ==
+                                        ConnectionState.waiting &&
+                                    reverseData.isEmpty &&
+                                    _pendingUploads.isEmpty) {
+                                  return const SleekChatLoadingView();
+                                }
 
                                 final serverIds = reverseData.map((c) => c.id).toSet();
                                 _pendingUploads.removeWhere((id, _) => serverIds.contains(id));
@@ -2195,12 +2217,18 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         .any((msg) => msg.isManger && !msg.message.startsWith('system:'));
     final showWelcome = !isManagerUser && !hasManagerReplied;
     final hasTyping = _activeParticipants.isNotEmpty;
-    final extraCount = (showWelcome ? 1 : 0) + (hasTyping ? 1 : 0);
+    final bool showTopLoader = _isLoadingMore;
+    final bool showBeginning =
+        !_hasMore && reverseData.isNotEmpty && !showWelcome;
+    final bool hasTopStatus = showTopLoader || showBeginning;
+    final extraCount = (showWelcome ? 1 : 0) +
+        (hasTyping ? 1 : 0) +
+        (hasTopStatus ? 1 : 0);
 
     return ListView.separated(
       controller: _scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      shrinkWrap: true,
+      shrinkWrap: false,
       reverse: true,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemCount: reverseData.length + extraCount,
@@ -2211,29 +2239,40 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
         final messageIndex = hasTyping ? index - 1 : index;
 
-        if (showWelcome && messageIndex == reverseData.length) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(16),
+        if (messageIndex >= reverseData.length) {
+          final topIndex = messageIndex - reverseData.length;
+          if (showWelcome && topIndex == 0) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    Icon(Icons.handshake_rounded,
+                        color: AppColors.primary, size: 28),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Welcome to the chat! Support will respond to your complaint shortly.',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textPrimary),
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                children: [
-                  Icon(Icons.handshake_rounded,
-                      color: AppColors.primary, size: 28),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Welcome to the chat! Support will respond to your complaint shortly.',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textPrimary),
-                  ),
-                ],
-              ),
-            ),
-          );
+            );
+          }
+          if (hasTopStatus) {
+            if (showTopLoader) {
+              return const SleekChatOlderMessagesLoader();
+            } else if (showBeginning) {
+              return const SleekChatBeginningHeader();
+            }
+          }
+          return const SizedBox.shrink();
         }
 
         final msg = reverseData[messageIndex];

@@ -147,23 +147,29 @@ class AppButton extends StatelessWidget {
     final effectiveStyle = ButtonStyle(
       elevation: WidgetStateProperty.all(0),
       shadowColor: WidgetStateProperty.all(Colors.transparent),
+      surfaceTintColor: WidgetStateProperty.all(Colors.transparent),
       backgroundColor: WidgetStateProperty.resolveWith((states) {
+        if (isOutline || isText) {
+          return Colors.transparent;
+        }
         if (states.contains(WidgetState.disabled)) {
-          return disabledBackgroundColor ?? defaultBg.withValues(alpha: 0.5);
+          return disabledBackgroundColor ?? defaultBg.withValues(alpha: 0.35);
         }
         return defaultBg;
       }),
       foregroundColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) {
-          return defaultText.withValues(alpha: 0.5);
+          return defaultText.withValues(alpha: 0.4);
         }
         return defaultText;
       }),
-      side: WidgetStateProperty.all(
-        isOutline
-            ? BorderSide(color: defaultBorder, width: 1.5)
-            : BorderSide.none,
-      ),
+      side: WidgetStateProperty.resolveWith((states) {
+        if (!isOutline) return BorderSide.none;
+        final borderCol = states.contains(WidgetState.disabled)
+            ? defaultBorder.withValues(alpha: 0.35)
+            : defaultBorder;
+        return BorderSide(color: borderCol, width: 1.5);
+      }),
       shape: WidgetStateProperty.all(
         RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius),
@@ -181,41 +187,63 @@ class AppButton extends StatelessWidget {
         size: 20.0,
       );
     } else {
+      final baseStyle = isText
+          ? AppTextStyles.subtitleRegular
+          : AppTextStyles.titleRegular;
+      final resolvedTextColor = isEnabled
+          ? (textColor ?? defaultText)
+          : (textColor ?? defaultText).withValues(alpha: 0.4);
       final labelWidget = child ??
           Text(
             text ?? '',
             maxLines: maxLines,
             overflow: overflow,
-            style: AppTextStyles.titleRegular.copyWith(
-              color: textColor ?? defaultText,
+            style: baseStyle.copyWith(
+              color: resolvedTextColor,
+              fontSize: fontSize,
+              fontWeight: fontWeight,
               letterSpacing: 0.2,
             ),
           );
 
-      if (icon != null) {
+      Widget? effectiveIcon = icon;
+      if (effectiveIcon != null && !isEnabled) {
+        effectiveIcon = Opacity(opacity: 0.4, child: effectiveIcon);
+      }
+
+      if (effectiveIcon != null) {
         content = Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: iconAtEnd
-              ? [labelWidget, const SizedBox(width: 8), icon!]
-              : [icon!, const SizedBox(width: 8), labelWidget],
+              ? [labelWidget, const SizedBox(width: 8), effectiveIcon]
+              : [effectiveIcon, const SizedBox(width: 8), labelWidget],
         );
       } else {
         content = labelWidget;
       }
     }
 
-    final buttonWidget = isText
-        ? TextButton(
-            onPressed: isEnabled ? onPressed : null,
-            style: effectiveStyle,
-            child: content,
-          )
-        : ElevatedButton(
-            onPressed: isEnabled ? onPressed : null,
-            style: effectiveStyle,
-            child: content,
-          );
+    final Widget buttonWidget;
+    if (isText) {
+      buttonWidget = TextButton(
+        onPressed: isEnabled ? onPressed : null,
+        style: effectiveStyle,
+        child: content,
+      );
+    } else if (isOutline) {
+      buttonWidget = OutlinedButton(
+        onPressed: isEnabled ? onPressed : null,
+        style: effectiveStyle,
+        child: content,
+      );
+    } else {
+      buttonWidget = ElevatedButton(
+        onPressed: isEnabled ? onPressed : null,
+        style: effectiveStyle,
+        child: content,
+      );
+    }
 
     return ConstrainedBox(
       constraints: BoxConstraints(

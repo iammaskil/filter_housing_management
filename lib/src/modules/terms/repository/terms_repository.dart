@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/failure.dart';
 import 'package:filter_housing_management_app/src/common/providers.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:filter_housing_management_app/src/utils/utils.dart' as reader;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
@@ -71,10 +72,12 @@ class TermsRepository {
 
       // 2. Mirror update to global users collection
       try {
-        await _db
-            .collection(FP.usersGlobal)
-            .doc(userId)
-            .set(updates, SetOptions(merge: true));
+        await SafeFirestore.setDoc(
+          _db,
+          _db.collection(FP.usersGlobal).doc(userId),
+          updates,
+          merge: true,
+        );
       } catch (e) {
         print('Global user doc terms update note: $e');
       }

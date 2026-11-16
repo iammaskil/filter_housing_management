@@ -1,3 +1,4 @@
+
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:firebase_auth/firebase_auth.dart';
@@ -19,8 +20,10 @@ import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.
 import '../../../common/assets.dart';
 import '../../../common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_date_picker_header.dart';
-import 'package:filter_housing_management_app/src/utils/utils.dart' as Utils;
+import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
+import 'package:filter_housing_management_app/src/utils/utils.dart' as utils;
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:intl/intl.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -42,6 +45,9 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
   DateTime? _selectedDate;
   int _limit = 20;
   bool _isMoreLoading = false;
+  bool _showDatePicker = true;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
   final Set<NotificationModel> _loadedNotifications = {};
 
   dynamic _cachedNotificationProvider;
@@ -59,6 +65,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
     _markNotificationsAsRead();
     super.dispose();
   }
@@ -92,11 +99,20 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                 if (_selectedDate != null) {
                   notifications = notifications.where((n) {
                     final d = n.updatedAt ?? n.createdDate;
-                    return Utils.isSameDay(d, _selectedDate!);
+                    return utils.isSameDay(d, _selectedDate!);
                   }).toList();
                 }
 
-                if (notifications.isEmpty && _selectedDate == null) {
+                if (_searchQuery.trim().isNotEmpty) {
+                  final q = _searchQuery.trim().toLowerCase();
+                  notifications = notifications.where((n) {
+                    final title = n.title.toLowerCase();
+                    final details = n.details.toLowerCase();
+                    return title.contains(q) || details.contains(q);
+                  }).toList();
+                }
+
+                if (notifications.isEmpty && _selectedDate == null && _searchQuery.isEmpty) {
                   return _buildEmptyState();
                 }
 
@@ -170,16 +186,196 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                       ),
                     ),
 
-                    // ── Date Picker Header ────────────────────────
-                    AppDatePickerHeader(
-                      selectedDate: _selectedDate,
-                      allLabel: 'All Notifications',
-                      onDateChanged: (newDate) {
-                        setState(() {
-                          _selectedDate = newDate;
-                          _limit = 20;
-                        });
+                    // ── Unified Filter Row (Search + Date Picker Toggle) ────
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      transitionBuilder: (child, animation) {
+                        return FadeTransition(
+                          opacity: animation,
+                          child: child,
+                        );
                       },
+                      child: _showDatePicker
+                          ? KeyedSubtree(
+                              key: const ValueKey('housing_notification_date_picker_header'),
+                              child: AppDatePickerHeader(
+                                selectedDate: _selectedDate,
+                                allLabel: 'All Notifications',
+                                onDateChanged: (newDate) {
+                                  setState(() {
+                                    _selectedDate = newDate;
+                                    _limit = 20;
+                                  });
+                                },
+                                trailing: GestureDetector(
+                                  onTap: () {
+                                    setState(() => _showDatePicker = false);
+                                  },
+                                  child: Tooltip(
+                                    message: 'Switch to Search',
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _searchQuery.isNotEmpty
+                                            ? AppColors.tealLight
+                                            : AppColors.surface,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: _searchQuery.isNotEmpty
+                                              ? AppColors.teal
+                                              : AppColors.border,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.search_rounded,
+                                            size: 16,
+                                            color: _searchQuery.isNotEmpty
+                                              ? AppColors.teal
+                                              : AppColors.textMuted,
+                                          ),
+                                          if (_searchQuery.isNotEmpty) ...[
+                                            const SizedBox(width: 6),
+                                            ConstrainedBox(
+                                              constraints:
+                                                  const BoxConstraints(maxWidth: 80),
+                                              child: Text(
+                                                _searchQuery,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTextStyles.titleRegular
+                                                    .copyWith(color: AppColors.teal),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : KeyedSubtree(
+                              key: const ValueKey('housing_notification_search_bar_header'),
+                              child: Container(
+                                color: AppColors.bgBase,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 10,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: AppTextFormField(
+                                        controller: _searchController,
+                                        hint: 'Search notifications...',
+                                        borderRadius: 12,
+                                        contentPadding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 10,
+                                        ),
+                                        prefixIcon: Padding(
+                                          padding:
+                                              const EdgeInsets.only(left: 12, right: 8),
+                                          child: Icon(
+                                            Icons.search_rounded,
+                                            color: AppColors.textMuted,
+                                            size: 20,
+                                          ),
+                                        ),
+                                        prefixIconConstraints: const BoxConstraints(
+                                          minWidth: 40,
+                                          minHeight: 20,
+                                        ),
+                                        suffixIcon:
+                                            _searchController.text.isNotEmpty
+                                                ? IconButton(
+                                                    onPressed: () {
+                                                      _searchController.clear();
+                                                      utils.closeKeyboard(context);
+                                                      setState(() {
+                                                        _searchQuery = '';
+                                                        _limit = 20;
+                                                      });
+                                                    },
+                                                    icon: Icon(
+                                                      Icons.close_rounded,
+                                                      size: 18,
+                                                      color: AppColors.textMuted,
+                                                    ),
+                                                  )
+                                                : null,
+                                        onChanged: (val) {
+                                          setState(() {
+                                            _searchQuery = val;
+                                            _limit = 20;
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    GestureDetector(
+                                      onTap: () {
+                                        utils.closeKeyboard(context);
+                                        setState(() => _showDatePicker = true);
+                                      },
+                                      child: Tooltip(
+                                        message: 'Filter by Date',
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 12,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _selectedDate != null
+                                                ? AppColors.tealLight
+                                                : AppColors.surface,
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: _selectedDate != null
+                                                  ? AppColors.teal
+                                                  : AppColors.border,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.calendar_today_rounded,
+                                                size: 16,
+                                                color: _selectedDate != null
+                                                    ? AppColors.teal
+                                                    : AppColors.textMuted,
+                                              ),
+                                              if (_selectedDate != null) ...[
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  utils.isSameDay(
+                                                          _selectedDate!,
+                                                          DateTime.now())
+                                                      ? 'Today'
+                                                      : DateFormat('MMM d')
+                                                          .format(_selectedDate!),
+                                                  style: AppTextStyles.titleRegular
+                                                      .copyWith(color: AppColors.teal),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                     ),
 
                     // ── Action Row ──────────────────────────────
@@ -270,12 +466,19 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
                 size: 32, color: AppColors.textMuted),
           ),
           const SizedBox(height: 16),
-          Text('No Notifications',
-              style: AppTextStyles.titleRegular),
+          Text(
+            _searchQuery.isNotEmpty
+                ? 'No notifications match "$_searchQuery"'
+                : 'No Notifications',
+            style: AppTextStyles.titleRegular,
+          ),
           const SizedBox(height: 8),
-          Text('You\'re all caught up!',
-              style:
-                  AppTextStyles.subtitleRegular),
+          Text(
+            _searchQuery.isNotEmpty
+                ? 'Try a different search term or clear the filter'
+                : 'You\'re all caught up!',
+            style: AppTextStyles.subtitleRegular,
+          ),
         ],
       ),
     );

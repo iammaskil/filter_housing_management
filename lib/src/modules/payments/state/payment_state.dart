@@ -297,7 +297,8 @@ final rentOnlyStatusProvider = Provider<PaymentStatusType?>((ref) {
 /// Provides whether the current resident is restricted.
 final isPaymentRestrictedProvider = Provider<bool>((ref) {
   final statusType = ref.watch(paymentStatusTypeProvider);
-  return statusType == PaymentStatusType.restricted;
+  return statusType == PaymentStatusType.restricted ||
+      statusType == PaymentStatusType.suspended;
 });
 
 /// Provides whether the current resident is in grace period.
@@ -429,18 +430,17 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
     final billsAsync = ref.watch(myBillsProvider);
     final duesStatus = principalStatus.when(
       data: (status) {
+        final hasNoPlan = (user.housingPlanId == null || user.housingPlanId!.trim().isEmpty);
+        if (hasNoPlan || status?.status == PaymentStatusType.suspended) {
+          return PaymentStatusType.suspended;
+        }
+
         if (status == null) return PaymentStatusType.restricted;
 
         // Dynamically compute principal dues status (same as principal path).
         // The raw status.status is only updated when dues are paid, not when
         // optional bills are paid, so we must recheck time-based logic.
         if (status.status == PaymentStatusType.restricted) {
-          return PaymentStatusType.restricted;
-        }
-
-        // In automated mode, "suspended" means no billing plan assigned yet.
-        // Members inherit their principal's status — treat as restricted.
-        if (status.status == PaymentStatusType.suspended) {
           return PaymentStatusType.restricted;
         }
 
@@ -518,8 +518,11 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
       }
     }
 
-    // 3. Return worst status: Restricted > Grace > Active
+    // 3. Return worst status: Restricted > Suspended > Grace > Active
     if (hasRestricted) return PaymentStatusType.restricted;
+    if (duesStatus == PaymentStatusType.suspended) {
+      return PaymentStatusType.suspended;
+    }
     if (hasGrace) return PaymentStatusType.grace;
     return PaymentStatusType.active;
   }
@@ -552,6 +555,13 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
 
   return statusAsync.when(
     data: (status) {
+      final user = userState.user.value;
+      final hasNoPlan = user != null &&
+          (user.housingPlanId == null || user.housingPlanId!.trim().isEmpty);
+      if (hasNoPlan || status?.status == PaymentStatusType.suspended) {
+        return PaymentStatusType.suspended;
+      }
+
       // Fix: a missing payment-status doc (e.g. newly-created resident or the
       // original infinite-spinner bug) now defaults to restricted rather than
       // returning null and showing a perpetual loading indicator.
@@ -559,13 +569,6 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
 
       // 0. Check explicit restriction (admin override or initial state)
       if (status.status == PaymentStatusType.restricted) {
-        return PaymentStatusType.restricted;
-      }
-
-      // In automated mode, "suspended" means the resident has no billing plan
-      // assigned yet (estate switched from manual to automatic). They should
-      // not be able to access modules until a plan is assigned.
-      if (status.status == PaymentStatusType.suspended) {
         return PaymentStatusType.restricted;
       }
 

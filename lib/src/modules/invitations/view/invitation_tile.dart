@@ -208,8 +208,6 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                 child: Text(
                                   cfg.label,
                                   style: AppTextStyles.subtitleRegular.copyWith(
-                                    fontSize: 9.5.rf,
-                                    fontWeight: FontWeight.w700,
                                     color: cfg.accentColor.withValues(
                                         alpha: isExpired ? 0.6 : 1.0),
                                   ),
@@ -345,15 +343,20 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                             const SizedBox(width: 10),
                           ],
                           Expanded(
-                            child: isOneTime && isFullyDone
+                            child: isFullyDone
                                 ? AppButton.text(
                                     onPressed: () {
                                       Navigator.pop(ctx);
                                       Navigator.of(context).push(
                                         MaterialPageRoute(
-                                          builder: (_) => RecreateInvite(
-                                            invite: widget.invite,
-                                          ),
+                                          builder: (_) => isMultiple
+                                              ? EditMultipleInvite(
+                                                  invite: widget.invite,
+                                                  isRecreating: true,
+                                                )
+                                              : RecreateInvite(
+                                                  invite: widget.invite,
+                                                ),
                                         ),
                                       );
                                     },
@@ -370,6 +373,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                         height: 16,
                                         color: AppColors.teal),
                                     text: 'Recreate',
+                                    fontSize: 11,
                                   )
                                 : AppButton.text(
                                     onPressed: isLockedFromEdit
@@ -387,6 +391,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                             );
                                           },
                                     height: 40,
+                                    
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 8,
@@ -406,6 +411,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                           : AppColors.teal,
                                     ),
                                     text: 'Edit',
+                                    fontSize: 11,
                                   ),
                           ),
                         ],
@@ -413,7 +419,7 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                     ),
                   ],
                 ),
-                if (isLockedFromEdit && !(isOneTime && isFullyDone)) ...[
+                if (isLockedFromEdit && !isFullyDone) ...[
                   const SizedBox(height: 8),
                   Text(
                     widget.invite.inTime != null
