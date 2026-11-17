@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/services/chat_media_storage_service.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_video_player_widget.dart';
 
 class FullScreenPhotoViewer extends StatefulWidget {
   final ImageProvider? imageProvider;
@@ -127,6 +129,17 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
                       },
                       itemBuilder: (context, index) {
                         final url = widget.imageUrls![index];
+                        final isVideo = ChatMediaStorageService.isVideoPath(url);
+
+                        if (isVideo) {
+                          return Center(
+                            child: AppVideoPlayerWidget(
+                              videoPath: url,
+                              autoPlay: index == _currentIndex,
+                            ),
+                          );
+                        }
+
                         final isLocal = !url.startsWith('http://') &&
                             !url.startsWith('https://');
 

@@ -1,12 +1,16 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/services/chat_media_storage_service.dart';
 import 'package:filter_housing_management_app/src/common/widgets/voice_note_player.dart';
 import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
+import 'package:filter_housing_management_app/src/common/widgets/chat_link_preview.dart';
+import 'package:filter_housing_management_app/src/common/widgets/rich_chat_text.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
@@ -20,8 +24,14 @@ class UserBubble extends StatelessWidget {
   final VoidCallback? onLongPress;
   final void Function(String messageId)? onReplyTap;
   final VoidCallback? onCancelUpload;
+  final VoidCallback? onRetrySend;
   final double? uploadProgress;
   final String? uploadSizeText;
+  final VoidCallback? onDownload;
+  final VoidCallback? onCancelDownload;
+  final bool isDownloading;
+  final double? downloadProgress;
+  final String? mediaSizeText;
 
   const UserBubble({
     super.key,
@@ -33,21 +43,46 @@ class UserBubble extends StatelessWidget {
     this.onLongPress,
     this.onReplyTap,
     this.onCancelUpload,
+    this.onRetrySend,
     this.uploadProgress,
     this.uploadSizeText,
+    this.onDownload,
+    this.onCancelDownload,
+    this.isDownloading = false,
+    this.downloadProgress,
+    this.mediaSizeText,
   });
 
   @override
   Widget build(BuildContext context) {
-    final hasImages =
-        conversation.imageUrls.isNotEmpty || conversation.imageUrl.isNotEmpty;
-    final validImages = conversation.imageUrls.isNotEmpty
-        ? conversation.imageUrls
-        : (conversation.imageUrl.isNotEmpty
-            ? [conversation.imageUrl]
-            : const <String>[]);
-    final hasVoiceNote = conversation.voiceNoteUrl != null &&
-        conversation.voiceNoteUrl!.isNotEmpty;
+    final localValid = conversation.localMediaPaths.where((p) {
+      try {
+        return File(p).existsSync();
+      } catch (_) {
+        return false;
+      }
+    }).toList();
+
+    final List<String> validImages;
+    if (localValid.isNotEmpty && !conversation.isVoiceNote) {
+      validImages = localValid;
+    } else {
+      final allUrls = <String>{};
+      allUrls.addAll(conversation.imageUrls);
+      allUrls.addAll(conversation.videoUrls);
+      if (allUrls.isEmpty && conversation.imageUrl.isNotEmpty) {
+        allUrls.add(conversation.imageUrl);
+      }
+      validImages = allUrls.toList();
+    }
+
+    final hasImages = validImages.isNotEmpty;
+    final hasVoiceNote = (conversation.voiceNoteUrl != null &&
+            conversation.voiceNoteUrl!.isNotEmpty) ||
+        (conversation.isVoiceNote && localValid.isNotEmpty);
+    final voiceAudioUrl = (conversation.isVoiceNote && localValid.isNotEmpty)
+        ? localValid.first
+        : (conversation.voiceNoteUrl ?? '');
     final isUploadingImage =
         !hasImages && conversation.message.isEmpty && !hasVoiceNote;
     final showImage = hasImages || isUploadingImage;
@@ -74,7 +109,8 @@ class UserBubble extends StatelessWidget {
           // IntrinsicWidth: bubble wraps to content, max 72% of screen (clamped for tablets)
           IntrinsicWidth(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxBubbleWidth, minWidth: 0),
+              constraints:
+                  BoxConstraints(maxWidth: maxBubbleWidth, minWidth: 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
@@ -133,6 +169,18 @@ class UserBubble extends StatelessWidget {
                                 uploadProgress: uploadProgress,
                                 onCancelUpload: onCancelUpload,
                                 uploadSizeText: uploadSizeText,
+                                isDownloading: isDownloading,
+                                downloadProgress: downloadProgress,
+                                mediaSizeText: mediaSizeText ??
+                                    (conversation.fileSizeBytes == null
+                                        ? null
+                                        : ChatMediaStorageService.formatBytes(
+                                            conversation.fileSizeBytes!)),
+                                onDownload: onDownload,
+                                onCancelDownload: onCancelDownload,
+                                isDownloaded: localValid.isNotEmpty ||
+                                    validImages
+                                        .any((u) => !u.startsWith('http')),
                                 loadingColor:
                                     Colors.white.withValues(alpha: 0.14),
                               ),
@@ -140,9 +188,10 @@ class UserBubble extends StatelessWidget {
                             // ── Voice Note ──
                             if (hasVoiceNote)
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                                padding:
+                                    const EdgeInsets.fromLTRB(10, 8, 10, 0),
                                 child: VoiceNotePlayer(
-                                  audioUrl: conversation.voiceNoteUrl!,
+                                  audioUrl: voiceAudioUrl,
                                   durationSeconds:
                                       conversation.voiceNoteDurationSeconds,
                                   primaryColor: Colors.white,
@@ -168,6 +217,14 @@ class UserBubble extends StatelessWidget {
                                   maxTextWidth: maxBubbleWidth - 30.0,
                                 ),
                               ),
+                            if (hasMessage)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                                child: ChatLinkPreview(
+                                  text: conversation.message,
+                                ),
+                              ),
 
                             //  Timestamp + ticks (inside bubble)
                             Padding(
@@ -180,29 +237,53 @@ class UserBubble extends StatelessWidget {
                                     if (conversation.isEdited == true)
                                       Text(
                                         'edited Â· ',
-                                        style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: Colors.white
-                                              .withValues(alpha: 0.6), fontStyle: FontStyle.italic),
+                                        style: AppTextStyles.subtitleRegular
+                                            .copyWith(
+                                                fontSize: 9.rf,
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.6),
+                                                fontStyle: FontStyle.italic),
                                       ),
                                     Text(
                                       conversation.createdAt.getTimeInAmAndPm(),
-                                      style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: Colors.white
-                                            .withValues(alpha: 0.65)),
+                                      style: AppTextStyles.subtitleRegular
+                                          .copyWith(
+                                              fontSize: 9.rf,
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.65)),
                                     ),
                                     const SizedBox(width: 3),
-                                    Icon(
-                                      conversation.isPending
-                                          ? Icons.access_time_rounded
-                                          : (conversation.isRead
-                                              ? Icons.done_all_rounded
-                                              : Icons.done_rounded),
-                                      size: 13,
-                                      color: conversation.isPending
-                                          ? Colors.white.withValues(alpha: 0.4)
-                                          : (conversation.isRead
-                                              ? Colors.white
-                                              : Colors.white
-                                                  .withValues(alpha: 0.5)),
-                                    ),
+                                    if (conversation.isFailed &&
+                                        onRetrySend != null)
+                                      IconButton(
+                                        onPressed: onRetrySend,
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 18,
+                                          minHeight: 18,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.refresh_rounded,
+                                          size: 14,
+                                          color: Colors.redAccent,
+                                        ),
+                                      )
+                                    else
+                                      Icon(
+                                        conversation.isPending
+                                            ? Icons.access_time_rounded
+                                            : (conversation.isRead
+                                                ? Icons.done_all_rounded
+                                                : Icons.done_rounded),
+                                        size: 13,
+                                        color: conversation.isPending
+                                            ? Colors.white
+                                                .withValues(alpha: 0.4)
+                                            : (conversation.isRead
+                                                ? Colors.white
+                                                : Colors.white
+                                                    .withValues(alpha: 0.5)),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -248,9 +329,12 @@ class _ReplyStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final allImages = imageUrls.isNotEmpty ? imageUrls : (imageUrl != null && imageUrl!.isNotEmpty ? [imageUrl!] : <String>[]);
+    final allImages = imageUrls.isNotEmpty
+        ? imageUrls
+        : (imageUrl != null && imageUrl!.isNotEmpty ? [imageUrl!] : <String>[]);
     final hasImg = allImages.isNotEmpty;
     final previewUrl = allImages.isNotEmpty ? allImages.first : '';
+    final isVideoReply = ChatMediaStorageService.isVideoPath(previewUrl);
     return Container(
       decoration: BoxDecoration(
         color: bgColor,
@@ -282,7 +366,8 @@ class _ReplyStrip extends StatelessWidget {
                         children: [
                           Text(
                             senderLabel,
-                            style: AppTextStyles.titleRegular.copyWith(color: nameColor),
+                            style: AppTextStyles.titleRegular
+                                .copyWith(color: nameColor),
                           ),
                           const SizedBox(height: 2),
                           Row(
@@ -293,6 +378,14 @@ class _ReplyStrip extends StatelessWidget {
                                   padding:
                                       const EdgeInsets.only(right: 4, top: 1),
                                   child: Icon(Icons.mic_rounded,
+                                      size: 12, color: textColor),
+                                )
+                              else if (isVideoReply ||
+                                  _isVideoReply(text, imageUrl))
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.only(right: 4, top: 1),
+                                  child: Icon(Icons.videocam_rounded,
                                       size: 12, color: textColor),
                                 )
                               else if (_isPhotoReply(text, imageUrl))
@@ -307,7 +400,8 @@ class _ReplyStrip extends StatelessWidget {
                                   _replyPreviewText(text, imageUrl, allImages),
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.subtitleRegular.copyWith(color: textColor),
+                                  style: AppTextStyles.subtitleRegular
+                                      .copyWith(color: textColor),
                                 ),
                               ),
                             ],
@@ -321,19 +415,25 @@ class _ReplyStrip extends StatelessWidget {
                         children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(5),
-                            child: CachedNetworkImage(
-                              imageUrl: previewUrl,
-                              width: 36,
-                              height: 36,
-                              fit: BoxFit.cover,
-                            ),
+                            child: isVideoReply
+                                ? VideoThumbnailPreview(
+                                    videoPath: previewUrl,
+                                    size: 36,
+                                  )
+                                : CachedNetworkImage(
+                                    imageUrl: previewUrl,
+                                    width: 36,
+                                    height: 36,
+                                    fit: BoxFit.cover,
+                                  ),
                           ),
                           if (allImages.length > 1)
                             Positioned(
                               right: 0,
                               bottom: 0,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 3, vertical: 1),
                                 decoration: BoxDecoration(
                                   color: Colors.black.withValues(alpha: 0.7),
                                   borderRadius: const BorderRadius.only(
@@ -343,7 +443,8 @@ class _ReplyStrip extends StatelessWidget {
                                 ),
                                 child: Text(
                                   '+${allImages.length}',
-                                  style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: Colors.white),
+                                  style: AppTextStyles.titleRegular.copyWith(
+                                      fontSize: 9.rf, color: Colors.white),
                                 ),
                               ),
                             ),
@@ -364,18 +465,39 @@ class _ReplyStrip extends StatelessWidget {
 bool _isVoiceNoteReply(String? text) =>
     text != null && (text == 'Voice note' || text.startsWith('Voice note ('));
 
+bool _isVideoReply(String? text, String? imageUrl) =>
+    text == 'Video' ||
+    (text != null && RegExp(r'^\d+ Videos$').hasMatch(text)) ||
+    (imageUrl != null && ChatMediaStorageService.isVideoPath(imageUrl));
+
 bool _isPhotoReply(String? text, String? imageUrl) =>
-    (imageUrl != null && imageUrl.isNotEmpty) ||
+    (imageUrl != null &&
+        imageUrl.isNotEmpty &&
+        !ChatMediaStorageService.isVideoPath(imageUrl)) ||
     (text != null &&
         (text == 'Photo' || RegExp(r'^\d+ Photos$').hasMatch(text)));
 
-String _replyPreviewText(String? text, String? imageUrl, [List<String>? imageUrls]) {
+String _replyPreviewText(String? text, String? imageUrl,
+    [List<String>? imageUrls]) {
   if (_isVoiceNoteReply(text)) return text!;
+  if (_isVideoReply(text, imageUrl)) {
+    if (text != null &&
+        text.isNotEmpty &&
+        text != 'Photo' &&
+        text != 'Video' &&
+        !RegExp(r'^\d+ (Photos|Videos)$').hasMatch(text)) {
+      return text;
+    }
+    return 'Video';
+  }
   final count = (imageUrls != null && imageUrls.isNotEmpty)
       ? imageUrls.length
       : ((imageUrl != null && imageUrl.isNotEmpty) ? 1 : 0);
   if (count > 0 || _isPhotoReply(text, imageUrl)) {
-    if (text != null && text.isNotEmpty && text != 'Photo' && !RegExp(r'^\d+ Photos$').hasMatch(text)) return text;
+    if (text != null &&
+        text.isNotEmpty &&
+        text != 'Photo' &&
+        !RegExp(r'^\d+ Photos$').hasMatch(text)) return text;
     if (count > 1) return '$count Photos';
     return 'Photo';
   }
@@ -416,18 +538,23 @@ class _MessageTextState extends State<_MessageText> {
     )..layout(maxWidth: availableWidth);
 
     if (!textPainter.didExceedMaxLines) {
-      return Text(widget.text, style: style);
+      return RichChatText(
+        text: widget.text,
+        defaultStyle: style,
+        linkColor: const Color(0xFFFDE047),
+        isDeleted: false,
+      );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          widget.text,
-          style: style,
-          maxLines: _expanded ? null : _collapseThreshold,
-          overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+        RichChatText(
+          text: widget.text,
+          defaultStyle: style,
+          linkColor: const Color(0xFFFDE047),
+          isDeleted: false,
         ),
         const SizedBox(height: 6),
         GestureDetector(
@@ -436,7 +563,10 @@ class _MessageTextState extends State<_MessageText> {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
               _expanded ? 'See less' : 'Read more',
-              style: AppTextStyles.titleRegular.copyWith(color: Colors.white.withValues(alpha: 0.9), decoration: TextDecoration.underline, decorationColor: Colors.white.withValues(alpha: 0.5)),
+              style: AppTextStyles.titleRegular.copyWith(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  decoration: TextDecoration.underline,
+                  decorationColor: Colors.white.withValues(alpha: 0.5)),
             ),
           ),
         ),

@@ -1,6 +1,10 @@
+import 'dart:io';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
+import 'package:filter_housing_management_app/src/common/services/chat_media_storage_service.dart';
+import 'package:filter_housing_management_app/src/common/widgets/rich_chat_text.dart';
 import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
+import 'package:filter_housing_management_app/src/common/widgets/chat_link_preview.dart';
 import 'package:filter_housing_management_app/src/common/widgets/voice_note_player.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +17,11 @@ class TechnicianBubble extends StatelessWidget {
   final bool isLastInGroup;
   final VoidCallback? onLongPress;
   final void Function(String messageId)? onReplyTap;
+  final VoidCallback? onDownload;
+  final VoidCallback? onCancelDownload;
+  final bool isDownloading;
+  final double? downloadProgress;
+  final String? mediaSizeText;
 
   const TechnicianBubble({
     super.key,
@@ -22,22 +31,50 @@ class TechnicianBubble extends StatelessWidget {
     required this.isLastInGroup,
     this.onLongPress,
     this.onReplyTap,
+    this.onDownload,
+    this.onCancelDownload,
+    this.isDownloading = false,
+    this.downloadProgress,
+    this.mediaSizeText,
   });
 
   @override
   Widget build(BuildContext context) {
-    final hasImages =
-        conversation.imageUrls.isNotEmpty || conversation.imageUrl.isNotEmpty;
-    final validImages = conversation.imageUrls.isNotEmpty
-        ? conversation.imageUrls
-        : (conversation.imageUrl.isNotEmpty
-            ? [conversation.imageUrl]
-            : const <String>[]);
-    final hasVoiceNote = conversation.voiceNoteUrl != null &&
-        conversation.voiceNoteUrl!.isNotEmpty;
+    final localValid = conversation.localMediaPaths.where((p) {
+      try {
+        return File(p).existsSync();
+      } catch (_) {
+        return false;
+      }
+    }).toList();
+
+    final List<String> validImages;
+    if (localValid.isNotEmpty && !conversation.isVoiceNote) {
+      validImages = localValid;
+    } else {
+      final allUrls = <String>{};
+      allUrls.addAll(conversation.imageUrls);
+      allUrls.addAll(conversation.videoUrls);
+      if (allUrls.isEmpty && conversation.imageUrl.isNotEmpty) {
+        allUrls.add(conversation.imageUrl);
+      }
+      validImages = allUrls.toList();
+    }
+
+    final hasImages = validImages.isNotEmpty;
+    final hasVoiceNote = (conversation.voiceNoteUrl != null &&
+            conversation.voiceNoteUrl!.isNotEmpty) ||
+        (conversation.isVoiceNote && localValid.isNotEmpty);
+    final voiceAudioUrl = (conversation.isVoiceNote && localValid.isNotEmpty)
+        ? localValid.first
+        : (conversation.voiceNoteUrl ?? '');
     final showImage = hasImages;
     final hasMessage = conversation.message.isNotEmpty;
     final hasReply = conversation.repliedToMsgId != null;
+    final repliedMediaUrl = conversation.repliedToImageUrls.isNotEmpty
+        ? conversation.repliedToImageUrls.first
+        : conversation.repliedToImageUrl ?? '';
+    final isRepliedVideo = ChatMediaStorageService.isVideoPath(repliedMediaUrl);
 
     final techName =
         conversation.authorName != null && conversation.authorName!.isNotEmpty
@@ -87,7 +124,8 @@ class TechnicianBubble extends StatelessWidget {
                           Flexible(
                             child: Text(
                               'Technician • $techName',
-                              style: AppTextStyles.titleRegular.copyWith(color: accentColor, letterSpacing: 0.2),
+                              style: AppTextStyles.titleRegular.copyWith(
+                                  color: accentColor, letterSpacing: 0.2),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -136,14 +174,25 @@ class TechnicianBubble extends StatelessWidget {
                                     children: [
                                       Text(
                                         conversation.repliedToSenderName ?? '',
-                                        style: AppTextStyles.titleRegular.copyWith(color: accentColor),
+                                        style: AppTextStyles.titleRegular
+                                            .copyWith(color: accentColor),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        conversation.repliedToText ?? '',
+                                        conversation.repliedToText
+                                                    ?.isNotEmpty ==
+                                                true
+                                            ? conversation.repliedToText!
+                                            : (isRepliedVideo
+                                                ? 'Video'
+                                                : (repliedMediaUrl.isNotEmpty
+                                                    ? 'Photo'
+                                                    : 'Voice note')),
                                         maxLines: 3,
                                         overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyles.subtitleRegular.copyWith(color: Colors.grey.shade700),
+                                        style: AppTextStyles.subtitleRegular
+                                            .copyWith(
+                                                color: Colors.grey.shade700),
                                       ),
                                     ],
                                   ),
@@ -157,15 +206,26 @@ class TechnicianBubble extends StatelessWidget {
                                 timestamp: conversation.createdAt,
                                 description: conversation.message,
                                 isUploading: false,
+                                isDownloading: isDownloading,
+                                downloadProgress: downloadProgress,
+                                mediaSizeText: mediaSizeText,
+                                onDownload: onDownload,
+                                onCancelDownload: onCancelDownload,
+                                isDownloaded: localValid.isNotEmpty ||
+                                    conversation.downloadStatus ==
+                                        'completed' ||
+                                    validImages
+                                        .any((u) => !u.startsWith('http')),
                                 loadingColor: Colors.amber.shade50,
                               ),
 
                             // ── Voice Note ──
                             if (hasVoiceNote)
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                                padding:
+                                    const EdgeInsets.fromLTRB(10, 8, 10, 0),
                                 child: VoiceNotePlayer(
-                                  audioUrl: conversation.voiceNoteUrl!,
+                                  audioUrl: voiceAudioUrl,
                                   durationSeconds:
                                       conversation.voiceNoteDurationSeconds,
                                   primaryColor: accentColor,
@@ -191,6 +251,14 @@ class TechnicianBubble extends StatelessWidget {
                                   maxTextWidth: maxBubbleWidth - 28.0,
                                 ),
                               ),
+                            if (hasMessage)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                                child: ChatLinkPreview(
+                                  text: conversation.message,
+                                ),
+                              ),
 
                             // ── Timestamp ──
                             Padding(
@@ -203,11 +271,18 @@ class TechnicianBubble extends StatelessWidget {
                                     if (conversation.isEdited)
                                       Text(
                                         'edited · ',
-                                        style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: Colors.grey.shade500, fontStyle: FontStyle.italic),
+                                        style: AppTextStyles.subtitleRegular
+                                            .copyWith(
+                                                fontSize: 9.rf,
+                                                color: Colors.grey.shade500,
+                                                fontStyle: FontStyle.italic),
                                       ),
                                     Text(
                                       conversation.createdAt.getTimeInAmAndPm(),
-                                      style: AppTextStyles.subtitleRegular.copyWith(fontSize: 9.rf, color: Colors.grey.shade500),
+                                      style: AppTextStyles.subtitleRegular
+                                          .copyWith(
+                                              fontSize: 9.rf,
+                                              color: Colors.grey.shade500),
                                     ),
                                   ],
                                 ),
@@ -232,7 +307,8 @@ class _MessageText extends StatefulWidget {
   final String text;
   final Color accentColor;
   final double? maxTextWidth;
-  const _MessageText({required this.text, required this.accentColor, this.maxTextWidth});
+  const _MessageText(
+      {required this.text, required this.accentColor, this.maxTextWidth});
 
   @override
   State<_MessageText> createState() => _MessageTextState();
@@ -260,19 +336,23 @@ class _MessageTextState extends State<_MessageText> {
     )..layout(maxWidth: availableWidth);
 
     if (!textPainter.didExceedMaxLines) {
-      return Text(widget.text, style: style);
+      return RichChatText(
+        text: widget.text,
+        defaultStyle: style,
+        linkColor: widget.accentColor,
+        isDeleted: false,
+      );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          widget.text,
-          style: style,
-          maxLines: _expanded ? null : _collapseThreshold,
-          overflow:
-              _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+        RichChatText(
+          text: widget.text,
+          defaultStyle: style,
+          linkColor: widget.accentColor,
+          isDeleted: false,
         ),
         const SizedBox(height: 6),
         GestureDetector(
@@ -281,7 +361,10 @@ class _MessageTextState extends State<_MessageText> {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
               _expanded ? 'See less' : 'Read more',
-              style: AppTextStyles.titleRegular.copyWith(color: widget.accentColor, decoration: TextDecoration.underline, decorationColor: widget.accentColor.withValues(alpha: 0.5)),
+              style: AppTextStyles.titleRegular.copyWith(
+                  color: widget.accentColor,
+                  decoration: TextDecoration.underline,
+                  decorationColor: widget.accentColor.withValues(alpha: 0.5)),
             ),
           ),
         ),

@@ -1,5 +1,8 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'dart:async';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:filter_housing_management_app/src/common/services/chat_local_db_service.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
@@ -32,7 +35,6 @@ import 'package:filter_housing_management_app/src/modules/complaints/view/compla
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/fading_divider.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
-import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -50,6 +52,9 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
   bool _showDatePicker = true;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  final Map<String, List<ComplaintConversation>> _localMessagesByComplaint = {};
+  final Map<String, Set<String>> _locallyDeletedMessageIdsByComplaint = {};
+  final Set<String> _localHydrationInFlight = {};
 
   @override
   void dispose() {
@@ -63,9 +68,51 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final estateId = ref.read(userProvider).user.valueOrNull?.estateId;
       if (estateId != null) {
-        ref.read(complainrControllerProvider.notifier).autoCloseIdleComplaints(estateId);
+        ref
+            .read(complainrControllerProvider.notifier)
+            .autoCloseIdleComplaints(estateId);
       }
     });
+  }
+
+  Future<void> _hydrateLocalMessages(
+    Iterable<Complaint> complaints, {
+    bool refresh = false,
+  }) async {
+    final toLoad = complaints
+        .where((complaint) =>
+            (refresh ||
+                !_localMessagesByComplaint
+                    .containsKey(complaint.complaintId)) &&
+            _localHydrationInFlight.add(complaint.complaintId))
+        .toList();
+    if (toLoad.isEmpty) return;
+
+    try {
+      final latestMessages = await Future.wait(
+        toLoad.map((complaint) => ChatLocalDbService.instance
+            .getLastMessageForComplaint(complaint.complaintId)),
+      );
+      final deletedMessageIds = await Future.wait(
+        toLoad.map((complaint) => ChatLocalDbService.instance
+            .getDeletedMessageIdsForComplaint(complaint.complaintId)),
+      );
+      if (!mounted) return;
+      setState(() {
+        for (var i = 0; i < toLoad.length; i++) {
+          _localMessagesByComplaint[toLoad[i].complaintId] =
+              latestMessages[i] == null ? [] : [latestMessages[i]!];
+          _locallyDeletedMessageIdsByComplaint[toLoad[i].complaintId] =
+              deletedMessageIds[i];
+        }
+      });
+    } catch (e) {
+      debugPrint('Failed to hydrate local complaint previews: $e');
+    } finally {
+      for (final complaint in toLoad) {
+        _localHydrationInFlight.remove(complaint.complaintId);
+      }
+    }
   }
 
   List<_ComplaintListItem> _buildFlatItems(List<Complaint> complaints) {
@@ -97,6 +144,37 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
     final compConversations = conversations
         .where((e) => e.complaintId == complaint.complaintId && !e.isInternal)
         .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final locallyDeletedIds =
+        _locallyDeletedMessageIdsByComplaint[complaint.complaintId] ??
+            const <String>{};
+    final serverHiddenIds = compConversations
+        .where((message) =>
+            message.isDeletedForEveryone ||
+            message.deletedForUids.contains(myUid))
+        .map((message) => message.id)
+        .toSet();
+    final mergedConversations = <String, ComplaintConversation>{
+      for (final message in compConversations)
+        if (!message.isDeletedForEveryone &&
+            !message.deletedForUids.contains(myUid) &&
+            !locallyDeletedIds.contains(message.id))
+          message.id: message,
+    };
+    for (final message
+        in _localMessagesByComplaint[complaint.complaintId] ?? const []) {
+      if (!message.isInternal &&
+          !message.isDeletedForMe &&
+          !message.isDeletedForEveryone &&
+          !locallyDeletedIds.contains(message.id) &&
+          !serverHiddenIds.contains(message.id)) {
+        mergedConversations[message.id] = message;
+      }
+    }
+    compConversations
+      ..clear()
+      ..addAll(mergedConversations.values)
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     BorderRadius borderRadius = BorderRadius.zero;
@@ -142,16 +220,20 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             InkWell(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ComplaintChatScreen(
-                    users: users,
-                    complaint: complaint,
-                    complaintConversation: compConversations,
+              onTap: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ComplaintChatScreen(
+                      users: users,
+                      complaint: complaint,
+                      complaintConversation: compConversations,
+                    ),
                   ),
-                ),
-              ),
-              onLongPress: () => _confirmDeleteComplaintForMe(context, complaint),
+                );
+                await _hydrateLocalMessages([complaint], refresh: true);
+              },
+              onLongPress: () =>
+                  _confirmDeleteComplaintForMe(context, complaint),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -167,8 +249,8 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                       decoration: BoxDecoration(
                         color: AppColors.tealLight,
                         shape: BoxShape.circle,
-                        border:
-                            Border.all(color: AppColors.teal.withValues(alpha: 0.35)),
+                        border: Border.all(
+                            color: AppColors.teal.withValues(alpha: 0.35)),
                       ),
                       child: Center(
                         child: SvgPicture.asset(
@@ -195,8 +277,10 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                             const SizedBox(height: 3),
                             Row(
                               children: [
-                                if (compConversations.first.voiceNoteUrl != null &&
-                                    compConversations.first.voiceNoteUrl!.isNotEmpty) ...[
+                                if (compConversations.first.voiceNoteUrl !=
+                                        null &&
+                                    compConversations
+                                        .first.voiceNoteUrl!.isNotEmpty) ...[
                                   Icon(
                                     Icons.mic,
                                     size: 16,
@@ -204,8 +288,17 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                   ),
                                   const SizedBox(width: 4),
                                 ],
-                                if (compConversations.first.imageUrls.isNotEmpty ||
-                                    compConversations.first.imageUrl.isNotEmpty) ...[
+                                if (compConversations.first.isVideo) ...[
+                                  Icon(
+                                    Icons.videocam_rounded,
+                                    size: 16,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  const SizedBox(width: 4),
+                                ] else if (compConversations
+                                        .first.imageUrls.isNotEmpty ||
+                                    compConversations
+                                        .first.imageUrl.isNotEmpty) ...[
                                   Icon(
                                     Icons.photo,
                                     size: 16,
@@ -215,18 +308,24 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                 ],
                                 Expanded(
                                   child: Text(
-                                    ComplaintPreviewHelper.formatLastMessage(compConversations.first),
+                                    ComplaintPreviewHelper.formatLastMessage(
+                                        compConversations.first),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppTextStyles.subtitleRegular.copyWith(
-                                        fontSize: 10.5.rf,
-                                        color: compConversations.first.message.startsWith('system:')
-                                            ? AppColors.textMuted
-                                            : AppColors.textSecondary,
-                                        fontStyle: compConversations.first.message.startsWith('system:')
-                                            ? FontStyle.italic
-                                            : FontStyle.normal,
-                                        height: 1.4),
+                                    style: AppTextStyles.subtitleRegular
+                                        .copyWith(
+                                            fontSize: 10.5.rf,
+                                            color: compConversations
+                                                    .first.message
+                                                    .startsWith('system:')
+                                                ? AppColors.textMuted
+                                                : AppColors.textSecondary,
+                                            fontStyle: compConversations
+                                                    .first.message
+                                                    .startsWith('system:')
+                                                ? FontStyle.italic
+                                                : FontStyle.normal,
+                                            height: 1.4),
                                   ),
                                 ),
                               ],
@@ -268,14 +367,16 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                   FirebaseAuth.instance.currentUser?.uid)
                             Container(
                               margin: const EdgeInsets.only(right: 8),
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 3),
                               decoration: BoxDecoration(
                                 color: Colors.red,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
                                 '${complaint.unreadCount}',
-                                style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: Colors.white),
+                                style: AppTextStyles.titleRegular.copyWith(
+                                    fontSize: 9.rf, color: Colors.white),
                               ),
                             ),
                           Icon(Icons.chevron_right_rounded,
@@ -326,16 +427,70 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
 
   Future<bool> _confirmDeleteComplaintForMe(
       BuildContext context, Complaint complaint) async {
+    bool deleteMediaAlso = false;
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => const ManagerActionConfirmDialog(
-        title: 'Delete Chat / Ticket',
-        subtitle: 'Hide this chat from your list?',
-        description:
-            'This ticket conversation will be hidden from your complaints list. Other participants and estate records will still retain it.',
-        confirmText: 'Delete Chat / Ticket',
-        cancelText: 'Cancel',
-        isDelete: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: const Text('Delete Chat / Ticket',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'This ticket conversation will be removed from your chat list.',
+                  style: TextStyle(fontSize: 14, color: Color(0xFF4B5563)),
+                ),
+                const SizedBox(height: 16),
+                InkWell(
+                  onTap: () =>
+                      setDialogState(() => deleteMediaAlso = !deleteMediaAlso),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: deleteMediaAlso,
+                        onChanged: (val) => setDialogState(
+                            () => deleteMediaAlso = val ?? false),
+                        activeColor: const Color(0xFFDC2626),
+                      ),
+                      const Expanded(
+                        child: Text(
+                          'Also delete downloaded media from phone storage',
+                          style:
+                              TextStyle(fontSize: 13, color: Color(0xFF374151)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel',
+                    style: TextStyle(color: Color(0xFF6B7280))),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFDC2626),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                  elevation: 0,
+                ),
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Delete',
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          );
+        },
       ),
     );
 
@@ -346,6 +501,24 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
             .read(complainrControllerProvider.notifier)
             .softDeleteComplaint(complaint.complaintId, myUid);
       }
+      if (deleteMediaAlso) {
+        try {
+          final messages = await ChatLocalDbService.instance
+              .getChatMessages(complaint.complaintId);
+          for (final msg in messages) {
+            for (final path in msg.localMediaPaths) {
+              final file = File(path);
+              if (file.existsSync()) {
+                try {
+                  file.deleteSync();
+                } catch (_) {}
+              }
+            }
+          }
+        } catch (_) {}
+      }
+      await ChatLocalDbService.instance
+          .deleteChatMessagesForComplaint(complaint.complaintId);
       return true;
     }
     return false;
@@ -358,352 +531,384 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
     final isMember = ref.read(isMemberProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.bgBase,
-      appBar: CustomAppBar(
-        title: 'COMPLAINTS',
-        subtitle: 'Files & Track Issues',
-        action: [
-          Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: GestureDetector(
-              onTap: () => context.push(AppRoutes.addComplaints),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.teal,
-                  shape: BoxShape.circle,
+        backgroundColor: AppColors.bgBase,
+        appBar: CustomAppBar(
+          title: 'COMPLAINTS',
+          subtitle: 'Files & Track Issues',
+          action: [
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: GestureDetector(
+                onTap: () => context.push(AppRoutes.addComplaints),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.teal,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.add_rounded,
+                      color: Colors.white, size: 20),
                 ),
-                child:
-                    const Icon(Icons.add_rounded, color: Colors.white, size: 20),
               ),
             ),
-          ),
-        ],
-      ),
-      body: FeatureAccessGuard(
-        feature: FeatureName.complaints,
-        isMember: isMember,
-        child: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
-              child: Column(
-                children: [
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    switchInCurve: Curves.easeOut,
-                    switchOutCurve: Curves.easeIn,
-                    transitionBuilder: (child, animation) {
-                      return FadeTransition(
-                        opacity: animation,
-                        child: child,
-                      );
-                    },
-                    child: _showDatePicker
-                        ? KeyedSubtree(
-                            key: const ValueKey('housing_complaint_date_picker_header'),
-                            child: AppDatePickerHeader(
-                              selectedDate: _selectedDate,
-                              allLabel: 'All Complaints',
-                              onDateChanged: (newDate) {
-                                setState(() {
-                                  _selectedDate = newDate;
-                                  _limit = 20;
-                                });
-                              },
-                              trailing: GestureDetector(
-                                onTap: () {
-                                  setState(() => _showDatePicker = false);
+          ],
+        ),
+        body: FeatureAccessGuard(
+          feature: FeatureName.complaints,
+          isMember: isMember,
+          child: SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: Column(
+                  children: [
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      transitionBuilder: (child, animation) {
+                        return FadeTransition(
+                          opacity: animation,
+                          child: child,
+                        );
+                      },
+                      child: _showDatePicker
+                          ? KeyedSubtree(
+                              key: const ValueKey(
+                                  'housing_complaint_date_picker_header'),
+                              child: AppDatePickerHeader(
+                                selectedDate: _selectedDate,
+                                allLabel: 'All Complaints',
+                                onDateChanged: (newDate) {
+                                  setState(() {
+                                    _selectedDate = newDate;
+                                    _limit = 20;
+                                  });
                                 },
-                                child: Tooltip(
-                                  message: 'Switch to Search',
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _searchQuery.isNotEmpty
-                                          ? AppColors.tealLight
-                                          : AppColors.surface,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: _searchQuery.isNotEmpty
-                                            ? AppColors.teal
-                                            : AppColors.border,
+                                trailing: GestureDetector(
+                                  onTap: () {
+                                    setState(() => _showDatePicker = false);
+                                  },
+                                  child: Tooltip(
+                                    message: 'Switch to Search',
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 12,
                                       ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.search_rounded,
-                                          size: 16,
+                                      decoration: BoxDecoration(
+                                        color: _searchQuery.isNotEmpty
+                                            ? AppColors.tealLight
+                                            : AppColors.surface,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
                                           color: _searchQuery.isNotEmpty
                                               ? AppColors.teal
-                                              : AppColors.textMuted,
+                                              : AppColors.border,
                                         ),
-                                        if (_searchQuery.isNotEmpty) ...[
-                                          const SizedBox(width: 6),
-                                          ConstrainedBox(
-                                            constraints:
-                                                const BoxConstraints(maxWidth: 80),
-                                            child: Text(
-                                              _searchQuery,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: AppTextStyles.titleRegular
-                                                  .copyWith(color: AppColors.teal),
-                                            ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.search_rounded,
+                                            size: 16,
+                                            color: _searchQuery.isNotEmpty
+                                                ? AppColors.teal
+                                                : AppColors.textMuted,
                                           ),
+                                          if (_searchQuery.isNotEmpty) ...[
+                                            const SizedBox(width: 6),
+                                            ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                  maxWidth: 80),
+                                              child: Text(
+                                                _searchQuery,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTextStyles
+                                                    .titleRegular
+                                                    .copyWith(
+                                                        color: AppColors.teal),
+                                              ),
+                                            ),
+                                          ],
                                         ],
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          )
-                        : KeyedSubtree(
-                            key: const ValueKey('housing_complaint_search_bar_header'),
-                            child: Container(
-                              color: AppColors.bgBase,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: AppTextFormField(
-                                      controller: _searchController,
-                                      hint: 'Search by subject or description...',
-                                      borderRadius: 12,
-                                      contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 10,
-                                      ),
-                                      prefixIcon: Padding(
-                                        padding:
-                                            const EdgeInsets.only(left: 12, right: 8),
-                                        child: Icon(
-                                          Icons.search_rounded,
-                                          color: AppColors.textMuted,
-                                          size: 20,
+                            )
+                          : KeyedSubtree(
+                              key: const ValueKey(
+                                  'housing_complaint_search_bar_header'),
+                              child: Container(
+                                color: AppColors.bgBase,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 10,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: AppTextFormField(
+                                        controller: _searchController,
+                                        hint:
+                                            'Search by subject or description...',
+                                        borderRadius: 12,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 10,
                                         ),
-                                      ),
-                                      prefixIconConstraints: const BoxConstraints(
-                                        minWidth: 40,
-                                        minHeight: 20,
-                                      ),
-                                      suffixIcon:
-                                          _searchController.text.isNotEmpty
-                                              ? IconButton(
-                                                  onPressed: () {
-                                                    _searchController.clear();
-                                                    closeKeyboard(context);
-                                                    setState(() {
-                                                      _searchQuery = '';
-                                                      _limit = 20;
-                                                    });
-                                                  },
-                                                  icon: Icon(
-                                                    Icons.close_rounded,
-                                                    size: 18,
-                                                    color: AppColors.textMuted,
-                                                  ),
-                                                )
-                                              : null,
-                                      onChanged: (val) {
-                                        setState(() {
-                                          _searchQuery = val;
-                                          _limit = 20;
-                                        });
-                                      },
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  GestureDetector(
-                                    onTap: () {
-                                      closeKeyboard(context);
-                                      setState(() => _showDatePicker = true);
-                                    },
-                                    child: Tooltip(
-                                      message: 'Filter by Date',
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 12,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _selectedDate != null
-                                              ? AppColors.tealLight
-                                              : AppColors.surface,
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: _selectedDate != null
-                                                ? AppColors.teal
-                                                : AppColors.border,
+                                        prefixIcon: Padding(
+                                          padding: const EdgeInsets.only(
+                                              left: 12, right: 8),
+                                          child: Icon(
+                                            Icons.search_rounded,
+                                            color: AppColors.textMuted,
+                                            size: 20,
                                           ),
                                         ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.calendar_today_rounded,
-                                              size: 16,
+                                        prefixIconConstraints:
+                                            const BoxConstraints(
+                                          minWidth: 40,
+                                          minHeight: 20,
+                                        ),
+                                        suffixIcon: _searchController
+                                                .text.isNotEmpty
+                                            ? IconButton(
+                                                onPressed: () {
+                                                  _searchController.clear();
+                                                  closeKeyboard(context);
+                                                  setState(() {
+                                                    _searchQuery = '';
+                                                    _limit = 20;
+                                                  });
+                                                },
+                                                icon: Icon(
+                                                  Icons.close_rounded,
+                                                  size: 18,
+                                                  color: AppColors.textMuted,
+                                                ),
+                                              )
+                                            : null,
+                                        onChanged: (val) {
+                                          setState(() {
+                                            _searchQuery = val;
+                                            _limit = 20;
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    GestureDetector(
+                                      onTap: () {
+                                        closeKeyboard(context);
+                                        setState(() => _showDatePicker = true);
+                                      },
+                                      child: Tooltip(
+                                        message: 'Filter by Date',
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 12,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _selectedDate != null
+                                                ? AppColors.tealLight
+                                                : AppColors.surface,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            border: Border.all(
                                               color: _selectedDate != null
                                                   ? AppColors.teal
-                                                  : AppColors.textMuted,
+                                                  : AppColors.border,
                                             ),
-                                            if (_selectedDate != null) ...[
-                                              const SizedBox(width: 6),
-                                              Text(
-                                                isSameDay(
-                                                        _selectedDate!,
-                                                        DateTime.now())
-                                                    ? 'Today'
-                                                    : DateFormat('MMM d')
-                                                        .format(_selectedDate!),
-                                                style: AppTextStyles.titleRegular
-                                                    .copyWith(color: AppColors.teal),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.calendar_today_rounded,
+                                                size: 16,
+                                                color: _selectedDate != null
+                                                    ? AppColors.teal
+                                                    : AppColors.textMuted,
                                               ),
+                                              if (_selectedDate != null) ...[
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  isSameDay(_selectedDate!,
+                                                          DateTime.now())
+                                                      ? 'Today'
+                                                      : DateFormat('MMM d')
+                                                          .format(
+                                                              _selectedDate!),
+                                                  style: AppTextStyles
+                                                      .titleRegular
+                                                      .copyWith(
+                                                          color:
+                                                              AppColors.teal),
+                                                ),
+                                              ],
                                             ],
-                                          ],
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                  ),
-              Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: complaintNotifier.getComplaints,
-                  builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
-                    if (snapshot.hasError) {
-                      return Center(
-                          child: Text('ERROR ${snapshot.error}',
-                              style: AppTextStyles.subtitleRegular.copyWith(color: Colors.red.shade700)));
-                    }
+                    ),
+                    Expanded(
+                      child: StreamBuilder<QuerySnapshot>(
+                        stream: complaintNotifier.getComplaints,
+                        builder: (BuildContext context,
+                            AsyncSnapshot<QuerySnapshot> snapshot) {
+                          if (snapshot.hasError) {
+                            return Center(
+                                child: Text('ERROR ${snapshot.error}',
+                                    style: AppTextStyles.subtitleRegular
+                                        .copyWith(color: Colors.red.shade700)));
+                          }
 
-                    if (!snapshot.hasData) {
-                      return AppShimmer(child: AppShimmer.groupedList(dynamicTilesPerGroup: [1, 4, 3]));
-                    }
+                          if (!snapshot.hasData) {
+                            return AppShimmer(
+                                child: AppShimmer.groupedList(
+                                    dynamicTilesPerGroup: [1, 4, 3]));
+                          }
 
-                    List<Complaint> complaints = snapshot.data!.docs
-                        .map((e) => e.data() as Complaint)
-                        .toList()
-                      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+                          List<Complaint> complaints = snapshot.data!.docs
+                              .map((e) => e.data() as Complaint)
+                              .toList()
+                            ..sort(
+                                (a, b) => a.createdAt.compareTo(b.createdAt));
 
-            return StreamBuilder(
-              stream: userNotifier.usersStream,
-              builder: (context, userSnapshot) {
-                final users = userSnapshot.hasData
-                    ? userSnapshot.data!.docs
-                        .map((e) => EstateUser.fromMap(
-                            e.data() as Map<String, dynamic>))
-                        .toList()
-                    : <EstateUser>[];
+                          return StreamBuilder(
+                            stream: userNotifier.usersStream,
+                            builder: (context, userSnapshot) {
+                              final users = userSnapshot.hasData
+                                  ? userSnapshot.data!.docs
+                                      .map((e) => EstateUser.fromMap(
+                                          e.data() as Map<String, dynamic>))
+                                      .toList()
+                                  : <EstateUser>[];
 
-                return StreamBuilder(
-                  stream: complaintNotifier.getComplaintConversation,
-                  builder: (context, conversationSnapshot) {
-                    final conversations = conversationSnapshot.hasData
-                        ? conversationSnapshot.data!.docs
-                            .map((e) =>
-                                e.data() as ComplaintConversation)
-                            .toList()
-                        : <ComplaintConversation>[];
+                              return StreamBuilder(
+                                stream:
+                                    complaintNotifier.getComplaintConversation,
+                                builder: (context, conversationSnapshot) {
+                                  final conversations = conversationSnapshot
+                                          .hasData
+                                      ? conversationSnapshot.data!.docs
+                                          .map((e) =>
+                                              e.data() as ComplaintConversation)
+                                          .toList()
+                                      : <ComplaintConversation>[];
 
-                    final myUid = ref.read(userProvider).user.value?.uid ?? '';
-                    List<Complaint> filteredComplaints = complaints
-                        .where((c) => !c.deletedForUids.contains(myUid))
-                        .toList();
-                    if (_selectedDate != null) {
-                      filteredComplaints = filteredComplaints.where((c) {
-                        return isSameDay(
-                            c.updatedAt, _selectedDate!);
-                      }).toList();
-                    }
-                    if (_searchQuery.trim().isNotEmpty) {
-                      final q = _searchQuery.trim().toLowerCase();
-                      filteredComplaints = filteredComplaints.where((c) {
-                        final subject = c.subjectOfMatter.toLowerCase();
-                        final category = (c.category ?? '').toLowerCase();
-                        return subject.contains(q) || category.contains(q);
-                      }).toList();
-                    }
+                                  final myUid =
+                                      ref.read(userProvider).user.value?.uid ??
+                                          '';
+                                  List<Complaint> filteredComplaints =
+                                      complaints
+                                          .where((c) =>
+                                              !c.deletedForUids.contains(myUid))
+                                          .toList();
+                                  if (_selectedDate != null) {
+                                    filteredComplaints =
+                                        filteredComplaints.where((c) {
+                                      return isSameDay(
+                                          c.updatedAt, _selectedDate!);
+                                    }).toList();
+                                  }
+                                  if (_searchQuery.trim().isNotEmpty) {
+                                    final q = _searchQuery.trim().toLowerCase();
+                                    filteredComplaints =
+                                        filteredComplaints.where((c) {
+                                      final subject =
+                                          c.subjectOfMatter.toLowerCase();
+                                      final category =
+                                          (c.category ?? '').toLowerCase();
+                                      return subject.contains(q) ||
+                                          category.contains(q);
+                                    }).toList();
+                                  }
 
-                    final hasMore = filteredComplaints.length > _limit;
-                    final List<Complaint> paginatedComplaints =
-                        filteredComplaints.take(_limit).toList();
-                    final flatItems = _buildFlatItems(paginatedComplaints);
+                                  final hasMore =
+                                      filteredComplaints.length > _limit;
+                                  final List<Complaint> paginatedComplaints =
+                                      filteredComplaints.take(_limit).toList();
+                                  unawaited(_hydrateLocalMessages(
+                                      paginatedComplaints));
+                                  final flatItems =
+                                      _buildFlatItems(paginatedComplaints);
 
-                    return AppPaginatedListView<_ComplaintListItem>(
-                            customItemCount: flatItems.length,
-                            isLoading: false,
-                            isMoreLoading: _isMoreLoading,
-                            hasMore: hasMore,
-                            onRefresh: () async {
-                              ref.invalidate(
-                                  complainrControllerProvider);
-                            },
-                            onLoadMore: () async {
-                              if (hasMore && !_isMoreLoading) {
-                                setState(() => _isMoreLoading = true);
-                                await Future.delayed(
-                                    const Duration(milliseconds: 200));
-                                if (mounted) {
-                                  setState(() {
-                                    _limit += 20;
-                                    _isMoreLoading = false;
-                                  });
-                                }
-                              }
-                            },
-                            emptyBuilder: (_) =>
-                                _buildEmptyState(context),
-                            customItemBuilder: (context, index) {
-                              final item = flatItems[index];
-                              if (item is _ComplaintDateHeaderItem) {
-                                return Padding(
-                                  padding: EdgeInsets.only(
-                                    top: item.isFirst ? 4 : 16,
-                                    bottom: 8,
-                                  ),
-                                  child: SectionLabel(title: item.date),
-                                );
-                              } else if (item is _ComplaintEntryItem) {
-                                return _buildComplaintEntry(
-                                  context,
-                                  item.complaint,
-                                  users,
-                                  conversations,
-                                  isFirstInGroup: item.isFirstInGroup,
-                                  isLastInGroup: item.isLastInGroup,
-                                );
-                              }
-                              return const SizedBox.shrink();
+                                  return AppPaginatedListView<
+                                      _ComplaintListItem>(
+                                    customItemCount: flatItems.length,
+                                    isLoading: false,
+                                    isMoreLoading: _isMoreLoading,
+                                    hasMore: hasMore,
+                                    onRefresh: () async {
+                                      ref.invalidate(
+                                          complainrControllerProvider);
+                                    },
+                                    onLoadMore: () async {
+                                      if (hasMore && !_isMoreLoading) {
+                                        setState(() => _isMoreLoading = true);
+                                        await Future.delayed(
+                                            const Duration(milliseconds: 200));
+                                        if (mounted) {
+                                          setState(() {
+                                            _limit += 20;
+                                            _isMoreLoading = false;
+                                          });
+                                        }
+                                      }
+                                    },
+                                    emptyBuilder: (_) =>
+                                        _buildEmptyState(context),
+                                    customItemBuilder: (context, index) {
+                                      final item = flatItems[index];
+                                      if (item is _ComplaintDateHeaderItem) {
+                                        return Padding(
+                                          padding: EdgeInsets.only(
+                                            top: item.isFirst ? 4 : 16,
+                                            bottom: 8,
+                                          ),
+                                          child: SectionLabel(title: item.date),
+                                        );
+                                      } else if (item is _ComplaintEntryItem) {
+                                        return _buildComplaintEntry(
+                                          context,
+                                          item.complaint,
+                                          users,
+                                          conversations,
+                                          isFirstInGroup: item.isFirstInGroup,
+                                          isLastInGroup: item.isLastInGroup,
+                                        );
+                                      }
+                                      return const SizedBox.shrink();
+                                    },
+                                  );
+                                },
+                              );
                             },
                           );
-                  },
-                );
-              },
-            );
-          },
-        ),
-      ),
-    ],
-   ),
-  ),
-      ),
-     ),
-    ));
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ));
   }
 
   Widget _buildEmptyState(BuildContext context) {
@@ -750,7 +955,8 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
             GestureDetector(
               onTap: () => context.push(AppRoutes.addComplaints),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppColors.teal,
                   borderRadius: BorderRadius.circular(12),
@@ -758,10 +964,12 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.add_rounded, color: Colors.white, size: 18),
+                    const Icon(Icons.add_rounded,
+                        color: Colors.white, size: 18),
                     const SizedBox(width: 6),
                     Text('File a Complaint',
-                        style: AppTextStyles.titleRegular.copyWith(color: Colors.white)),
+                        style: AppTextStyles.titleRegular
+                            .copyWith(color: Colors.white)),
                   ],
                 ),
               ),
@@ -875,8 +1083,8 @@ class LoadingComplaintTile extends StatelessWidget {
                           decoration: BoxDecoration(
                             border: j != 2
                                 ? Border(
-                                    bottom: BorderSide(
-                                        color: Colors.grey.shade200))
+                                    bottom:
+                                        BorderSide(color: Colors.grey.shade200))
                                 : null,
                           ),
                           child: Row(
@@ -893,8 +1101,7 @@ class LoadingComplaintTile extends StatelessWidget {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Container(
                                         height: 12,

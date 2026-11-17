@@ -73,7 +73,8 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                   decoration: BoxDecoration(
                     color: AppColors.tealLight,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.teal.withValues(alpha: 0.35)),
+                    border: Border.all(
+                        color: AppColors.teal.withValues(alpha: 0.35)),
                   ),
                   child: Center(
                     child: SvgPicture.asset(
@@ -98,7 +99,8 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                           Expanded(
                             child: Text(
                               complaint.subjectOfMatter,
-                              style: AppTextStyles.titleRegular.copyWith(height: 1.3),
+                              style: AppTextStyles.titleRegular
+                                  .copyWith(height: 1.3),
                             ),
                           ),
                           Column(
@@ -110,14 +112,16 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                                       FirebaseAuth.instance.currentUser?.uid)
                                 Container(
                                   margin: const EdgeInsets.only(top: 4),
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: Colors.red,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
                                     '${complaint.unreadCount}',
-                                    style: AppTextStyles.titleRegular.copyWith(fontSize: 9.rf, color: Colors.white),
+                                    style: AppTextStyles.titleRegular.copyWith(
+                                        fontSize: 9.rf, color: Colors.white),
                                   ),
                                 ),
                             ],
@@ -129,7 +133,8 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                         Row(
                           children: [
                             if (conversations.first.voiceNoteUrl != null &&
-                                conversations.first.voiceNoteUrl!.isNotEmpty) ...[
+                                conversations
+                                    .first.voiceNoteUrl!.isNotEmpty) ...[
                               Icon(
                                 Icons.mic,
                                 size: 16,
@@ -137,7 +142,15 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                               ),
                               const SizedBox(width: 4),
                             ],
-                            if (conversations.first.imageUrls.isNotEmpty ||
+                            if (conversations.first.isVideo) ...[
+                              Icon(
+                                Icons.videocam_rounded,
+                                size: 16,
+                                color: AppColors.textMuted,
+                              ),
+                              const SizedBox(width: 4),
+                            ] else if (conversations
+                                    .first.imageUrls.isNotEmpty ||
                                 conversations.first.imageUrl.isNotEmpty) ...[
                               Icon(
                                 Icons.photo,
@@ -148,10 +161,14 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                             ],
                             Expanded(
                               child: Text(
-                                ComplaintPreviewHelper.formatLastMessage(conversations.first),
+                                ComplaintPreviewHelper.formatLastMessage(
+                                    conversations.first),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.subtitleRegular.copyWith(height: 1.4, fontStyle: conversations.first.message.startsWith('system:')
+                                style: AppTextStyles.subtitleRegular.copyWith(
+                                    height: 1.4,
+                                    fontStyle: conversations.first.message
+                                            .startsWith('system:')
                                         ? FontStyle.italic
                                         : FontStyle.normal),
                               ),
@@ -164,7 +181,8 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                         children: [
                           Text(
                             'STATUS:',
-                            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
+                            style: AppTextStyles.subtitleRegular
+                                .copyWith(color: AppColors.textMuted),
                           ),
                           const SizedBox(width: 6),
                           Container(
@@ -178,9 +196,11 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                           const Spacer(),
                           Text(
                             conversations.isNotEmpty
-                                ? conversations.first.createdAt.getTimeInAmAndPm()
+                                ? conversations.first.createdAt
+                                    .getTimeInAmAndPm()
                                 : complaint.createdAt.getTimeInAmAndPm(),
-                            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
+                            style: AppTextStyles.subtitleRegular
+                                .copyWith(color: AppColors.textMuted),
                           ),
                         ],
                       ),
@@ -201,8 +221,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
       );
 
       if (i != complaints.length - 1) {
-        children
-            .add(FadingDivider(horizontalPadding: 0, verticalPadding: 2));
+        children.add(FadingDivider(horizontalPadding: 0, verticalPadding: 2));
       }
     }
 
@@ -228,8 +247,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.border),
           ),
-          padding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -251,7 +269,8 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                         children: [
                           Text(
                             _isExpanded ? 'See less' : 'See more',
-                            style: AppTextStyles.titleRegular.copyWith(color: AppColors.teal),
+                            style: AppTextStyles.titleRegular
+                                .copyWith(color: AppColors.teal),
                           ),
                           const SizedBox(width: 4),
                           Icon(
@@ -268,7 +287,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                 ),
               // ── Complaint items ──────────────────────────────
               ..._buildComplaintItems(toShow),
-    
+
               // ── Overflow count ───────────────────────────────
               if (!_isExpanded && hasMore)
                 Padding(
@@ -285,7 +304,8 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                         ),
                         child: Text(
                           '+${widget.complaints.length - 4} more',
-                          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted),
+                          style: AppTextStyles.subtitleRegular
+                              .copyWith(color: AppColors.textMuted),
                         ),
                       ),
                     ),

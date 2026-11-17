@@ -18,7 +18,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 final complainrControllerProvider =
-    StateNotifierProvider.autoDispose<ComplaintController, ComplaintState>(
+    StateNotifierProvider<ComplaintController, ComplaintState>(
   (ref) {
     final repository = ref.read(complaintRepositoryProvider);
     return ComplaintController(repository);
@@ -170,6 +170,15 @@ class ComplaintController extends StateNotifier<ComplaintState> {
           notifBody = 'Voice note ($m:$s)';
         } else {
           notifBody = 'Voice note';
+        }
+      } else if (conversationConversation.isVideo ||
+          conversationConversation.videoUrls.isNotEmpty) {
+        final videosCount = conversationConversation.videoUrls.length;
+        notifBody = videosCount > 1 ? '$videosCount Videos' : 'Video';
+        if (conversationConversation.imageUrls.isNotEmpty) {
+          final photosCount = conversationConversation.imageUrls.length;
+          notifBody +=
+              ', ${photosCount > 1 ? '$photosCount Photos' : 'Photo'}';
         }
       } else if (conversationConversation.imageUrls.isNotEmpty ||
           conversationConversation.imageUrl.isNotEmpty) {

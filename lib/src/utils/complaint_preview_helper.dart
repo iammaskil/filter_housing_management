@@ -1,4 +1,5 @@
 import '../common/model/complaint_conversation.dart';
+import '../common/services/chat_media_storage_service.dart';
 
 class ComplaintPreviewHelper {
   /// Converts internal system messages into clean, modern human-readable text for chat bubbles.
@@ -109,9 +110,17 @@ class ComplaintPreviewHelper {
     final message = conversation.message.trim();
     final hasVoiceNote = conversation.voiceNoteUrl != null &&
         conversation.voiceNoteUrl!.isNotEmpty;
+    final videosCount = conversation.videoUrls.length;
+    final isLegacyVideo = conversation.isVideo ||
+        ChatMediaStorageService.isVideoPath(conversation.imageUrl);
     final photosCount = conversation.imageUrls.isNotEmpty
-        ? conversation.imageUrls.length
-        : (conversation.imageUrl.isNotEmpty ? 1 : 0);
+        ? conversation.imageUrls
+            .where((url) => !ChatMediaStorageService.isVideoPath(url))
+            .length
+        : (conversation.imageUrl.isNotEmpty &&
+                !ChatMediaStorageService.isVideoPath(conversation.imageUrl)
+            ? 1
+            : 0);
 
     // 1. System messages
     if (message.startsWith('system:')) {
@@ -129,7 +138,17 @@ class ComplaintPreviewHelper {
       return 'Voice note';
     }
 
-    // 3. Photos
+    // 3. Videos and photos
+    if (videosCount > 0 || isLegacyVideo) {
+      final videoCount = videosCount > 0 ? videosCount : 1;
+      final videoTag = videoCount > 1 ? '$videoCount Videos' : 'Video';
+      final mediaTag = photosCount > 0
+          ? '$videoTag, ${photosCount > 1 ? '$photosCount Photos' : 'Photo'}'
+          : videoTag;
+      return message.isNotEmpty ? '$mediaTag • $message' : mediaTag;
+    }
+
+    // 4. Photos
     if (photosCount > 0) {
       final photoTag = photosCount > 1 ? '$photosCount Photos' : 'Photo';
       if (message.isNotEmpty) {
