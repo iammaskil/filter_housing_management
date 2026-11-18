@@ -85,6 +85,7 @@ class Complaint {
 
   // Unread tracking
   int unreadCount;
+  Map<String, int> unreadCountsByUid;
   String? lastSenderId;
 
   // Soft-delete
@@ -121,6 +122,7 @@ class Complaint {
     this.signOffPhotoUrls,
     this.linkedBillId,
     this.unreadCount = 0,
+    this.unreadCountsByUid = const {},
     this.lastSenderId,
     this.deletedForUids = const [],
   });
@@ -156,6 +158,7 @@ class Complaint {
     List<String>? signOffPhotoUrls,
     String? linkedBillId,
     int? unreadCount,
+    Map<String, int>? unreadCountsByUid,
     String? lastSenderId,
     List<String>? deletedForUids,
   }) {
@@ -190,6 +193,7 @@ class Complaint {
       signOffPhotoUrls: signOffPhotoUrls ?? this.signOffPhotoUrls,
       linkedBillId: linkedBillId ?? this.linkedBillId,
       unreadCount: unreadCount ?? this.unreadCount,
+      unreadCountsByUid: unreadCountsByUid ?? this.unreadCountsByUid,
       lastSenderId: lastSenderId ?? this.lastSenderId,
       deletedForUids: deletedForUids ?? this.deletedForUids,
     );
@@ -227,6 +231,7 @@ class Complaint {
       'sign_off_photo_urls': signOffPhotoUrls,
       'linked_bill_id': linkedBillId,
       'unread_count': unreadCount,
+      'unread_counts_by_uid': unreadCountsByUid,
       'last_sender_id': lastSenderId,
       'deleted_for_uids': deletedForUids,
     };
@@ -241,6 +246,7 @@ class Complaint {
 
   factory Complaint.fromMap(Map<String, dynamic> map) {
     try {
+      final rawUnreadCounts = map['unread_counts_by_uid'];
       return Complaint(
         userId: map['user_id'] as String,
         complaintId: map['complaint_id'] as String,
@@ -274,6 +280,11 @@ class Complaint {
             : null,
         linkedBillId: map['linked_bill_id'] as String?,
         unreadCount: map['unread_count'] as int? ?? 0,
+        unreadCountsByUid: rawUnreadCounts is Map
+            ? rawUnreadCounts.map(
+                (key, value) => MapEntry(key.toString(), (value as num).toInt()),
+              )
+            : const {},
         lastSenderId: map['last_sender_id'] as String?,
         deletedForUids: map['deleted_for_uids'] != null
             ? List<String>.from(map['deleted_for_uids'] as List<dynamic>)
@@ -285,6 +296,14 @@ class Complaint {
       print('DEBUG: StackTrace: $stack');
       rethrow;
     }
+
+  }
+
+  int unreadCountFor(String uid) {
+    if (unreadCountsByUid.containsKey(uid)) {
+      return unreadCountsByUid[uid]!;
+    }
+    return lastSenderId == uid ? 0 : unreadCount;
   }
 
   String toJson() => json.encode(toMap());
@@ -331,6 +350,7 @@ class Complaint {
         listEquals(other.signOffPhotoUrls, signOffPhotoUrls) &&
         other.linkedBillId == linkedBillId &&
         other.unreadCount == unreadCount &&
+        mapEquals(other.unreadCountsByUid, unreadCountsByUid) &&
         other.lastSenderId == lastSenderId;
   }
 
@@ -366,6 +386,9 @@ class Complaint {
         signOffPhotoUrls.hashCode ^
         linkedBillId.hashCode ^
         unreadCount.hashCode ^
+        Object.hashAll(
+          unreadCountsByUid.entries.map((entry) => Object.hash(entry.key, entry.value)),
+        ) ^
         lastSenderId.hashCode;
   }
 }

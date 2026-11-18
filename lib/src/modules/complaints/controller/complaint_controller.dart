@@ -1,4 +1,5 @@
 // ignore_for_file: avoid_print
+import 'dart:async';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
@@ -13,6 +14,7 @@ import 'package:filter_housing_management_app/src/modules/complaints/state/compl
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
@@ -36,7 +38,10 @@ class ComplaintController extends StateNotifier<ComplaintState> {
         );
 
   Stream<QuerySnapshot> get getComplaints => _repository.getComplaints;
-  Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(String id, {int limit = 30}) =>
+  Stream<List<Complaint>> get cachedComplaints => _repository.cachedComplaints;
+  Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(
+          String id,
+          {int limit = 30}) =>
       _repository.getComplaintConversationById(id, limit: limit);
   Stream<QuerySnapshot> get getComplaintConversation =>
       _repository.getComplaintConversation;
@@ -62,7 +67,6 @@ class ComplaintController extends StateNotifier<ComplaintState> {
         usersViewed: [],
         estateId: complaint.estateId,
         targetUid: [complaint.estateId],
-
         id: const Uuid().v4(),
         title: 'New Complaint',
         details: complaint.subjectOfMatter,
@@ -97,9 +101,36 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     );
   }
 
-  Future<void> deleteComplaintConversation(String complaintId, String messageId) async {
+  Future<void> deleteComplaintConversation(
+      String complaintId, String messageId) async {
     await _repository.deleteComplaintConversation(complaintId, messageId);
   }
+
+  Future<void> unsendComplaintConversation({
+    required String complaintId,
+    required String messageId,
+    required String deletedBy,
+    required Iterable<String> mediaUrls,
+    required Iterable<String> storagePaths,
+  }) =>
+      _repository.unsendComplaintConversation(
+        complaintId: complaintId,
+        messageId: messageId,
+        deletedBy: deletedBy,
+        mediaUrls: mediaUrls,
+        storagePaths: storagePaths,
+      );
+
+  Future<void> markConversationMessagesRead({
+    required String complaintId,
+    required List<String> messageIds,
+    required String readerUid,
+  }) =>
+      _repository.markConversationMessagesRead(
+        complaintId: complaintId,
+        messageIds: messageIds,
+        readerUid: readerUid,
+      );
 
   Future<void> softDeleteComplaintConversation(
       String complaintId, String messageId, String uid) async {
@@ -139,11 +170,14 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     );
   }
 
-  Future<void> createComplaintConversation(
+  Future<Either<bool, Failure>> createComplaintConversation(
     ComplaintConversation conversationConversation,
     Complaint complaint,
-    BuildContext context,
-  ) async {
+    BuildContext context, {
+    List<DocumentReference<Map<String, dynamic>>> activityLogRefs = const [],
+    Map<String, dynamic>? activityEntry,
+    bool notifyOnSuccess = true,
+  }) async {
     final fileToUpload = state.file;
     if (fileToUpload != null) {
       state = ComplaintState(
@@ -153,11 +187,11 @@ class ComplaintController extends StateNotifier<ComplaintState> {
       );
     }
 
-    final result =
-        await _repository.createComplaintConversation(conversationConversation);
-
-    await _repository.updateComplaintDateTime(
-        updatedAt: DateTime.now(), id: complaint.complaintId);
+    final result = await _repository.createComplaintConversation(
+      conversationConversation,
+      activityLogRefs: activityLogRefs,
+      activityEntry: activityEntry,
+    );
 
     String notifBody = conversationConversation.message;
     if (notifBody.isEmpty) {
@@ -177,8 +211,7 @@ class ComplaintController extends StateNotifier<ComplaintState> {
         notifBody = videosCount > 1 ? '$videosCount Videos' : 'Video';
         if (conversationConversation.imageUrls.isNotEmpty) {
           final photosCount = conversationConversation.imageUrls.length;
-          notifBody +=
-              ', ${photosCount > 1 ? '$photosCount Photos' : 'Photo'}';
+          notifBody += ', ${photosCount > 1 ? '$photosCount Photos' : 'Photo'}';
         }
       } else if (conversationConversation.imageUrls.isNotEmpty ||
           conversationConversation.imageUrl.isNotEmpty) {
@@ -201,13 +234,20 @@ class ComplaintController extends StateNotifier<ComplaintState> {
         notificationType: NotificationType.complaint.name,
         createdDate: DateTime.now());
 
-    await sendNotification(
-      model: notificationModel,
-    );
-    await sendPushNotification(notificationModel);
+    final wasCreated = result.fold((created) => created, (_) => false);
+    if (wasCreated && notifyOnSuccess) {
+      unawaited(() async {
+        try {
+          await sendNotification(model: notificationModel);
+          await sendPushNotification(notificationModel);
+        } catch (e) {
+          debugPrint('Complaint message notification failed: $e');
+        }
+      }());
+    }
 
     result.fold(
-      (l) {
+      (_) {
         if (fileToUpload != null) {
           uploadImage(
             file: fileToUpload,
@@ -217,8 +257,15 @@ class ComplaintController extends StateNotifier<ComplaintState> {
           );
         }
       },
-      (failure) => Failure(message: 'Something went wrong'),
+      (_) {
+        state = ComplaintState(
+          complaint: state.complaint,
+          file: fileToUpload,
+          loadingState: ComplaintLoadingState.idle,
+        );
+      },
     );
+    return result;
   }
 
   Future<File?> pickImage() async {
@@ -296,7 +343,8 @@ class ComplaintController extends StateNotifier<ComplaintState> {
           id: const Uuid().v4(),
           complaintId: complaintId,
           createdAt: DateTime.now(),
-          message: 'system: Resident successfully signed off this complaint as completed.',
+          message:
+              'system: Resident successfully signed off this complaint as completed.',
           imageUrl: '',
           isManger: false,
           uid: userId,
@@ -332,7 +380,8 @@ class ComplaintController extends StateNotifier<ComplaintState> {
               targetUid: [managerId],
               usersViewed: [],
               title: 'Resident Complaint Signed Off',
-              details: 'The resident has signed off and verified work on complaint "$subject" as completed.',
+              details:
+                  'The resident has signed off and verified work on complaint "$subject" as completed.',
               notificationType: NotificationType.complaint.name,
               createdDate: DateTime.now(),
               estateId: estateId,
@@ -348,7 +397,8 @@ class ComplaintController extends StateNotifier<ComplaintState> {
               targetUid: [techId],
               usersViewed: [],
               title: 'Complaint Signed Off by Resident',
-              details: 'The resident has signed off and verified work on complaint "$subject" as completed.',
+              details:
+                  'The resident has signed off and verified work on complaint "$subject" as completed.',
               notificationType: NotificationType.complaint.name,
               createdDate: DateTime.now(),
               estateId: estateId,
@@ -417,7 +467,10 @@ class ComplaintController extends StateNotifier<ComplaintState> {
       if (uid != null) {
         await _repository.sendPushNotification(uid, model);
       }
-    } catch (e) {}
+    } catch (e, stackTrace) {
+      debugPrint('Failed to dispatch complaint push notification: $e');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
   /// Returns the UID of the manager for the given estateId.
@@ -434,8 +487,9 @@ class ComplaintController extends StateNotifier<ComplaintState> {
           userDocs.docs.map((e) => EstateUser.fromMap(e.data())).toList().first;
 
       // Verify this manager has a registered device (appears in tokens collection)
-      final tokenDocs =
-          await FirebaseFirestore.instance.collection(FP.tokens(estateId)).get();
+      final tokenDocs = await FirebaseFirestore.instance
+          .collection(FP.tokens(estateId))
+          .get();
       final tokenList =
           tokenDocs.docs.map((e) => TokenModel.fromMap(e.data())).toList();
 

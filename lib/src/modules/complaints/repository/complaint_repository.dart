@@ -1,4 +1,5 @@
 // ignore_for_file: avoid_print
+import 'dart:async';
 import 'dart:io';
 import 'dart:developer';
 import 'dart:math' as math;
@@ -10,6 +11,8 @@ import 'package:filter_housing_management_app/src/common/model/complaint_convers
 import 'package:filter_housing_management_app/src/common/model/failure.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/providers.dart';
+import 'package:filter_housing_management_app/src/modules/complaints/repository/complaint_message_writer.dart';
+import 'package:filter_housing_management_app/src/common/services/chat_drift_local_db_service.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/repository/push_notification_repository.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
@@ -47,6 +50,48 @@ class ComplaintRepository {
       )
       .snapshots();
 
+  Stream<List<Complaint>> get cachedComplaints {
+    final estateId = eid;
+    final userId = _reader(userProvider).user.value!.uid;
+    final query = _db
+        .collection(FP.complaints(estateId))
+        .where('user_id', isEqualTo: userId)
+        .withConverter<Complaint>(
+          fromFirestore: (snapshot, _) => Complaint.fromMap(snapshot.data()!),
+          toFirestore: (data, _) => data.toMap(),
+        );
+    final localStore = ChatLocalDbService.instance;
+
+    return Stream<List<Complaint>>.multi((controller) {
+      var cancelled = false;
+      var pendingSync = Future<void>.value();
+      final localSubscription = localStore
+          .watchComplaintCache(estateId: estateId, userId: userId)
+          .listen(controller.add, onError: controller.addError);
+      final remoteSubscription = query.snapshots().listen(
+        (snapshot) {
+          final complaints = snapshot.docs.map((doc) => doc.data()).toList();
+          pendingSync = pendingSync
+              .then((_) => localStore.upsertComplaints(complaints))
+              .catchError(
+            (Object error, StackTrace stackTrace) {
+              if (!cancelled) controller.addError(error, stackTrace);
+            },
+          );
+        },
+        onError: controller.addError,
+      );
+      controller.onCancel = () async {
+        cancelled = true;
+        await Future.wait([
+          localSubscription.cancel(),
+          remoteSubscription.cancel(),
+        ]);
+        await pendingSync;
+      };
+    });
+  }
+
   Stream<QuerySnapshot> get getComplaintConversation => _db
       .collectionGroup('conversations')
       .withConverter<ComplaintConversation>(
@@ -56,18 +101,21 @@ class ComplaintRepository {
       )
       .snapshots();
 
-  Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(String id, {int limit = 30}) => _db
-      .collection(FP.complaints(eid))
-      .doc(id)
-      .collection('conversations')
-      .orderBy('created_at', descending: true)
-      .limit(limit)
-      .withConverter<ComplaintConversation>(
-        fromFirestore: (snapshot, _) =>
-            ComplaintConversation.fromMap(snapshot.data()!),
-        toFirestore: (data, _) => data.toMap(),
-      )
-      .snapshots();
+  Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(
+          String id,
+          {int limit = 30}) =>
+      _db
+          .collection(FP.complaints(eid))
+          .doc(id)
+          .collection('conversations')
+          .orderBy('created_at', descending: true)
+          .limit(limit)
+          .withConverter<ComplaintConversation>(
+            fromFirestore: (snapshot, _) =>
+                ComplaintConversation.fromMap(snapshot.data()!),
+            toFirestore: (data, _) => data.toMap(),
+          )
+          .snapshots();
 
   Future<Either<void, Failure>> createComplaint(Complaint complaint) async {
     try {
@@ -119,7 +167,8 @@ class ComplaintRepository {
     }
   }
 
-  Future<Either<void, Failure>> signOffComplaint(String complaintId, String userId) async {
+  Future<Either<void, Failure>> signOffComplaint(
+      String complaintId, String userId) async {
     try {
       await SafeFirestore.write(_db, (tx) async {
         tx.update(_db.collection(FP.complaints(eid)).doc(complaintId), {
@@ -133,78 +182,106 @@ class ComplaintRepository {
             .doc(eid)
             .collection('work_orders')
             .doc(complaintId);
-        tx.set(woRef, {
-          'status': 'completed',
-          'completed_at': Timestamp.now(),
-          'updated_at': Timestamp.now(),
-          'activity_log': FieldValue.arrayUnion([
+        tx.set(
+            woRef,
             {
-              'type': 'signoff',
-              'message': 'Resident signed off work order as completed.',
-              'timestamp': Timestamp.now(),
-              'author': 'Resident',
-              'role': 'resident',
-            }
-          ]),
-        }, SetOptions(merge: true));
+              'status': 'completed',
+              'completed_at': Timestamp.now(),
+              'updated_at': Timestamp.now(),
+              'activity_log': FieldValue.arrayUnion([
+                {
+                  'type': 'signoff',
+                  'message': 'Resident signed off work order as completed.',
+                  'timestamp': Timestamp.now(),
+                  'author': 'Resident',
+                  'role': 'resident',
+                }
+              ]),
+            },
+            SetOptions(merge: true));
       });
 
       return const Left(null);
     } on NetworkException catch (e) {
       return Right(Failure(message: e.message));
     } on FirebaseException catch (e) {
-      return Right(Failure(message: e.message ?? 'Failed to sign off work order'));
+      return Right(
+          Failure(message: e.message ?? 'Failed to sign off work order'));
     }
   }
 
-  Future<Either<void, Failure>> createComplaintConversation(
-      ComplaintConversation conversationConversation) async {
+  Future<Either<bool, Failure>> createComplaintConversation(
+    ComplaintConversation conversationConversation, {
+    List<DocumentReference<Map<String, dynamic>>> activityLogRefs = const [],
+    Map<String, dynamic>? activityEntry,
+  }) async {
     try {
-      final batch = _db.batch();
-
-      final convoRef = _db
-          .collection(FP.complaints(eid))
-          .doc(conversationConversation.complaintId)
-          .collection('conversations')
-          .doc(conversationConversation.id);
-
-      final parentRef = _db
+      final complaintRef = _db
           .collection(FP.complaints(eid))
           .doc(conversationConversation.complaintId);
-
-      batch.set(convoRef, conversationConversation.toMap());
-      batch.update(parentRef, {
-        'updated_at': Timestamp.now(),
-        'unread_count': FieldValue.increment(1),
-        'last_sender_id': conversationConversation.uid,
-      });
-
-      await batch.commit();
-
-      return const Left(null);
-    } on FirebaseException catch (e) {
-      return Right(
-        Failure(message: e.message!),
-      );
-    }
-  }
-
-  Future<void> addComplaintConversation(
-      ComplaintConversation conversation) async {
-    try {
-      await _db
-          .collection(FP.complaints(eid))
-          .doc(conversation.complaintId)
+      final convoRef = complaintRef
           .collection('conversations')
-          .doc(conversation.id)
-          .set(conversation.toMap());
-    } catch (e, stackTrace) {
-      log(e.toString());
-      log(stackTrace.toString());
+          .doc(conversationConversation.id);
+      final created = await ComplaintMessageWriter.write(
+        db: _db,
+        estateId: eid,
+        complaintRef: complaintRef,
+        messageRef: convoRef,
+        senderUid: conversationConversation.uid,
+        messageData: conversationConversation.toMap(),
+        isInternal: conversationConversation.isInternal,
+        activityLogRefs: activityLogRefs,
+        activityEntry: activityEntry,
+      );
+      return Left(created);
+    } on UnconfirmedWriteException catch (e) {
+      return Right(Failure(
+        message: e.message,
+        isUnconfirmed: true,
+        isRetryable: true,
+      ));
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message, isRetryable: true));
+    } on FirebaseException catch (e) {
+      return Right(Failure(message: e.message ?? 'Failed to send message'));
+    } on StateError catch (e) {
+      return Right(Failure(message: e.message));
     }
   }
 
-  Future<void> deleteComplaintConversation(String complaintId, String messageId) async {
+  Future<void> markConversationMessagesRead({
+    required String complaintId,
+    required List<String> messageIds,
+    required String readerUid,
+  }) {
+    final complaintRef = _db.collection(FP.complaints(eid)).doc(complaintId);
+    return ComplaintMessageWriter.markRead(
+      db: _db,
+      complaintRef: complaintRef,
+      messageRefs: messageIds
+          .map((id) => complaintRef.collection('conversations').doc(id))
+          .toList(),
+      readerUid: readerUid,
+    );
+  }
+
+  // Future<void> addComplaintConversation(
+  //     ComplaintConversation conversation) async {
+  //   try {
+  //     await _db
+  //         .collection(FP.complaints(eid))
+  //         .doc(conversation.complaintId)
+  //         .collection('conversations')
+  //         .doc(conversation.id)
+  //         .set(conversation.toMap());
+  //   } catch (e, stackTrace) {
+  //     log(e.toString());
+  //     log(stackTrace.toString());
+  //   }
+  // }
+
+  Future<void> deleteComplaintConversation(
+      String complaintId, String messageId) async {
     try {
       await _db
           .collection(FP.complaints(eid))
@@ -217,6 +294,24 @@ class ComplaintRepository {
       log(stackTrace.toString());
       rethrow;
     }
+  }
+
+  Future<void> unsendComplaintConversation({
+    required String complaintId,
+    required String messageId,
+    required String deletedBy,
+    required Iterable<String> mediaUrls,
+    required Iterable<String> storagePaths,
+  }) async {
+    final complaintRef = _db.collection(FP.complaints(eid)).doc(complaintId);
+    await ComplaintMessageWriter.unsend(
+      db: _db,
+      complaintRef: complaintRef,
+      messageRef: complaintRef.collection('conversations').doc(messageId),
+      deletedBy: deletedBy,
+      mediaUrls: mediaUrls,
+      storagePaths: storagePaths,
+    );
   }
 
   Future<void> softDeleteComplaintConversation(
@@ -256,8 +351,6 @@ class ComplaintRepository {
     }
   }
 
-
-
   Future<Either<String, Failure>> uploadImage(
       File file, ComplaintConversation conversation) async {
     try {
@@ -294,23 +387,20 @@ class ComplaintRepository {
       String token, NotificationModel model) async {
     try {
       await _pushNotificationRepository.sendOneSignalNotification(
-        targetUids: [token],
-        title: model.title,
-        body: model.details,
-        route: AppRoutes.complaints,
-        notificationId: model.id
-      );
-    } catch (e) {
-
+          targetUids: [token],
+          title: model.title,
+          body: model.details,
+          route: AppRoutes.complaints,
+          notificationId: model.id);
+    } catch (e, stackTrace) {
+      debugPrint('Failed to send complaint push notification: $e');
+      debugPrintStack(stackTrace: stackTrace);
     }
   }
 
   Future<void> softDeleteComplaint(String complaintId, String uid) async {
     try {
-      await _db
-          .collection(FP.complaints(eid))
-          .doc(complaintId)
-          .update({
+      await _db.collection(FP.complaints(eid)).doc(complaintId).update({
         'deleted_for_uids': FieldValue.arrayUnion([uid]),
       });
     } catch (e, stackTrace) {

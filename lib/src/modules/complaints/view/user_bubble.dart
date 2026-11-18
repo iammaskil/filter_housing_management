@@ -255,19 +255,33 @@ class UserBubble extends StatelessWidget {
                                     const SizedBox(width: 3),
                                     if (conversation.isFailed &&
                                         onRetrySend != null)
-                                      IconButton(
-                                        onPressed: onRetrySend,
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(
-                                          minWidth: 18,
-                                          minHeight: 18,
+                                      ...[
+                                        Text(
+                                          'Not sent',
+                                          style: AppTextStyles.subtitleRegular
+                                              .copyWith(
+                                            fontSize: 9.rf,
+                                            color: Colors.redAccent,
+                                          ),
                                         ),
-                                        icon: const Icon(
-                                          Icons.refresh_rounded,
-                                          size: 14,
-                                          color: Colors.redAccent,
+                                        Tooltip(
+                                          message: conversation.lastError ??
+                                              'Tap to retry',
+                                          child: IconButton(
+                                            onPressed: onRetrySend,
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 18,
+                                              minHeight: 18,
+                                            ),
+                                            icon: const Icon(
+                                              Icons.refresh_rounded,
+                                              size: 14,
+                                              color: Colors.redAccent,
+                                            ),
+                                          ),
                                         ),
-                                      )
+                                      ]
                                     else
                                       Icon(
                                         conversation.isPending

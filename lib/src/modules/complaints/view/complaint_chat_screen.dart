@@ -27,8 +27,11 @@ import 'package:intl/intl.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
+import 'package:filter_housing_management_app/src/common/model/failure.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/local/chat_unread_helper.dart';
+import 'package:filter_housing_management_app/src/modules/complaints/local/chat_outbox_policy.dart';
+import 'package:filter_housing_management_app/src/utils/network_notifier.dart';
 import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -38,7 +41,8 @@ import 'package:filter_housing_management_app/src/common/services/typing_indicat
 import 'package:filter_housing_management_app/src/common/widgets/typing_status_widget.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/widgets/sleek_chat_loading_view.dart';
 import 'package:filter_housing_management_app/src/common/services/chat_media_storage_service.dart';
-import 'package:filter_housing_management_app/src/common/services/chat_local_db_service.dart';
+import 'package:filter_housing_management_app/src/common/services/chat_drift_local_db_service.dart';
+import 'package:filter_housing_management_app/src/common/services/unsent_event_watcher.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/optional_bill_payment_sheet.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
@@ -92,12 +96,16 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   List<ComplaintConversation> _cachedLocalMessages = [];
   final Set<String> _locallyDeletedMessageIds = {};
   StreamSubscription<List<ComplaintConversation>>? _localMessagesSub;
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
-      _remoteUnsentMessagesSub;
+  UnsentEventWatcher? _remoteUnsentMessagesSub;
   final focusNode = FocusNode();
   final List<File> _selectedImages = [];
   bool _isRecordingVoice = false;
   final Map<String, _PendingUploadItem> _pendingUploads = {};
+  final Map<String, int> _automaticRetryAttempts = {};
+  bool _isDrainingOutbox = false;
+  bool _startupOutboxDrainScheduled = false;
+
+  String get _currentOwnerUid => FirebaseAuth.instance.currentUser?.uid ?? '';
 
   void _loadMoreMessages() {
     if (_isLoadingMore || (!_hasMore && !_hasMoreLocalMessages)) return;
@@ -126,15 +134,24 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
     for (final message in messages) {
       if (message.uid != myUid ||
-          !const {'pending', 'uploading', 'failed'}
-              .contains(message.uploadStatus) ||
+          !const {
+            'pending',
+            'uploading',
+            'failed',
+            'retryable',
+            'unconfirmed',
+          }.contains(message.uploadStatus) ||
           _pendingUploads.containsKey(message.id)) {
         continue;
       }
       final failedMessage = message.copyWith(
         isPending: false,
         isFailed: true,
-        uploadStatus: 'failed',
+        uploadStatus: message.uploadStatus == 'pending' ||
+                message.uploadStatus == 'uploading'
+            ? 'retryable'
+            : message.uploadStatus,
+        lastError: message.lastError ?? 'The previous send was interrupted.',
       );
       _pendingUploads[message.id] = _PendingUploadItem(
         conversation: failedMessage,
@@ -145,6 +162,58 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           .catchError((Object error) {
         debugPrint('Failed to persist upload state for ${message.id}: $error');
       }));
+    }
+    if (!_startupOutboxDrainScheduled) {
+      _startupOutboxDrainScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_drainRetryableOutbox());
+      });
+    }
+  }
+
+  Future<void> _drainRetryableOutbox() async {
+    if (_isDrainingOutbox ||
+        !mounted ||
+        !ref.read(networkProvider).isOnline ||
+        _currentOwnerUid.isEmpty) {
+      return;
+    }
+    _isDrainingOutbox = true;
+    try {
+      final messages =
+          await ChatLocalDbService.instance.getRetryableOutboxMessages(
+        widget.complaint.complaintId,
+        _currentOwnerUid,
+      );
+      for (final message in messages) {
+        if (!mounted || !ref.read(networkProvider).isOnline) break;
+        if (!ChatOutboxPolicy.shouldAutomaticallyRetry(
+          message.uploadStatus,
+          message.retryAttempts,
+        )) {
+          continue;
+        }
+        if (_automaticRetryAttempts[message.id] == message.retryAttempts) {
+          continue;
+        }
+        if (_pendingUploads[message.id]?.conversation.isPending == true) {
+          continue;
+        }
+        _automaticRetryAttempts[message.id] = message.retryAttempts;
+        if (message.retryAttempts > 0) {
+          await Future.delayed(
+            Duration(seconds: message.retryAttempts.clamp(1, 3)),
+          );
+        }
+        if (!mounted || !ref.read(networkProvider).isOnline) break;
+        await _retryPendingMessage(
+          message.copyWith(isPending: false, isFailed: true),
+        );
+      }
+    } catch (e) {
+      debugPrint('Failed to drain complaint chat outbox: $e');
+    } finally {
+      _isDrainingOutbox = false;
     }
   }
 
@@ -195,6 +264,73 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     return messages;
   }
 
+  Future<bool> _commitComplaintMessage({
+    required ComplaintConversation message,
+    required Complaint complaint,
+    required ComplaintController controller,
+  }) async {
+    final result = await controller.createComplaintConversation(
+      message,
+      complaint,
+      context,
+    );
+    final failure = result.fold<Failure?>((_) => null, (value) => value);
+    final updatedMessage = failure == null
+        ? message.copyWith(
+            isPending: false,
+            isFailed: false,
+            uploadStatus: 'completed',
+            transferProgress: 1,
+            retryAttempts: 0,
+            clearLastError: true,
+          )
+        : message.copyWith(
+            isPending: false,
+            isFailed: true,
+            uploadStatus: ChatOutboxPolicy.statusForFailure(
+              isRetryable: failure.isRetryable,
+              isUnconfirmed: failure.isUnconfirmed,
+            ),
+            retryAttempts: message.retryAttempts + 1,
+            lastError: failure.message,
+          );
+    _pendingUploads
+        .putIfAbsent(
+          message.id,
+          () => _PendingUploadItem(conversation: message, uploadTasks: []),
+        )
+        .conversation = updatedMessage;
+    try {
+      await ChatLocalDbService.instance
+          .insertOrUpdateChatMessage(updatedMessage);
+    } catch (e) {
+      debugPrint('Failed to persist complaint message delivery state: $e');
+    }
+    if (failure != null) {
+      debugPrint('Complaint message send failed: ${failure.message}');
+    }
+    if (mounted) setState(() {});
+    return failure == null;
+  }
+
+  ComplaintConversation _failedDeliveryMessage(
+    ComplaintConversation message,
+    Object error,
+  ) {
+    final isUnconfirmed = error is UnconfirmedWriteException;
+    final isRetryable = ChatOutboxPolicy.isRetryableError(error);
+    return message.copyWith(
+      isPending: false,
+      isFailed: true,
+      uploadStatus: ChatOutboxPolicy.statusForFailure(
+        isRetryable: isRetryable,
+        isUnconfirmed: isUnconfirmed,
+      ),
+      retryAttempts: message.retryAttempts + 1,
+      lastError: error.toString(),
+    );
+  }
+
   Future<void> _sendTextOptimistically(
     ComplaintConversation message,
     Complaint complaint,
@@ -221,20 +357,14 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
     try {
       if (!mounted) return;
-      await complaintNotifier
-          .createComplaintConversation(
-            pendingMessage,
-            complaint,
-            context,
-          )
-          .timeout(const Duration(seconds: 30));
+      await _commitComplaintMessage(
+        message: pendingMessage,
+        complaint: complaint,
+        controller: complaintNotifier,
+      );
     } catch (e) {
       debugPrint('Complaint text send failed: $e');
-      final failedMessage = pendingMessage.copyWith(
-        isPending: false,
-        isFailed: true,
-        uploadStatus: 'failed',
-      );
+      final failedMessage = _failedDeliveryMessage(pendingMessage, e);
       pendingItem.conversation = failedMessage;
       try {
         await ChatLocalDbService.instance
@@ -266,6 +396,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   }
 
   Future<void> _retryPendingMessage(ComplaintConversation message) async {
+    final currentUid = ref.read(userProvider).user.value?.uid ?? '';
+    if (currentUid.isEmpty || message.uid != currentUid) return;
     if (message.mediaType == 'text') {
       await _retryTextMessage(message);
       return;
@@ -311,20 +443,14 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         if (!mounted) return;
         await ChatLocalDbService.instance
             .insertOrUpdateChatMessage(finalMessage);
-        await notifier
-            .createComplaintConversation(
-              finalMessage,
-              widget.complaint,
-              context,
-            )
-            .timeout(const Duration(seconds: 30));
+        await _commitComplaintMessage(
+          message: finalMessage,
+          complaint: widget.complaint,
+          controller: notifier,
+        );
       } catch (e) {
         debugPrint('Voice note retry failed: $e');
-        final failedMessage = retryingMessage.copyWith(
-          isPending: false,
-          isFailed: true,
-          uploadStatus: 'failed',
-        );
+        final failedMessage = _failedDeliveryMessage(retryingMessage, e);
         pendingItem.conversation = failedMessage;
         await ChatLocalDbService.instance
             .insertOrUpdateChatMessage(failedMessage);
@@ -381,6 +507,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         widget.complaint.complaintId,
         beforeCreatedAt: oldest.createdAt,
         beforeId: oldest.id,
+        ownerUid: _currentOwnerUid,
       );
       if (!mounted) return;
       setState(() {
@@ -751,25 +878,24 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     }).catchError((Object error) {
       debugPrint('Failed to load locally deleted chat messages: $error');
     }));
-    _remoteUnsentMessagesSub = FirebaseFirestore.instance
+    final unsentCollection = FirebaseFirestore.instance
         .collection('estates')
         .doc(widget.complaint.estateId)
         .collection('complaints')
         .doc(widget.complaint.complaintId)
-        .collection('unsent_messages')
-        .snapshots()
-        .listen(
-      (snapshot) {
-        for (final document in snapshot.docs) {
-          unawaited(_applyRemoteUnsentMessage(document.id));
-        }
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        debugPrint('Failed to watch unsent complaint messages: $error');
-      },
+        .collection('unsent_messages');
+    final unsentWatcher = UnsentEventWatcher(
+      collection: unsentCollection,
+      scopeKey: '${unsentCollection.path}|chat',
+      applyEvent: _applyRemoteUnsentMessage,
     );
+    _remoteUnsentMessagesSub = unsentWatcher;
+    unawaited(unsentWatcher.start());
     _localMessagesSub = ChatLocalDbService.instance
-        .watchChatMessages(widget.complaint.complaintId)
+        .watchChatMessages(
+      widget.complaint.complaintId,
+      ownerUid: _currentOwnerUid,
+    )
         .listen((messages) {
       if (!mounted) return;
       setState(() {
@@ -780,7 +906,10 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       });
     });
     ChatLocalDbService.instance
-        .getChatMessages(widget.complaint.complaintId)
+        .getChatMessages(
+      widget.complaint.complaintId,
+      ownerUid: _currentOwnerUid,
+    )
         .then((msgs) {
       if (mounted) {
         setState(() {
@@ -886,7 +1015,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   void dispose() {
     _participantsSub?.cancel();
     _localMessagesSub?.cancel();
-    _remoteUnsentMessagesSub?.cancel();
+    unawaited(_remoteUnsentMessagesSub?.dispose());
     _typingDebounce?.cancel();
     // Clear our typing state on exit
     final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
@@ -907,36 +1036,22 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     super.dispose();
   }
 
-  Future<void> _applyRemoteUnsentMessage(String messageId) async {
+  Future<void> _applyRemoteUnsentMessage(
+    String messageId,
+    Map<String, dynamic> _,
+  ) async {
     final service = ChatLocalDbService.instance;
-    final message = await service.getChatMessageById(messageId);
-    final localPaths = <String>{};
-    if (message != null) {
-      localPaths.addAll(
-        await ChatMediaStorageService.instance
-            .findExistingLocalMediaPathsForMessage(
-          messageId: messageId,
-          imageUrls: message.imageUrls.isNotEmpty
-              ? message.imageUrls
-              : [message.imageUrl],
-          videoUrls: message.videoUrls,
-          voiceNoteUrl: message.voiceNoteUrl,
-        ),
-      );
-      localPaths.addAll(message.localMediaPaths.where(
-        (path) => !path.startsWith('http') && !path.startsWith('gs://'),
-      ));
+    if (mounted) {
+      setState(() {
+        _locallyDeletedMessageIds.add(messageId);
+        _cachedLocalMessages.removeWhere((message) => message.id == messageId);
+        _latestConversations.removeWhere((message) => message.id == messageId);
+      });
     }
-    for (final path in localPaths) {
-      await ChatMediaStorageService.instance.deleteMediaStrict(path);
-    }
-    await service.markChatMessageDeletedForEveryone(messageId);
-    if (!mounted) return;
-    setState(() {
-      _locallyDeletedMessageIds.add(messageId);
-      _cachedLocalMessages.removeWhere((message) => message.id == messageId);
-      _latestConversations.removeWhere((message) => message.id == messageId);
-    });
+    await service.deleteChatMessage(
+      messageId,
+      widget.complaint.complaintId,
+    );
   }
 
   Future<void> _sendVoiceNote(
@@ -1031,11 +1146,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           .insertOrUpdateChatMessage(optimisticConversation);
     } catch (e) {
       debugPrint('Failed to save voice note locally: $e');
-      final failedMessage = optimisticConversation.copyWith(
-        isPending: false,
-        isFailed: true,
-        uploadStatus: 'failed',
-      );
+      final failedMessage = _failedDeliveryMessage(optimisticConversation, e);
       pendingItem.conversation = failedMessage;
       await ChatLocalDbService.instance
           .insertOrUpdateChatMessage(failedMessage);
@@ -1079,20 +1190,14 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
       if (!mounted) return;
 
-      await complaintNotifier
-          .createComplaintConversation(
-            finalConversation,
-            complaint,
-            context,
-          )
-          .timeout(const Duration(seconds: 30));
+      await _commitComplaintMessage(
+        message: finalConversation,
+        complaint: complaint,
+        controller: complaintNotifier,
+      );
     } catch (e) {
       debugPrint('Voice note upload failed or cancelled: $e');
-      final failedMessage = optimisticConversation.copyWith(
-        isPending: false,
-        isFailed: true,
-        uploadStatus: 'failed',
-      );
+      final failedMessage = _failedDeliveryMessage(optimisticConversation, e);
       pendingItem.conversation = failedMessage;
       try {
         await ChatLocalDbService.instance
@@ -1224,20 +1329,14 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
       if (!mounted) return;
 
-      await complaintNotifier
-          .createComplaintConversation(
-            finalConversation,
-            complaint,
-            context,
-          )
-          .timeout(const Duration(seconds: 30));
+      await _commitComplaintMessage(
+        message: finalConversation,
+        complaint: complaint,
+        controller: complaintNotifier,
+      );
     } catch (e) {
       debugPrint('Error uploading images or cancelled: $e');
-      final failedMessage = persistedMessage.copyWith(
-        isPending: false,
-        isFailed: true,
-        uploadStatus: 'failed',
-      );
+      final failedMessage = _failedDeliveryMessage(persistedMessage, e);
       final pendingItem = _pendingUploads[messageId];
       if (pendingItem != null) pendingItem.conversation = failedMessage;
       try {
@@ -1271,9 +1370,9 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
   }
 
   void _markMessagesAsRead(List<ComplaintConversation> conversations) {
-    final estateId = widget.complaint.estateId;
     final complaintId = widget.complaint.complaintId;
     final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (myUid.isEmpty) return;
     final currentRole = ref.read(userProvider).user.value?.userType ?? '';
     final unreadMessages = conversations
         .where((message) => isUnreadIncomingChatMessage(
@@ -1285,29 +1384,28 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     if (unreadMessages.isEmpty) return;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Reset parent unread count
-      FirebaseFirestore.instance
-          .collection('estates')
-          .doc(estateId)
-          .collection('complaints')
-          .doc(complaintId)
-          .update({'unread_count': 0}).catchError((e) {
-        debugPrint('Failed to reset parent unread count: $e');
-      });
-
-      // Update individual messages
-      for (final convo in unreadMessages) {
-        FirebaseFirestore.instance
-            .collection('estates')
-            .doc(estateId)
-            .collection('complaints')
-            .doc(complaintId)
-            .collection('conversations')
-            .doc(convo.id)
-            .update({'is_read': true}).catchError((e) {
-          debugPrint('Failed to mark message as read: $e');
-        });
-      }
+      unawaited(() async {
+        try {
+          await ref
+              .read(complainrControllerProvider.notifier)
+              .markConversationMessagesRead(
+                complaintId: complaintId,
+                messageIds:
+                    unreadMessages.map((message) => message.id).toList(),
+                readerUid: myUid,
+              );
+          for (final message in unreadMessages) {
+            final readByUids = {...message.readByUids, myUid}.toList();
+            final isRead = message.recipientUids.isEmpty ||
+                message.recipientUids.every(readByUids.contains);
+            await ChatLocalDbService.instance.insertOrUpdateChatMessage(
+              message.copyWith(readByUids: readByUids, isRead: isRead),
+            );
+          }
+        } catch (e) {
+          debugPrint('Failed to mark complaint messages as read: $e');
+        }
+      }());
     });
   }
 
@@ -1419,6 +1517,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(networkProvider, (previous, next) {
+      if (previous?.isOnline != true && next.isOnline) {
+        unawaited(_drainRetryableOutbox());
+      }
+    });
     EstateUser estate = widget.users.firstWhere(
       (element) =>
           element.estateId == widget.complaint.estateId &&
@@ -2927,7 +3030,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           focusNode.requestFocus();
                         },
                       ),
-                    if (hasText && !isFailedOrPending)
+                    if (hasText && !msg.isVoiceNote && !isFailedOrPending)
                       _sheetActionTile(
                         icon: Icons.copy_rounded,
                         label: 'Copy Text',
@@ -2940,7 +3043,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                           );
                         },
                       ),
-                    if ((hasText || msg.hasMedia) && !isFailedOrPending)
+                    if (msg.hasMedia && !isFailedOrPending)
                       _sheetActionTile(
                         icon: Icons.forward_rounded,
                         label: 'Forward',
@@ -3007,9 +3110,6 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       await ChatLocalDbService.instance
           .insertOrUpdateChatMessage(msg.copyWith(isDeletedForMe: true));
       persistedLocally = true;
-      for (final path in msg.localMediaPaths) {
-        await ChatMediaStorageService.instance.deleteMedia(path);
-      }
       _sentMediaCache.remove(msg.id);
       _downloadedMediaCache.remove(msg.id);
 
@@ -3089,34 +3189,24 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           voiceNoteUrl: msg.voiceNoteUrl,
         ),
       };
-      await ChatMediaStorageService.instance.deleteComplaintMessageMedia(
+      final storagePaths = ChatMediaStorageService.complaintMessageStoragePaths(
         complaintId: msg.complaintId,
         messageId: msg.id,
-        remoteUrls: remoteUrls,
         localPaths: localPaths,
         isVoiceNote: msg.isVoiceNote,
       );
-      await FirebaseFirestore.instance
-          .collection('estates')
-          .doc(widget.complaint.estateId)
-          .collection('complaints')
-          .doc(widget.complaint.complaintId)
-          .collection('unsent_messages')
-          .doc(msg.id)
-          .set({
-        'id': msg.id,
-        'deleted_by': myUid,
-        'deleted_at': FieldValue.serverTimestamp(),
-      });
-      tombstoneCreated = true;
       await ref
           .read(complainrControllerProvider.notifier)
-          .deleteComplaintConversation(widget.complaint.complaintId, msg.id);
+          .unsendComplaintConversation(
+            complaintId: widget.complaint.complaintId,
+            messageId: msg.id,
+            deletedBy: myUid,
+            mediaUrls: remoteUrls,
+            storagePaths: storagePaths,
+          );
+      tombstoneCreated = true;
       await ChatLocalDbService.instance
-          .markChatMessageDeletedForEveryone(msg.id);
-      for (final path in localPaths) {
-        await ChatMediaStorageService.instance.deleteMediaStrict(path);
-      }
+          .deleteChatMessage(msg.id, msg.complaintId);
       if (!mounted) return;
       setState(() {
         _cachedLocalMessages.removeWhere((message) => message.id == msg.id);
@@ -3629,7 +3719,10 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             uploadSizeText: pendingItem?.sizeText,
             onCancelUpload:
                 pendingItem != null ? () => _cancelPendingUpload(msg.id) : null,
-            onRetrySend: msg.isFailed ? () => _retryPendingMessage(msg) : null,
+            onRetrySend:
+                msg.isFailed && msg.uid == (userState.user.value?.uid ?? '')
+                    ? () => _retryPendingMessage(msg)
+                    : null,
             onLongPress: () =>
                 _showMessageOptions(context, msg, isClosed: isClosed),
             onReplyTap: _scrollToMessage,

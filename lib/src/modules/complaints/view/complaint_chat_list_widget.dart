@@ -48,6 +48,9 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
           .where((e) => e.complaintId == complaint.complaintId && !e.isInternal)
           .toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final unreadCount = complaint.unreadCountFor(
+        FirebaseAuth.instance.currentUser?.uid ?? '',
+      );
 
       children.add(
         InkWell(
@@ -107,9 +110,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              if (complaint.unreadCount > 0 &&
-                                  complaint.lastSenderId !=
-                                      FirebaseAuth.instance.currentUser?.uid)
+                              if (unreadCount > 0)
                                 Container(
                                   margin: const EdgeInsets.only(top: 4),
                                   padding: const EdgeInsets.symmetric(
@@ -119,7 +120,7 @@ class _ComplaintChatListWidgetState extends State<ComplaintChatListWidget> {
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
-                                    '${complaint.unreadCount}',
+                                    '$unreadCount',
                                     style: AppTextStyles.titleRegular.copyWith(
                                         fontSize: 9.rf, color: Colors.white),
                                   ),

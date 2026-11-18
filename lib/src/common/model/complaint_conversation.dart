@@ -1,6 +1,7 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 class ComplaintConversation {
   String id;
@@ -12,6 +13,8 @@ class ComplaintConversation {
   bool isManger;
   String uid;
   bool isRead;
+  List<String> readByUids;
+  List<String> recipientUids;
   String? repliedToMsgId;
   String? repliedToText;
   String? repliedToSenderName;
@@ -20,6 +23,8 @@ class ComplaintConversation {
   DateTime? editedAt;
   bool isPending;
   bool isFailed;
+  int retryAttempts;
+  String? lastError;
   List<String> deletedForUids;
   String? authorRole;
   String? authorName;
@@ -49,6 +54,8 @@ class ComplaintConversation {
     required this.isManger,
     required this.uid,
     this.isRead = false,
+    this.readByUids = const [],
+    this.recipientUids = const [],
     this.repliedToMsgId,
     this.repliedToText,
     this.repliedToSenderName,
@@ -58,6 +65,8 @@ class ComplaintConversation {
     this.editedAt,
     this.isPending = false,
     this.isFailed = false,
+    this.retryAttempts = 0,
+    this.lastError,
     this.deletedForUids = const [],
     this.authorRole,
     this.authorName,
@@ -113,6 +122,8 @@ class ComplaintConversation {
     bool? isManger,
     String? uid,
     bool? isRead,
+    List<String>? readByUids,
+    List<String>? recipientUids,
     String? repliedToMsgId,
     String? repliedToText,
     String? repliedToSenderName,
@@ -127,6 +138,9 @@ class ComplaintConversation {
     int? voiceNoteDurationSeconds,
     bool? isPending,
     bool? isFailed,
+    int? retryAttempts,
+    String? lastError,
+    bool clearLastError = false,
     bool? isInternal,
     List<String>? localMediaPaths,
     String? downloadStatus,
@@ -148,6 +162,8 @@ class ComplaintConversation {
       isManger: isManger ?? this.isManger,
       uid: uid ?? this.uid,
       isRead: isRead ?? this.isRead,
+      readByUids: readByUids ?? this.readByUids,
+      recipientUids: recipientUids ?? this.recipientUids,
       repliedToMsgId: repliedToMsgId ?? this.repliedToMsgId,
       repliedToText: repliedToText ?? this.repliedToText,
       repliedToSenderName: repliedToSenderName ?? this.repliedToSenderName,
@@ -157,6 +173,8 @@ class ComplaintConversation {
       editedAt: editedAt ?? this.editedAt,
       isPending: isPending ?? this.isPending,
       isFailed: isFailed ?? this.isFailed,
+      retryAttempts: retryAttempts ?? this.retryAttempts,
+      lastError: clearLastError ? null : lastError ?? this.lastError,
       deletedForUids: deletedForUids ?? this.deletedForUids,
       authorRole: authorRole ?? this.authorRole,
       authorName: authorName ?? this.authorName,
@@ -189,6 +207,8 @@ class ComplaintConversation {
       'complaint_id': complaintId,
       'created_at': createdAt,
       'is_read': isRead,
+      'read_by_uids': readByUids,
+      'recipient_uids': recipientUids,
       'replied_to_msg_id': repliedToMsgId,
       'replied_to_text': repliedToText,
       'replied_to_sender_name': repliedToSenderName,
@@ -267,6 +287,14 @@ class ComplaintConversation {
       isManger: map['is_manger'] as bool? ?? false,
       uid: map['uid'] as String? ?? '',
       isRead: map['is_read'] as bool? ?? true,
+      readByUids: (map['read_by_uids'] as List?)
+              ?.map((uid) => uid.toString())
+              .toList() ??
+          const [],
+      recipientUids: (map['recipient_uids'] as List?)
+              ?.map((uid) => uid.toString())
+              .toList() ??
+          const [],
       repliedToMsgId: map['replied_to_msg_id'] as String?,
       repliedToText: map['replied_to_text'] as String?,
       repliedToSenderName: map['replied_to_sender_name'] as String?,
@@ -295,6 +323,11 @@ class ComplaintConversation {
     );
   }
 
+  bool isReadByUid(String uid) {
+    if (readByUids.contains(uid)) return true;
+    return recipientUids.isEmpty && isRead;
+  }
+
   String toJson() => json.encode(toMap());
 
   factory ComplaintConversation.fromJson(String source) =>
@@ -316,6 +349,8 @@ class ComplaintConversation {
         other.isManger == isManger &&
         other.uid == uid &&
         other.isRead == isRead &&
+        listEquals(other.readByUids, readByUids) &&
+        listEquals(other.recipientUids, recipientUids) &&
         other.repliedToMsgId == repliedToMsgId &&
         other.isEdited == isEdited;
   }
@@ -328,6 +363,8 @@ class ComplaintConversation {
         isManger.hashCode ^
         uid.hashCode ^
         isRead.hashCode ^
+        Object.hashAll(readByUids) ^
+        Object.hashAll(recipientUids) ^
         repliedToMsgId.hashCode ^
         isEdited.hashCode;
   }

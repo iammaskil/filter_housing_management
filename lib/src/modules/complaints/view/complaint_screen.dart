@@ -1,14 +1,15 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:async';
 import 'dart:io';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:filter_housing_management_app/src/common/services/chat_local_db_service.dart';
+
+import 'package:filter_housing_management_app/src/common/services/chat_drift_local_db_service.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/utils/complaint_preview_helper.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
+import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
@@ -53,6 +54,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   final Map<String, List<ComplaintConversation>> _localMessagesByComplaint = {};
+  final Map<String, DateTime> _localPreviewUpdatedAtByComplaint = {};
   final Map<String, Set<String>> _locallyDeletedMessageIdsByComplaint = {};
   final Set<String> _localHydrationInFlight = {};
 
@@ -82,16 +84,20 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
     final toLoad = complaints
         .where((complaint) =>
             (refresh ||
-                !_localMessagesByComplaint
-                    .containsKey(complaint.complaintId)) &&
+                _localPreviewUpdatedAtByComplaint[complaint.complaintId] !=
+                    complaint.updatedAt) &&
             _localHydrationInFlight.add(complaint.complaintId))
         .toList();
     if (toLoad.isEmpty) return;
 
     try {
+      final ownerUid = FirebaseAuth.instance.currentUser?.uid ?? '';
       final latestMessages = await Future.wait(
-        toLoad.map((complaint) => ChatLocalDbService.instance
-            .getLastMessageForComplaint(complaint.complaintId)),
+        toLoad.map((complaint) =>
+            ChatLocalDbService.instance.getLastMessageForComplaint(
+              complaint.complaintId,
+              ownerUid: ownerUid,
+            )),
       );
       final deletedMessageIds = await Future.wait(
         toLoad.map((complaint) => ChatLocalDbService.instance
@@ -102,6 +108,8 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         for (var i = 0; i < toLoad.length; i++) {
           _localMessagesByComplaint[toLoad[i].complaintId] =
               latestMessages[i] == null ? [] : [latestMessages[i]!];
+          _localPreviewUpdatedAtByComplaint[toLoad[i].complaintId] =
+              toLoad[i].updatedAt;
           _locallyDeletedMessageIdsByComplaint[toLoad[i].complaintId] =
               deletedMessageIds[i];
         }
@@ -146,6 +154,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final unreadCount = complaint.unreadCountFor(myUid);
     final locallyDeletedIds =
         _locallyDeletedMessageIdsByComplaint[complaint.complaintId] ??
             const <String>{};
@@ -362,9 +371,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (complaint.unreadCount > 0 &&
-                              complaint.lastSenderId !=
-                                  FirebaseAuth.instance.currentUser?.uid)
+                          if (unreadCount > 0)
                             Container(
                               margin: const EdgeInsets.only(right: 8),
                               padding: const EdgeInsets.symmetric(
@@ -374,7 +381,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
-                                '${complaint.unreadCount}',
+                                '$unreadCount',
                                 style: AppTextStyles.titleRegular.copyWith(
                                     fontSize: 9.rf, color: Colors.white),
                               ),
@@ -432,96 +439,98 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
-          return AlertDialog(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Text('Delete Chat / Ticket',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          return ManagerActionConfirmDialog(
+            title: 'Delete Chat / Ticket',
+            subtitle: 'Only for you',
+            description: null,
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'This ticket conversation will be removed from your chat list.',
-                  style: TextStyle(fontSize: 14, color: Color(0xFF4B5563)),
+                  'This removes the conversation from your list only. Other participants and the complaint record are not deleted.',
                 ),
-                const SizedBox(height: 16),
-                InkWell(
-                  onTap: () =>
-                      setDialogState(() => deleteMediaAlso = !deleteMediaAlso),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Row(
-                    children: [
-                      Checkbox(
-                        value: deleteMediaAlso,
-                        onChanged: (val) => setDialogState(
-                            () => deleteMediaAlso = val ?? false),
-                        activeColor: const Color(0xFFDC2626),
-                      ),
-                      const Expanded(
-                        child: Text(
-                          'Also delete downloaded media from phone storage',
-                          style:
-                              TextStyle(fontSize: 13, color: Color(0xFF374151)),
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 12),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: deleteMediaAlso,
+                  onChanged: (value) => setDialogState(
+                    () => deleteMediaAlso = value ?? false,
                   ),
+                  activeColor: Colors.red.shade700,
+                  title: const Text(
+                    'Also delete all downloaded media for this conversation from this device',
+                  ),
+                  controlAffinity: ListTileControlAffinity.leading,
                 ),
               ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel',
-                    style: TextStyle(color: Color(0xFF6B7280))),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFDC2626),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                  elevation: 0,
-                ),
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Delete',
-                    style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold)),
-              ),
-            ],
+            confirmText: 'Delete',
+            cancelText: 'Cancel',
+            isDelete: true,
           );
         },
       ),
     );
 
-    if (confirm == true) {
-      final myUid = ref.read(userProvider).user.value?.uid;
-      if (myUid != null && myUid.isNotEmpty) {
-        await ref
-            .read(complainrControllerProvider.notifier)
-            .softDeleteComplaint(complaint.complaintId, myUid);
+    if (confirm != true) return false;
+
+    final myUid = ref.read(userProvider).user.value?.uid;
+    if (myUid == null || myUid.isEmpty) return false;
+
+    try {
+      await ref
+          .read(complainrControllerProvider.notifier)
+          .softDeleteComplaint(complaint.complaintId, myUid);
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete conversation: $error')),
+        );
       }
-      if (deleteMediaAlso) {
-        try {
-          final messages = await ChatLocalDbService.instance
-              .getChatMessages(complaint.complaintId);
-          for (final msg in messages) {
-            for (final path in msg.localMediaPaths) {
-              final file = File(path);
-              if (file.existsSync()) {
-                try {
-                  file.deleteSync();
-                } catch (_) {}
-              }
-            }
-          }
-        } catch (_) {}
-      }
-      await ChatLocalDbService.instance
-          .deleteChatMessagesForComplaint(complaint.complaintId);
-      return true;
+      return false;
     }
-    return false;
+
+    var failedMediaDeletes = 0;
+    try {
+      if (deleteMediaAlso) {
+        final messages = await ChatLocalDbService.instance
+            .getAllChatMessagesForComplaint(complaint.complaintId);
+        final paths =
+            messages.expand((message) => message.localMediaPaths).toSet();
+        for (final path in paths) {
+          final file = File(path);
+          try {
+            if (await file.exists()) {
+              await file.delete();
+            }
+          } on FileSystemException {
+            failedMediaDeletes++;
+          }
+        }
+      }
+      if (failedMediaDeletes == 0) {
+        await ChatLocalDbService.instance
+            .deleteChatMessagesForComplaint(complaint.complaintId);
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Local conversation cleanup failed: $error')),
+        );
+      }
+    }
+
+    if (failedMediaDeletes > 0 && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Conversation deleted, but $failedMediaDeletes downloaded file(s) could not be removed.',
+          ),
+        ),
+      );
+    }
+    return true;
   }
 
   @override
@@ -766,11 +775,11 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                             ),
                     ),
                     Expanded(
-                      child: StreamBuilder<QuerySnapshot>(
-                        stream: complaintNotifier.getComplaints,
+                      child: StreamBuilder<List<Complaint>>(
+                        stream: complaintNotifier.cachedComplaints,
                         builder: (BuildContext context,
-                            AsyncSnapshot<QuerySnapshot> snapshot) {
-                          if (snapshot.hasError) {
+                            AsyncSnapshot<List<Complaint>> snapshot) {
+                          if (snapshot.hasError && !snapshot.hasData) {
                             return Center(
                                 child: Text('ERROR ${snapshot.error}',
                                     style: AppTextStyles.subtitleRegular
@@ -783,11 +792,10 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                     dynamicTilesPerGroup: [1, 4, 3]));
                           }
 
-                          List<Complaint> complaints = snapshot.data!.docs
-                              .map((e) => e.data() as Complaint)
-                              .toList()
+                          List<Complaint> complaints = List<Complaint>.of(
+                              snapshot.data!)
                             ..sort(
-                                (a, b) => a.createdAt.compareTo(b.createdAt));
+                                (a, b) => b.updatedAt.compareTo(a.updatedAt));
 
                           return StreamBuilder(
                             stream: userNotifier.usersStream,
@@ -848,8 +856,8 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                   final flatItems =
                                       _buildFlatItems(paginatedComplaints);
 
-                                  return AppPaginatedListView<
-                                      _ComplaintListItem>(
+                                  final listView =
+                                      AppPaginatedListView<_ComplaintListItem>(
                                     customItemCount: flatItems.length,
                                     isLoading: false,
                                     isMoreLoading: _isMoreLoading,
@@ -896,6 +904,27 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                       return const SizedBox.shrink();
                                     },
                                   );
+                                  if (snapshot.hasError) {
+                                    return Column(
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 8,
+                                          ),
+                                          child: Text(
+                                            'Showing saved complaints. Sync failed: ${snapshot.error}',
+                                            style: AppTextStyles.subtitleRegular
+                                                .copyWith(
+                                              color: Colors.red.shade700,
+                                            ),
+                                          ),
+                                        ),
+                                        Expanded(child: listView),
+                                      ],
+                                    );
+                                  }
+                                  return listView;
                                 },
                               );
                             },

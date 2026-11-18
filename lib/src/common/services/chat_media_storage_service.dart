@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -381,60 +380,12 @@ class ChatMediaStorageService {
     }
   }
 
-  Future<void> deleteMediaStrict(String? localPath) async {
-    if (localPath == null || localPath.isEmpty) return;
-    final file = File(localPath);
-    if (file.existsSync()) await file.delete();
-  }
-
-  Future<void> deleteRemoteMedia({
-    Iterable<String> urls = const [],
-    Iterable<String> storagePaths = const [],
-  }) async {
-    final references = <String, Reference>{};
-    final storage = FirebaseStorage.instance;
-
-    for (final path in storagePaths) {
-      final normalizedPath = path.trim();
-      if (normalizedPath.isNotEmpty) {
-        references[normalizedPath] = storage.ref(normalizedPath);
-      }
-    }
-
-    for (final value in urls) {
-      final url = value.trim();
-      if (url.startsWith('gs://')) {
-        final reference = storage.refFromURL(url);
-        references[reference.fullPath] = reference;
-        continue;
-      }
-      final uri = Uri.tryParse(url);
-      if (uri == null ||
-          (uri.scheme != 'http' && uri.scheme != 'https') ||
-          uri.host != 'firebasestorage.googleapis.com') {
-        continue;
-      }
-      final reference = storage.refFromURL(url);
-      references[reference.fullPath] = reference;
-    }
-
-    for (final reference in references.values) {
-      try {
-        await reference.delete();
-      } on FirebaseException catch (error) {
-        if (error.code == 'object-not-found') continue;
-        rethrow;
-      }
-    }
-  }
-
-  Future<void> deleteComplaintMessageMedia({
+  static List<String> complaintMessageStoragePaths({
     required String complaintId,
     required String messageId,
-    required Iterable<String> remoteUrls,
     required Iterable<String> localPaths,
     required bool isVoiceNote,
-  }) async {
+  }) {
     final storagePaths = <String>{};
     var index = 0;
     for (final localPath in localPaths) {
@@ -452,7 +403,7 @@ class ChatMediaStorageService {
         index++;
       }
     }
-    await deleteRemoteMedia(urls: remoteUrls, storagePaths: storagePaths);
+    return storagePaths.toList();
   }
 
   /// Formats byte sizes into human-readable strings (e.g. 1.4 MB).
