@@ -494,19 +494,12 @@ class ComplaintController extends StateNotifier<ComplaintState> {
 
   Future<void> autoCloseIdleComplaints(String estateId) async {
     try {
-      final slaDoc = await FirebaseFirestore.instance
-          .collection('estates')
-          .doc(estateId)
-          .collection('settings')
-          .doc('sla')
-          .get();
+      final slaDoc =
+          await FirebaseFirestore.instance.doc(FP.slaGeneral(estateId)).get();
 
-      if (!slaDoc.exists) return;
       final data = slaDoc.data();
-      if (data == null) return;
-
-      final autoCloseEnabled = data['autoCloseEnabled'] ?? false;
-      final autoCloseHours = data['autoCloseHours'] ?? 72;
+      final autoCloseEnabled = data?['auto_close_enabled'] as bool? ?? false;
+      final autoCloseHours = (data?['auto_close_hours'] as num?)?.toInt() ?? 72;
 
       if (!autoCloseEnabled) return;
 

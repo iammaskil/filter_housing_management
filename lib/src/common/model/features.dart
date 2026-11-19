@@ -13,7 +13,6 @@ class Features {
   final bool accessCards;
   final bool facilityManagement;
   final bool createOwnStaff;
-  final double financialApprovalThreshold;
 
   Features({
     required this.invitations,
@@ -27,7 +26,6 @@ class Features {
     required this.accessCards,
     required this.facilityManagement,
     this.createOwnStaff = false,
-    this.financialApprovalThreshold = 20000.0,
   });
 
   /// Factory constructor for a basic plan (all features disabled)
@@ -44,7 +42,6 @@ class Features {
       accessCards: false,
       facilityManagement: false,
       createOwnStaff: false,
-      financialApprovalThreshold: 20000.0,
     );
   }
 
@@ -60,7 +57,6 @@ class Features {
     bool? accessCards,
     bool? facilityManagement,
     bool? createOwnStaff,
-    double? financialApprovalThreshold,
   }) {
     return Features(
       invitations: invitations ?? this.invitations,
@@ -74,7 +70,6 @@ class Features {
       accessCards: accessCards ?? this.accessCards,
       facilityManagement: facilityManagement ?? this.facilityManagement,
       createOwnStaff: createOwnStaff ?? this.createOwnStaff,
-      financialApprovalThreshold: financialApprovalThreshold ?? this.financialApprovalThreshold,
     );
   }
 
@@ -91,7 +86,6 @@ class Features {
       'access_cards': accessCards,
       'facility_management': facilityManagement,
       'create_own_staff': createOwnStaff,
-      'financial_approval_threshold': financialApprovalThreshold,
     };
   }
 
@@ -108,7 +102,6 @@ class Features {
       accessCards: map['access_cards'] as bool? ?? false,
       facilityManagement: map['facility_management'] as bool? ?? false,
       createOwnStaff: map['create_own_staff'] as bool? ?? false,
-      financialApprovalThreshold: (map['financial_approval_threshold'] as num?)?.toDouble() ?? 20000.0,
     );
   }
 
@@ -154,4 +147,3 @@ class Features {
         createOwnStaff.hashCode;
   }
 }
-

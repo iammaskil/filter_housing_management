@@ -78,8 +78,7 @@ class FP {
   static String patrol(String eId, String pId) => 'estates/$eId/patrols/$pId';
 
   /// `/estates/{eId}/patrol_schedules`
-  static String patrolSchedules(String eId) =>
-      'estates/$eId/patrol_schedules';
+  static String patrolSchedules(String eId) => 'estates/$eId/patrol_schedules';
 
   /// `/estates/{eId}/patrol_schedules/{sId}`
   static String patrolSchedule(String eId, String sId) =>
@@ -96,8 +95,7 @@ class FP {
   static String beacons(String eId) => 'estates/$eId/beacons';
 
   /// `/estates/{eId}/beacons/{bId}`
-  static String beacon(String eId, String bId) =>
-      'estates/$eId/beacons/$bId';
+  static String beacon(String eId, String bId) => 'estates/$eId/beacons/$bId';
 
   /// `/estates/{eId}/card_requests`
   static String cardRequests(String eId) => 'estates/$eId/card_requests';
@@ -139,8 +137,7 @@ class FP {
       'estates/$eId/gate_override_logs';
 
   /// `/estates/{eId}/override_reasons` — single doc keyed by estateId
-  static String overrideReasons(String eId) =>
-      'estates/$eId/override_reasons';
+  static String overrideReasons(String eId) => 'estates/$eId/override_reasons';
 
   /// `/estates/{eId}/gate_sensors`
   static String gateSensors(String eId) => 'estates/$eId/gate_sensors';
@@ -184,24 +181,31 @@ class FP {
   static String housingPlans(String eId) => 'estates/$eId/housing_plans';
 
   /// `/estates/{eId}/payment_transactions`
-  static String paymentTransactions(String eId) => 'estates/$eId/payment_transactions';
+  static String paymentTransactions(String eId) =>
+      'estates/$eId/payment_transactions';
 
   // ── Facility Maintenance Paths (Resident Relevant) ─────────────────────────────
 
   /// `/estates/{eId}/ticket_categories` — FM ticket categories
-  static String ticketCategories(String eId) => 'estates/$eId/ticket_categories';
+  static String ticketCategories(String eId) =>
+      'estates/$eId/ticket_categories';
 
   /// `/estates/{eId}/financial_approvals`
-  static String financialApprovals(String eId) => 'estates/$eId/financial_approvals';
+  static String financialApprovals(String eId) =>
+      'estates/$eId/financial_approvals';
 
   /// `/estates/{eId}/work_orders`
   static String workOrders(String eId) => 'estates/$eId/work_orders';
 
   /// `/estates/{eId}/work_orders/{wId}`
-  static String workOrder(String eId, String wId) => 'estates/$eId/work_orders/$wId';
+  static String workOrder(String eId, String wId) =>
+      'estates/$eId/work_orders/$wId';
 
   /// `/estates/{eId}/maintenance_logs`
   static String maintenanceLogs(String eId) => 'estates/$eId/maintenance_logs';
+
+  /// `/estates/{eId}/sla_config/general` — shared estate-wide SLA settings
+  static String slaGeneral(String eId) => 'estates/$eId/sla_config/general';
 
   /// `/estates/{eId}/audit_logs`
   static String auditLogs(String eId) => 'estates/$eId/audit_logs';
