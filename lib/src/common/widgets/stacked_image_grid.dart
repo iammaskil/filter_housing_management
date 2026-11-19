@@ -2,7 +2,8 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:video_player/video_player.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
@@ -28,6 +29,9 @@ class StackedImageGrid extends StatelessWidget {
   final double? width;
   final double? height;
   final BorderRadius? borderRadius;
+  // Optional pre-generated thumbnail URL for the first (or only) video.
+  final String? thumbUrl;
+  final int? videoDurationSeconds;
 
   const StackedImageGrid({
     super.key,
@@ -50,6 +54,8 @@ class StackedImageGrid extends StatelessWidget {
     this.width,
     this.height,
     this.borderRadius,
+    this.thumbUrl,
+    this.videoDurationSeconds,
   });
 
   bool _isLocal(String path) {
@@ -87,6 +93,8 @@ class StackedImageGrid extends StatelessWidget {
     if (isVideo) {
       return _VideoThumbnailTile(
         videoPath: url,
+        thumbUrl: thumbUrl,
+        durationSeconds: videoDurationSeconds,
         onTap: () => _openGallery(context, index),
         remainingCount: remainingCount,
       );
@@ -450,36 +458,54 @@ class StackedImageGrid extends StatelessWidget {
 
 class VideoThumbnailPreview extends StatelessWidget {
   final String videoPath;
-  final double size;
+  final String? thumbUrl;
+  final int? durationSeconds;
+  final double? size;
+  final VoidCallback? onTap;
+  final int? remainingCount;
 
   const VideoThumbnailPreview({
     super.key,
     required this.videoPath,
-    required this.size,
+    this.thumbUrl,
+    this.durationSeconds,
+    this.size,
+    this.onTap,
+    this.remainingCount,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: size,
-      child: _VideoThumbnailTile(
-        key: ValueKey(videoPath),
-        videoPath: videoPath,
-        onTap: () {},
-      ),
+    final preview = _VideoThumbnailTile(
+      key: ValueKey('$videoPath|$thumbUrl'),
+      videoPath: videoPath,
+      thumbUrl: thumbUrl,
+      durationSeconds: durationSeconds,
+      onTap: onTap,
+      remainingCount: remainingCount,
     );
+    return size == null
+        ? preview
+        : SizedBox.square(dimension: size, child: preview);
   }
 }
 
+// ── In-memory cache for locally generated thumbnails ────────────────────────
+final _thumbCache = <String, String?>{};
+
 class _VideoThumbnailTile extends StatefulWidget {
   final String videoPath;
-  final VoidCallback onTap;
+  final String? thumbUrl;
+  final int? durationSeconds;
+  final VoidCallback? onTap;
   final int? remainingCount;
 
   const _VideoThumbnailTile({
     super.key,
     required this.videoPath,
-    required this.onTap,
+    this.thumbUrl,
+    this.durationSeconds,
+    this.onTap,
     this.remainingCount,
   });
 
@@ -488,90 +514,96 @@ class _VideoThumbnailTile extends StatefulWidget {
 }
 
 class _VideoThumbnailTileState extends State<_VideoThumbnailTile> {
-  VideoPlayerController? _controller;
-  bool _initialized = false;
+  String? _localThumbPath;
+  bool _generating = false;
 
   @override
   void initState() {
     super.initState();
-    _initController();
+    if (widget.thumbUrl == null || widget.thumbUrl!.isEmpty) {
+      _resolveLocalThumb();
+    }
   }
 
   @override
   void didUpdateWidget(covariant _VideoThumbnailTile oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.videoPath != widget.videoPath) {
-      final previousController = _controller;
-      _controller = null;
-      _initialized = false;
-      previousController?.dispose();
-      _initController();
+    if (oldWidget.videoPath != widget.videoPath ||
+        oldWidget.thumbUrl != widget.thumbUrl) {
+      _localThumbPath = null;
+      if (widget.thumbUrl == null || widget.thumbUrl!.isEmpty) {
+        _resolveLocalThumb();
+      }
     }
   }
 
-  void _initController() {
+  Future<void> _resolveLocalThumb() async {
     final path = widget.videoPath;
-    final uri = Uri.tryParse(path);
-    final isRemote = uri?.scheme == 'http' || uri?.scheme == 'https';
-    if (isRemote) return;
-    final isFileUri = uri?.scheme == 'file';
-    final localPath = isFileUri ? uri!.toFilePath() : path;
-    if (!File(localPath).existsSync()) return;
+    if (_thumbCache.containsKey(path)) {
+      if (mounted) setState(() => _localThumbPath = _thumbCache[path]);
+      return;
+    }
+    if (_generating) return;
+    _generating = true;
     try {
-      final controller = VideoPlayerController.file(File(localPath));
-      _controller = controller;
-      controller.initialize().then((_) {
-        if (mounted && identical(_controller, controller)) {
-          setState(() => _initialized = true);
-        }
-      }).catchError((e) {
-        if (identical(_controller, controller)) {
-          debugPrint('Video thumbnail init error: $e');
-        }
-      });
+      final uri = Uri.tryParse(path);
+      final isRemote = uri?.scheme == 'http' || uri?.scheme == 'https';
+      final isFileUri = uri?.scheme == 'file';
+      final localPath = isFileUri ? uri!.toFilePath() : path;
+
+      if (!isRemote && !File(localPath).existsSync()) {
+        _thumbCache[path] = null;
+        return;
+      }
+
+      final generated = await ChatMediaStorageService.generateVideoThumbnail(
+        isRemote ? path : localPath,
+      );
+      _thumbCache[path] = generated?.path;
+      if (mounted) setState(() => _localThumbPath = generated?.path);
     } catch (e) {
-      debugPrint('Video thumbnail setup error: $e');
+      _thumbCache[path] = null;
+      debugPrint('VideoThumbnailTile generation error: $e');
+    } finally {
+      _generating = false;
     }
   }
 
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
-
-  String _formatDuration(Duration d) {
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+  String _formatDuration(int seconds) {
+    final m = (seconds ~/ 60).toString().padLeft(2, '0');
+    final s = (seconds % 60).toString().padLeft(2, '0');
     return '$m:$s';
   }
 
   @override
   Widget build(BuildContext context) {
+    final effectiveThumb = widget.thumbUrl?.isNotEmpty == true
+        ? widget.thumbUrl!
+        : _localThumbPath;
+
     return GestureDetector(
       onTap: widget.onTap,
       child: Stack(
         fit: StackFit.expand,
         children: [
           Container(color: const Color(0xFF1E242B)),
-          if (_initialized &&
-              _controller != null &&
-              _controller!.value.isInitialized)
-            ClipRect(
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: _controller!.value.size.width > 0
-                      ? _controller!.value.size.width
-                      : 16,
-                  height: _controller!.value.size.height > 0
-                      ? _controller!.value.size.height
-                      : 9,
-                  child: VideoPlayer(_controller!),
+
+          if (effectiveThumb != null)
+            _buildThumbImage(effectiveThumb)
+          else if (_generating)
+            const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white38),
                 ),
               ),
             ),
-          Container(color: Colors.black.withValues(alpha: 0.25)),
+
+          Container(color: Colors.black.withValues(alpha: 0.22)),
+
           Center(
             child: Container(
               width: 44,
@@ -588,38 +620,40 @@ class _VideoThumbnailTileState extends State<_VideoThumbnailTile> {
               ),
             ),
           ),
-          Positioned(
-            left: 8,
-            bottom: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.videocam_rounded,
-                      size: 12, color: Colors.white),
-                  const SizedBox(width: 3),
-                  Text(
-                    _initialized &&
-                            _controller != null &&
-                            _controller!.value.duration.inSeconds > 0
-                        ? _formatDuration(_controller!.value.duration)
-                        : 'VIDEO',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
+
+          if (widget.durationSeconds != null || effectiveThumb != null)
+            Positioned(
+              left: 8,
+              bottom: 8,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.videocam_rounded,
+                        size: 12, color: Colors.white),
+                    const SizedBox(width: 3),
+                    Text(
+                      widget.durationSeconds != null
+                          ? _formatDuration(widget.durationSeconds!)
+                          : 'VIDEO',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
+
           if (widget.remainingCount != null && widget.remainingCount! > 0)
             Container(
               color: Colors.black.withValues(alpha: 0.55),
@@ -637,5 +671,19 @@ class _VideoThumbnailTileState extends State<_VideoThumbnailTile> {
         ],
       ),
     );
+  }
+
+  Widget _buildThumbImage(String thumb) {
+    final isRemote = thumb.startsWith('http');
+    if (isRemote) {
+      return CachedNetworkImage(
+        imageUrl: thumb,
+        fit: BoxFit.cover,
+      );
+    }
+    if (File(thumb).existsSync()) {
+      return Image.file(File(thumb), fit: BoxFit.cover);
+    }
+    return const SizedBox.shrink();
   }
 }

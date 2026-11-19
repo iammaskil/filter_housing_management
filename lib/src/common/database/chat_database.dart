@@ -26,7 +26,7 @@ class HousingChatDatabase extends _$HousingChatDatabase {
   HousingChatDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -72,6 +72,15 @@ class HousingChatDatabase extends _$HousingChatDatabase {
             await customStatement(
               'CREATE INDEX IF NOT EXISTS idx_local_complaints_user_updated '
               'ON local_complaints (estate_id, user_id, updated_at DESC)',
+            );
+          }
+          if (from < 7) {
+            await customStatement(
+              'ALTER TABLE local_chat_messages ADD COLUMN thumb_url TEXT',
+            );
+            await customStatement(
+              'ALTER TABLE local_chat_messages '
+              'ADD COLUMN video_duration_seconds INTEGER',
             );
           }
         },

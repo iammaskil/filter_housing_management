@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
 
 enum ChatMediaType { image, video, voiceNote }
 
@@ -497,8 +498,7 @@ class ChatMediaStorageService {
   }
 
   /// Determines if a file extension or mime represents a video.
-  static bool isVideoPath(String pathOrUrl) {
-    if (pathOrUrl.isEmpty) return false;
+  static bool isVideoPath(String pathOrUrl) {    if (pathOrUrl.isEmpty) return false;
     String clean;
     try {
       clean = Uri.parse(pathOrUrl).path.toLowerCase();
@@ -520,5 +520,35 @@ class ChatMediaStorageService {
     };
     return videoExtensions.contains(p.extension(clean)) ||
         pathOrUrl.toLowerCase().contains('video/');
+  }
+
+  /// Generates a JPEG thumbnail from a local video file.
+  ///
+  /// Returns a [File] pointing to the generated thumbnail, or null on failure.
+  /// Call this on the sender's side before uploading the video, then upload
+  /// the thumbnail first and store its URL as [thumbUrl] in the message.
+  static Future<File?> generateVideoThumbnail(
+    String localVideoPath, {
+    int maxWidth = 400,
+    int quality = 70,
+    int timeMs = 500,
+  }) async {
+    try {
+      final dir = await getTemporaryDirectory();
+      final thumbPath = await VideoThumbnail.thumbnailFile(
+        video: localVideoPath,
+        thumbnailPath: dir.path,
+        imageFormat: ImageFormat.JPEG,
+        maxWidth: maxWidth,
+        quality: quality,
+        timeMs: timeMs,
+      );
+      if (thumbPath == null) return null;
+      final file = File(thumbPath);
+      return file.existsSync() ? file : null;
+    } catch (e) {
+      debugPrint('generateVideoThumbnail error: $e');
+      return null;
+    }
   }
 }

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:filter_housing_management_app/src/common/services/chat_drift_local_db_service.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/utils/complaint_preview_helper.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
@@ -777,10 +778,10 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                             ),
                     ),
                     Expanded(
-                      child: StreamBuilder<List<Complaint>>(
-                        stream: complaintNotifier.cachedComplaints,
+                      child: StreamBuilder<QuerySnapshot<Complaint>>(
+                        stream: complaintNotifier.getComplaints,
                         builder: (BuildContext context,
-                            AsyncSnapshot<List<Complaint>> snapshot) {
+                            AsyncSnapshot<QuerySnapshot<Complaint>> snapshot) {
                           if (snapshot.hasError && !snapshot.hasData) {
                             return Center(
                                 child: Text('ERROR ${snapshot.error}',
@@ -794,8 +795,9 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                                     dynamicTilesPerGroup: [1, 4, 3]));
                           }
 
-                          List<Complaint> complaints = List<Complaint>.of(
-                              snapshot.data!)
+                          List<Complaint> complaints = snapshot.data!.docs
+                              .map((doc) => doc.data())
+                              .toList()
                             ..sort(
                                 (a, b) => b.updatedAt.compareTo(a.updatedAt));
 

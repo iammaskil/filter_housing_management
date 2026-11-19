@@ -14,6 +14,10 @@ class LocalChatMessages extends Table {
   TextColumn get localMediaPathsJson => text().nullable()();
   IntColumn get durationSeconds => integer().nullable()();
   IntColumn get fileSizeBytes => integer().nullable()();
+  // Pre-generated video thumbnail URL (uploaded by sender)
+  TextColumn get thumbUrl => text().nullable()();
+  // Video duration in seconds (stored at send time)
+  IntColumn get videoDurationSeconds => integer().nullable()();
   TextColumn get uploadStatus =>
       text().withDefault(const Constant('completed'))();
   IntColumn get retryAttempts => integer().withDefault(const Constant(0))();

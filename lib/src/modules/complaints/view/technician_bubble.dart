@@ -257,6 +257,9 @@ class TechnicianBubble extends StatelessWidget {
                                 loadLocalFile: loadLocalFile,
                                 resolveLocalFile: resolveLocalFile,
                                 loadingColor: Colors.amber.shade50,
+                                thumbUrl: conversation.thumbUrl,
+                                videoDurationSeconds:
+                                    conversation.videoDurationSeconds,
                               ),
 
                             // ── Voice Note ──

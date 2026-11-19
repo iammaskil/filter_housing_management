@@ -1258,9 +1258,34 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
       await ChatLocalDbService.instance
           .insertOrUpdateChatMessage(persistedMessage);
 
+      // thumb_url per video index (populated before video upload)
+      final thumbUrls = <int, String>{};
+
       for (var i = 0; i < localFiles.length; i++) {
         final isVideo = ChatMediaStorageService.isVideoPath(localFiles[i].path);
         final ext = ChatMediaStorageService.getExtension(localFiles[i].path);
+
+        // ── Pre-generate & upload video thumbnail (thumb first) ──────────
+        if (isVideo) {
+          try {
+            final thumbFile = await ChatMediaStorageService.generateVideoThumbnail(
+              localFiles[i].path,
+            );
+            if (thumbFile != null) {
+              final thumbRef = FirebaseStorage.instance.ref().child(
+                'complaints/${complaint.complaintId}/thumb_${messageId}_$i.jpg',
+              );
+              await thumbRef.putFile(
+                thumbFile,
+                SettableMetadata(contentType: 'image/jpeg'),
+              );
+              thumbUrls[i] = await thumbRef.getDownloadURL();
+            }
+          } catch (e) {
+            debugPrint('Thumb generation/upload skipped: $e');
+          }
+        }
+
         final storageRef = FirebaseStorage.instance.ref().child(
             'complaints/${complaint.complaintId}/${isVideo ? "video" : "image"}_${messageId}_$i$ext');
         final task = storageRef.putFile(localFiles[i]);
@@ -1321,6 +1346,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         transferProgress: 1.0,
         localMediaPaths: localPaths,
         downloadStatus: 'completed',
+        thumbUrl: thumbUrls.isNotEmpty ? thumbUrls.values.first : null,
       );
 
       pendingItem.conversation = finalConversation;
@@ -1699,7 +1725,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                         value: 'info',
                         child: Text(
                           'Ticket Details',
-                          style: AppTextStyles.titleRegular,
+                          style: AppTextStyles.subtitleRegular,
                         ),
                       ),
                       if (!isClosed)
@@ -3701,7 +3727,10 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             onCancelDownload: () => _cancelDownload(msg.id),
             isDownloading: _downloadingProgress.containsKey(msg.id),
             downloadProgress: _downloadingProgress[msg.id],
-            mediaSizeText: _downloadingSizeText[msg.id],
+            mediaSizeText: _downloadingSizeText[msg.id] ??
+                (msg.fileSizeBytes != null
+                    ? ChatMediaStorageService.formatBytes(msg.fileSizeBytes!)
+                    : null),
           );
         } else if (!msg.isManger) {
           final residentUser = widget.users.firstWhere(
@@ -3730,7 +3759,10 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             onCancelDownload: () => _cancelDownload(msg.id),
             isDownloading: _downloadingProgress.containsKey(msg.id),
             downloadProgress: _downloadingProgress[msg.id],
-            mediaSizeText: _downloadingSizeText[msg.id],
+            mediaSizeText: _downloadingSizeText[msg.id] ??
+                (msg.fileSizeBytes != null
+                    ? ChatMediaStorageService.formatBytes(msg.fileSizeBytes!)
+                    : null),
           );
         } else {
           final sender = widget.users.firstWhere(
@@ -3750,7 +3782,10 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
             onCancelDownload: () => _cancelDownload(msg.id),
             isDownloading: _downloadingProgress.containsKey(msg.id),
             downloadProgress: _downloadingProgress[msg.id],
-            mediaSizeText: _downloadingSizeText[msg.id],
+            mediaSizeText: _downloadingSizeText[msg.id] ??
+                (msg.fileSizeBytes != null
+                    ? ChatMediaStorageService.formatBytes(msg.fileSizeBytes!)
+                    : null),
           );
         }
 

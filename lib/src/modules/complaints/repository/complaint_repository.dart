@@ -12,7 +12,6 @@ import 'package:filter_housing_management_app/src/common/model/failure.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/providers.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/repository/complaint_message_writer.dart';
-import 'package:filter_housing_management_app/src/common/services/chat_drift_local_db_service.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/repository/push_notification_repository.dart';
 import 'package:filter_housing_management_app/src/routes/app_routes.dart';
@@ -41,7 +40,7 @@ class ComplaintRepository {
   String get eid => _reader(estateProvider).estate.value!.estateId;
   str.FirebaseStorage get _storage => _reader(Dependency.storage);
 
-  Stream<QuerySnapshot> get getComplaints => _db
+  Stream<QuerySnapshot<Complaint>> get getComplaints => _db
       .collection(FP.complaints(eid))
       .where('user_id', isEqualTo: _reader(userProvider).user.value!.uid)
       .withConverter<Complaint>(
@@ -49,48 +48,6 @@ class ComplaintRepository {
         toFirestore: (data, _) => data.toMap(),
       )
       .snapshots();
-
-  Stream<List<Complaint>> get cachedComplaints {
-    final estateId = eid;
-    final userId = _reader(userProvider).user.value!.uid;
-    final query = _db
-        .collection(FP.complaints(estateId))
-        .where('user_id', isEqualTo: userId)
-        .withConverter<Complaint>(
-          fromFirestore: (snapshot, _) => Complaint.fromMap(snapshot.data()!),
-          toFirestore: (data, _) => data.toMap(),
-        );
-    final localStore = ChatLocalDbService.instance;
-
-    return Stream<List<Complaint>>.multi((controller) {
-      var cancelled = false;
-      var pendingSync = Future<void>.value();
-      final localSubscription = localStore
-          .watchComplaintCache(estateId: estateId, userId: userId)
-          .listen(controller.add, onError: controller.addError);
-      final remoteSubscription = query.snapshots().listen(
-        (snapshot) {
-          final complaints = snapshot.docs.map((doc) => doc.data()).toList();
-          pendingSync = pendingSync
-              .then((_) => localStore.upsertComplaints(complaints))
-              .catchError(
-            (Object error, StackTrace stackTrace) {
-              if (!cancelled) controller.addError(error, stackTrace);
-            },
-          );
-        },
-        onError: controller.addError,
-      );
-      controller.onCancel = () async {
-        cancelled = true;
-        await Future.wait([
-          localSubscription.cancel(),
-          remoteSubscription.cancel(),
-        ]);
-        await pendingSync;
-      };
-    });
-  }
 
   Stream<QuerySnapshot> get getComplaintConversation => _db
       .collectionGroup('conversations')

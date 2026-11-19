@@ -230,6 +230,9 @@ class ManagerBubble extends StatelessWidget {
                                 loadLocalFile: loadLocalFile,
                                 resolveLocalFile: resolveLocalFile,
                                 loadingColor: const Color(0xFFDDE1E9),
+                                thumbUrl: conversation.thumbUrl,
+                                videoDurationSeconds:
+                                    conversation.videoDurationSeconds,
                               ),
 
                             // ── Voice Note ──

@@ -91,6 +91,8 @@ class ChatLocalDbService {
       isDeletedForEveryone: Value(message.isDeletedForEveryone),
       createdAt: Value(message.createdAt),
       updatedAt: Value(DateTime.now()),
+      thumbUrl: Value(message.thumbUrl),
+      videoDurationSeconds: Value(message.videoDurationSeconds),
     );
   }
 
@@ -187,6 +189,8 @@ class ChatLocalDbService {
       isDeletedForMe: row.isDeletedForMe,
       isDeletedForEveryone: row.isDeletedForEveryone,
       mediaType: row.messageType,
+      thumbUrl: row.thumbUrl,
+      videoDurationSeconds: row.videoDurationSeconds,
     );
   }
 

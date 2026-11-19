@@ -43,6 +43,10 @@ class ComplaintConversation {
   bool isDeletedForEveryone;
   String mediaType; // 'text', 'photo', 'video', 'voice_note', 'mixed', 'system'
   List<String> videoUrls;
+  String? thumbUrl;
+  int? videoDurationSeconds;
+  int? videoWidth;
+  int? videoHeight;
 
   ComplaintConversation({
     required this.id,
@@ -82,6 +86,10 @@ class ComplaintConversation {
     this.isDeletedForEveryone = false,
     this.mediaType = 'text',
     this.videoUrls = const [],
+    this.thumbUrl,
+    this.videoDurationSeconds,
+    this.videoWidth,
+    this.videoHeight,
   });
 
   bool get hasMedia =>
@@ -151,6 +159,10 @@ class ComplaintConversation {
     bool? isDeletedForEveryone,
     String? mediaType,
     List<String>? videoUrls,
+    String? thumbUrl,
+    int? videoDurationSeconds,
+    int? videoWidth,
+    int? videoHeight,
   }) {
     return ComplaintConversation(
       id: id ?? this.id,
@@ -191,6 +203,10 @@ class ComplaintConversation {
       isDeletedForEveryone: isDeletedForEveryone ?? this.isDeletedForEveryone,
       mediaType: mediaType ?? this.mediaType,
       videoUrls: videoUrls ?? this.videoUrls,
+      thumbUrl: thumbUrl ?? this.thumbUrl,
+      videoDurationSeconds: videoDurationSeconds ?? this.videoDurationSeconds,
+      videoWidth: videoWidth ?? this.videoWidth,
+      videoHeight: videoHeight ?? this.videoHeight,
     );
   }
 
@@ -232,6 +248,10 @@ class ComplaintConversation {
       'media_type': mediaType,
       'is_deleted_for_everyone': isDeletedForEveryone,
       'file_size_bytes': fileSizeBytes,
+      'thumb_url': thumbUrl,
+      'video_duration_seconds': videoDurationSeconds,
+      'video_width': videoWidth,
+      'video_height': videoHeight,
     };
   }
 
@@ -320,6 +340,10 @@ class ComplaintConversation {
       mediaType: resolvedType,
       isDeletedForEveryone: isDeletedEveryone,
       fileSizeBytes: map['file_size_bytes'] as int?,
+      thumbUrl: map['thumb_url'] as String?,
+      videoDurationSeconds: map['video_duration_seconds'] as int?,
+      videoWidth: map['video_width'] as int?,
+      videoHeight: map['video_height'] as int?,
     );
   }
 

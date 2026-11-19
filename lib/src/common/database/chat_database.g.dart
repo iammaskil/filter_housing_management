@@ -88,6 +88,18 @@ class $LocalChatMessagesTable extends LocalChatMessages
   late final GeneratedColumn<int> fileSizeBytes = GeneratedColumn<int>(
       'file_size_bytes', aliasedName, true,
       type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _thumbUrlMeta =
+      const VerificationMeta('thumbUrl');
+  @override
+  late final GeneratedColumn<String> thumbUrl = GeneratedColumn<String>(
+      'thumb_url', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _videoDurationSecondsMeta =
+      const VerificationMeta('videoDurationSeconds');
+  @override
+  late final GeneratedColumn<int> videoDurationSeconds = GeneratedColumn<int>(
+      'video_duration_seconds', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   static const VerificationMeta _uploadStatusMeta =
       const VerificationMeta('uploadStatus');
   @override
@@ -227,6 +239,8 @@ class $LocalChatMessagesTable extends LocalChatMessages
         localMediaPathsJson,
         durationSeconds,
         fileSizeBytes,
+        thumbUrl,
+        videoDurationSeconds,
         uploadStatus,
         retryAttempts,
         lastError,
@@ -324,6 +338,16 @@ class $LocalChatMessagesTable extends LocalChatMessages
           _fileSizeBytesMeta,
           fileSizeBytes.isAcceptableOrUnknown(
               data['file_size_bytes']!, _fileSizeBytesMeta));
+    }
+    if (data.containsKey('thumb_url')) {
+      context.handle(_thumbUrlMeta,
+          thumbUrl.isAcceptableOrUnknown(data['thumb_url']!, _thumbUrlMeta));
+    }
+    if (data.containsKey('video_duration_seconds')) {
+      context.handle(
+          _videoDurationSecondsMeta,
+          videoDurationSeconds.isAcceptableOrUnknown(
+              data['video_duration_seconds']!, _videoDurationSecondsMeta));
     }
     if (data.containsKey('upload_status')) {
       context.handle(
@@ -458,6 +482,10 @@ class $LocalChatMessagesTable extends LocalChatMessages
           .read(DriftSqlType.int, data['${effectivePrefix}duration_seconds']),
       fileSizeBytes: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}file_size_bytes']),
+      thumbUrl: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}thumb_url']),
+      videoDurationSeconds: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}video_duration_seconds']),
       uploadStatus: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}upload_status'])!,
       retryAttempts: attachedDatabase.typeMapping
@@ -517,6 +545,8 @@ class HousingLocalChatMessage extends DataClass
   final String? localMediaPathsJson;
   final int? durationSeconds;
   final int? fileSizeBytes;
+  final String? thumbUrl;
+  final int? videoDurationSeconds;
   final String uploadStatus;
   final int retryAttempts;
   final String? lastError;
@@ -547,6 +577,8 @@ class HousingLocalChatMessage extends DataClass
       this.localMediaPathsJson,
       this.durationSeconds,
       this.fileSizeBytes,
+      this.thumbUrl,
+      this.videoDurationSeconds,
       required this.uploadStatus,
       required this.retryAttempts,
       this.lastError,
@@ -590,6 +622,12 @@ class HousingLocalChatMessage extends DataClass
     }
     if (!nullToAbsent || fileSizeBytes != null) {
       map['file_size_bytes'] = Variable<int>(fileSizeBytes);
+    }
+    if (!nullToAbsent || thumbUrl != null) {
+      map['thumb_url'] = Variable<String>(thumbUrl);
+    }
+    if (!nullToAbsent || videoDurationSeconds != null) {
+      map['video_duration_seconds'] = Variable<int>(videoDurationSeconds);
     }
     map['upload_status'] = Variable<String>(uploadStatus);
     map['retry_attempts'] = Variable<int>(retryAttempts);
@@ -654,6 +692,12 @@ class HousingLocalChatMessage extends DataClass
       fileSizeBytes: fileSizeBytes == null && nullToAbsent
           ? const Value.absent()
           : Value(fileSizeBytes),
+      thumbUrl: thumbUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbUrl),
+      videoDurationSeconds: videoDurationSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(videoDurationSeconds),
       uploadStatus: Value(uploadStatus),
       retryAttempts: Value(retryAttempts),
       lastError: lastError == null && nullToAbsent
@@ -708,6 +752,9 @@ class HousingLocalChatMessage extends DataClass
           serializer.fromJson<String?>(json['localMediaPathsJson']),
       durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
       fileSizeBytes: serializer.fromJson<int?>(json['fileSizeBytes']),
+      thumbUrl: serializer.fromJson<String?>(json['thumbUrl']),
+      videoDurationSeconds:
+          serializer.fromJson<int?>(json['videoDurationSeconds']),
       uploadStatus: serializer.fromJson<String>(json['uploadStatus']),
       retryAttempts: serializer.fromJson<int>(json['retryAttempts']),
       lastError: serializer.fromJson<String?>(json['lastError']),
@@ -747,6 +794,8 @@ class HousingLocalChatMessage extends DataClass
       'localMediaPathsJson': serializer.toJson<String?>(localMediaPathsJson),
       'durationSeconds': serializer.toJson<int?>(durationSeconds),
       'fileSizeBytes': serializer.toJson<int?>(fileSizeBytes),
+      'thumbUrl': serializer.toJson<String?>(thumbUrl),
+      'videoDurationSeconds': serializer.toJson<int?>(videoDurationSeconds),
       'uploadStatus': serializer.toJson<String>(uploadStatus),
       'retryAttempts': serializer.toJson<int>(retryAttempts),
       'lastError': serializer.toJson<String?>(lastError),
@@ -781,6 +830,8 @@ class HousingLocalChatMessage extends DataClass
           Value<String?> localMediaPathsJson = const Value.absent(),
           Value<int?> durationSeconds = const Value.absent(),
           Value<int?> fileSizeBytes = const Value.absent(),
+          Value<String?> thumbUrl = const Value.absent(),
+          Value<int?> videoDurationSeconds = const Value.absent(),
           String? uploadStatus,
           int? retryAttempts,
           Value<String?> lastError = const Value.absent(),
@@ -818,6 +869,10 @@ class HousingLocalChatMessage extends DataClass
             : this.durationSeconds,
         fileSizeBytes:
             fileSizeBytes.present ? fileSizeBytes.value : this.fileSizeBytes,
+        thumbUrl: thumbUrl.present ? thumbUrl.value : this.thumbUrl,
+        videoDurationSeconds: videoDurationSeconds.present
+            ? videoDurationSeconds.value
+            : this.videoDurationSeconds,
         uploadStatus: uploadStatus ?? this.uploadStatus,
         retryAttempts: retryAttempts ?? this.retryAttempts,
         lastError: lastError.present ? lastError.value : this.lastError,
@@ -871,6 +926,10 @@ class HousingLocalChatMessage extends DataClass
       fileSizeBytes: data.fileSizeBytes.present
           ? data.fileSizeBytes.value
           : this.fileSizeBytes,
+      thumbUrl: data.thumbUrl.present ? data.thumbUrl.value : this.thumbUrl,
+      videoDurationSeconds: data.videoDurationSeconds.present
+          ? data.videoDurationSeconds.value
+          : this.videoDurationSeconds,
       uploadStatus: data.uploadStatus.present
           ? data.uploadStatus.value
           : this.uploadStatus,
@@ -931,6 +990,8 @@ class HousingLocalChatMessage extends DataClass
           ..write('localMediaPathsJson: $localMediaPathsJson, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('thumbUrl: $thumbUrl, ')
+          ..write('videoDurationSeconds: $videoDurationSeconds, ')
           ..write('uploadStatus: $uploadStatus, ')
           ..write('retryAttempts: $retryAttempts, ')
           ..write('lastError: $lastError, ')
@@ -966,6 +1027,8 @@ class HousingLocalChatMessage extends DataClass
         localMediaPathsJson,
         durationSeconds,
         fileSizeBytes,
+        thumbUrl,
+        videoDurationSeconds,
         uploadStatus,
         retryAttempts,
         lastError,
@@ -1000,6 +1063,8 @@ class HousingLocalChatMessage extends DataClass
           other.localMediaPathsJson == this.localMediaPathsJson &&
           other.durationSeconds == this.durationSeconds &&
           other.fileSizeBytes == this.fileSizeBytes &&
+          other.thumbUrl == this.thumbUrl &&
+          other.videoDurationSeconds == this.videoDurationSeconds &&
           other.uploadStatus == this.uploadStatus &&
           other.retryAttempts == this.retryAttempts &&
           other.lastError == this.lastError &&
@@ -1033,6 +1098,8 @@ class LocalChatMessagesCompanion
   final Value<String?> localMediaPathsJson;
   final Value<int?> durationSeconds;
   final Value<int?> fileSizeBytes;
+  final Value<String?> thumbUrl;
+  final Value<int?> videoDurationSeconds;
   final Value<String> uploadStatus;
   final Value<int> retryAttempts;
   final Value<String?> lastError;
@@ -1064,6 +1131,8 @@ class LocalChatMessagesCompanion
     this.localMediaPathsJson = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.fileSizeBytes = const Value.absent(),
+    this.thumbUrl = const Value.absent(),
+    this.videoDurationSeconds = const Value.absent(),
     this.uploadStatus = const Value.absent(),
     this.retryAttempts = const Value.absent(),
     this.lastError = const Value.absent(),
@@ -1096,6 +1165,8 @@ class LocalChatMessagesCompanion
     this.localMediaPathsJson = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.fileSizeBytes = const Value.absent(),
+    this.thumbUrl = const Value.absent(),
+    this.videoDurationSeconds = const Value.absent(),
     this.uploadStatus = const Value.absent(),
     this.retryAttempts = const Value.absent(),
     this.lastError = const Value.absent(),
@@ -1131,6 +1202,8 @@ class LocalChatMessagesCompanion
     Expression<String>? localMediaPathsJson,
     Expression<int>? durationSeconds,
     Expression<int>? fileSizeBytes,
+    Expression<String>? thumbUrl,
+    Expression<int>? videoDurationSeconds,
     Expression<String>? uploadStatus,
     Expression<int>? retryAttempts,
     Expression<String>? lastError,
@@ -1165,6 +1238,9 @@ class LocalChatMessagesCompanion
         'local_media_paths_json': localMediaPathsJson,
       if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (fileSizeBytes != null) 'file_size_bytes': fileSizeBytes,
+      if (thumbUrl != null) 'thumb_url': thumbUrl,
+      if (videoDurationSeconds != null)
+        'video_duration_seconds': videoDurationSeconds,
       if (uploadStatus != null) 'upload_status': uploadStatus,
       if (retryAttempts != null) 'retry_attempts': retryAttempts,
       if (lastError != null) 'last_error': lastError,
@@ -1202,6 +1278,8 @@ class LocalChatMessagesCompanion
       Value<String?>? localMediaPathsJson,
       Value<int?>? durationSeconds,
       Value<int?>? fileSizeBytes,
+      Value<String?>? thumbUrl,
+      Value<int?>? videoDurationSeconds,
       Value<String>? uploadStatus,
       Value<int>? retryAttempts,
       Value<String?>? lastError,
@@ -1233,6 +1311,8 @@ class LocalChatMessagesCompanion
       localMediaPathsJson: localMediaPathsJson ?? this.localMediaPathsJson,
       durationSeconds: durationSeconds ?? this.durationSeconds,
       fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+      thumbUrl: thumbUrl ?? this.thumbUrl,
+      videoDurationSeconds: videoDurationSeconds ?? this.videoDurationSeconds,
       uploadStatus: uploadStatus ?? this.uploadStatus,
       retryAttempts: retryAttempts ?? this.retryAttempts,
       lastError: lastError ?? this.lastError,
@@ -1295,6 +1375,12 @@ class LocalChatMessagesCompanion
     }
     if (fileSizeBytes.present) {
       map['file_size_bytes'] = Variable<int>(fileSizeBytes.value);
+    }
+    if (thumbUrl.present) {
+      map['thumb_url'] = Variable<String>(thumbUrl.value);
+    }
+    if (videoDurationSeconds.present) {
+      map['video_duration_seconds'] = Variable<int>(videoDurationSeconds.value);
     }
     if (uploadStatus.present) {
       map['upload_status'] = Variable<String>(uploadStatus.value);
@@ -1371,6 +1457,8 @@ class LocalChatMessagesCompanion
           ..write('localMediaPathsJson: $localMediaPathsJson, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('thumbUrl: $thumbUrl, ')
+          ..write('videoDurationSeconds: $videoDurationSeconds, ')
           ..write('uploadStatus: $uploadStatus, ')
           ..write('retryAttempts: $retryAttempts, ')
           ..write('lastError: $lastError, ')
@@ -2021,6 +2109,8 @@ typedef $$LocalChatMessagesTableCreateCompanionBuilder
   Value<String?> localMediaPathsJson,
   Value<int?> durationSeconds,
   Value<int?> fileSizeBytes,
+  Value<String?> thumbUrl,
+  Value<int?> videoDurationSeconds,
   Value<String> uploadStatus,
   Value<int> retryAttempts,
   Value<String?> lastError,
@@ -2054,6 +2144,8 @@ typedef $$LocalChatMessagesTableUpdateCompanionBuilder
   Value<String?> localMediaPathsJson,
   Value<int?> durationSeconds,
   Value<int?> fileSizeBytes,
+  Value<String?> thumbUrl,
+  Value<int?> videoDurationSeconds,
   Value<String> uploadStatus,
   Value<int> retryAttempts,
   Value<String?> lastError,
@@ -2121,6 +2213,13 @@ class $$LocalChatMessagesTableFilterComposer
 
   ColumnFilters<int> get fileSizeBytes => $composableBuilder(
       column: $table.fileSizeBytes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get thumbUrl => $composableBuilder(
+      column: $table.thumbUrl, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get videoDurationSeconds => $composableBuilder(
+      column: $table.videoDurationSeconds,
+      builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get uploadStatus => $composableBuilder(
       column: $table.uploadStatus, builder: (column) => ColumnFilters(column));
@@ -2232,6 +2331,13 @@ class $$LocalChatMessagesTableOrderingComposer
       column: $table.fileSizeBytes,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get thumbUrl => $composableBuilder(
+      column: $table.thumbUrl, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get videoDurationSeconds => $composableBuilder(
+      column: $table.videoDurationSeconds,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get uploadStatus => $composableBuilder(
       column: $table.uploadStatus,
       builder: (column) => ColumnOrderings(column));
@@ -2341,6 +2447,12 @@ class $$LocalChatMessagesTableAnnotationComposer
   GeneratedColumn<int> get fileSizeBytes => $composableBuilder(
       column: $table.fileSizeBytes, builder: (column) => column);
 
+  GeneratedColumn<String> get thumbUrl =>
+      $composableBuilder(column: $table.thumbUrl, builder: (column) => column);
+
+  GeneratedColumn<int> get videoDurationSeconds => $composableBuilder(
+      column: $table.videoDurationSeconds, builder: (column) => column);
+
   GeneratedColumn<String> get uploadStatus => $composableBuilder(
       column: $table.uploadStatus, builder: (column) => column);
 
@@ -2434,6 +2546,8 @@ class $$LocalChatMessagesTableTableManager extends RootTableManager<
             Value<String?> localMediaPathsJson = const Value.absent(),
             Value<int?> durationSeconds = const Value.absent(),
             Value<int?> fileSizeBytes = const Value.absent(),
+            Value<String?> thumbUrl = const Value.absent(),
+            Value<int?> videoDurationSeconds = const Value.absent(),
             Value<String> uploadStatus = const Value.absent(),
             Value<int> retryAttempts = const Value.absent(),
             Value<String?> lastError = const Value.absent(),
@@ -2466,6 +2580,8 @@ class $$LocalChatMessagesTableTableManager extends RootTableManager<
             localMediaPathsJson: localMediaPathsJson,
             durationSeconds: durationSeconds,
             fileSizeBytes: fileSizeBytes,
+            thumbUrl: thumbUrl,
+            videoDurationSeconds: videoDurationSeconds,
             uploadStatus: uploadStatus,
             retryAttempts: retryAttempts,
             lastError: lastError,
@@ -2498,6 +2614,8 @@ class $$LocalChatMessagesTableTableManager extends RootTableManager<
             Value<String?> localMediaPathsJson = const Value.absent(),
             Value<int?> durationSeconds = const Value.absent(),
             Value<int?> fileSizeBytes = const Value.absent(),
+            Value<String?> thumbUrl = const Value.absent(),
+            Value<int?> videoDurationSeconds = const Value.absent(),
             Value<String> uploadStatus = const Value.absent(),
             Value<int> retryAttempts = const Value.absent(),
             Value<String?> lastError = const Value.absent(),
@@ -2530,6 +2648,8 @@ class $$LocalChatMessagesTableTableManager extends RootTableManager<
             localMediaPathsJson: localMediaPathsJson,
             durationSeconds: durationSeconds,
             fileSizeBytes: fileSizeBytes,
+            thumbUrl: thumbUrl,
+            videoDurationSeconds: videoDurationSeconds,
             uploadStatus: uploadStatus,
             retryAttempts: retryAttempts,
             lastError: lastError,

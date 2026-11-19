@@ -37,8 +37,8 @@ class ComplaintController extends StateNotifier<ComplaintState> {
           ),
         );
 
-  Stream<QuerySnapshot> get getComplaints => _repository.getComplaints;
-  Stream<List<Complaint>> get cachedComplaints => _repository.cachedComplaints;
+  Stream<QuerySnapshot<Complaint>> get getComplaints =>
+      _repository.getComplaints;
   Stream<QuerySnapshot<ComplaintConversation>> getComplaintConversationById(
           String id,
           {int limit = 30}) =>

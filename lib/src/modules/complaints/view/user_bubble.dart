@@ -151,7 +151,7 @@ class UserBubble extends StatelessWidget {
               constraints:
                   BoxConstraints(maxWidth: maxBubbleWidth, minWidth: 0),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // ── Bubble (long-press for options) ──
@@ -223,6 +223,9 @@ class UserBubble extends StatelessWidget {
                                 resolveLocalFile: resolveLocalFile,
                                 loadingColor:
                                     Colors.white.withValues(alpha: 0.14),
+                                thumbUrl: conversation.thumbUrl,
+                                videoDurationSeconds:
+                                    conversation.videoDurationSeconds,
                               ),
 
                             // ── Voice Note ──
@@ -350,7 +353,7 @@ class UserBubble extends StatelessWidget {
                       !conversation.isFailed &&
                       conversation.recipientUids.length > 1)
                     Padding(
-                      padding: const EdgeInsets.only(top: 3),
+                      padding: const EdgeInsets.only(top: 4),
                       child: SizedBox(
                         width: double.infinity,
                         child: Align(
@@ -365,7 +368,7 @@ class UserBubble extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.subtitleRegular.copyWith(
                               fontSize: 9.rf,
-                              color: Colors.white.withValues(alpha: 0.72),
+                              color: AppColors.textMuted,
                             ),
                           ),
                         ),
