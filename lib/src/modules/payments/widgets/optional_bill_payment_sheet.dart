@@ -1,8 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
-import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/one_time_bill.dart';
-import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_receipt_sheet.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/payment_sheet.dart';
@@ -18,7 +14,7 @@ class OptionalBillPaymentSheet extends ConsumerStatefulWidget {
   final OneTimeBill bill;
   final int unitMultiplier;
 
-   const OptionalBillPaymentSheet({
+  const OptionalBillPaymentSheet({
     super.key,
     required this.bill,
     this.unitMultiplier = 1,
@@ -62,7 +58,8 @@ class _OptionalBillPaymentSheetState
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(24)),
                 ),
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
                 child: SingleChildScrollView(
@@ -79,10 +76,14 @@ class _OptionalBillPaymentSheetState
 
   Widget _buildCurrentStep(BuildContext context) {
     switch (_currentStep) {
-      case 0:  return _buildReviewStep(context);
-      case 1:  return _buildConfirmStep(context);
-      case 2:  return  PaymentProcessingStep();
-      default: return  SizedBox.shrink();
+      case 0:
+        return _buildReviewStep(context);
+      case 1:
+        return _buildConfirmStep(context);
+      case 2:
+        return PaymentProcessingStep();
+      default:
+        return SizedBox.shrink();
     }
   }
 
@@ -95,15 +96,16 @@ class _OptionalBillPaymentSheetState
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-         PaymentDragHandle(),
+        PaymentDragHandle(),
 
         // ── Header ───────────────────────────────────────────
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-             Text(
+            Text(
               'Review Payment',
-              style: AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, letterSpacing: -0.5),
+              style: AppTextStyles.titleRegular
+                  .copyWith(fontSize: 22.rf, letterSpacing: -0.5),
             ),
             GestureDetector(
               onTap: () => Navigator.pop(context),
@@ -115,7 +117,7 @@ class _OptionalBillPaymentSheetState
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.border),
                 ),
-                child:  Icon(
+                child: Icon(
                   Icons.close_rounded,
                   size: 18,
                   color: AppColors.textSecondary,
@@ -124,29 +126,34 @@ class _OptionalBillPaymentSheetState
             ),
           ],
         ),
-         SizedBox(height: 28),
+        SizedBox(height: 28),
 
         // ── Hero amount ──────────────────────────────────────
         Center(
           child: Column(
             children: [
-               Text(
+              Text(
                 'Total Amount',
-                style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 1),
+                style: AppTextStyles.subtitleRegular
+                    .copyWith(color: AppColors.textMuted, letterSpacing: 1),
               ),
-               SizedBox(height: 6),
+              SizedBox(height: 6),
               Text(
                 _currencyFormat.format(totalAmount),
-                style:  AppTextStyles.titleRegular.copyWith(fontSize: 22.rf, color: AppColors.teal, height: 1.0, letterSpacing: -1),
+                style: AppTextStyles.titleRegular.copyWith(
+                    fontSize: 22.rf,
+                    color: AppColors.teal,
+                    height: 1.0,
+                    letterSpacing: -1),
               ),
             ],
           ),
         ),
-         SizedBox(height: 24),
+        SizedBox(height: 24),
 
         // ── Bill detail card ─────────────────────────────────
         Container(
-          padding:  EdgeInsets.all(16),
+          padding: EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: AppColors.bgBase,
             borderRadius: BorderRadius.circular(14),
@@ -162,26 +169,27 @@ class _OptionalBillPaymentSheetState
                   color: AppColors.tealLight,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child:  Icon(
+                child: Icon(
                   Icons.receipt_long_rounded,
                   size: 20,
                   color: AppColors.teal,
                 ),
               ),
-               SizedBox(width: 14),
+              SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       widget.bill.title,
-                      style:  AppTextStyles.titleRegular,
+                      style: AppTextStyles.titleRegular,
                     ),
                     if (widget.bill.description != null) ...[
-                       SizedBox(height: 4),
+                      SizedBox(height: 4),
                       Text(
                         widget.bill.description!,
-                        style:  AppTextStyles.subtitleRegular.copyWith(height: 1.4),
+                        style:
+                            AppTextStyles.subtitleRegular.copyWith(height: 1.4),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -192,7 +200,7 @@ class _OptionalBillPaymentSheetState
             ],
           ),
         ),
-         SizedBox(height: 24),
+        SizedBox(height: 24),
 
         PaymentSheetButton(
           label: 'Continue to Pay',
@@ -213,20 +221,20 @@ class _OptionalBillPaymentSheetState
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-         PaymentDragHandle(),
+        PaymentDragHandle(),
 
         PaymentBackHeader(
           title: 'Confirm Payment',
           onBack: () => setState(() {
             _errorMessage = null;
-            _currentStep  = 0;
+            _currentStep = 0;
           }),
         ),
-         SizedBox(height: 20),
+        SizedBox(height: 20),
 
         // ── Receipt card ─────────────────────────────────────
         Container(
-          padding:  EdgeInsets.all(18),
+          padding: EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: AppColors.bgBase,
             borderRadius: BorderRadius.circular(14),
@@ -240,10 +248,10 @@ class _OptionalBillPaymentSheetState
                 icon: Icons.description_outlined,
               ),
               if (widget.unitMultiplier > 1) ...[
-                 Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(
-                      height: 1, thickness: 1, color: AppColors.border),
+                  child:
+                      Divider(height: 1, thickness: 1, color: AppColors.border),
                 ),
                 _InfoRow(
                   label: 'Active Unit Size',
@@ -251,7 +259,7 @@ class _OptionalBillPaymentSheetState
                   icon: Icons.group_outlined,
                 ),
               ],
-               Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child:
                     Divider(height: 1, thickness: 1, color: AppColors.border),
@@ -259,13 +267,14 @@ class _OptionalBillPaymentSheetState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                   Text(
+                  Text(
                     'Total Payment',
                     style: AppTextStyles.titleRegular.copyWith(fontSize: 15.rf),
                   ),
                   Text(
                     _currencyFormat.format(totalAmount),
-                    style:  AppTextStyles.titleRegular.copyWith(fontSize: 18.rf, color: AppColors.teal),
+                    style: AppTextStyles.titleRegular
+                        .copyWith(fontSize: 18.rf, color: AppColors.teal),
                   ),
                 ],
               ),
@@ -274,10 +283,10 @@ class _OptionalBillPaymentSheetState
         ),
 
         if (_errorMessage != null) ...[
-           SizedBox(height: 14),
+          SizedBox(height: 14),
           PaymentErrorBanner(message: _errorMessage!),
         ],
-         SizedBox(height: 24),
+        SizedBox(height: 24),
 
         PaymentSheetButton(
           label: 'Confirm & Pay Now',
@@ -295,7 +304,7 @@ class _OptionalBillPaymentSheetState
     required int totalAmount,
   }) async {
     setState(() {
-      _currentStep  = 2;
+      _currentStep = 2;
       _errorMessage = null;
     });
 
@@ -311,47 +320,22 @@ class _OptionalBillPaymentSheetState
       if (!mounted) return;
 
       if (success == true) {
-        if (widget.bill.isAccessCard) {
-          try {
-            final eId = ref.read(userProvider).user.value?.estateId;
-            if (eId != null) {
-              final db = FirebaseFirestore.instance;
-              final reqSnap = await db
-                  .collection(FP.cardRequests(eId))
-                  .where('bill_id', isEqualTo: widget.bill.billId)
-                  .get();
-              if (reqSnap.docs.isNotEmpty) {
-                await SafeFirestore.write(db, (tx) async {
-                  for (final doc in reqSnap.docs) {
-                    final data = doc.data();
-                    if (data['status'] == 'expired') continue;
-                    tx.update(doc.reference, {
-                      'status': 'paid',
-                      'payment_status': 'paid',
-                      'expires_at': null,
-                    });
-                  }
-                });
-              }
-            }
-          } catch (_) {}
-        }
-
-        final payRef     = controller.lastPaymentReference ?? 'REF_NOT_FOUND';
-        final paidAt     = controller.lastPaymentCompletedAt ?? DateTime.now();
-        final desc       = widget.bill.description != null && widget.bill.description!.isNotEmpty
+        final payRef = controller.lastPaymentReference ?? 'REF_NOT_FOUND';
+        final paidAt = controller.lastPaymentCompletedAt ?? DateTime.now();
+        final desc = widget.bill.description != null &&
+                widget.bill.description!.isNotEmpty
             ? '${widget.bill.title} — ${widget.bill.description}'
             : widget.bill.title;
         Navigator.pop(context); // close bill sheet
         PaymentReceiptSheet.show(
           context,
-          paymentType:       widget.bill.title,
-          amountPaid:        totalAmount,
-          reference:         payRef,
-          completedAt:       paidAt,
-          description:       desc,
+          paymentType: widget.bill.title,
+          amountPaid: totalAmount,
+          reference: payRef,
+          completedAt: paidAt,
+          description: desc,
           periodDescription: 'One-Time Bill',
-          billId:            widget.bill.billId,
+          billId: widget.bill.billId,
         );
       } else {
         setState(() {
@@ -364,7 +348,7 @@ class _OptionalBillPaymentSheetState
       if (mounted) {
         setState(() {
           _errorMessage = 'An error occurred: $e';
-          _currentStep  = 1;
+          _currentStep = 1;
         });
       }
     }
@@ -378,7 +362,7 @@ class _InfoRow extends StatelessWidget {
   final String value;
   final IconData icon;
 
-   const _InfoRow({
+  const _InfoRow({
     required this.label,
     required this.value,
     required this.icon,
@@ -397,17 +381,17 @@ class _InfoRow extends StatelessWidget {
           ),
           child: Icon(icon, size: 16, color: AppColors.teal),
         ),
-         SizedBox(width: 12),
+        SizedBox(width: 12),
         Expanded(
           child: Text(
             label,
-            style:  AppTextStyles.subtitleRegular,
+            style: AppTextStyles.subtitleRegular,
           ),
         ),
         Flexible(
           child: Text(
             value,
-            style:  AppTextStyles.titleRegular,
+            style: AppTextStyles.titleRegular,
             textAlign: TextAlign.end,
             overflow: TextOverflow.ellipsis,
           ),
