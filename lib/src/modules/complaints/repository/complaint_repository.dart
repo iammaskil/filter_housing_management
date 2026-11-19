@@ -21,6 +21,7 @@ import 'package:firebase_storage/firebase_storage.dart' as str;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:uuid/uuid.dart';
 
 final complaintRepositoryProvider = Provider(
   (ref) => ComplaintRepository(
@@ -92,6 +93,45 @@ class ComplaintRepository {
     }
   }
 
+  /// Atomically creates the complaint document AND its initial conversation message
+  /// in a single transaction so that one never exists without the other.
+  Future<Either<void, Failure>> createComplaintWithConversation({
+    required Complaint complaint,
+    required ComplaintConversation conversation,
+  }) async {
+    try {
+      final complaintRef =
+          _db.collection(FP.complaints(eid)).doc(complaint.complaintId);
+      final convoRef =
+          complaintRef.collection('conversations').doc(conversation.id);
+
+      final messageData = Map<String, dynamic>.from(conversation.toMap())
+        ..['read_by_uids'] =
+            conversation.uid.isEmpty ? <String>[] : [conversation.uid]
+        ..['recipient_uids'] = <String>[]
+        ..['is_read'] = false;
+
+      final complaintMap = complaint.toMap();
+      complaintMap['updated_at'] = FieldValue.serverTimestamp();
+      complaintMap['last_sender_id'] = conversation.uid;
+
+      await SafeFirestore.write(_db, (tx) async {
+        tx.set(complaintRef, complaintMap);
+        tx.set(convoRef, messageData);
+      });
+
+      return const Left(null);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
+    } on FirebaseException catch (e) {
+      return Right(
+        Failure(message: e.message ?? 'Failed to submit complaint'),
+      );
+    } catch (e) {
+      return Right(Failure(message: e.toString()));
+    }
+  }
+
   Future<Either<void, Failure>> updateComplaintDateTime(
       {required DateTime updatedAt, required String id}) async {
     try {
@@ -156,6 +196,23 @@ class ComplaintRepository {
               ]),
             },
             SetOptions(merge: true));
+
+        final msgId = const Uuid().v4();
+        final convoRef = _db
+            .collection(FP.complaints(eid))
+            .doc(complaintId)
+            .collection('conversations')
+            .doc(msgId);
+        tx.set(convoRef, {
+          'id': msgId,
+          'complaint_id': complaintId,
+          'created_at': Timestamp.now(),
+          'message':
+              'system: Resident successfully signed off this complaint as completed.',
+          'image_url': '',
+          'is_manger': false,
+          'uid': userId,
+        });
       });
 
       return const Left(null);

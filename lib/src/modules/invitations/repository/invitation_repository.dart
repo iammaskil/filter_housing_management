@@ -60,6 +60,42 @@ class InvitationRepository {
     }
   }
 
+  /// Atomically creates the invitation document and the access code document
+  /// in a single transaction so that an invitation is never created without an access code.
+  Future<Either<InviteCode, Failure>> createInviteWithCode({
+    required Invite invite,
+    required InviteCode inviteCodeTemplate,
+  }) async {
+    try {
+      final code = await _generateUnique6DigitCode();
+      final inviteCode = inviteCodeTemplate.copyWith(
+        code: code,
+        id: const Uuid().v4(),
+        inviteId: invite.inviteId,
+      );
+
+      final inviteRef =
+          _db.collection(FP.invitations(_eId)).doc(invite.inviteId);
+      final codeRef =
+          _db.collection(FP.inviteCodes(_eId)).doc(inviteCode.id);
+
+      await SafeFirestore.write(_db, (tx) async {
+        tx.set(inviteRef, invite.toMap());
+        tx.set(codeRef, inviteCode.toMap());
+      });
+
+      return Left(inviteCode);
+    } on NetworkException catch (e) {
+      return Right(Failure(message: e.message));
+    } on FirebaseException catch (e) {
+      return Right(
+        Failure(message: e.message ?? 'Failed to create invitation'),
+      );
+    } catch (e) {
+      return Right(Failure(message: e.toString()));
+    }
+  }
+
   Future<Either<void, Failure>> updateInvite(Invite multipleInvite) async {
     try {
       await SafeFirestore.updateDoc(
@@ -110,28 +146,28 @@ class InvitationRepository {
     } catch (_) {}
   }
 
-  Future<Either<String, Failure>> createInviteCode(
-      InviteCode inviteCode) async {
-    try {
-      final code = await _generateUnique6DigitCode();
-      final inviteCodeWithUnique =
-          inviteCode.copyWith(code: code, id: const Uuid().v4());
-      await SafeFirestore.setDoc(
-        _db,
-        _db.collection(FP.inviteCodes(_eId)).doc(inviteCodeWithUnique.id),
-        inviteCodeWithUnique.toMap(),
-      );
-      return Left(inviteCodeWithUnique.code);
-    } on NetworkException catch (e) {
-      return Right(Failure(message: e.message));
-    } on FirebaseException catch (e) {
-      return Right(
-        Failure(
-          message: e.message ?? 'Failed to generate invite code',
-        ),
-      );
-    }
-  }
+  // Future<Either<String, Failure>> createInviteCode(
+  //     InviteCode inviteCode) async {
+  //   try {
+  //     final code = await _generateUnique6DigitCode();
+  //     final inviteCodeWithUnique =
+  //         inviteCode.copyWith(code: code, id: const Uuid().v4());
+  //     await SafeFirestore.setDoc(
+  //       _db,
+  //       _db.collection(FP.inviteCodes(_eId)).doc(inviteCodeWithUnique.id),
+  //       inviteCodeWithUnique.toMap(),
+  //     );
+  //     return Left(inviteCodeWithUnique.code);
+  //   } on NetworkException catch (e) {
+  //     return Right(Failure(message: e.message));
+  //   } on FirebaseException catch (e) {
+  //     return Right(
+  //       Failure(
+  //         message: e.message ?? 'Failed to generate invite code',
+  //       ),
+  //     );
+  //   }
+  // }
 
   Future<String> _generateUnique6DigitCode() async {
     final collection =

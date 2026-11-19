@@ -41,22 +41,44 @@ class InvitationController extends StateNotifier<InvitationState> {
       invitationLoadingState: InvitationLoadingState.loading,
     );
     try {
-      final inviteWithId = invite.copyWith(inviteId: const Uuid().v4());
+      final user = _reader(userProvider).user.value;
+      if (user == null) throw Exception('User not logged in');
 
-      final result = await _repository.createMInvite(inviteWithId);
+      final inviteWithId = invite.copyWith(inviteId: const Uuid().v4());
+      final inviteCodeTemplate = InviteCode(
+        id: '',
+        count: invite.limitCount,
+        inviteId: inviteWithId.inviteId,
+        stillValid: true,
+        estateId: user.estateId,
+        residentId: user.uid,
+        code: '',
+      );
+
+      final result = await _repository.createInviteWithCode(
+        invite: inviteWithId,
+        inviteCodeTemplate: inviteCodeTemplate,
+      );
+
       state = InvitationState(
         invitation: result.fold(
-          (data) {
-            _createCode(inviteWithId, context, ref);
-
-            return AsyncData(invite);
+          (createdCode) {
+            showPinBottomSheet(
+              invite: inviteWithId,
+              inviteCode: createdCode,
+              ref: ref,
+              context: context,
+              userData: user,
+              onDismiss: () => context.pop(),
+            );
+            return AsyncData(inviteWithId);
           },
           (r) => AsyncError(
             r.message,
             StackTrace.current,
           ),
         ),
-        invitationLoadingState: InvitationLoadingState.loading,
+        invitationLoadingState: InvitationLoadingState.idle,
       );
     } catch (e) {
       state = InvitationState(
@@ -103,43 +125,7 @@ class InvitationController extends StateNotifier<InvitationState> {
     }
   }
 
-  Future<void> _createCode(
-      Invite invite, BuildContext context, WidgetRef ref) async {
-    try {
-      final inviteCode = InviteCode(
-        id: '',
-        count: invite.limitCount,
-        inviteId: invite.inviteId,
-        stillValid: true,
-        estateId: _reader(userProvider).user.value!.estateId,
-        residentId: _reader(userProvider).user.value!.uid,
-        code: '',
-      );
-      final result = await _repository.createInviteCode(inviteCode);
-      state = InvitationState(
-        invitation: result.fold(
-          (l) {
-            showPinBottomSheet(
-                invite: invite,
-                inviteCode: inviteCode.copyWith(code: l),
-                ref: ref,
-                context: context,
-                userData: _reader(userProvider).user.value!,
-                onDismiss: () => context.pop());
 
-            return AsyncData(invite);
-          },
-          (r) => AsyncError(r.message, StackTrace.current),
-        ),
-        invitationLoadingState: InvitationLoadingState.idle,
-      );
-    } catch (e) {
-      state = InvitationState(
-        invitation: AsyncError(e, StackTrace.current),
-        invitationLoadingState: InvitationLoadingState.idle,
-      );
-    }
-  }
 
   Future<void> updateAllowExitScan(String inviteId, bool allow) async {
     await _repository.updateAllowExitScan(inviteId, allow);

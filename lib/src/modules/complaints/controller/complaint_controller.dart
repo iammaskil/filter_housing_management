@@ -11,6 +11,7 @@ import 'package:filter_housing_management_app/src/common/model/notifications_mod
 import 'package:filter_housing_management_app/src/common/model/token_model.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/repository/complaint_repository.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
+import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,40 +58,40 @@ class ComplaintController extends StateNotifier<ComplaintState> {
       loadingState: ComplaintLoadingState.loading,
     );
 
-    final result = await _repository.createComplaint(complaint);
-
-    final conversationResult =
-        await _repository.createComplaintConversation(convesation);
+    final result = await _repository.createComplaintWithConversation(
+      complaint: complaint,
+      conversation: convesation,
+    );
 
     // Send push notification when complaint is created
-    final notificationModel = NotificationModel(
-        usersViewed: [],
-        estateId: complaint.estateId,
-        targetUid: [complaint.estateId],
-        id: const Uuid().v4(),
-        title: 'New Complaint',
-        details: complaint.subjectOfMatter,
-        notificationType: NotificationType.complaint.name,
-        createdDate: DateTime.now());
+    if (result.isLeft()) {
+      final notificationModel = NotificationModel(
+          usersViewed: [],
+          estateId: complaint.estateId,
+          targetUid: [complaint.estateId],
+          id: const Uuid().v4(),
+          title: 'New Complaint',
+          details: complaint.subjectOfMatter,
+          notificationType: NotificationType.complaint.name,
+          createdDate: DateTime.now());
 
-    await sendNotification(model: notificationModel);
-    await sendPushNotification(notificationModel);
+      await sendNotification(model: notificationModel);
+      await sendPushNotification(notificationModel);
+    }
 
     state = ComplaintState(
       complaint: result.fold(
         (_) {
-          conversationResult.fold((success) {
-            if (state.file != null) {
-              uploadImage(
-                file: state.file!,
-                isChatPage: false,
-                conversation: convesation,
-                context: context,
-              );
-            } else {
-              context.pop();
-            }
-          }, (failure) => null);
+          if (state.file != null) {
+            uploadImage(
+              file: state.file!,
+              isChatPage: false,
+              conversation: convesation,
+              context: context,
+            );
+          } else {
+            context.pop();
+          }
 
           return AsyncData(complaint);
         },
@@ -338,18 +339,6 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     );
     try {
       await _repository.signOffComplaint(complaintId, userId);
-      try {
-        await _repository.createComplaintConversation(ComplaintConversation(
-          id: const Uuid().v4(),
-          complaintId: complaintId,
-          createdAt: DateTime.now(),
-          message:
-              'system: Resident successfully signed off this complaint as completed.',
-          imageUrl: '',
-          isManger: false,
-          uid: userId,
-        ));
-      } catch (_) {}
 
       // Notify Managers and assigned Technician about Resident Sign-off
       try {
@@ -539,30 +528,26 @@ class ComplaintController extends StateNotifier<ComplaintState> {
 
         if (diff >= autoCloseHours) {
           final complaintId = doc.id;
-
-          await FirebaseFirestore.instance
+          final db = FirebaseFirestore.instance;
+          final complaintRef = db
               .collection('estates')
               .doc(estateId)
               .collection('complaints')
-              .doc(complaintId)
-              .update({'status': 'Closed'});
-
+              .doc(complaintId);
           final msgId = const Uuid().v4();
-          await FirebaseFirestore.instance
-              .collection('estates')
-              .doc(estateId)
-              .collection('complaints')
-              .doc(complaintId)
-              .collection('conversations')
-              .doc(msgId)
-              .set({
-            'id': msgId,
-            'complaint_id': complaintId,
-            'created_at': Timestamp.now(),
-            'message': 'system:closed_inactivity',
-            'image_url': '',
-            'is_manger': true,
-            'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
+          final convoRef = complaintRef.collection('conversations').doc(msgId);
+
+          await SafeFirestore.write(db, (tx) async {
+            tx.update(complaintRef, {'status': 'Closed'});
+            tx.set(convoRef, {
+              'id': msgId,
+              'complaint_id': complaintId,
+              'created_at': Timestamp.now(),
+              'message': 'Ticket closed due to inactivity',
+              'image_url': '',
+              'is_manger': true,
+              'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
+            });
           });
         }
       }

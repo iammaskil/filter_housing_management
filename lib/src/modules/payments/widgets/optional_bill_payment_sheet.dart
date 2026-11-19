@@ -323,6 +323,8 @@ class _OptionalBillPaymentSheetState
               if (reqSnap.docs.isNotEmpty) {
                 await SafeFirestore.write(db, (tx) async {
                   for (final doc in reqSnap.docs) {
+                    final data = doc.data();
+                    if (data['status'] == 'expired') continue;
                     tx.update(doc.reference, {
                       'status': 'paid',
                       'payment_status': 'paid',
