@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/common/services/chat_media_sto
 import 'package:filter_housing_management_app/src/common/widgets/rich_chat_text.dart';
 import 'package:filter_housing_management_app/src/common/widgets/voice_note_player.dart';
 import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
+import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/chat_link_preview.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:flutter/material.dart';
@@ -54,18 +55,46 @@ class ManagerBubble extends StatelessWidget {
       }
     }).toList();
 
+    final remoteUrls = <String>{
+      ...conversation.imageUrls,
+      if (conversation.imageUrl.isNotEmpty) conversation.imageUrl,
+      ...conversation.videoUrls,
+    }.toList();
     final List<String> validImages;
-    if (localValid.isNotEmpty && !conversation.isVoiceNote) {
-      validImages = localValid;
+    if (conversation.isVoiceNote) {
+      validImages = const <String>[];
+    } else if (remoteUrls.isNotEmpty) {
+      validImages = remoteUrls;
     } else {
-      final allUrls = <String>{};
-      allUrls.addAll(conversation.imageUrls);
-      allUrls.addAll(conversation.videoUrls);
-      if (allUrls.isEmpty && conversation.imageUrl.isNotEmpty) {
-        allUrls.add(conversation.imageUrl);
-      }
-      validImages = allUrls.toList();
+      validImages = localValid;
     }
+    final LocalGalleryFileLoader? loadLocalFile = remoteUrls.isEmpty
+        ? null
+        : (index, onProgress, onWaiting) {
+            final url = remoteUrls[index];
+            return ChatMediaStorageService.instance.ensureAttachmentDownloaded(
+              url: url,
+              type: ChatMediaStorageService.isVideoPath(url)
+                  ? ChatMediaType.video
+                  : ChatMediaType.image,
+              messageId: conversation.id,
+              index: index,
+              onProgress: onProgress,
+            );
+          };
+    final LocalGalleryFileResolver? resolveLocalFile = remoteUrls.isEmpty
+        ? null
+        : (index) {
+            final url = remoteUrls[index];
+            return ChatMediaStorageService.instance.findExistingAttachment(
+              url: url,
+              type: ChatMediaStorageService.isVideoPath(url)
+                  ? ChatMediaType.video
+                  : ChatMediaType.image,
+              messageId: conversation.id,
+              index: index,
+            );
+          };
 
     final hasImages = validImages.isNotEmpty;
     final hasVoiceNote = (conversation.voiceNoteUrl != null &&
@@ -77,6 +106,18 @@ class ManagerBubble extends StatelessWidget {
     final showImage = hasImages;
     final hasMessage = conversation.message.isNotEmpty;
     final hasReply = conversation.repliedToMsgId != null;
+    final isOutgoing = conversation.uid == manager.uid;
+    final readers = conversation.readByUids
+        .where((uid) =>
+            uid != conversation.uid && conversation.recipientUids.contains(uid))
+        .toSet();
+    final readerNames = readers.map((uid) {
+      if (uid == complaint.userId) return 'Resident';
+      if (uid == complaint.assignedTechnicianId) {
+        return complaint.assignedTechnicianName ?? 'Technician';
+      }
+      return 'Manager';
+    }).toList();
 
     // Dynamic cluster corners — left side adapts, right always round
     final topLeft = isFirstInGroup ? 18.0 : 4.0;
@@ -184,9 +225,10 @@ class ManagerBubble extends StatelessWidget {
                                             conversation.fileSizeBytes!)),
                                 onDownload: onDownload,
                                 onCancelDownload: onCancelDownload,
-                                isDownloaded: localValid.isNotEmpty ||
-                                    validImages
-                                        .any((u) => !u.startsWith('http')),
+                                isDownloaded: remoteUrls.isNotEmpty &&
+                                    localValid.length == remoteUrls.length,
+                                loadLocalFile: loadLocalFile,
+                                resolveLocalFile: resolveLocalFile,
                                 loadingColor: const Color(0xFFDDE1E9),
                               ),
 
@@ -263,6 +305,7 @@ class ManagerBubble extends StatelessWidget {
                       ),
                     ),
                   ),
+                 
                 ],
               ),
             ),

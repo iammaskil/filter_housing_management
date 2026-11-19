@@ -21,7 +21,10 @@ import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 /// and grace period from the plan instead of the legacy EstatePaymentConfig.
 final myHousingPlanProvider = StreamProvider<HousingPlan?>((ref) {
   final user = ref.watch(userProvider).user.value;
-  final planId = user?.housingPlanId;
+  final planOwner = user?.principalResidentId == null
+      ? user
+      : ref.watch(principalUserProvider).valueOrNull;
+  final planId = planOwner?.housingPlanId;
   final estateId = user?.estateId;
 
   if (planId == null || estateId == null) return Stream.value(null);
@@ -426,11 +429,18 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
       );
     }
 
+    final principalUserAsync = ref.watch(principalUserProvider);
+    if (principalUserAsync.isLoading) return null;
+    if (principalUserAsync.hasError) return null;
+    final principalUser = principalUserAsync.valueOrNull;
+    if (principalUser == null) return PaymentStatusType.restricted;
+
     final rentConfigAsync = ref.watch(principalRentConfigProvider);
     final billsAsync = ref.watch(myBillsProvider);
     final duesStatus = principalStatus.when(
       data: (status) {
-        final hasNoPlan = (user.housingPlanId == null || user.housingPlanId!.trim().isEmpty);
+        final hasNoPlan = principalUser.housingPlanId == null ||
+            principalUser.housingPlanId!.trim().isEmpty;
         if (hasNoPlan || status?.status == PaymentStatusType.suspended) {
           return PaymentStatusType.suspended;
         }
@@ -446,10 +456,6 @@ final paymentStatusTypeProvider = Provider<PaymentStatusType?>((ref) {
 
         final now = DateTime.now();
         if (status.nextDueDate != null && now.isAfter(status.nextDueDate!)) {
-          // Members inherit principal's status — use principal's plan for grace period.
-          // principalPaymentStatusProvider already streams the principal's doc;
-          // we use the same myHousingPlanProvider (which resolves to the current
-          // user's plan — members should share the same plan as their principal).
           final plan = ref.watch(myHousingPlanProvider).asData?.value;
           final graceDays = status.gracePeriodDays > 0
               ? status.gracePeriodDays

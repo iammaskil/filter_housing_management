@@ -63,7 +63,8 @@ class AppDrawer extends ConsumerWidget {
     final isAccessCardsFeatureOn = estateFeatures?.accessCards ?? true;
     final accessCardsEnabled = isAccessCardsFeatureOn && !accessCardsLocked;
 
-    final drawerWidth = (MediaQuery.sizeOf(context).width * 0.82).clamp(280.0, 350.0);
+    final drawerWidth =
+        (MediaQuery.sizeOf(context).width * 0.82).clamp(280.0, 350.0);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 10, 0, 10),
@@ -154,7 +155,9 @@ class AppDrawer extends ConsumerWidget {
                                 children: [
                                   Text(
                                     user.name,
-                                    style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFF1A2B3C), letterSpacing: -0.2),
+                                    style: AppTextStyles.titleRegular.copyWith(
+                                        color: const Color(0xFF1A2B3C),
+                                        letterSpacing: -0.2),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -176,14 +179,19 @@ class AppDrawer extends ConsumerWidget {
                                         ),
                                         child: Text(
                                           isMember ? 'Member' : 'Resident',
-                                          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.primary),
+                                          style: AppTextStyles.subtitleRegular
+                                              .copyWith(
+                                                  color: AppColors.primary),
                                         ),
                                       ),
                                       const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(
                                           user.address,
-                                          style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF8A9BB0)),
+                                          style: AppTextStyles.subtitleRegular
+                                              .copyWith(
+                                                  color:
+                                                      const Color(0xFF8A9BB0)),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -299,7 +307,9 @@ class AppDrawer extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   'Payments are managed directly by your estate office.',
-                                  style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF5A6B7D), height: 1.35),
+                                  style: AppTextStyles.subtitleRegular.copyWith(
+                                      color: const Color(0xFF5A6B7D),
+                                      height: 1.35),
                                 ),
                               ),
                             ],
@@ -325,7 +335,8 @@ class AppDrawer extends ConsumerWidget {
                       Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          onTap: () => _showSignOutDialog(context, authNotifier),
+                          onTap: () =>
+                              _showSignOutDialog(context, authNotifier),
                           borderRadius: BorderRadius.circular(14),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -352,7 +363,8 @@ class AppDrawer extends ConsumerWidget {
                                 const SizedBox(width: 10),
                                 Text(
                                   'Log out',
-                                  style: AppTextStyles.titleRegular.copyWith(color: AppColors.error),
+                                  style: AppTextStyles.titleRegular
+                                      .copyWith(color: AppColors.error),
                                 ),
                               ],
                             ),
@@ -362,7 +374,8 @@ class AppDrawer extends ConsumerWidget {
                       const SizedBox(height: 8),
                       Text(
                         'Filter Housing',
-                        style: AppTextStyles.subtitleRegular.copyWith(color: const Color(0xFF8A9BB0), letterSpacing: 0.3),
+                        style: AppTextStyles.subtitleRegular.copyWith(
+                            color: const Color(0xFF8A9BB0), letterSpacing: 0.3),
                       ),
                     ],
                   ),
@@ -388,8 +401,6 @@ class AppDrawer extends ConsumerWidget {
         onConfirm: () async {
           Navigator.pop(context);
           await authNotifier.signOut();
-          if (!context.mounted) return;
-          context.go(AppRoutes.login);
         },
       ),
     );
@@ -411,7 +422,8 @@ class AppDrawer extends ConsumerWidget {
           const SizedBox(width: 7),
           Text(
             title.toUpperCase(),
-            style: AppTextStyles.subtitleRegular.copyWith(color: _kSectionLabel, letterSpacing: 0.8),
+            style: AppTextStyles.subtitleRegular
+                .copyWith(color: _kSectionLabel, letterSpacing: 0.8),
           ),
         ],
       ),
@@ -543,9 +555,10 @@ class _SidebarItem extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: AppTextStyles.titleRegular.copyWith(color: isEnabled
-                                ? const Color(0xFF1A2B3C)
-                                : const Color(0xFFB0BEC5)),
+                          style: AppTextStyles.titleRegular.copyWith(
+                              color: isEnabled
+                                  ? const Color(0xFF1A2B3C)
+                                  : const Color(0xFFB0BEC5)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -553,9 +566,10 @@ class _SidebarItem extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             subtitle!,
-                            style: AppTextStyles.subtitleRegular.copyWith(color: isEnabled
-                                  ? const Color(0xFF8A9BB0)
-                                  : const Color(0xFFCFD8DC)),
+                            style: AppTextStyles.subtitleRegular.copyWith(
+                                color: isEnabled
+                                    ? const Color(0xFF8A9BB0)
+                                    : const Color(0xFFCFD8DC)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),

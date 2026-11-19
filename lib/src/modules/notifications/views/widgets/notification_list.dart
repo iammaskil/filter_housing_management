@@ -149,7 +149,8 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                         Expanded(
                           child: Text(
                             notification.title,
-                            style: AppTextStyles.titleRegular.copyWith(height: 1.3),
+                            style: AppTextStyles.titleRegular
+                                .copyWith(height: 1.3),
                           ),
                         ),
                       ],
@@ -172,7 +173,7 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                           children: [
                             Text(
                               notification.details,
-                              maxLines: (isNotice && isExpanded) ? null : 2,
+                              maxLines: (isNotice && isExpanded) ? null : 6,
                               overflow: (isNotice && isExpanded)
                                   ? TextOverflow.visible
                                   : TextOverflow.ellipsis,
@@ -189,7 +190,8 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                                     } else {
                                       _expandedNoticeIds.add(notification.id);
                                       if (!userHasViewed) {
-                                        notificationNotifier.addToUserViewedList(
+                                        notificationNotifier
+                                            .addToUserViewedList(
                                           notificationId: notification.id,
                                           estateId: notification.estateId,
                                           source: notification.source,
@@ -202,8 +204,10 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                                   alignment: Alignment.centerRight,
                                   child: Text(
                                     isExpanded ? 'See less' : 'See more',
-                                    style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.primary
-                                          .withValues(alpha: 0.7)),
+                                    style: AppTextStyles.subtitleRegular
+                                        .copyWith(
+                                            color: AppColors.primary
+                                                .withValues(alpha: 0.7)),
                                   ),
                                 ),
                               ),
@@ -218,7 +222,9 @@ class _NotificationListState extends ConsumerState<NotificationList> {
                       children: [
                         Text(
                           notification.createdDate.getTimeInAmAndPm(),
-                          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted.withValues(alpha: 0.7), letterSpacing: 0.1),
+                          style: AppTextStyles.subtitleRegular.copyWith(
+                              color: AppColors.textMuted.withValues(alpha: 0.7),
+                              letterSpacing: 0.1),
                         ),
                       ],
                     ),
@@ -285,7 +291,9 @@ class _NotificationListState extends ConsumerState<NotificationList> {
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: userHasViewed ? AppColors.surface : AppColors.primary.withValues(alpha: 0.05),
+        color: userHasViewed
+            ? AppColors.surface
+            : AppColors.primary.withValues(alpha: 0.05),
         borderRadius: borderRadius,
         border: border,
       ),

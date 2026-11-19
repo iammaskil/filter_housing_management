@@ -21,6 +21,8 @@ class StackedImageGrid extends StatelessWidget {
   final String? mediaSizeText;
   final VoidCallback? onDownload;
   final VoidCallback? onCancelDownload;
+  final LocalGalleryFileLoader? loadLocalFile;
+  final LocalGalleryFileResolver? resolveLocalFile;
   final bool isDownloaded;
   final Color loadingColor;
   final double? width;
@@ -41,6 +43,8 @@ class StackedImageGrid extends StatelessWidget {
     this.mediaSizeText,
     this.onDownload,
     this.onCancelDownload,
+    this.loadLocalFile,
+    this.resolveLocalFile,
     this.isDownloaded = true,
     this.loadingColor = const Color(0xFFDDE1E9),
     this.width,
@@ -59,16 +63,15 @@ class StackedImageGrid extends StatelessWidget {
 
   void _openGallery(BuildContext context, int index) {
     if (isUploading || isDownloading || imageUrls.isEmpty) return;
-    if (!isDownloaded && onDownload != null) {
-      onDownload!();
-      return;
-    }
     FullScreenPhotoViewer.openGallery(
       context,
       imageUrls: imageUrls,
       initialIndex: index,
       description: description,
       timestamp: timestamp,
+      localFilesOnly: true,
+      loadLocalFile: loadLocalFile,
+      resolveLocalFile: resolveLocalFile,
     );
   }
 
@@ -183,23 +186,23 @@ class StackedImageGrid extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.65),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              mediaSizeText?.isNotEmpty == true
-                  ? mediaSizeText!
-                  : 'Size unavailable',
-              style: AppTextStyles.titleRegular.copyWith(
-                color: Colors.white,
-                fontSize: 11,
+          if (mediaSizeText?.isNotEmpty == true) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                mediaSizeText!,
+                style: AppTextStyles.titleRegular.copyWith(
+                  color: Colors.white,
+                  fontSize: 11,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -510,13 +513,12 @@ class _VideoThumbnailTileState extends State<_VideoThumbnailTile> {
     final path = widget.videoPath;
     final uri = Uri.tryParse(path);
     final isRemote = uri?.scheme == 'http' || uri?.scheme == 'https';
+    if (isRemote) return;
     final isFileUri = uri?.scheme == 'file';
     final localPath = isFileUri ? uri!.toFilePath() : path;
-    if (!isRemote && !File(localPath).existsSync()) return;
+    if (!File(localPath).existsSync()) return;
     try {
-      final controller = isRemote
-          ? VideoPlayerController.networkUrl(uri!)
-          : VideoPlayerController.file(File(localPath));
+      final controller = VideoPlayerController.file(File(localPath));
       _controller = controller;
       controller.initialize().then((_) {
         if (mounted && identical(_controller, controller)) {

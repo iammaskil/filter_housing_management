@@ -228,9 +228,11 @@ class AuthRepository {
     final estateId = prefs.getString('estate_id');
     final userId = prefs.getString('user_id');
     if (estateId != null && userId != null) {
-      try {
-        await _db.collection(FP.tokens(estateId)).doc(userId).delete();
-      } catch (_) {}
+      await _db
+          .collection(FP.tokens(estateId))
+          .doc(userId)
+          .delete()
+          .timeout(const Duration(seconds: 4));
     }
 
     if (userId != null) {
@@ -257,44 +259,43 @@ class AuthRepository {
   /// }
 
   Future<void> signOut({bool clearServerActiveDevice = true}) async {
-    try {
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('user_id') ?? _auth.currentUser?.uid;
-      if (userId != null && clearServerActiveDevice) {
-        try {
-          final deviceService = DeviceSessionService();
-          final localDeviceId = await deviceService.getDeviceId();
-          final userDoc = await _db.collection('users').doc(userId).get();
-          final serverActiveDeviceId =
-              userDoc.data()?['active_device_id'] as String?;
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('user_id') ?? _auth.currentUser?.uid;
+    if (userId != null && clearServerActiveDevice) {
+      final deviceService = DeviceSessionService();
+      final localDeviceId = await deviceService.getDeviceId();
+      final userDoc = await _db
+          .collection('users')
+          .doc(userId)
+          .get()
+          .timeout(const Duration(seconds: 4));
+      final serverActiveDeviceId =
+          userDoc.data()?['active_device_id'] as String?;
 
-          // ONLY clear in Firestore if this device is the one currently recorded as active!
-          if (serverActiveDeviceId != null &&
-              serverActiveDeviceId == localDeviceId) {
-            await SafeFirestore.updateDoc(
-              _db,
-              _db.collection('users').doc(userId),
-              {
-                'active_device_id': null,
-                'active_device_name': null,
-              },
-              timeout: const Duration(seconds: 5),
-            );
-            debugPrint('✅ Cleared active device in Firestore for user $userId');
-          } else {
-            debugPrint(
-                'ℹ️ Skipped clearing active device: local ($localDeviceId) != server ($serverActiveDeviceId)');
-          }
-        } catch (e) {
-          debugPrint('Error clearing active device in Firestore users: $e');
-        }
+      if (serverActiveDeviceId != null &&
+          serverActiveDeviceId == localDeviceId) {
+        await SafeFirestore.updateDoc(
+          _db,
+          _db.collection('users').doc(userId),
+          {
+            'active_device_id': null,
+            'active_device_name': null,
+          },
+          timeout: const Duration(seconds: 5),
+        );
+        debugPrint('Cleared active device in Firestore for user $userId');
+      } else {
+        debugPrint(
+            'Skipped clearing active device: local ($localDeviceId) != server ($serverActiveDeviceId)');
       }
-      OneSignal.logout();
-    } catch (e) {
-      debugPrint('Error during auth repository sign out: $e');
     }
 
     await removeToken();
-    return _auth.signOut();
+    await _auth.signOut();
+    try {
+      OneSignal.logout();
+    } catch (error) {
+      debugPrint('Unable to log out of OneSignal: $error');
+    }
   }
 }

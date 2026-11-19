@@ -177,6 +177,73 @@ class ChatMediaStorageService {
     return null;
   }
 
+  Future<File?> findExistingAttachment({
+    required String url,
+    required ChatMediaType type,
+    String? localPath,
+    String messageId = '',
+    int index = 0,
+  }) async {
+    await getBaseDirectory();
+    if (isLocalFileAvailable(localPath)) return File(localPath!);
+    if (!url.startsWith('http') && isLocalFileAvailable(url)) {
+      return File(url);
+    }
+
+    if (messageId.isNotEmpty) {
+      final file = findExistingMediaForMessage(
+        messageId: messageId,
+        type: type,
+        index: index,
+        extension: getExtension(url),
+      );
+      if (file != null) return file;
+    }
+
+    final uri = Uri.tryParse(url);
+    if (uri != null && uri.pathSegments.isNotEmpty) {
+      return getLocalMediaFile(
+        type,
+        Uri.decodeComponent(uri.pathSegments.last),
+      );
+    }
+    return null;
+  }
+
+  Future<File?> ensureAttachmentDownloaded({
+    required String url,
+    required ChatMediaType type,
+    String? localPath,
+    String messageId = '',
+    int index = 0,
+    void Function(double progress, int downloadedBytes, int totalBytes)?
+        onProgress,
+  }) async {
+    final existing = await findExistingAttachment(
+      url: url,
+      type: type,
+      localPath: localPath,
+      messageId: messageId,
+      index: index,
+    );
+    if (existing != null || url.isEmpty) return existing;
+    if (!url.startsWith('http://') && !url.startsWith('https://')) return null;
+
+    final uri = Uri.tryParse(url);
+    final filename = messageId.isNotEmpty
+        ? '${type == ChatMediaType.video ? 'VID' : 'IMG'}_${messageId}_'
+            '$index${getExtension(url)}'
+        : (uri != null && uri.pathSegments.isNotEmpty
+            ? Uri.decodeComponent(uri.pathSegments.last)
+            : 'attachment${getExtension(url)}');
+    return downloadMedia(
+      remoteUrl: url,
+      type: type,
+      filename: filename,
+      onProgress: onProgress,
+    );
+  }
+
   /// Checks if a media file exists on disk for a given message, inspecting
   /// both Sent/ and main (received) directories.
   File? findExistingMediaForMessage({
@@ -210,7 +277,7 @@ class ChatMediaStorageService {
       final ext = extension ?? defExt;
       final candidates = [
         '${prefix}_${messageId}_$index$ext',
-        '${prefix}_${messageId}$ext',
+        '${prefix}_$messageId$ext',
         if (type == ChatMediaType.voiceNote) '${prefix}_$messageId.aac',
       ];
 

@@ -5,7 +5,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/services/device_session_service.dart';
 import 'package:filter_housing_management_app/src/modules/splash/resolve_app_destination.dart';
-import 'package:filter_housing_management_app/src/modules/terms/repository/terms_repository.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -16,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'package:internet_connection_checker/internet_connection_checker.dart';
 import '../../../routes/app_routes.dart';
 // import '../../../utils/app_snackbar.dart';
 import '../repository/auth_repository.dart';
@@ -110,9 +110,8 @@ class AuthController extends StateNotifier<AuthState> {
                     .get()
                     .timeout(const Duration(seconds: 5));
                 for (var doc in staleChallenges.docs) {
-                  await doc.reference
-                      .update({'status': 'cancelled'})
-                      .timeout(const Duration(seconds: 4));
+                  await doc.reference.update({'status': 'cancelled'}).timeout(
+                      const Duration(seconds: 4));
                 }
               } catch (_) {}
 
@@ -216,7 +215,7 @@ class AuthController extends StateNotifier<AuthState> {
           try {
             _ref.read(deviceSessionMonitorProvider).startMonitoring(
                   uid: residentResult.user.uid,
-                  onSessionRevoked: () => signOut(),
+                  onSessionRevoked: () => signOut(force: true),
                 );
           } catch (_) {}
 
@@ -280,24 +279,31 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> signOut() async {
+  Future<void> signOut({bool force = false}) async {
     final context = rootNavigatorKey.currentContext;
     if (context != null && context.mounted) {
       LoadingWidget.show(context, message: 'Signing out');
     }
 
+    var signedOut = false;
     try {
+      if (!force && !await InternetConnectionChecker().hasConnection) {
+        if (context != null && context.mounted) {
+          showErrorSnack(
+            context: context,
+            errorMessage:
+                'No internet connection. Please check your network and try again.',
+          );
+        }
+        return;
+      }
+
       final currentUser = _ref.read(userProvider).user.value;
       if (currentUser != null) {
-        try {
-          await TermsRepository.clearLocalAcceptance(currentUser.uid);
-        } catch (_) {}
-        try {
-          await _ref
-              .read(tokenControllerProvider)
-              .removeToken(uid: currentUser.uid)
-              .timeout(const Duration(seconds: 4), onTimeout: () {});
-        } catch (_) {}
+        await _ref
+            .read(tokenControllerProvider)
+            .removeToken(uid: currentUser.uid)
+            .timeout(const Duration(seconds: 4));
       }
 
       try {
@@ -305,10 +311,11 @@ class AuthController extends StateNotifier<AuthState> {
       } catch (_) {}
 
       try {
-        await _authRepository
-            .signOut()
-            .timeout(const Duration(seconds: 5), onTimeout: () {});
-      } catch (_) {}
+        await _authRepository.signOut().timeout(const Duration(seconds: 5));
+      } catch (error) {
+        debugPrint('Sign out failed: $error');
+        rethrow;
+      }
 
       try {
         OneSignal.logout();
@@ -326,11 +333,21 @@ class AuthController extends StateNotifier<AuthState> {
       _invalidateDataProviders();
 
       _ref.read(userProvider.notifier).clearUser();
+      signedOut = true;
+    } catch (error) {
+      debugPrint('Unable to sign out: $error');
+      if (context != null && context.mounted) {
+        showErrorSnack(
+          context: context,
+          errorMessage:
+              'Unable to sign out. Please check your connection and try again.',
+        );
+      }
     } finally {
       final navContext = rootNavigatorKey.currentContext ?? context;
       if (navContext != null && navContext.mounted) {
         LoadingWidget.hide(navContext);
-        navContext.go(AppRoutes.login);
+        if (signedOut) navContext.go(AppRoutes.login);
       }
     }
   }
@@ -359,7 +376,8 @@ class AuthController extends StateNotifier<AuthState> {
   Future<Map<String, String>> _getIpAndLocation() async {
     // 1. Primary: ipwho.is (fast, generous free tier, no API key needed)
     try {
-      final client = HttpClient()..connectionTimeout = const Duration(milliseconds: 3500);
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(milliseconds: 3500);
       final request = await client.getUrl(Uri.parse('https://ipwho.is/'));
       final response = await request.close();
       if (response.statusCode == 200) {
@@ -370,7 +388,8 @@ class AuthController extends StateNotifier<AuthState> {
           final city = data['city'] as String? ?? '';
           final region = data['region'] as String? ?? '';
           final country = data['country'] as String? ?? '';
-          final location = [city, region, country].where((s) => s.isNotEmpty).join(', ');
+          final location =
+              [city, region, country].where((s) => s.isNotEmpty).join(', ');
           return {
             'ip': ip,
             'location': location.isEmpty ? 'Unknown Location' : location,
@@ -381,7 +400,8 @@ class AuthController extends StateNotifier<AuthState> {
 
     // 2. Fallback: ip-api.com
     try {
-      final client = HttpClient()..connectionTimeout = const Duration(milliseconds: 3500);
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(milliseconds: 3500);
       final request = await client.getUrl(Uri.parse('http://ip-api.com/json/'));
       final response = await request.close();
       if (response.statusCode == 200) {
@@ -392,7 +412,8 @@ class AuthController extends StateNotifier<AuthState> {
           final city = data['city'] as String? ?? '';
           final region = data['regionName'] as String? ?? '';
           final country = data['country'] as String? ?? '';
-          final location = [city, region, country].where((s) => s.isNotEmpty).join(', ');
+          final location =
+              [city, region, country].where((s) => s.isNotEmpty).join(', ');
           return {
             'ip': ip,
             'location': location.isEmpty ? 'Unknown Location' : location,

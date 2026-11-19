@@ -447,8 +447,9 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'This removes the conversation from your list only. Other participants and the complaint record are not deleted.',
+                  style: AppTextStyles.subtitleRegular,
                 ),
                 const SizedBox(height: 12),
                 CheckboxListTile(
@@ -458,8 +459,9 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
                     () => deleteMediaAlso = value ?? false,
                   ),
                   activeColor: Colors.red.shade700,
-                  title: const Text(
+                  title: Text(
                     'Also delete all downloaded media for this conversation from this device',
+                    style: AppTextStyles.subtitleRegular,
                   ),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
