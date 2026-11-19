@@ -6,6 +6,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_button.dart
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_text_form_field.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:filter_housing_management_app/src/modules/settings/controller/email_change_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -318,17 +319,12 @@ class _RequestEmailChangeScreenState
                   style: AppTextStyles.titleRegular.copyWith(color: const Color(0xFFF57F17)),
                 ),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF57F17),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'PENDING',
-                  style: AppTextStyles.titleRegular.copyWith(color: Colors.white, letterSpacing: 0.5),
-                ),
+              const StatusChip(
+                label: 'PENDING',
+                color: Colors.white,
+                backgroundColor: Color(0xFFF57F17),
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                borderRadius: 8,
               ),
             ],
           ),

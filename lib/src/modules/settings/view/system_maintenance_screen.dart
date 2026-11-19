@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -299,38 +300,12 @@ class _LiveStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: Tween<double>(begin: 0.5, end: 1.0).animate(pulseAnim),
-      child: Container(
+      child: StatusChip(
+        label: 'Maintenance in Progress',
+        color: Colors.orange.shade300,
+        backgroundColor: Colors.orange.withValues(alpha: 0.12),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.orange.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.orange.withValues(alpha: 0.25)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: Colors.orange.shade400,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.orange.withValues(alpha: 0.5),
-                    blurRadius: 6,
-                    spreadRadius: 1,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 7),
-            Text(
-              'Maintenance in Progress',
-              style: AppTextStyles.subtitleRegular.copyWith(color: Colors.orange.shade300, letterSpacing: 0.3),
-            ),
-          ],
-        ),
+        borderRadius: 20,
       ),
     );
   }

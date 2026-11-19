@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/notifications/utils/resident_notification_filter.dart';
@@ -118,36 +119,14 @@ class DashboardNotificationList extends ConsumerWidget {
                     style: AppTextStyles.titleRegular,
                   ),
                   const Spacer(),
-                  GestureDetector(
+                  StatusChip(
+                    label: 'View all',
+                    color: AppColors.teal,
+                    backgroundColor: AppColors.teal.withValues(alpha: 0.08),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    borderRadius: 20,
                     onTap: () => context.push(AppRoutes.notifiaction),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: AppColors.teal.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.teal.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'View all',
-                            style: AppTextStyles.subtitleRegular.copyWith(
-                              color: AppColors.teal,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            color: AppColors.teal,
-                            size: 12,
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
                 ],
               ),

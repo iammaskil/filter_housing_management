@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/common/model/one_time_bill.dar
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/view/dues_details_screen.dart';
@@ -76,7 +77,8 @@ class ResidentBillsScreen extends ConsumerWidget {
 
                     // ── Optional Bills ────────────────────────────
                     if (!isSubTenant)
-                      _buildOptionalBillsSection(ref, status, isPersonal: false),
+                      _buildOptionalBillsSection(ref, status,
+                          isPersonal: false),
 
                     // ── Personal Bills ────────────────────────────
                     _buildOptionalBillsSection(ref, status, isPersonal: true),
@@ -177,7 +179,6 @@ class ResidentBillsScreen extends ConsumerWidget {
                 subtitle: user?.address ?? 'No address found',
                 statusColor: props.$1,
                 statusLabel: props.$2,
-                statusIcon: props.$3,
               ),
               const SizedBox(height: 18),
               _AmountDueRow(
@@ -228,7 +229,6 @@ class ResidentBillsScreen extends ConsumerWidget {
                 subtitle: '${duesFrequency.displayName} Maintenance',
                 statusColor: props.$1,
                 statusLabel: props.$2,
-                statusIcon: props.$3,
               ),
               const SizedBox(height: 18),
               Row(
@@ -241,7 +241,9 @@ class ResidentBillsScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text('DUE DATE',
-                            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 0.5)),
+                            style: AppTextStyles.subtitleRegular.copyWith(
+                                color: AppColors.textMuted,
+                                letterSpacing: 0.5)),
                         const SizedBox(height: 4),
                         Text(
                           status.nextDueDate != null
@@ -309,21 +311,17 @@ class ResidentBillsScreen extends ConsumerWidget {
 
     Color billStatusColor;
     String billStatusLabel;
-    IconData billStatusIcon;
 
     if (isExpired) {
       billStatusColor = AppColors.textMuted;
       billStatusLabel = 'Expired';
-      billStatusIcon = Icons.event_busy;
     } else if (userId != null) {
       final props = _getStatusProps(computeBillStatus(bill, userId));
       billStatusColor = props.$1;
       billStatusLabel = props.$2;
-      billStatusIcon = props.$3;
     } else {
       billStatusColor = AppColors.textMuted;
       billStatusLabel = 'Unknown';
-      billStatusIcon = Icons.help_outline;
     }
 
     return Container(
@@ -382,7 +380,8 @@ class ResidentBillsScreen extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(billStatusLabel.toUpperCase(),
-                        style: AppTextStyles.subtitleRegular.copyWith(color: billStatusColor, letterSpacing: 0.5)),
+                        style: AppTextStyles.subtitleRegular.copyWith(
+                            color: billStatusColor, letterSpacing: 0.5)),
                     const SizedBox(height: 4),
                     if (bill.isAccessCard && bill.expiryDate != null && !isPaid)
                       _BillExpiryBadge(expiryDate: bill.expiryDate!)
@@ -427,16 +426,16 @@ class ResidentBillsScreen extends ConsumerWidget {
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
-  (Color, String, IconData) _getStatusProps(PaymentStatusType? status) {
+  (Color, String) _getStatusProps(PaymentStatusType? status) {
     switch (status) {
       case PaymentStatusType.active:
-        return (AppColors.statusActive, 'Active', Icons.check_circle);
+        return (AppColors.statusActive, 'Active');
       case PaymentStatusType.grace:
-        return (AppColors.statusGrace, 'Grace Period', Icons.timelapse);
+        return (AppColors.statusGrace, 'Grace Period');
       case PaymentStatusType.restricted:
-        return (AppColors.statusRestricted, 'Restricted', Icons.block);
+        return (AppColors.statusRestricted, 'Restricted');
       default:
-        return (AppColors.textMuted, 'Unknown', Icons.help_outline);
+        return (AppColors.textMuted, 'Unknown');
     }
   }
 
@@ -448,8 +447,8 @@ class ResidentBillsScreen extends ConsumerWidget {
           children: [
             // Screen note placeholder
             AppShimmer(
-                child: ShimmerBox(
-                    width: double.infinity, height: 56, radius: 14)),
+                child:
+                    ShimmerBox(width: double.infinity, height: 56, radius: 14)),
             const SizedBox(height: 20),
             // Dues section
             const ShimmerSectionLabel(),
@@ -492,12 +491,10 @@ class ResidentBillsScreen extends ConsumerWidget {
                   size: 32, color: AppColors.textMuted),
             ),
             const SizedBox(height: 16),
-            Text('No Bills Configured',
-                style: AppTextStyles.titleRegular),
+            Text('No Bills Configured', style: AppTextStyles.titleRegular),
             const SizedBox(height: 6),
             Text('Your estate has not configured any dues yet.',
-                style:
-                    AppTextStyles.subtitleRegular,
+                style: AppTextStyles.subtitleRegular,
                 textAlign: TextAlign.center),
           ],
         ),
@@ -521,18 +518,17 @@ class ResidentBillsScreen extends ConsumerWidget {
                   color: AppColors.textMuted, size: 32),
             ),
             const SizedBox(height: 18),
-            Text('Unable to Load Bills',
-                style: AppTextStyles.titleRegular),
+            Text('Unable to Load Bills', style: AppTextStyles.titleRegular),
             const SizedBox(height: 6),
             Text('Please check your internet connection.',
-                style:
-                    AppTextStyles.subtitleRegular,
+                style: AppTextStyles.subtitleRegular,
                 textAlign: TextAlign.center),
             const SizedBox(height: 20),
             GestureDetector(
               onTap: () => ref.refresh(myPaymentStatusProvider),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppColors.teal,
                   borderRadius: BorderRadius.circular(14),
@@ -540,10 +536,12 @@ class ResidentBillsScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.refresh_rounded, color: Colors.white, size: 16),
+                    const Icon(Icons.refresh_rounded,
+                        color: Colors.white, size: 16),
                     const SizedBox(width: 8),
                     Text('Try Again',
-                        style: AppTextStyles.titleRegular.copyWith(color: Colors.white)),
+                        style: AppTextStyles.titleRegular
+                            .copyWith(color: Colors.white)),
                   ],
                 ),
               ),
@@ -610,7 +608,6 @@ class _BillCardHeader extends StatelessWidget {
   final String subtitle;
   final Color statusColor;
   final String statusLabel;
-  final IconData statusIcon;
 
   const _BillCardHeader({
     required this.icon,
@@ -618,7 +615,6 @@ class _BillCardHeader extends StatelessWidget {
     required this.subtitle,
     required this.statusColor,
     required this.statusLabel,
-    required this.statusIcon,
   });
 
   @override
@@ -639,30 +635,18 @@ class _BillCardHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title,
-                  style: AppTextStyles.titleRegular),
+              Text(title, style: AppTextStyles.titleRegular),
               const SizedBox(height: 4),
-              Text(subtitle,
-                  style: AppTextStyles.subtitleRegular),
+              Text(subtitle, style: AppTextStyles.subtitleRegular),
             ],
           ),
         ),
-        Container(
+        StatusChip(
+          label: statusLabel,
+          color: statusColor,
+          backgroundColor: statusColor.withValues(alpha: 0.08),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: statusColor.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: statusColor.withValues(alpha: 0.2)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(statusIcon, color: statusColor, size: 14),
-              const SizedBox(width: 4),
-              Text(statusLabel,
-                  style: AppTextStyles.subtitleRegular.copyWith(color: statusColor)),
-            ],
-          ),
+          borderRadius: 20,
         ),
       ],
     );
@@ -687,9 +671,9 @@ class _AmountDueRow extends StatelessWidget {
         children: [
           Row(
             children: [
-               Icon(Icons.account_balance_wallet,
+              Icon(Icons.account_balance_wallet,
                   size: 18, color: AppColors.textSecondary),
-               SizedBox(width: 8),
+              SizedBox(width: 8),
               Text(
                   NumberFormat.currency(
                     symbol: '₦',
@@ -699,9 +683,9 @@ class _AmountDueRow extends StatelessWidget {
           ),
           Row(
             children: [
-               Icon(Icons.calendar_month_outlined,
+              Icon(Icons.calendar_month_outlined,
                   size: 16, color: AppColors.textSecondary),
-               SizedBox(width: 6),
+              SizedBox(width: 6),
               Text('Due ${DateFormat('MMM d').format(dueDate)}',
                   style: AppTextStyles.subtitleRegular),
             ],
@@ -724,7 +708,8 @@ class _AmountDisplay extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('DUE AMOUNT',
-            style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.textMuted, letterSpacing: 0.5)),
+            style: AppTextStyles.subtitleRegular
+                .copyWith(color: AppColors.textMuted, letterSpacing: 0.5)),
         const SizedBox(height: 4),
         Text(
           NumberFormat.currency(
@@ -733,26 +718,6 @@ class _AmountDisplay extends StatelessWidget {
           style: AppTextStyles.titleRegular.copyWith(fontSize: 16.rf),
         ),
       ],
-    );
-  }
-}
-
-class _MiniStatusChip extends StatelessWidget {
-  final Color color;
-  final String label;
-  const _MiniStatusChip({required this.color, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Text(label,
-          style: AppTextStyles.titleRegular.copyWith(color: color)),
     );
   }
 }
@@ -803,7 +768,8 @@ class _BillExpiryBadgeState extends State<_BillExpiryBadge> {
         ),
         child: Text(
           'Expired',
-          style: AppTextStyles.subtitleRegular.copyWith(color: AppColors.statusError),
+          style: AppTextStyles.subtitleRegular
+              .copyWith(color: AppColors.statusError),
         ),
       );
     }

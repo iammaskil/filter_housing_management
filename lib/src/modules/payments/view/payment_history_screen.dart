@@ -5,6 +5,7 @@ import 'package:filter_housing_management_app/src/common/model/payment_transacti
 import 'package:filter_housing_management_app/src/modules/payments/controller/payment_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/receipt_dialog.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_shimmer.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -593,15 +594,12 @@ class _StatusChip extends StatelessWidget {
         label = 'FAILED';
         break;
     }
-    return Container(
+    return StatusChip(
+      label: label,
+      color: color,
+      backgroundColor: color.withValues(alpha: 0.1),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Text(label,
-          style: AppTextStyles.subtitleRegular.copyWith(color: color, letterSpacing: 0.5)),
+      borderRadius: 6,
     );
   }
 }

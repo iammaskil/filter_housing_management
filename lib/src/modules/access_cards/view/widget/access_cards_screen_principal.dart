@@ -4,6 +4,7 @@ import 'package:filter_housing_management_app/src/common/model/payment_access_co
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:filter_housing_management_app/src/common/model/card_inventory.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
@@ -281,49 +282,6 @@ class _AddDependentButton extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ── Status Chip ────────────────────────────────────────────────────────────────
-
-class _StatusChip extends StatelessWidget {
-  final Color color;
-  final String text;
-  final double? dotSize;
-
-  const _StatusChip({
-    required this.color,
-    required this.text,
-    this.dotSize,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (dotSize != null) ...[
-            Container(
-              width: dotSize,
-              height: dotSize,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-            ),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            text,
-            style: AppTextStyles.subtitleRegular.copyWith(color: color),
-          ),
-        ],
       ),
     );
   }
@@ -638,7 +596,15 @@ class _MemberListTile extends ConsumerWidget {
                 style: AppTextStyles.subtitleRegular,
               ),
         trailing: isPending
-            ? _StatusChip(color: AppColors.statusPending, text: 'Review')
+            ? StatusChip(
+                label: 'Review',
+                color: AppColors.statusPending,
+                backgroundColor:
+                    AppColors.statusPending.withValues(alpha: 0.08),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                borderRadius: 20,
+              )
             : Container(
                 width: 32,
                 height: 32,

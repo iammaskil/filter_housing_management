@@ -5,6 +5,7 @@ import 'package:filter_housing_management_app/src/common/assets.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/invite.dart';
 import 'package:filter_housing_management_app/src/common/model/invite_code.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/invitations/controller/invitation_controller.dart';
@@ -197,21 +198,15 @@ class _InvitationTileState extends ConsumerState<InvitationTile> {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Container(
+                              StatusChip(
+                                label: cfg.label,
+                                color: cfg.accentColor.withValues(
+                                    alpha: isExpired ? 0.6 : 1.0),
+                                backgroundColor: cfg.accentColor.withValues(
+                                    alpha: isExpired ? 0.07 : 0.12),
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: cfg.accentColor.withValues(
-                                      alpha: isExpired ? 0.07 : 0.12),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  cfg.label,
-                                  style: AppTextStyles.subtitleRegular.copyWith(
-                                    color: cfg.accentColor.withValues(
-                                        alpha: isExpired ? 0.6 : 1.0),
-                                  ),
-                                ),
+                                borderRadius: 20,
                               ),
                             ],
                           ),

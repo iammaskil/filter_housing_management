@@ -1,6 +1,7 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/section_label.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -390,54 +391,24 @@ class _HeroCard extends ConsumerWidget {
                   ),
                   if (model.isInProgress) ...[
                     const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.4)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.radio_button_checked,
-                              size: 10, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Text(
-                            'In Progress',
-                            style: AppTextStyles.subtitleRegular,
-                          ),
-                        ],
-                      ),
+                    const StatusChip(
+                      label: 'In Progress',
+                      color: Colors.white,
+                      backgroundColor: Color(0x38FFFFFF),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      borderRadius: 20,
                     ),
                   ],
                   if (hasAttended) ...[
                     const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.25),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.45)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.check_circle_rounded,
-                              size: 11, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Attended',
-                            style: AppTextStyles.subtitleRegular.copyWith(
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
+                    const StatusChip(
+                      label: 'Attended',
+                      color: Colors.white,
+                      backgroundColor: Color(0x40FFFFFF),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      borderRadius: 20,
                     ),
                   ],
                 ],

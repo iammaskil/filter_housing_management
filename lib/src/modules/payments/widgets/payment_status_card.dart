@@ -1,6 +1,6 @@
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
-import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,7 +58,7 @@ class PaymentStatusCard extends ConsumerWidget {
         final daysLeft = graceEndDate != null
             ? graceEndDate.difference(DateTime.now()).inDays
             : 0;
-            
+
         if (daysLeft == 0 && graceEndDate != null) {
           // Special case for 0 days left: Show live countdown instead of standard text chip
           return LiveCountdownBadge(
@@ -69,7 +69,7 @@ class PaymentStatusCard extends ConsumerWidget {
             suffix: ' Grace',
           );
         }
-        
+
         statusText = '${daysLeft}D Grace';
         break;
       case PaymentStatusType.restricted:
@@ -82,20 +82,12 @@ class PaymentStatusCard extends ConsumerWidget {
         break;
     }
 
-    return Container(
+    return StatusChip(
+      label: statusText,
+      color: statusColor,
+      backgroundColor: statusColor.withValues(alpha: 0.1),
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: statusColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: statusColor.withValues(alpha: 0.2)),
-      ),
-      child: Center(
-          child: Text(
-        statusText,
-        style: AppTextStyles.subtitleRegular.copyWith(
-          color: statusColor,
-        ),
-      )),
+      borderRadius: 5,
     );
   }
 

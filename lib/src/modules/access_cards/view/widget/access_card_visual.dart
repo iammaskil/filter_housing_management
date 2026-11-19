@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:filter_housing_management_app/src/common/colors.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:filter_housing_management_app/src/common/model/access_card_request.dart';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
@@ -257,25 +258,13 @@ class AccessCardVisual extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Center(
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: color.withValues(alpha: 0.5)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.info_outline, color: color, size: 14),
-                      const SizedBox(width: 8),
-                      Text(
-                        text,
-                        style: AppTextStyles.titleRegular.copyWith(color: color, letterSpacing: 1.0),
-                      ),
-                    ],
-                  ),
+                child: StatusChip(
+                  label: text,
+                  color: color,
+                  backgroundColor: color.withValues(alpha: 0.2),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 8),
+                  borderRadius: 20,
                 ),
               ),
             ),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
 import 'package:filter_housing_management_app/src/common/model/resident_billing_doc.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/live_countdown_badge.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
@@ -554,32 +555,16 @@ class PaymentStatusBadge extends ConsumerWidget {
     }
 
     final isRestricted = statusType == PaymentStatusType.restricted;
-    final accent = isRestricted ? AppColors.statusError : AppColors.amber;
     final tint = isRestricted ? AppColors.statusErrorLight : AppColors.amberLight;
 
-    return Container(
+    return StatusChip(
+      label: isRestricted
+          ? (isAutomated ? 'Payment overdue' : 'Restricted')
+          : 'Grace period',
+      color: _ink,
+      backgroundColor: tint,
       padding: const EdgeInsets.fromLTRB(9, 5, 11, 5),
-      decoration: BoxDecoration(
-        color: tint,
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            isRestricted
-                ? (isAutomated ? 'Payment overdue' : 'Restricted')
-                : 'Grace period',
-            style: AppTextStyles.subtitleRegular.copyWith(color: _ink, letterSpacing: -0.1),
-          ),
-        ],
-      ),
+      borderRadius: 100,
     );
   }
 }

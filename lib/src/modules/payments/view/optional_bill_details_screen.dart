@@ -9,6 +9,7 @@ import 'package:filter_housing_management_app/src/modules/payments/widgets/live_
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/optional_bill_payment_sheet.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/widgets/status_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -44,44 +45,35 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
     // ── Status resolution ─────────────────────────────────
     Color statusColor;
     String statusLabel;
-    IconData statusIcon;
-
     if (isPaid) {
       statusColor = AppColors.statusPaid;
       statusLabel = 'Paid';
-      statusIcon  = Icons.check_circle_rounded;
     } else if (isExpired) {
       statusColor = AppColors.textMuted;
       statusLabel = 'Expired';
-      statusIcon  = Icons.event_busy_rounded;
     } else if (userId != null) {
       final billStatus = computeBillStatus(currentBill, userId);
       switch (billStatus) {
         case PaymentStatusType.active:
           statusColor = AppColors.teal;
           statusLabel = 'Active';
-          statusIcon  = Icons.verified_user_rounded;
           break;
         case PaymentStatusType.suspended:
           statusColor = AppColors.textMuted;
           statusLabel = 'Suspended';
-          statusIcon  = Icons.gpp_bad_rounded;
           break;
         case PaymentStatusType.grace:
           statusColor = AppColors.statusGrace;
           statusLabel = 'Grace Period';
-          statusIcon  = Icons.timer_rounded;
           break;
         case PaymentStatusType.restricted:
           statusColor = AppColors.statusError;
           statusLabel = 'Restricted';
-          statusIcon  = Icons.gpp_bad_rounded;
           break;
       }
     } else {
       statusColor = AppColors.textMuted;
       statusLabel = 'Unknown';
-      statusIcon  = Icons.help_outline_rounded;
     }
 
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
@@ -135,7 +127,6 @@ class OptionalBillDetailsScreen extends ConsumerWidget {
                         displayAmount: displayAmount,
                         statusColor: statusColor,
                         statusLabel: statusLabel,
-                        statusIcon: statusIcon,
                         currencyFormat: currencyFormat,
                       ),
                       const SizedBox(height: 24),
@@ -181,7 +172,6 @@ class _HeroCard extends StatelessWidget {
   final int displayAmount;
   final Color statusColor;
   final String statusLabel;
-  final IconData statusIcon;
   final NumberFormat currencyFormat;
 
   const _HeroCard({
@@ -189,7 +179,6 @@ class _HeroCard extends StatelessWidget {
     required this.displayAmount,
     required this.statusColor,
     required this.statusLabel,
-    required this.statusIcon,
     required this.currencyFormat,
   });
 
@@ -233,27 +222,13 @@ class _HeroCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Container(
+                    StatusChip(
+                      label: statusLabel,
+                      color: Colors.white,
+                      backgroundColor: Colors.black.withValues(alpha: 0.15),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(statusIcon,
-                              color: Colors.white, size: 14),
-                          const SizedBox(width: 6),
-                          Text(
-                            statusLabel,
-                            style: AppTextStyles.titleRegular.copyWith(color: Colors.white, letterSpacing: 0.3),
-                          ),
-                        ],
-                      ),
+                      borderRadius: 30,
                     ),
                   ],
                 ),
