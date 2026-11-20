@@ -3,6 +3,8 @@ import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
 
 class ComplaintMessageWriter {
+  static const int _markReadChunkSize = 5;
+
   static Future<bool> write({
     required FirebaseFirestore db,
     required String estateId,
@@ -218,70 +220,81 @@ class ComplaintMessageWriter {
   }) async {
     if (readerUid.isEmpty || messageRefs.isEmpty) return;
 
-    await SafeFirestore.write(
-      db,
-      (transaction) async {
-        final complaintSnapshot = await transaction.get(complaintRef);
-        final messageSnapshots = <DocumentSnapshot<Map<String, dynamic>>>[];
-        for (final ref in messageRefs) {
-          messageSnapshots.add(await transaction.get(ref));
-        }
-        if (!complaintSnapshot.exists) return;
+    for (var start = 0;
+        start < messageRefs.length;
+        start += _markReadChunkSize) {
+      final end = start + _markReadChunkSize > messageRefs.length
+          ? messageRefs.length
+          : start + _markReadChunkSize;
+      final batchMessageRefs = messageRefs.sublist(start, end);
 
-        final unreadCounts = <String, int>{};
-        final rawCounts = complaintSnapshot.data()?['unread_counts_by_uid'];
-        if (rawCounts is Map) {
-          for (final entry in rawCounts.entries) {
-            if (entry.value is num) {
-              unreadCounts[entry.key.toString()] = (entry.value as num).toInt();
+      await SafeFirestore.write(
+        db,
+        (transaction) async {
+          final complaintSnapshot = await transaction.get(complaintRef);
+          final messageSnapshots = <DocumentSnapshot<Map<String, dynamic>>>[];
+          for (final ref in batchMessageRefs) {
+            messageSnapshots.add(await transaction.get(ref));
+          }
+          if (!complaintSnapshot.exists) return;
+
+          final unreadCounts = <String, int>{};
+          final rawCounts = complaintSnapshot.data()?['unread_counts_by_uid'];
+          if (rawCounts is Map) {
+            for (final entry in rawCounts.entries) {
+              if (entry.value is num) {
+                unreadCounts[entry.key.toString()] =
+                    (entry.value as num).toInt();
+              }
             }
           }
-        }
 
-        var markedReadCount = 0;
-        var fullyReadCount = 0;
-        for (var index = 0; index < messageSnapshots.length; index++) {
-          final snapshot = messageSnapshots[index];
-          final data = snapshot.data();
-          if (!snapshot.exists || data == null || data['uid'] == readerUid) {
-            continue;
-          }
-          final recipientUids = (data['recipient_uids'] as List?)
-                  ?.map((uid) => uid.toString())
-                  .toList() ??
-              const <String>[];
-          if (recipientUids.isNotEmpty && !recipientUids.contains(readerUid)) {
-            continue;
-          }
-          final readByUids = (data['read_by_uids'] as List?)
-                  ?.map((uid) => uid.toString())
-                  .toSet() ??
-              <String>{};
-          if (!readByUids.add(readerUid)) continue;
+          var markedReadCount = 0;
+          var fullyReadCount = 0;
+          for (var index = 0; index < messageSnapshots.length; index++) {
+            final snapshot = messageSnapshots[index];
+            final data = snapshot.data();
+            if (!snapshot.exists || data == null || data['uid'] == readerUid) {
+              continue;
+            }
+            final recipientUids = (data['recipient_uids'] as List?)
+                    ?.map((uid) => uid.toString())
+                    .toList() ??
+                const <String>[];
+            if (recipientUids.isNotEmpty &&
+                !recipientUids.contains(readerUid)) {
+              continue;
+            }
+            final readByUids = (data['read_by_uids'] as List?)
+                    ?.map((uid) => uid.toString())
+                    .toSet() ??
+                <String>{};
+            if (!readByUids.add(readerUid)) continue;
 
-          final isFullyRead =
-              recipientUids.isEmpty || recipientUids.every(readByUids.contains);
-          transaction.update(messageRefs[index], {
-            'read_by_uids': readByUids.toList(),
-            'is_read': isFullyRead,
+            final isFullyRead = recipientUids.isEmpty ||
+                recipientUids.every(readByUids.contains);
+            transaction.update(batchMessageRefs[index], {
+              'read_by_uids': readByUids.toList(),
+              'is_read': isFullyRead,
+            });
+            markedReadCount++;
+            if (isFullyRead && data['is_read'] != true) fullyReadCount++;
+          }
+
+          if (markedReadCount == 0) return;
+          unreadCounts[readerUid] =
+              ((unreadCounts[readerUid] ?? 0) - markedReadCount)
+                  .clamp(0, 1 << 31)
+                  .toInt();
+          transaction.update(complaintRef, {
+            'unread_counts_by_uid': unreadCounts,
+            if (fullyReadCount > 0)
+              'unread_count': FieldValue.increment(-fullyReadCount),
           });
-          markedReadCount++;
-          if (isFullyRead && data['is_read'] != true) fullyReadCount++;
-        }
-
-        if (markedReadCount == 0) return;
-        unreadCounts[readerUid] =
-            ((unreadCounts[readerUid] ?? 0) - markedReadCount)
-                .clamp(0, 1 << 31)
-                .toInt();
-        transaction.update(complaintRef, {
-          'unread_counts_by_uid': unreadCounts,
-          if (fullyReadCount > 0)
-            'unread_count': FieldValue.increment(-fullyReadCount),
-        });
-      },
-      maxAttempts: 3,
-    );
+        },
+        maxAttempts: 3,
+      );
+    }
   }
 
   static Future<Set<String>> _managerUids(
