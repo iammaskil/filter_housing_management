@@ -26,7 +26,7 @@ class HousingChatDatabase extends _$HousingChatDatabase {
   HousingChatDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,43 +48,95 @@ class HousingChatDatabase extends _$HousingChatDatabase {
             );
           }
           if (from < 3) {
-            await customStatement(
-              'ALTER TABLE local_chat_messages ADD COLUMN read_by_uids_json TEXT',
+            await _addColumnIfMissing(
+              tableName: localChatMessages.actualTableName,
+              columnName: 'read_by_uids_json',
+              columnType: 'TEXT',
             );
-            await customStatement(
-              'ALTER TABLE local_chat_messages ADD COLUMN recipient_uids_json TEXT',
+            await _addColumnIfMissing(
+              tableName: localChatMessages.actualTableName,
+              columnName: 'recipient_uids_json',
+              columnType: 'TEXT',
             );
           }
           if (from < 4) {
-            await customStatement(
-              'ALTER TABLE local_chat_messages '
-              'ADD COLUMN retry_attempts INTEGER NOT NULL DEFAULT 0',
+            await _addColumnIfMissing(
+              tableName: localChatMessages.actualTableName,
+              columnName: 'retry_attempts',
+              columnType: 'INTEGER NOT NULL DEFAULT 0',
             );
-            await customStatement(
-              'ALTER TABLE local_chat_messages ADD COLUMN last_error TEXT',
+            await _addColumnIfMissing(
+              tableName: localChatMessages.actualTableName,
+              columnName: 'last_error',
+              columnType: 'TEXT',
             );
           }
           if (from < 5) {
-            await m.createTable(localDeletionEventCursors);
+            await _createTableIfMissing(
+              localDeletionEventCursors.actualTableName,
+              () => m.createTable(localDeletionEventCursors),
+            );
           }
           if (from < 6) {
-            await m.createTable(localComplaints);
+            await _createTableIfMissing(
+              localComplaints.actualTableName,
+              () => m.createTable(localComplaints),
+            );
             await customStatement(
               'CREATE INDEX IF NOT EXISTS idx_local_complaints_user_updated '
               'ON local_complaints (estate_id, user_id, updated_at DESC)',
             );
           }
           if (from < 7) {
-            await customStatement(
-              'ALTER TABLE local_chat_messages ADD COLUMN thumb_url TEXT',
+            await _addColumnIfMissing(
+              tableName: localChatMessages.actualTableName,
+              columnName: 'thumb_url',
+              columnType: 'TEXT',
             );
-            await customStatement(
-              'ALTER TABLE local_chat_messages '
-              'ADD COLUMN video_duration_seconds INTEGER',
+            await _addColumnIfMissing(
+              tableName: localChatMessages.actualTableName,
+              columnName: 'video_duration_seconds',
+              columnType: 'INTEGER',
+            );
+          }
+          if (from < 8) {
+            await _addColumnIfMissing(
+              tableName: localChatMessages.actualTableName,
+              columnName: 'replied_to_thumb_url',
+              columnType: 'TEXT',
+            );
+            await _addColumnIfMissing(
+              tableName: localChatMessages.actualTableName,
+              columnName: 'replied_to_local_media_path',
+              columnType: 'TEXT',
             );
           }
         },
       );
+
+  Future<void> _addColumnIfMissing({
+    required String tableName,
+    required String columnName,
+    required String columnType,
+  }) async {
+    final columns = await customSelect('PRAGMA table_info("$tableName")').get();
+    if (columns.any((row) => row.read<String>('name') == columnName)) return;
+
+    await customStatement(
+      'ALTER TABLE "$tableName" ADD COLUMN "$columnName" $columnType',
+    );
+  }
+
+  Future<void> _createTableIfMissing(
+    String tableName,
+    Future<void> Function() createTable,
+  ) async {
+    final existing = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+      "AND name = '$tableName'",
+    ).get();
+    if (existing.isEmpty) await createTable();
+  }
 
   Future<void> upsertComplaints(List<Complaint> complaints) async {
     if (complaints.isEmpty) return;

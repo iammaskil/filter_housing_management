@@ -4,8 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/widgets/circle_button.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
-import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
 import 'package:filter_housing_management_app/src/common/widgets/chat_link_preview.dart';
+import 'package:filter_housing_management_app/src/common/widgets/reply_media_thumbnail.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/build_status_widget.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/user_bubble.dart';
@@ -1054,6 +1054,17 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     );
   }
 
+  String? _replyLocalMediaPath(ComplaintConversation? message) {
+    if (message == null) return null;
+    for (final path in message.localMediaPaths) {
+      if (File(path).existsSync()) return path;
+    }
+    for (final url in message.replyMediaUrls) {
+      if (File(url).existsSync()) return url;
+    }
+    return null;
+  }
+
   Future<void> _sendVoiceNote(
     File audioFile,
     int durationSeconds,
@@ -1103,6 +1114,8 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           ? replyMsg!.replyMediaUrls.first
           : null,
       repliedToImageUrls: replyMsg?.replyMediaUrls ?? const [],
+      repliedToThumbUrl: replyMsg?.thumbUrl,
+      repliedToLocalMediaPath: _replyLocalMediaPath(replyMsg),
     );
 
     final pendingItem = _PendingUploadItem(
@@ -1268,13 +1281,14 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
         // ── Pre-generate & upload video thumbnail (thumb first) ──────────
         if (isVideo) {
           try {
-            final thumbFile = await ChatMediaStorageService.generateVideoThumbnail(
+            final thumbFile =
+                await ChatMediaStorageService.generateVideoThumbnail(
               localFiles[i].path,
             );
             if (thumbFile != null) {
               final thumbRef = FirebaseStorage.instance.ref().child(
-                'complaints/${complaint.complaintId}/thumb_${messageId}_$i.jpg',
-              );
+                    'complaints/${complaint.complaintId}/thumb_${messageId}_$i.jpg',
+                  );
               await thumbRef.putFile(
                 thumbFile,
                 SettableMetadata(contentType: 'image/jpeg'),
@@ -1496,6 +1510,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
     if (confirm != true) return;
 
     try {
+      final closingUid = FirebaseAuth.instance.currentUser?.uid ?? '';
       if (mounted) {
         setState(() {
           widget.complaint.status = 'Closed';
@@ -1521,9 +1536,17 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
           'message': 'system:closed_by_resident',
           'image_url': '',
           'is_manger': false,
-          'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
+          'uid': closingUid,
         });
       });
+      if (closingUid.isNotEmpty) {
+        await ref
+            .read(complainrControllerProvider.notifier)
+            .notifyComplaintClosed(
+              complaint: widget.complaint,
+              closedByUid: closingUid,
+            );
+      }
     } catch (e) {
       debugPrint('Error manually closing ticket: $e');
     }
@@ -2407,25 +2430,24 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                     right: 12),
                                                 child: Stack(
                                                   children: [
-                                                    ClipRRect(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              4),
-                                                      child: ChatMediaStorageService
-                                                              .isVideoPath(
-                                                                  rImgs.first)
-                                                          ? VideoThumbnailPreview(
-                                                              videoPath:
-                                                                  rImgs.first,
-                                                              size: 36,
-                                                            )
-                                                          : CachedNetworkImage(
-                                                              imageUrl:
-                                                                  rImgs.first,
-                                                              width: 36,
-                                                              height: 36,
-                                                              fit: BoxFit.cover,
-                                                            ),
+                                                    ReplyMediaThumbnail(
+                                                      mediaUrl: rImgs.first,
+                                                      thumbUrl:
+                                                          _replyingTo!.thumbUrl,
+                                                      localMediaPath:
+                                                          _replyLocalMediaPath(
+                                                              _replyingTo),
+                                                      isVideo: _replyingTo!
+                                                              .videoUrls
+                                                              .contains(rImgs
+                                                                  .first) ||
+                                                          ChatMediaStorageService
+                                                              .isVideoPath(rImgs
+                                                                  .first) ||
+                                                          _replyingTo!.thumbUrl
+                                                                  ?.isNotEmpty ==
+                                                              true,
+                                                      size: 36,
                                                     ),
                                                     if (rImgs.length > 1)
                                                       Positioned(
@@ -2805,6 +2827,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                         repliedToImageUrls:
                                                             replyMsg?.replyMediaUrls ??
                                                                 const [],
+                                                        repliedToThumbUrl:
+                                                            replyMsg?.thumbUrl,
+                                                        repliedToLocalMediaPath:
+                                                            _replyLocalMediaPath(
+                                                                replyMsg),
                                                       ),
                                                       complaint,
                                                       complaintNotifier,
@@ -2897,6 +2924,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                       repliedToImageUrls: replyMsg
                                                               ?.replyMediaUrls ??
                                                           const [],
+                                                      repliedToThumbUrl:
+                                                          replyMsg?.thumbUrl,
+                                                      repliedToLocalMediaPath:
+                                                          _replyLocalMediaPath(
+                                                              replyMsg),
                                                     );
 
                                                     final pendingItem =

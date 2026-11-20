@@ -128,6 +128,18 @@ class ChatMediaStorageService {
     }
   }
 
+  static List<String> orderedMediaUrls({
+    Iterable<String> imageUrls = const [],
+    String? imageUrl,
+    Iterable<String> videoUrls = const [],
+  }) {
+    return <String>{
+      ...imageUrls.where((url) => url.isNotEmpty),
+      if (imageUrl?.isNotEmpty == true) imageUrl!,
+      ...videoUrls.where((url) => url.isNotEmpty),
+    }.toList();
+  }
+
   /// Synchronously checks if a media file exists for [type] and [filename]
   /// inspecting both the Sent and Received directories if baseDir is resolved.
   File? getLocalMediaFileSync(ChatMediaType type, String filename) {
@@ -219,6 +231,7 @@ class ChatMediaStorageService {
     int index = 0,
     void Function(double progress, int downloadedBytes, int totalBytes)?
         onProgress,
+    bool Function()? shouldCancel,
   }) async {
     final existing = await findExistingAttachment(
       url: url,
@@ -242,6 +255,7 @@ class ChatMediaStorageService {
       type: type,
       filename: filename,
       onProgress: onProgress,
+      shouldCancel: shouldCancel,
     );
   }
 
@@ -498,7 +512,8 @@ class ChatMediaStorageService {
   }
 
   /// Determines if a file extension or mime represents a video.
-  static bool isVideoPath(String pathOrUrl) {    if (pathOrUrl.isEmpty) return false;
+  static bool isVideoPath(String pathOrUrl) {
+    if (pathOrUrl.isEmpty) return false;
     String clean;
     try {
       clean = Uri.parse(pathOrUrl).path.toLowerCase();

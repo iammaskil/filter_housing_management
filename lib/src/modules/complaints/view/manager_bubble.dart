@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'dart:ui' as ui;
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
 import 'package:filter_housing_management_app/src/common/services/chat_media_storage_service.dart';
 import 'package:filter_housing_management_app/src/common/widgets/rich_chat_text.dart';
+import 'package:filter_housing_management_app/src/common/widgets/reply_media_thumbnail.dart';
 import 'package:filter_housing_management_app/src/common/widgets/voice_note_player.dart';
 import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
 import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
@@ -55,22 +55,24 @@ class ManagerBubble extends StatelessWidget {
       }
     }).toList();
 
-    final remoteUrls = <String>{
-      ...conversation.imageUrls,
-      if (conversation.imageUrl.isNotEmpty) conversation.imageUrl,
-      ...conversation.videoUrls,
-    }.toList();
+    final remoteUrls = ChatMediaStorageService.orderedMediaUrls(
+      imageUrls: conversation.imageUrls,
+      imageUrl: conversation.imageUrl,
+      videoUrls: conversation.videoUrls,
+    );
+    final hasAllLocalMedia =
+        remoteUrls.isNotEmpty && localValid.length == remoteUrls.length;
     final List<String> validImages;
     if (conversation.isVoiceNote) {
       validImages = const <String>[];
     } else if (remoteUrls.isNotEmpty) {
-      validImages = remoteUrls;
+      validImages = hasAllLocalMedia ? localValid : remoteUrls;
     } else {
       validImages = localValid;
     }
     final LocalGalleryFileLoader? loadLocalFile = remoteUrls.isEmpty
         ? null
-        : (index, onProgress, onWaiting) {
+        : (index, onProgress, onWaiting, shouldCancel) {
             final url = remoteUrls[index];
             return ChatMediaStorageService.instance.ensureAttachmentDownloaded(
               url: url,
@@ -80,6 +82,7 @@ class ManagerBubble extends StatelessWidget {
               messageId: conversation.id,
               index: index,
               onProgress: onProgress,
+              shouldCancel: shouldCancel,
             );
           };
     final LocalGalleryFileResolver? resolveLocalFile = remoteUrls.isEmpty
@@ -200,6 +203,9 @@ class ManagerBubble extends StatelessWidget {
                                   text: conversation.repliedToText,
                                   imageUrl: conversation.repliedToImageUrl,
                                   imageUrls: conversation.repliedToImageUrls,
+                                  thumbUrl: conversation.repliedToThumbUrl,
+                                  localMediaPath:
+                                      conversation.repliedToLocalMediaPath,
                                   accentColor: AppColors.primary,
                                   nameColor: AppColors.primary,
                                   textColor: const Color(0xFF6B7280),
@@ -227,6 +233,8 @@ class ManagerBubble extends StatelessWidget {
                                 onCancelDownload: onCancelDownload,
                                 isDownloaded: remoteUrls.isNotEmpty &&
                                     localValid.length == remoteUrls.length,
+                                blurRemoteMedia:
+                                    remoteUrls.isNotEmpty && !hasAllLocalMedia,
                                 loadLocalFile: loadLocalFile,
                                 resolveLocalFile: resolveLocalFile,
                                 loadingColor: const Color(0xFFDDE1E9),
@@ -308,7 +316,6 @@ class ManagerBubble extends StatelessWidget {
                       ),
                     ),
                   ),
-                 
                 ],
               ),
             ),
@@ -325,6 +332,8 @@ class _ReplyStrip extends StatelessWidget {
   final String? text;
   final String? imageUrl;
   final List<String> imageUrls;
+  final String? thumbUrl;
+  final String? localMediaPath;
   final Color accentColor;
   final Color nameColor;
   final Color textColor;
@@ -336,6 +345,8 @@ class _ReplyStrip extends StatelessWidget {
     required this.text,
     required this.imageUrl,
     this.imageUrls = const [],
+    this.thumbUrl,
+    this.localMediaPath,
     required this.accentColor,
     required this.nameColor,
     required this.textColor,
@@ -348,9 +359,14 @@ class _ReplyStrip extends StatelessWidget {
     final allImages = imageUrls.isNotEmpty
         ? imageUrls
         : (imageUrl != null && imageUrl!.isNotEmpty ? [imageUrl!] : <String>[]);
-    final hasImg = allImages.isNotEmpty;
     final previewUrl = allImages.isNotEmpty ? allImages.first : '';
-    final isVideoReply = ChatMediaStorageService.isVideoPath(previewUrl);
+    final isVideoReply = ChatMediaStorageService.isVideoPath(
+          localMediaPath ?? previewUrl,
+        ) ||
+        (thumbUrl?.isNotEmpty == true);
+    final hasImg = allImages.isNotEmpty ||
+        (thumbUrl?.isNotEmpty == true) ||
+        (localMediaPath?.isNotEmpty == true);
     return Container(
       decoration: BoxDecoration(
         color: bgColor,
@@ -429,19 +445,12 @@ class _ReplyStrip extends StatelessWidget {
                       const SizedBox(width: 8),
                       Stack(
                         children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(5),
-                            child: isVideoReply
-                                ? VideoThumbnailPreview(
-                                    videoPath: previewUrl,
-                                    size: 36,
-                                  )
-                                : CachedNetworkImage(
-                                    imageUrl: previewUrl,
-                                    width: 36,
-                                    height: 36,
-                                    fit: BoxFit.cover,
-                                  ),
+                          ReplyMediaThumbnail(
+                            mediaUrl: previewUrl,
+                            thumbUrl: thumbUrl,
+                            localMediaPath: localMediaPath,
+                            isVideo: isVideoReply,
+                            size: 36,
                           ),
                           if (allImages.length > 1)
                             Positioned(

@@ -83,6 +83,8 @@ class ChatLocalDbService {
       repliedToMediaUrlsJson: Value(message.repliedToImageUrls.isNotEmpty
           ? jsonEncode(message.repliedToImageUrls)
           : null),
+      repliedToThumbUrl: Value(message.repliedToThumbUrl),
+      repliedToLocalMediaPath: Value(message.repliedToLocalMediaPath),
       readByUidsJson: Value(jsonEncode(message.readByUids)),
       recipientUidsJson: Value(jsonEncode(message.recipientUids)),
       isRead: Value(message.isRead),
@@ -169,6 +171,11 @@ class ChatLocalDbService {
       repliedToSenderName: row.repliedToSenderName,
       repliedToImageUrl: repliedUrls.isNotEmpty ? repliedUrls.first : null,
       repliedToImageUrls: repliedUrls,
+      repliedToThumbUrl: row.repliedToThumbUrl,
+      repliedToLocalMediaPath: row.repliedToLocalMediaPath != null &&
+              File(row.repliedToLocalMediaPath!).existsSync()
+          ? row.repliedToLocalMediaPath
+          : null,
       authorRole: row.senderRole,
       authorName: row.senderName,
       voiceNoteUrl: voiceUrl,
@@ -567,7 +574,10 @@ class ChatLocalDbService {
       }
 
       companions.add(_toCompanion(
-        message,
+        message.copyWith(
+          repliedToLocalMediaPath:
+              message.repliedToLocalMediaPath ?? existing?.repliedToLocalMediaPath,
+        ),
         localMediaPathsJson: localPathsJson,
         downloadStatus: downloadStatus,
         uploadStatus: message.isPending ? 'pending' : 'completed',

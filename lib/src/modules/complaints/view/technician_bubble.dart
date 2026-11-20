@@ -3,6 +3,7 @@ import 'package:filter_housing_management_app/src/common/model/complaint.dart';
 import 'package:filter_housing_management_app/src/common/model/complaint_conversation.dart';
 import 'package:filter_housing_management_app/src/common/services/chat_media_storage_service.dart';
 import 'package:filter_housing_management_app/src/common/widgets/rich_chat_text.dart';
+import 'package:filter_housing_management_app/src/common/widgets/reply_media_thumbnail.dart';
 import 'package:filter_housing_management_app/src/common/widgets/stacked_image_grid.dart';
 import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
 import 'package:filter_housing_management_app/src/common/widgets/chat_link_preview.dart';
@@ -49,22 +50,24 @@ class TechnicianBubble extends StatelessWidget {
       }
     }).toList();
 
-    final remoteUrls = <String>{
-      ...conversation.imageUrls,
-      if (conversation.imageUrl.isNotEmpty) conversation.imageUrl,
-      ...conversation.videoUrls,
-    }.toList();
+    final remoteUrls = ChatMediaStorageService.orderedMediaUrls(
+      imageUrls: conversation.imageUrls,
+      imageUrl: conversation.imageUrl,
+      videoUrls: conversation.videoUrls,
+    );
+    final hasAllLocalMedia =
+        remoteUrls.isNotEmpty && localValid.length == remoteUrls.length;
     final List<String> validImages;
     if (conversation.isVoiceNote) {
       validImages = const <String>[];
     } else if (remoteUrls.isNotEmpty) {
-      validImages = remoteUrls;
+      validImages = hasAllLocalMedia ? localValid : remoteUrls;
     } else {
       validImages = localValid;
     }
     final LocalGalleryFileLoader? loadLocalFile = remoteUrls.isEmpty
         ? null
-        : (index, onProgress, onWaiting) {
+        : (index, onProgress, onWaiting, shouldCancel) {
             final url = remoteUrls[index];
             return ChatMediaStorageService.instance.ensureAttachmentDownloaded(
               url: url,
@@ -74,6 +77,7 @@ class TechnicianBubble extends StatelessWidget {
               messageId: conversation.id,
               index: index,
               onProgress: onProgress,
+              shouldCancel: shouldCancel,
             );
           };
     final LocalGalleryFileResolver? resolveLocalFile = remoteUrls.isEmpty
@@ -115,7 +119,12 @@ class TechnicianBubble extends StatelessWidget {
     final repliedMediaUrl = conversation.repliedToImageUrls.isNotEmpty
         ? conversation.repliedToImageUrls.first
         : conversation.repliedToImageUrl ?? '';
-    final isRepliedVideo = ChatMediaStorageService.isVideoPath(repliedMediaUrl);
+    final isRepliedVideo =
+        ChatMediaStorageService.isVideoPath(repliedMediaUrl) ||
+            ChatMediaStorageService.isVideoPath(
+              conversation.repliedToLocalMediaPath ?? '',
+            ) ||
+            (conversation.repliedToThumbUrl?.isNotEmpty == true);
 
     final techName =
         conversation.authorName != null && conversation.authorName!.isNotEmpty
@@ -235,6 +244,24 @@ class TechnicianBubble extends StatelessWidget {
                                             .copyWith(
                                                 color: Colors.grey.shade700),
                                       ),
+                                      if (repliedMediaUrl.isNotEmpty ||
+                                          conversation.repliedToThumbUrl
+                                                  ?.isNotEmpty ==
+                                              true ||
+                                          conversation.repliedToLocalMediaPath
+                                                  ?.isNotEmpty ==
+                                              true) ...[
+                                        const SizedBox(height: 6),
+                                        ReplyMediaThumbnail(
+                                          mediaUrl: repliedMediaUrl,
+                                          thumbUrl:
+                                              conversation.repliedToThumbUrl,
+                                          localMediaPath: conversation
+                                              .repliedToLocalMediaPath,
+                                          isVideo: isRepliedVideo,
+                                          size: 36,
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -254,6 +281,8 @@ class TechnicianBubble extends StatelessWidget {
                                 onCancelDownload: onCancelDownload,
                                 isDownloaded: remoteUrls.isNotEmpty &&
                                     localValid.length == remoteUrls.length,
+                                blurRemoteMedia:
+                                    remoteUrls.isNotEmpty && !hasAllLocalMedia,
                                 loadLocalFile: loadLocalFile,
                                 resolveLocalFile: resolveLocalFile,
                                 loadingColor: Colors.amber.shade50,
@@ -336,7 +365,6 @@ class TechnicianBubble extends StatelessWidget {
                       ),
                     ),
                   ),
-                 
                 ],
               ),
             ),

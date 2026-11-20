@@ -9,7 +9,8 @@ import 'package:filter_housing_management_app/src/common/widgets/app_button.dart
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
-import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
+import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.dart';
+import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/estate_provider.dart';
 import 'package:flutter/material.dart';
@@ -121,23 +122,32 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                   DropdownButtonFormField<String>(
                                     decoration: InputDecoration(
                                       labelText: 'Category',
-                                      labelStyle: AppTextStyles.titleRegular.copyWith(letterSpacing: 0.5),
+                                      labelStyle: AppTextStyles.titleRegular
+                                          .copyWith(letterSpacing: 0.5),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide(color: AppColors.border),
+                                        borderSide:
+                                            BorderSide(color: AppColors.border),
                                       ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide(color: AppColors.border),
+                                        borderSide:
+                                            BorderSide(color: AppColors.border),
                                       ),
                                     ),
                                     initialValue: selectedCategory,
                                     items: _categories.map((c) {
-                                      return DropdownMenuItem(value: c, child: Text(c, style: AppTextStyles.subtitleRegular));
+                                      return DropdownMenuItem(
+                                          value: c,
+                                          child: Text(c,
+                                              style: AppTextStyles
+                                                  .subtitleRegular));
                                     }).toList(),
-                                    onChanged: (val) => setState(() => selectedCategory = val),
+                                    onChanged: (val) =>
+                                        setState(() => selectedCategory = val),
                                     validator: (val) {
-                                      if (val == null || val.isEmpty) return 'Select a category';
+                                      if (val == null || val.isEmpty)
+                                        return 'Select a category';
                                       return null;
                                     },
                                   ),
@@ -145,28 +155,39 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                   DropdownButtonFormField<String>(
                                     decoration: InputDecoration(
                                       labelText: 'Priority (Optional)',
-                                      labelStyle: AppTextStyles.titleRegular.copyWith(letterSpacing: 0.5),
+                                      labelStyle: AppTextStyles.titleRegular
+                                          .copyWith(letterSpacing: 0.5),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide(color: AppColors.border),
+                                        borderSide:
+                                            BorderSide(color: AppColors.border),
                                       ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide(color: AppColors.border),
+                                        borderSide:
+                                            BorderSide(color: AppColors.border),
                                       ),
                                     ),
                                     initialValue: selectedPriority,
                                     items: _priorities.map((p) {
-                                      return DropdownMenuItem(value: p, child: Text(p, style: AppTextStyles.subtitleRegular));
+                                      return DropdownMenuItem(
+                                          value: p,
+                                          child: Text(p,
+                                              style: AppTextStyles
+                                                  .subtitleRegular));
                                     }).toList(),
-                                    onChanged: (val) => setState(() => selectedPriority = val),
+                                    onChanged: (val) =>
+                                        setState(() => selectedPriority = val),
                                   ),
                                   const SizedBox(height: 8),
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
                                     child: Text(
                                       '* Priority is optional and should only be set for damaged estate properties.',
-                                      style: AppTextStyles.subtitleRegular.copyWith(fontStyle: FontStyle.italic),
+                                      style: AppTextStyles.subtitleRegular
+                                          .copyWith(
+                                              fontStyle: FontStyle.italic),
                                     ),
                                   ),
                                   const SizedBox(height: 20),
@@ -204,9 +225,11 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                                 children: [
                                                   Container(
                                                     padding:
-                                                        const EdgeInsets.all(10),
+                                                        const EdgeInsets.all(
+                                                            10),
                                                     decoration: BoxDecoration(
-                                                      color: AppColors.tealLight,
+                                                      color:
+                                                          AppColors.tealLight,
                                                       shape: BoxShape.circle,
                                                     ),
                                                     child: SvgPicture.asset(
@@ -214,13 +237,19 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                                   ),
                                                   const SizedBox(height: 12),
                                                   Text('Click to upload',
-                                                      style: AppTextStyles.titleRegular.copyWith(color: AppColors
-                                                            .textPrimary)),
+                                                      style: AppTextStyles
+                                                          .titleRegular
+                                                          .copyWith(
+                                                              color: AppColors
+                                                                  .textPrimary)),
                                                   const SizedBox(height: 4),
                                                   Text(
                                                     'PNG or JPG (max. 800x400px)',
-                                                    style: AppTextStyles.subtitleRegular.copyWith(color: AppColors
-                                                          .textSecondary),
+                                                    style: AppTextStyles
+                                                        .subtitleRegular
+                                                        .copyWith(
+                                                            color: AppColors
+                                                                .textSecondary),
                                                   ),
                                                 ],
                                               ),
@@ -237,35 +266,28 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
 
                       // ── Sticky Bottom Action ──────────────────
                       Container(
-                        padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + MediaQuery.paddingOf(context).bottom),
+                        padding: EdgeInsets.fromLTRB(16, 12, 16,
+                            16 + MediaQuery.paddingOf(context).bottom),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          border: Border(
-                              top: BorderSide(color: AppColors.border)),
+                          border:
+                              Border(top: BorderSide(color: AppColors.border)),
                         ),
                         child: AppButton.solid(
                           text: 'Create Complaint',
-                          isLoading: complaintState.loadingState ==
-                              ComplaintLoadingState.loading,
+                          isLoading: complaintState.loadingState !=
+                              ComplaintLoadingState.idle,
                           onPressed: () {
                             if (formKey.currentState!.validate()) {
                               DateTime time = DateTime.now();
                               final complaintId = const Uuid().v4();
-                              final complaintConversationId =
-                                  const Uuid().v4();
+                              final complaintConversationId = const Uuid().v4();
 
                               Complaint complaint = Complaint(
                                 complaintId: complaintId,
-                                userId: ref
-                                    .read(userProvider)
-                                    .user
-                                    .value!
-                                    .uid,
-                                estateId: ref
-                                    .read(userProvider)
-                                    .user
-                                    .value!
-                                    .estateId,
+                                userId: ref.read(userProvider).user.value!.uid,
+                                estateId:
+                                    ref.read(userProvider).user.value!.estateId,
                                 subjectOfMatter: subjectOfMatter.text,
                                 status: StatusType.unread,
                                 updatedAt: time,
@@ -273,7 +295,8 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                 isFacilityMaintenance: isFMEnabled,
                                 category: isFMEnabled ? selectedCategory : null,
                                 priority: isFMEnabled ? selectedPriority : null,
-                                isEmergency: isFMEnabled && selectedPriority == 'Emergency',
+                                isEmergency: isFMEnabled &&
+                                    selectedPriority == 'Emergency',
                               );
 
                               ComplaintConversation complaintCoversation =
@@ -304,9 +327,13 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
           ),
         ),
         Visibility(
-          visible:
-              complaintState.loadingState == ComplaintLoadingState.loading,
-          child: const LoadingWidget(message: 'Creating complaint...'),
+          visible: complaintState.loadingState != ComplaintLoadingState.idle,
+          child: LoadingWidget(
+            message: complaintState.loadingMessage,
+            status: complaintState.loadingState == ComplaintLoadingState.success
+                ? LoadingStatus.success
+                : LoadingStatus.loading,
+          ),
         ),
       ],
     );

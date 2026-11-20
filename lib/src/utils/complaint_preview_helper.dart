@@ -110,18 +110,6 @@ class ComplaintPreviewHelper {
     final message = conversation.message.trim();
     final hasVoiceNote = conversation.voiceNoteUrl != null &&
         conversation.voiceNoteUrl!.isNotEmpty;
-    final videosCount = conversation.videoUrls.length;
-    final isLegacyVideo = conversation.isVideo ||
-        ChatMediaStorageService.isVideoPath(conversation.imageUrl);
-    final photosCount = conversation.imageUrls.isNotEmpty
-        ? conversation.imageUrls
-            .where((url) => !ChatMediaStorageService.isVideoPath(url))
-            .length
-        : (conversation.imageUrl.isNotEmpty &&
-                !ChatMediaStorageService.isVideoPath(conversation.imageUrl)
-            ? 1
-            : 0);
-
     // 1. System messages
     if (message.startsWith('system:')) {
       return formatSystemMessageForList(message);
@@ -138,26 +126,44 @@ class ComplaintPreviewHelper {
       return 'Voice note';
     }
 
-    // 3. Videos and photos
-    if (videosCount > 0 || isLegacyVideo) {
-      final videoCount = videosCount > 0 ? videosCount : 1;
-      final videoTag = videoCount > 1 ? '$videoCount Videos' : 'Video';
-      final mediaTag = photosCount > 0
-          ? '$videoTag, ${photosCount > 1 ? '$photosCount Photos' : 'Photo'}'
-          : videoTag;
-      return message.isNotEmpty ? '$mediaTag • $message' : mediaTag;
-    }
-
-    // 4. Photos
-    if (photosCount > 0) {
-      final photoTag = photosCount > 1 ? '$photosCount Photos' : 'Photo';
+    // 3. Media
+    final mediaTag = mediaSummary(conversation);
+    if (mediaTag.isNotEmpty) {
       if (message.isNotEmpty) {
-        return '$photoTag • $message';
+        return '$mediaTag • $message';
       }
-      return photoTag;
+      return mediaTag;
     }
 
     // 4. Regular Text Message
     return message;
+  }
+
+  static String mediaSummary(ComplaintConversation conversation) {
+    final videoUrls = conversation.videoUrls.toSet();
+    final mediaUrls = <String>{};
+    for (final url in [
+      ...conversation.imageUrls,
+      ...conversation.videoUrls,
+      conversation.imageUrl,
+    ]) {
+      if (url.isNotEmpty) mediaUrls.add(url);
+    }
+
+    if (mediaUrls.isEmpty) return conversation.isVideo ? 'Video' : '';
+
+    var videoCount = 0;
+    for (final url in mediaUrls) {
+      if (videoUrls.contains(url) ||
+          ChatMediaStorageService.isVideoPath(url) ||
+          (conversation.isVideo && mediaUrls.length == 1)) {
+        videoCount++;
+      }
+    }
+
+    if (mediaUrls.length == 1) {
+      return videoCount == 1 ? 'Video' : 'Photo';
+    }
+    return '${mediaUrls.length} files sent';
   }
 }

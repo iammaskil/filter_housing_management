@@ -50,8 +50,8 @@ class _AppLockInitState extends ConsumerState<AppLockInit> {
     // Post-frame so ProviderScope is fully mounted before we write state
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final service = ref.read(passcodeServiceProvider);
-      final enabled = await service.isPasscodeEnabled();
-      if (enabled && mounted) {
+      final shouldLock = await service.shouldLockOnStartup();
+      if (shouldLock && mounted) {
         ref.read(appLockProvider.notifier).state = true;
       }
     });

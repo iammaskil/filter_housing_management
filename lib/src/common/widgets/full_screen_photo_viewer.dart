@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -14,12 +15,14 @@ typedef LocalGalleryFileLoader = Future<File?> Function(
   void Function(double progress, int downloadedBytes, int totalBytes)
       onProgress,
   void Function(bool waiting) onWaiting,
+  bool Function() shouldCancel,
 );
 typedef LocalGalleryFileResolver = Future<File?> Function(int index);
 
 class FullScreenPhotoViewer extends StatefulWidget {
   final ImageProvider? imageProvider;
   final List<String>? imageUrls;
+  final List<String?>? thumbnailUrls;
   final int initialIndex;
   final String description;
   final DateTime timestamp;
@@ -31,6 +34,7 @@ class FullScreenPhotoViewer extends StatefulWidget {
     super.key,
     this.imageProvider,
     this.imageUrls,
+    this.thumbnailUrls,
     this.initialIndex = 0,
     required this.description,
     required this.timestamp,
@@ -69,6 +73,7 @@ class FullScreenPhotoViewer extends StatefulWidget {
   static void openGallery(
     BuildContext context, {
     required List<String> imageUrls,
+    List<String?>? thumbnailUrls,
     int initialIndex = 0,
     String description = '',
     required DateTime timestamp,
@@ -87,6 +92,7 @@ class FullScreenPhotoViewer extends StatefulWidget {
             opacity: animation,
             child: FullScreenPhotoViewer(
               imageUrls: imageUrls,
+              thumbnailUrls: thumbnailUrls,
               initialIndex: initialIndex,
               description: description,
               timestamp: timestamp,
@@ -112,6 +118,7 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
   final Map<int, String> _localGalleryPaths = {};
   final Set<int> _loadingGalleryIndices = {};
   final Set<int> _failedGalleryIndices = {};
+  final Set<int> _cancelledGalleryIndices = {};
   final Map<int, double?> _galleryProgress = {};
   final Map<int, String> _gallerySizeText = {};
 
@@ -146,7 +153,14 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
       return;
     }
     try {
-      final file = await widget.resolveLocalFile?.call(index);
+      final file = await (widget.resolveLocalFile?.call(index) ??
+          ChatMediaStorageService.instance.findExistingAttachment(
+            url: url,
+            type: ChatMediaStorageService.isVideoPath(url)
+                ? ChatMediaType.video
+                : ChatMediaType.image,
+            index: index,
+          ));
       if (mounted && file != null && file.existsSync()) {
         setState(() => _localGalleryPaths[index] = file.path);
       }
@@ -166,46 +180,60 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
         _loadingGalleryIndices.contains(index)) {
       return;
     }
-    final loader = widget.loadLocalFile;
-    if (loader == null) {
-      setState(() => _failedGalleryIndices.add(index));
-      return;
-    }
     setState(() {
       _loadingGalleryIndices.add(index);
       _failedGalleryIndices.remove(index);
+      _cancelledGalleryIndices.remove(index);
       _galleryProgress[index] = null;
       _gallerySizeText[index] = 'Preparing file';
     });
     try {
-      final file = await loader(
-        index,
-        (progress, downloaded, total) {
-          if (!mounted) return;
-          setState(() {
-            _galleryProgress[index] = progress;
-            _gallerySizeText[index] = total > 0
-                ? '${ChatMediaStorageService.formatBytes(downloaded)} / '
-                    '${ChatMediaStorageService.formatBytes(total)}'
-                : 'Downloading file';
-          });
-        },
-        (waiting) {
-          if (!mounted) return;
-          setState(() {
-            _galleryProgress[index] = null;
-            _gallerySizeText[index] =
-                waiting ? 'Waiting for download' : 'Downloading file';
-          });
-        },
-      );
+      final file = await (widget.loadLocalFile?.call(
+            index,
+            (progress, downloaded, total) {
+              if (!mounted) return;
+              setState(() {
+                _galleryProgress[index] = progress;
+                _gallerySizeText[index] = total > 0
+                    ? '${ChatMediaStorageService.formatBytes(downloaded)} / '
+                        '${ChatMediaStorageService.formatBytes(total)}'
+                    : 'Downloading file';
+              });
+            },
+            (waiting) {
+              if (!mounted) return;
+              setState(() {
+                _galleryProgress[index] = null;
+                _gallerySizeText[index] =
+                    waiting ? 'Waiting for download' : 'Downloading file';
+              });
+            },
+            () => _cancelledGalleryIndices.contains(index),
+          ) ??
+          ChatMediaStorageService.instance.ensureAttachmentDownloaded(
+            url: urls[index],
+            type: ChatMediaStorageService.isVideoPath(urls[index])
+                ? ChatMediaType.video
+                : ChatMediaType.image,
+            index: index,
+            onProgress: (progress, downloaded, total) {
+              if (!mounted) return;
+              setState(() {
+                _galleryProgress[index] = progress;
+                _gallerySizeText[index] =
+                    '${ChatMediaStorageService.formatBytes(downloaded)} / '
+                    '${ChatMediaStorageService.formatBytes(total)}';
+              });
+            },
+            shouldCancel: () => _cancelledGalleryIndices.contains(index),
+          ));
       if (mounted) {
         if (file != null && file.existsSync()) {
           setState(() {
             _localGalleryPaths[index] = file.path;
             _failedGalleryIndices.remove(index);
           });
-        } else {
+        } else if (!_cancelledGalleryIndices.contains(index)) {
           setState(() => _failedGalleryIndices.add(index));
         }
       }
@@ -217,6 +245,7 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
       if (mounted) {
         setState(() {
           _loadingGalleryIndices.remove(index);
+          _cancelledGalleryIndices.remove(index);
           _galleryProgress.remove(index);
           _gallerySizeText.remove(index);
         });
@@ -225,59 +254,93 @@ class _FullScreenPhotoViewerState extends State<FullScreenPhotoViewer> {
   }
 
   Widget _buildLocalOnlyPlaceholder(int index) {
-    if (_loadingGalleryIndices.contains(index)) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 42,
-              height: 42,
-              child: CircularProgressIndicator(
-                value: _galleryProgress[index],
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _gallerySizeText[index] ?? 'Downloading file',
-              style: const TextStyle(color: Colors.white70),
-            ),
-          ],
-        ),
-      );
-    }
+    final isLoading = _loadingGalleryIndices.contains(index);
     final failed = _failedGalleryIndices.contains(index);
     final isVideo = ChatMediaStorageService.isVideoPath(
       widget.imageUrls![index],
     );
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isVideo ? Icons.videocam_outlined : Icons.image_outlined,
-            color: Colors.white70,
-            size: 48,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            failed
-                ? 'Could not download this file'
-                : 'This file is not downloaded',
-            style: const TextStyle(color: Colors.white70),
-          ),
-          if (widget.loadLocalFile != null) ...[
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: () => unawaited(_downloadLocalGalleryFile(index)),
-              icon:
-                  Icon(failed ? Icons.refresh_rounded : Icons.download_rounded),
-              label: Text(failed ? 'Retry' : 'Download'),
+    final thumbnailUrl =
+        widget.thumbnailUrls != null && index < widget.thumbnailUrls!.length
+            ? widget.thumbnailUrls![index]
+            : null;
+    final previewUrl = thumbnailUrl?.isNotEmpty == true
+        ? thumbnailUrl
+        : (isVideo ? null : widget.imageUrls![index]);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (previewUrl != null &&
+            (previewUrl.startsWith('http://') ||
+                previewUrl.startsWith('https://')))
+          ClipRect(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: CachedNetworkImage(
+                imageUrl: previewUrl,
+                fit: BoxFit.contain,
+                errorWidget: (_, __, ___) => const SizedBox.shrink(),
+              ),
             ),
-          ],
-        ],
-      ),
+          ),
+        if (isLoading || failed)
+          Container(color: Colors.black.withValues(alpha: 0.25)),
+        Center(
+          child: isLoading
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 42,
+                      height: 42,
+                      child: CircularProgressIndicator(
+                        value: _galleryProgress[index],
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _cancelledGalleryIndices.contains(index)
+                          ? 'Cancelling download'
+                          : _gallerySizeText[index] ?? 'Downloading file',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    IconButton(
+                      tooltip: 'Cancel download',
+                      onPressed: () {
+                        setState(() => _cancelledGalleryIndices.add(index));
+                      },
+                      icon: const Icon(Icons.close, color: Colors.white),
+                    ),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isVideo ? Icons.videocam_outlined : Icons.image_outlined,
+                      color: Colors.white70,
+                      size: 48,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      failed
+                          ? 'Error downloading file '
+                          : 'This file is not downloaded',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () =>
+                          unawaited(_downloadLocalGalleryFile(index)),
+                      icon: Icon(
+                        failed ? Icons.refresh_rounded : Icons.download_rounded,
+                      ),
+                      label: Text(failed ? 'Retry' : 'Download'),
+                    ),
+                  ],
+                ),
+        ),
+      ],
     );
   }
 

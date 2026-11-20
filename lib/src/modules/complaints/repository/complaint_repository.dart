@@ -11,6 +11,7 @@ import 'package:filter_housing_management_app/src/common/model/complaint_convers
 import 'package:filter_housing_management_app/src/common/model/failure.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/providers.dart';
+import 'package:filter_housing_management_app/src/common/services/complaint_work_order_resolver.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/repository/complaint_message_writer.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/push_notifications/repository/push_notification_repository.dart';
@@ -29,6 +30,8 @@ final complaintRepositoryProvider = Provider(
     PushNotificationRepository(ref.read),
   ),
 );
+
+class ComplaintHasActiveWorkOrderException implements Exception {}
 
 class ComplaintRepository {
   final read.Reader _reader;
@@ -167,24 +170,42 @@ class ComplaintRepository {
   Future<Either<void, Failure>> signOffComplaint(
       String complaintId, String userId) async {
     try {
+      final complaintRef = _db.collection(FP.complaints(eid)).doc(complaintId);
+      final complaintSnapshot = await complaintRef.get(
+        const GetOptions(source: Source.server),
+      );
+      if (!complaintSnapshot.exists) {
+        throw StateError('The complaint no longer exists.');
+      }
+      final resolvedWorkOrderRef = await ComplaintWorkOrderResolver.resolve(
+        db: _db,
+        estateId: eid,
+        complaintId: complaintId,
+        complaintData: complaintSnapshot.data()!,
+      );
+      final workOrderRef = resolvedWorkOrderRef ??
+          _db.collection('estates').doc(eid).collection('work_orders').doc(
+                complaintId,
+              );
       await SafeFirestore.write(_db, (tx) async {
-        tx.update(_db.collection(FP.complaints(eid)).doc(complaintId), {
+        final latestComplaint = await tx.get(complaintRef);
+        await tx.get(workOrderRef);
+        if (!latestComplaint.exists) {
+          throw StateError('The complaint no longer exists.');
+        }
+        tx.update(complaintRef, {
           'status': StatusType.completed,
           'signed_off_by_resident_id': userId,
           'signed_off_at': Timestamp.now(),
         });
 
-        final woRef = _db
-            .collection('estates')
-            .doc(eid)
-            .collection('work_orders')
-            .doc(complaintId);
         tx.set(
-            woRef,
+            workOrderRef,
             {
               'status': 'completed',
               'completed_at': Timestamp.now(),
               'updated_at': Timestamp.now(),
+              'timeline_activity_at': FieldValue.serverTimestamp(),
               'activity_log': FieldValue.arrayUnion([
                 {
                   'type': 'signoff',
@@ -236,6 +257,21 @@ class ComplaintRepository {
       final convoRef = complaintRef
           .collection('conversations')
           .doc(conversationConversation.id);
+      final complaintSnapshot = await complaintRef.get(
+        const GetOptions(source: Source.server),
+      );
+      final workOrderRef = complaintSnapshot.exists
+          ? await ComplaintWorkOrderResolver.resolve(
+              db: _db,
+              estateId: eid,
+              complaintId: conversationConversation.complaintId,
+              complaintData: complaintSnapshot.data()!,
+            )
+          : null;
+      final linkedActivityLogRefs = {
+        ...activityLogRefs,
+        if (workOrderRef != null) workOrderRef,
+      }.toList();
       final created = await ComplaintMessageWriter.write(
         db: _db,
         estateId: eid,
@@ -244,7 +280,7 @@ class ComplaintRepository {
         senderUid: conversationConversation.uid,
         messageData: conversationConversation.toMap(),
         isInternal: conversationConversation.isInternal,
-        activityLogRefs: activityLogRefs,
+        activityLogRefs: linkedActivityLogRefs,
         activityEntry: activityEntry,
       );
       return Left(created);
@@ -387,6 +423,15 @@ class ComplaintRepository {
     }
   }
 
+  Future<void> deleteUploadedImage(String downloadUrl) async {
+    try {
+      await _storage.refFromURL(downloadUrl).delete();
+    } on str.FirebaseException catch (error, stackTrace) {
+      debugPrint('Failed to clean up uploaded complaint photo: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   Future<void> createNotification(NotificationModel model) async {
     try {
       await _db.collection(FP.notifications(eid)).doc(model.id).set(
@@ -412,11 +457,83 @@ class ComplaintRepository {
     }
   }
 
-  Future<void> softDeleteComplaint(String complaintId, String uid) async {
+  Future<bool> softDeleteComplaint(String complaintId, String uid) async {
     try {
-      await _db.collection(FP.complaints(eid)).doc(complaintId).update({
-        'deleted_for_uids': FieldValue.arrayUnion([uid]),
-      });
+      final complaintRef = _db.collection(FP.complaints(eid)).doc(complaintId);
+      final complaintSnapshot = await complaintRef.get(
+        const GetOptions(source: Source.server),
+      );
+      if (!complaintSnapshot.exists) {
+        throw StateError('The complaint no longer exists.');
+      }
+
+      final complaintData = complaintSnapshot.data()!;
+      final workOrderRef = await ComplaintWorkOrderResolver.resolve(
+        db: _db,
+        estateId: eid,
+        complaintId: complaintId,
+        complaintData: complaintData,
+      );
+      final workOrder = workOrderRef == null
+          ? null
+          : await workOrderRef.get(
+              const GetOptions(source: Source.server),
+            );
+      if (workOrder?.exists == true) {
+        final status = workOrder.data()?['status']?.toString();
+        if (status != 'cancelled' && status != 'completed') {
+          throw ComplaintHasActiveWorkOrderException();
+        }
+      }
+
+      final closeMessageId = const Uuid().v4();
+      final closedByResident = complaintData['user_id']?.toString() == uid;
+      return await SafeFirestore.write(_db, (transaction) async {
+        final latestComplaint = await transaction.get(complaintRef);
+        if (!latestComplaint.exists) {
+          throw StateError('The complaint no longer exists.');
+        }
+        final latestWorkOrder = workOrderRef == null
+            ? null
+            : await transaction.get(workOrderRef);
+        if (latestWorkOrder != null && latestWorkOrder.exists) {
+          final status = latestWorkOrder.data()?['status']?.toString();
+          if (status != 'cancelled' && status != 'completed') {
+            throw ComplaintHasActiveWorkOrderException();
+          }
+        }
+        final latestStatus =
+            latestComplaint.data()?['status']?.toString().toLowerCase();
+        final didClose = latestStatus != StatusType.close.toLowerCase();
+        transaction.update(complaintRef, {
+          'deleted_for_uids': FieldValue.arrayUnion([uid]),
+          'status': StatusType.close,
+          'updated_at': Timestamp.now(),
+        });
+        if (didClose) {
+          final messageRef =
+            complaintRef.collection('conversations').doc(closeMessageId);
+          transaction.set(messageRef, {
+            'id': closeMessageId,
+            'complaint_id': complaintId,
+            'created_at': Timestamp.now(),
+            'message': closedByResident
+              ? 'system:closed_by_resident'
+              : 'system:closed_by_manager',
+            'image_url': '',
+            'is_manger': !closedByResident,
+            'uid': uid,
+          });
+          if (latestWorkOrder != null &&
+              latestWorkOrder.exists &&
+              workOrderRef != null) {
+            transaction.update(workOrderRef, {
+              'timeline_activity_at': FieldValue.serverTimestamp(),
+            });
+          }
+        }
+        return didClose;
+      }, maxAttempts: 3);
     } catch (e, stackTrace) {
       log(e.toString());
       log(stackTrace.toString());

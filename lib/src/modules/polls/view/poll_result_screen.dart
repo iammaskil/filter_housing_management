@@ -128,6 +128,7 @@ class PollResultScreen extends ConsumerWidget {
                                     imageUrls: [poll.imageUrl!],
                                     description: poll.question,
                                     timestamp: timestamp,
+                                    localFilesOnly: true,
                                   );
                                 },
                                 child: Stack(

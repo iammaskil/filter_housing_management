@@ -162,6 +162,18 @@ class $LocalChatMessagesTable extends LocalChatMessages
   late final GeneratedColumn<String> repliedToMediaUrlsJson =
       GeneratedColumn<String>('replied_to_media_urls_json', aliasedName, true,
           type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _repliedToThumbUrlMeta =
+      const VerificationMeta('repliedToThumbUrl');
+  @override
+  late final GeneratedColumn<String> repliedToThumbUrl =
+      GeneratedColumn<String>('replied_to_thumb_url', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _repliedToLocalMediaPathMeta =
+      const VerificationMeta('repliedToLocalMediaPath');
+  @override
+  late final GeneratedColumn<String> repliedToLocalMediaPath =
+      GeneratedColumn<String>('replied_to_local_media_path', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _readByUidsJsonMeta =
       const VerificationMeta('readByUidsJson');
   @override
@@ -250,6 +262,8 @@ class $LocalChatMessagesTable extends LocalChatMessages
         repliedToText,
         repliedToSenderName,
         repliedToMediaUrlsJson,
+        repliedToThumbUrl,
+        repliedToLocalMediaPath,
         readByUidsJson,
         recipientUidsJson,
         isRead,
@@ -402,6 +416,19 @@ class $LocalChatMessagesTable extends LocalChatMessages
               data['replied_to_media_urls_json']!,
               _repliedToMediaUrlsJsonMeta));
     }
+    if (data.containsKey('replied_to_thumb_url')) {
+      context.handle(
+          _repliedToThumbUrlMeta,
+          repliedToThumbUrl.isAcceptableOrUnknown(
+              data['replied_to_thumb_url']!, _repliedToThumbUrlMeta));
+    }
+    if (data.containsKey('replied_to_local_media_path')) {
+      context.handle(
+          _repliedToLocalMediaPathMeta,
+          repliedToLocalMediaPath.isAcceptableOrUnknown(
+              data['replied_to_local_media_path']!,
+              _repliedToLocalMediaPathMeta));
+    }
     if (data.containsKey('read_by_uids_json')) {
       context.handle(
           _readByUidsJsonMeta,
@@ -506,6 +533,11 @@ class $LocalChatMessagesTable extends LocalChatMessages
       repliedToMediaUrlsJson: attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}replied_to_media_urls_json']),
+      repliedToThumbUrl: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}replied_to_thumb_url']),
+      repliedToLocalMediaPath: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}replied_to_local_media_path']),
       readByUidsJson: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}read_by_uids_json']),
       recipientUidsJson: attachedDatabase.typeMapping.read(
@@ -556,6 +588,8 @@ class HousingLocalChatMessage extends DataClass
   final String? repliedToText;
   final String? repliedToSenderName;
   final String? repliedToMediaUrlsJson;
+  final String? repliedToThumbUrl;
+  final String? repliedToLocalMediaPath;
   final String? readByUidsJson;
   final String? recipientUidsJson;
   final bool isRead;
@@ -588,6 +622,8 @@ class HousingLocalChatMessage extends DataClass
       this.repliedToText,
       this.repliedToSenderName,
       this.repliedToMediaUrlsJson,
+      this.repliedToThumbUrl,
+      this.repliedToLocalMediaPath,
       this.readByUidsJson,
       this.recipientUidsJson,
       required this.isRead,
@@ -648,6 +684,13 @@ class HousingLocalChatMessage extends DataClass
     if (!nullToAbsent || repliedToMediaUrlsJson != null) {
       map['replied_to_media_urls_json'] =
           Variable<String>(repliedToMediaUrlsJson);
+    }
+    if (!nullToAbsent || repliedToThumbUrl != null) {
+      map['replied_to_thumb_url'] = Variable<String>(repliedToThumbUrl);
+    }
+    if (!nullToAbsent || repliedToLocalMediaPath != null) {
+      map['replied_to_local_media_path'] =
+          Variable<String>(repliedToLocalMediaPath);
     }
     if (!nullToAbsent || readByUidsJson != null) {
       map['read_by_uids_json'] = Variable<String>(readByUidsJson);
@@ -717,6 +760,12 @@ class HousingLocalChatMessage extends DataClass
       repliedToMediaUrlsJson: repliedToMediaUrlsJson == null && nullToAbsent
           ? const Value.absent()
           : Value(repliedToMediaUrlsJson),
+      repliedToThumbUrl: repliedToThumbUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(repliedToThumbUrl),
+      repliedToLocalMediaPath: repliedToLocalMediaPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(repliedToLocalMediaPath),
       readByUidsJson: readByUidsJson == null && nullToAbsent
           ? const Value.absent()
           : Value(readByUidsJson),
@@ -766,6 +815,10 @@ class HousingLocalChatMessage extends DataClass
           serializer.fromJson<String?>(json['repliedToSenderName']),
       repliedToMediaUrlsJson:
           serializer.fromJson<String?>(json['repliedToMediaUrlsJson']),
+      repliedToThumbUrl:
+          serializer.fromJson<String?>(json['repliedToThumbUrl']),
+      repliedToLocalMediaPath:
+          serializer.fromJson<String?>(json['repliedToLocalMediaPath']),
       readByUidsJson: serializer.fromJson<String?>(json['readByUidsJson']),
       recipientUidsJson:
           serializer.fromJson<String?>(json['recipientUidsJson']),
@@ -806,6 +859,9 @@ class HousingLocalChatMessage extends DataClass
       'repliedToSenderName': serializer.toJson<String?>(repliedToSenderName),
       'repliedToMediaUrlsJson':
           serializer.toJson<String?>(repliedToMediaUrlsJson),
+      'repliedToThumbUrl': serializer.toJson<String?>(repliedToThumbUrl),
+      'repliedToLocalMediaPath':
+          serializer.toJson<String?>(repliedToLocalMediaPath),
       'readByUidsJson': serializer.toJson<String?>(readByUidsJson),
       'recipientUidsJson': serializer.toJson<String?>(recipientUidsJson),
       'isRead': serializer.toJson<bool>(isRead),
@@ -841,6 +897,8 @@ class HousingLocalChatMessage extends DataClass
           Value<String?> repliedToText = const Value.absent(),
           Value<String?> repliedToSenderName = const Value.absent(),
           Value<String?> repliedToMediaUrlsJson = const Value.absent(),
+          Value<String?> repliedToThumbUrl = const Value.absent(),
+          Value<String?> repliedToLocalMediaPath = const Value.absent(),
           Value<String?> readByUidsJson = const Value.absent(),
           Value<String?> recipientUidsJson = const Value.absent(),
           bool? isRead,
@@ -888,6 +946,12 @@ class HousingLocalChatMessage extends DataClass
         repliedToMediaUrlsJson: repliedToMediaUrlsJson.present
             ? repliedToMediaUrlsJson.value
             : this.repliedToMediaUrlsJson,
+        repliedToThumbUrl: repliedToThumbUrl.present
+            ? repliedToThumbUrl.value
+            : this.repliedToThumbUrl,
+        repliedToLocalMediaPath: repliedToLocalMediaPath.present
+            ? repliedToLocalMediaPath.value
+            : this.repliedToLocalMediaPath,
         readByUidsJson:
             readByUidsJson.present ? readByUidsJson.value : this.readByUidsJson,
         recipientUidsJson: recipientUidsJson.present
@@ -955,6 +1019,12 @@ class HousingLocalChatMessage extends DataClass
       repliedToMediaUrlsJson: data.repliedToMediaUrlsJson.present
           ? data.repliedToMediaUrlsJson.value
           : this.repliedToMediaUrlsJson,
+      repliedToThumbUrl: data.repliedToThumbUrl.present
+          ? data.repliedToThumbUrl.value
+          : this.repliedToThumbUrl,
+      repliedToLocalMediaPath: data.repliedToLocalMediaPath.present
+          ? data.repliedToLocalMediaPath.value
+          : this.repliedToLocalMediaPath,
       readByUidsJson: data.readByUidsJson.present
           ? data.readByUidsJson.value
           : this.readByUidsJson,
@@ -1001,6 +1071,8 @@ class HousingLocalChatMessage extends DataClass
           ..write('repliedToText: $repliedToText, ')
           ..write('repliedToSenderName: $repliedToSenderName, ')
           ..write('repliedToMediaUrlsJson: $repliedToMediaUrlsJson, ')
+          ..write('repliedToThumbUrl: $repliedToThumbUrl, ')
+          ..write('repliedToLocalMediaPath: $repliedToLocalMediaPath, ')
           ..write('readByUidsJson: $readByUidsJson, ')
           ..write('recipientUidsJson: $recipientUidsJson, ')
           ..write('isRead: $isRead, ')
@@ -1038,6 +1110,8 @@ class HousingLocalChatMessage extends DataClass
         repliedToText,
         repliedToSenderName,
         repliedToMediaUrlsJson,
+        repliedToThumbUrl,
+        repliedToLocalMediaPath,
         readByUidsJson,
         recipientUidsJson,
         isRead,
@@ -1074,6 +1148,8 @@ class HousingLocalChatMessage extends DataClass
           other.repliedToText == this.repliedToText &&
           other.repliedToSenderName == this.repliedToSenderName &&
           other.repliedToMediaUrlsJson == this.repliedToMediaUrlsJson &&
+          other.repliedToThumbUrl == this.repliedToThumbUrl &&
+          other.repliedToLocalMediaPath == this.repliedToLocalMediaPath &&
           other.readByUidsJson == this.readByUidsJson &&
           other.recipientUidsJson == this.recipientUidsJson &&
           other.isRead == this.isRead &&
@@ -1109,6 +1185,8 @@ class LocalChatMessagesCompanion
   final Value<String?> repliedToText;
   final Value<String?> repliedToSenderName;
   final Value<String?> repliedToMediaUrlsJson;
+  final Value<String?> repliedToThumbUrl;
+  final Value<String?> repliedToLocalMediaPath;
   final Value<String?> readByUidsJson;
   final Value<String?> recipientUidsJson;
   final Value<bool> isRead;
@@ -1142,6 +1220,8 @@ class LocalChatMessagesCompanion
     this.repliedToText = const Value.absent(),
     this.repliedToSenderName = const Value.absent(),
     this.repliedToMediaUrlsJson = const Value.absent(),
+    this.repliedToThumbUrl = const Value.absent(),
+    this.repliedToLocalMediaPath = const Value.absent(),
     this.readByUidsJson = const Value.absent(),
     this.recipientUidsJson = const Value.absent(),
     this.isRead = const Value.absent(),
@@ -1176,6 +1256,8 @@ class LocalChatMessagesCompanion
     this.repliedToText = const Value.absent(),
     this.repliedToSenderName = const Value.absent(),
     this.repliedToMediaUrlsJson = const Value.absent(),
+    this.repliedToThumbUrl = const Value.absent(),
+    this.repliedToLocalMediaPath = const Value.absent(),
     this.readByUidsJson = const Value.absent(),
     this.recipientUidsJson = const Value.absent(),
     this.isRead = const Value.absent(),
@@ -1213,6 +1295,8 @@ class LocalChatMessagesCompanion
     Expression<String>? repliedToText,
     Expression<String>? repliedToSenderName,
     Expression<String>? repliedToMediaUrlsJson,
+    Expression<String>? repliedToThumbUrl,
+    Expression<String>? repliedToLocalMediaPath,
     Expression<String>? readByUidsJson,
     Expression<String>? recipientUidsJson,
     Expression<bool>? isRead,
@@ -1252,6 +1336,9 @@ class LocalChatMessagesCompanion
         'replied_to_sender_name': repliedToSenderName,
       if (repliedToMediaUrlsJson != null)
         'replied_to_media_urls_json': repliedToMediaUrlsJson,
+      if (repliedToThumbUrl != null) 'replied_to_thumb_url': repliedToThumbUrl,
+      if (repliedToLocalMediaPath != null)
+        'replied_to_local_media_path': repliedToLocalMediaPath,
       if (readByUidsJson != null) 'read_by_uids_json': readByUidsJson,
       if (recipientUidsJson != null) 'recipient_uids_json': recipientUidsJson,
       if (isRead != null) 'is_read': isRead,
@@ -1289,6 +1376,8 @@ class LocalChatMessagesCompanion
       Value<String?>? repliedToText,
       Value<String?>? repliedToSenderName,
       Value<String?>? repliedToMediaUrlsJson,
+      Value<String?>? repliedToThumbUrl,
+      Value<String?>? repliedToLocalMediaPath,
       Value<String?>? readByUidsJson,
       Value<String?>? recipientUidsJson,
       Value<bool>? isRead,
@@ -1323,6 +1412,9 @@ class LocalChatMessagesCompanion
       repliedToSenderName: repliedToSenderName ?? this.repliedToSenderName,
       repliedToMediaUrlsJson:
           repliedToMediaUrlsJson ?? this.repliedToMediaUrlsJson,
+      repliedToThumbUrl: repliedToThumbUrl ?? this.repliedToThumbUrl,
+      repliedToLocalMediaPath:
+          repliedToLocalMediaPath ?? this.repliedToLocalMediaPath,
       readByUidsJson: readByUidsJson ?? this.readByUidsJson,
       recipientUidsJson: recipientUidsJson ?? this.recipientUidsJson,
       isRead: isRead ?? this.isRead,
@@ -1411,6 +1503,13 @@ class LocalChatMessagesCompanion
       map['replied_to_media_urls_json'] =
           Variable<String>(repliedToMediaUrlsJson.value);
     }
+    if (repliedToThumbUrl.present) {
+      map['replied_to_thumb_url'] = Variable<String>(repliedToThumbUrl.value);
+    }
+    if (repliedToLocalMediaPath.present) {
+      map['replied_to_local_media_path'] =
+          Variable<String>(repliedToLocalMediaPath.value);
+    }
     if (readByUidsJson.present) {
       map['read_by_uids_json'] = Variable<String>(readByUidsJson.value);
     }
@@ -1468,6 +1567,8 @@ class LocalChatMessagesCompanion
           ..write('repliedToText: $repliedToText, ')
           ..write('repliedToSenderName: $repliedToSenderName, ')
           ..write('repliedToMediaUrlsJson: $repliedToMediaUrlsJson, ')
+          ..write('repliedToThumbUrl: $repliedToThumbUrl, ')
+          ..write('repliedToLocalMediaPath: $repliedToLocalMediaPath, ')
           ..write('readByUidsJson: $readByUidsJson, ')
           ..write('recipientUidsJson: $recipientUidsJson, ')
           ..write('isRead: $isRead, ')
@@ -2120,6 +2221,8 @@ typedef $$LocalChatMessagesTableCreateCompanionBuilder
   Value<String?> repliedToText,
   Value<String?> repliedToSenderName,
   Value<String?> repliedToMediaUrlsJson,
+  Value<String?> repliedToThumbUrl,
+  Value<String?> repliedToLocalMediaPath,
   Value<String?> readByUidsJson,
   Value<String?> recipientUidsJson,
   Value<bool> isRead,
@@ -2155,6 +2258,8 @@ typedef $$LocalChatMessagesTableUpdateCompanionBuilder
   Value<String?> repliedToText,
   Value<String?> repliedToSenderName,
   Value<String?> repliedToMediaUrlsJson,
+  Value<String?> repliedToThumbUrl,
+  Value<String?> repliedToLocalMediaPath,
   Value<String?> readByUidsJson,
   Value<String?> recipientUidsJson,
   Value<bool> isRead,
@@ -2251,6 +2356,14 @@ class $$LocalChatMessagesTableFilterComposer
 
   ColumnFilters<String> get repliedToMediaUrlsJson => $composableBuilder(
       column: $table.repliedToMediaUrlsJson,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get repliedToThumbUrl => $composableBuilder(
+      column: $table.repliedToThumbUrl,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get repliedToLocalMediaPath => $composableBuilder(
+      column: $table.repliedToLocalMediaPath,
       builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get readByUidsJson => $composableBuilder(
@@ -2373,6 +2486,14 @@ class $$LocalChatMessagesTableOrderingComposer
       column: $table.repliedToMediaUrlsJson,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get repliedToThumbUrl => $composableBuilder(
+      column: $table.repliedToThumbUrl,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get repliedToLocalMediaPath => $composableBuilder(
+      column: $table.repliedToLocalMediaPath,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get readByUidsJson => $composableBuilder(
       column: $table.readByUidsJson,
       builder: (column) => ColumnOrderings(column));
@@ -2480,6 +2601,12 @@ class $$LocalChatMessagesTableAnnotationComposer
   GeneratedColumn<String> get repliedToMediaUrlsJson => $composableBuilder(
       column: $table.repliedToMediaUrlsJson, builder: (column) => column);
 
+  GeneratedColumn<String> get repliedToThumbUrl => $composableBuilder(
+      column: $table.repliedToThumbUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get repliedToLocalMediaPath => $composableBuilder(
+      column: $table.repliedToLocalMediaPath, builder: (column) => column);
+
   GeneratedColumn<String> get readByUidsJson => $composableBuilder(
       column: $table.readByUidsJson, builder: (column) => column);
 
@@ -2557,6 +2684,8 @@ class $$LocalChatMessagesTableTableManager extends RootTableManager<
             Value<String?> repliedToText = const Value.absent(),
             Value<String?> repliedToSenderName = const Value.absent(),
             Value<String?> repliedToMediaUrlsJson = const Value.absent(),
+            Value<String?> repliedToThumbUrl = const Value.absent(),
+            Value<String?> repliedToLocalMediaPath = const Value.absent(),
             Value<String?> readByUidsJson = const Value.absent(),
             Value<String?> recipientUidsJson = const Value.absent(),
             Value<bool> isRead = const Value.absent(),
@@ -2591,6 +2720,8 @@ class $$LocalChatMessagesTableTableManager extends RootTableManager<
             repliedToText: repliedToText,
             repliedToSenderName: repliedToSenderName,
             repliedToMediaUrlsJson: repliedToMediaUrlsJson,
+            repliedToThumbUrl: repliedToThumbUrl,
+            repliedToLocalMediaPath: repliedToLocalMediaPath,
             readByUidsJson: readByUidsJson,
             recipientUidsJson: recipientUidsJson,
             isRead: isRead,
@@ -2625,6 +2756,8 @@ class $$LocalChatMessagesTableTableManager extends RootTableManager<
             Value<String?> repliedToText = const Value.absent(),
             Value<String?> repliedToSenderName = const Value.absent(),
             Value<String?> repliedToMediaUrlsJson = const Value.absent(),
+            Value<String?> repliedToThumbUrl = const Value.absent(),
+            Value<String?> repliedToLocalMediaPath = const Value.absent(),
             Value<String?> readByUidsJson = const Value.absent(),
             Value<String?> recipientUidsJson = const Value.absent(),
             Value<bool> isRead = const Value.absent(),
@@ -2659,6 +2792,8 @@ class $$LocalChatMessagesTableTableManager extends RootTableManager<
             repliedToText: repliedToText,
             repliedToSenderName: repliedToSenderName,
             repliedToMediaUrlsJson: repliedToMediaUrlsJson,
+            repliedToThumbUrl: repliedToThumbUrl,
+            repliedToLocalMediaPath: repliedToLocalMediaPath,
             readByUidsJson: readByUidsJson,
             recipientUidsJson: recipientUidsJson,
             isRead: isRead,

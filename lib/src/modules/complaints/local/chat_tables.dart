@@ -29,6 +29,8 @@ class LocalChatMessages extends Table {
   TextColumn get repliedToText => text().nullable()();
   TextColumn get repliedToSenderName => text().nullable()();
   TextColumn get repliedToMediaUrlsJson => text().nullable()();
+  TextColumn get repliedToThumbUrl => text().nullable()();
+  TextColumn get repliedToLocalMediaPath => text().nullable()();
   TextColumn get readByUidsJson => text().nullable()();
   TextColumn get recipientUidsJson => text().nullable()();
   BoolColumn get isRead => boolean().withDefault(const Constant(true))();

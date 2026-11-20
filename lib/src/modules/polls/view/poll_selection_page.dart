@@ -148,6 +148,7 @@ class _PollSelectionPageState extends ConsumerState<PollSelectionPage> {
                                       imageUrls: [displayPoll.imageUrl!],
                                       description: displayPoll.question,
                                       timestamp: timestamp,
+                                      localFilesOnly: true,
                                     );
                                   },
                                   child: Stack(

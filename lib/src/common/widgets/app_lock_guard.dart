@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,7 @@ class AppLifecycleObserver extends ConsumerStatefulWidget {
 class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver>
     with WidgetsBindingObserver {
   DateTime? _pausedTimestamp;
+  Future<void> _lifecycleUpdates = Future<void>.value();
 
   @override
   void initState() {
@@ -38,18 +40,30 @@ class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) async {
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycleUpdates =
+        _lifecycleUpdates.then((_) => _handleLifecycleState(state));
+    unawaited(_lifecycleUpdates);
+  }
+
+  Future<void> _handleLifecycleState(AppLifecycleState state) async {
+    if (!mounted) return;
     final lockService = ref.read(passcodeServiceProvider);
     final isEnabled = await lockService.isPasscodeEnabled();
 
-    // `paused` = user pressed home / switched apps / screen turned off
-    if (state == AppLifecycleState.paused) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
       if (isEnabled) {
-        _pausedTimestamp = DateTime.now();
+        _pausedTimestamp ??= DateTime.now().toUtc();
         final duration = await lockService.getAutoLockSeconds();
-        if (duration == 0) {
-          // Immediately
-          ref.read(appLockProvider.notifier).state = true;
+        if (duration == -1) {
+          await lockService.clearBackgroundedAt();
+          _pausedTimestamp = null;
+        } else {
+          await lockService.saveBackgroundedAt(_pausedTimestamp!);
+          if (duration == 0) {
+            ref.read(appLockProvider.notifier).state = true;
+          }
         }
       }
     }
@@ -62,15 +76,18 @@ class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver>
             );
       }
 
-      if (isEnabled && _pausedTimestamp != null) {
+      if (_pausedTimestamp != null) {
         final duration = await lockService.getAutoLockSeconds();
-        // If duration > 0, check if elapsed time exceeds the duration
-        if (duration > 0) {
-          final elapsed =
-              DateTime.now().difference(_pausedTimestamp!).inSeconds;
-          if (elapsed >= duration) {
-            ref.read(appLockProvider.notifier).state = true;
-          }
+        final shouldLock = isEnabled &&
+            PasscodeService.shouldLockAfterBackground(
+              lockAfterSeconds: duration,
+              backgroundedAt: _pausedTimestamp,
+              now: DateTime.now().toUtc(),
+            );
+        if (shouldLock) {
+          ref.read(appLockProvider.notifier).state = true;
+        } else {
+          await lockService.clearBackgroundedAt();
         }
         _pausedTimestamp = null;
       }
@@ -169,7 +186,7 @@ class _AppLockScreenState extends ConsumerState<_AppLockScreen>
       reason: 'Authenticate to unlock Filter Resident',
     );
     if (success && mounted) {
-      _unlockApp();
+      await _unlockApp();
     }
   }
 
@@ -200,7 +217,7 @@ class _AppLockScreenState extends ConsumerState<_AppLockScreen>
     final service = ref.read(passcodeServiceProvider);
     final isValid = await service.verifyPasscode(pin);
     if (isValid && mounted) {
-      _unlockApp();
+      await _unlockApp();
     } else {
       setState(() {
         _isError = true;
@@ -217,8 +234,11 @@ class _AppLockScreenState extends ConsumerState<_AppLockScreen>
     }
   }
 
-  void _unlockApp() {
-    ref.read(appLockProvider.notifier).state = false;
+  Future<void> _unlockApp() async {
+    await ref.read(passcodeServiceProvider).clearBackgroundedAt();
+    if (mounted) {
+      ref.read(appLockProvider.notifier).state = false;
+    }
   }
 
   @override

@@ -12,6 +12,7 @@ import 'package:filter_housing_management_app/src/common/model/estate_user.dart'
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/manager_action_confirm_dialog.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
+import 'package:filter_housing_management_app/src/modules/complaints/repository/complaint_repository.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/utils/extentions.dart';
 import 'package:filter_housing_management_app/src/common/assets.dart';
@@ -51,6 +52,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
   DateTime? _selectedDate;
   int _limit = 20;
   bool _isMoreLoading = false;
+  final Set<String> _deletingComplaintIds = {};
   bool _showDatePicker = true;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -150,6 +152,7 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
     required bool isFirstInGroup,
     required bool isLastInGroup,
   }) {
+    final isDeleting = _deletingComplaintIds.contains(complaint.complaintId);
     final compConversations = conversations
         .where((e) => e.complaintId == complaint.complaintId && !e.isInternal)
         .toList()
@@ -409,6 +412,13 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
       confirmDismiss: (direction) async {
         return await _confirmDeleteComplaintForMe(context, complaint);
       },
+      onDismissed: (_) {
+        if (mounted) {
+          setState(
+            () => _deletingComplaintIds.remove(complaint.complaintId),
+          );
+        }
+      },
       background: Container(
         margin: margin,
         decoration: BoxDecoration(
@@ -420,12 +430,25 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (isDeleting) ...[
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
             Text(
-              'Delete Chat / Ticket',
+              isDeleting ? 'Deleting...' : 'Delete Chat / Ticket',
               style: AppTextStyles.titleRegular.copyWith(color: Colors.white),
             ),
-            const SizedBox(width: 8),
-            const Icon(Icons.delete_outline_rounded, color: Colors.white),
+            if (!isDeleting) ...[
+              const SizedBox(width: 8),
+              const Icon(Icons.delete_outline_rounded, color: Colors.white),
+            ],
           ],
         ),
       ),
@@ -481,11 +504,32 @@ class _ComplaintScreenState extends ConsumerState<ComplaintScreen> {
     final myUid = ref.read(userProvider).user.value?.uid;
     if (myUid == null || myUid.isEmpty) return false;
 
+    if (mounted) {
+      setState(() => _deletingComplaintIds.add(complaint.complaintId));
+    }
+
     try {
       await ref
           .read(complainrControllerProvider.notifier)
           .softDeleteComplaint(complaint.complaintId, myUid);
     } catch (error) {
+      if (mounted) {
+        setState(() => _deletingComplaintIds.remove(complaint.complaintId));
+      }
+      if (error is ComplaintHasActiveWorkOrderException && context.mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (context) => const ManagerActionConfirmDialog(
+            title: 'Active Work Order',
+            subtitle: 'Your complaint/ticket cannot be deleted',
+            description:
+                'Your complaint/ticket has an active work order and cannot be deleted. Notify your management if you wish to cancel your complaint/ticket.',
+            confirmText: 'Got it',
+            cancelText: '',
+          ),
+        );
+        return false;
+      }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not delete conversation: $error')),

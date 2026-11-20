@@ -15,6 +15,7 @@ class PasscodeService {
   static const String _keyPasscodeEnabled = 'app_lock_passcode_enabled';
   static const String _keyBiometricEnabled = 'app_lock_biometric_enabled';
   static const String _keyAutoLockSeconds = 'app_lock_autolock_seconds';
+  static const String _keyBackgroundedAt = 'app_lock_backgrounded_at';
 
   /// Default auto-lock duration in seconds (1 minute)
   static const int defaultAutoLockSeconds = 60;
@@ -36,6 +37,7 @@ class PasscodeService {
     }
     await _secureStorage.write(key: _keyPasscode, value: pin);
     await _secureStorage.write(key: _keyPasscodeEnabled, value: 'true');
+    await clearBackgroundedAt();
 
     // If auto-lock duration is not set yet, initialize to default (60 seconds)
     final existingDuration =
@@ -65,6 +67,7 @@ class PasscodeService {
     await _secureStorage.delete(key: _keyPasscodeEnabled);
     await _secureStorage.delete(key: _keyBiometricEnabled);
     await _secureStorage.delete(key: _keyAutoLockSeconds);
+    await _secureStorage.delete(key: _keyBackgroundedAt);
   }
 
   // ── BIOMETRIC UNLOCK ───────────────────────────────────────────────────────
@@ -132,6 +135,54 @@ class PasscodeService {
   Future<void> setAutoLockSeconds(int seconds) async {
     await _secureStorage.write(
         key: _keyAutoLockSeconds, value: seconds.toString());
+    await clearBackgroundedAt();
+  }
+
+  Future<void> saveBackgroundedAt(DateTime timestamp) async {
+    await _secureStorage.write(
+      key: _keyBackgroundedAt,
+      value: timestamp.toUtc().millisecondsSinceEpoch.toString(),
+    );
+  }
+
+  Future<void> clearBackgroundedAt() async {
+    await _secureStorage.delete(key: _keyBackgroundedAt);
+  }
+
+  Future<DateTime?> getBackgroundedAt() async {
+    final value = await _secureStorage.read(key: _keyBackgroundedAt);
+    final milliseconds = int.tryParse(value ?? '');
+    if (milliseconds == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(milliseconds, isUtc: true);
+  }
+
+  Future<bool> shouldLockOnStartup() async {
+    if (!await isPasscodeEnabled()) return false;
+    final duration = await getAutoLockSeconds();
+    if (duration == -1) {
+      await clearBackgroundedAt();
+      return false;
+    }
+    if (duration == 0) return true;
+
+    final backgroundedAt = await getBackgroundedAt();
+    final shouldLock = shouldLockAfterBackground(
+      lockAfterSeconds: duration,
+      backgroundedAt: backgroundedAt,
+      now: DateTime.now().toUtc(),
+    );
+    if (!shouldLock) await clearBackgroundedAt();
+    return shouldLock;
+  }
+
+  static bool shouldLockAfterBackground({
+    required int lockAfterSeconds,
+    required DateTime? backgroundedAt,
+    required DateTime now,
+  }) {
+    if (lockAfterSeconds == 0) return true;
+    if (lockAfterSeconds < 0 || backgroundedAt == null) return false;
+    return now.difference(backgroundedAt).inSeconds >= lockAfterSeconds;
   }
 
   /// Formatted label for UI

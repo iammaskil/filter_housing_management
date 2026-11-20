@@ -24,6 +24,10 @@ class ComplaintMessageWriter {
         final unsentSnapshot = await transaction.get(
           complaintRef.collection('unsent_messages').doc(messageRef.id),
         );
+        final workOrderSnapshots = <DocumentSnapshot<Map<String, dynamic>>>[];
+        for (final ref in activityLogRefs) {
+          workOrderSnapshots.add(await transaction.get(ref));
+        }
         if (messageSnapshot.exists || unsentSnapshot.exists) return false;
         if (!complaintSnapshot.exists) {
           throw StateError('Complaint ${complaintRef.id} no longer exists.');
@@ -54,7 +58,9 @@ class ComplaintMessageWriter {
         final message = Map<String, dynamic>.from(messageData)
           ..['read_by_uids'] = senderUid.isEmpty ? <String>[] : [senderUid]
           ..['recipient_uids'] = recipients.toList()
-          ..['is_read'] = recipients.isEmpty;
+          ..['is_read'] = recipients.isEmpty
+          ..['timeline_work_order_ids'] =
+              activityLogRefs.map((ref) => ref.id).toSet().toList();
         transaction.set(messageRef, message);
         transaction.update(complaintRef, {
           'updated_at': FieldValue.serverTimestamp(),
@@ -63,12 +69,15 @@ class ComplaintMessageWriter {
           if (!isInternal && recipients.isNotEmpty)
             'unread_count': FieldValue.increment(1),
         });
-        if (activityEntry != null) {
-          for (final ref in activityLogRefs) {
-            transaction.update(ref, {
+        for (var index = 0; index < workOrderSnapshots.length; index++) {
+          final snapshot = workOrderSnapshots[index];
+          if (!snapshot.exists) continue;
+
+          transaction.update(snapshot.reference, {
+            'timeline_activity_at': FieldValue.serverTimestamp(),
+            if (activityEntry != null)
               'activity_log': FieldValue.arrayUnion([activityEntry]),
-            });
-          }
+          });
         }
         return true;
       },

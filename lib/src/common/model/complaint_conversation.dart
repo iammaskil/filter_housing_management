@@ -32,6 +32,8 @@ class ComplaintConversation {
   int? voiceNoteDurationSeconds;
   bool isInternal;
   List<String> repliedToImageUrls;
+  String? repliedToThumbUrl;
+  String? repliedToLocalMediaPath;
 
   // ── Local-first & Rich Media additions ──
   List<String> localMediaPaths;
@@ -65,6 +67,8 @@ class ComplaintConversation {
     this.repliedToSenderName,
     this.repliedToImageUrl,
     this.repliedToImageUrls = const [],
+    this.repliedToThumbUrl,
+    this.repliedToLocalMediaPath,
     this.isEdited = false,
     this.editedAt,
     this.isPending = false,
@@ -137,6 +141,8 @@ class ComplaintConversation {
     String? repliedToSenderName,
     String? repliedToImageUrl,
     List<String>? repliedToImageUrls,
+    String? repliedToThumbUrl,
+    String? repliedToLocalMediaPath,
     bool? isEdited,
     DateTime? editedAt,
     List<String>? deletedForUids,
@@ -181,6 +187,9 @@ class ComplaintConversation {
       repliedToSenderName: repliedToSenderName ?? this.repliedToSenderName,
       repliedToImageUrl: repliedToImageUrl ?? this.repliedToImageUrl,
       repliedToImageUrls: repliedToImageUrls ?? this.repliedToImageUrls,
+      repliedToThumbUrl: repliedToThumbUrl ?? this.repliedToThumbUrl,
+      repliedToLocalMediaPath:
+          repliedToLocalMediaPath ?? this.repliedToLocalMediaPath,
       isEdited: isEdited ?? this.isEdited,
       editedAt: editedAt ?? this.editedAt,
       isPending: isPending ?? this.isPending,
@@ -236,6 +245,7 @@ class ComplaintConversation {
           : (repliedToImageUrl != null && repliedToImageUrl!.isNotEmpty
               ? [repliedToImageUrl!]
               : const []),
+      'replied_to_thumb_url': repliedToThumbUrl,
       'is_edited': isEdited,
       'edited_at': editedAt,
       'deleted_for_uids': deletedForUids,
@@ -320,6 +330,7 @@ class ComplaintConversation {
       repliedToSenderName: map['replied_to_sender_name'] as String?,
       repliedToImageUrl: rawRepliedUrl,
       repliedToImageUrls: rawRepliedUrls,
+      repliedToThumbUrl: map['replied_to_thumb_url'] as String?,
       isEdited: map['is_edited'] as bool? ?? false,
       editedAt: map['edited_at'] != null
           ? (map['edited_at'] is Timestamp

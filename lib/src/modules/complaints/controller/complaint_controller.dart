@@ -9,9 +9,12 @@ import 'package:filter_housing_management_app/src/common/model/estate_user.dart'
 import 'package:filter_housing_management_app/src/common/model/failure.dart';
 import 'package:filter_housing_management_app/src/common/model/notifications_model.dart';
 import 'package:filter_housing_management_app/src/common/model/token_model.dart';
+import 'package:filter_housing_management_app/src/common/services/chat_drift_local_db_service.dart';
+import 'package:filter_housing_management_app/src/common/services/chat_media_storage_service.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/repository/complaint_repository.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/state/complaint_state.dart';
 import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
+import 'package:filter_housing_management_app/src/utils/complaint_preview_helper.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,19 +55,75 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     required BuildContext context,
     required ComplaintConversation convesation,
   }) async {
+    final selectedFile = state.file;
     state = ComplaintState(
       complaint: const AsyncLoading(),
-      file: state.file,
-      loadingState: ComplaintLoadingState.loading,
+      file: selectedFile,
+      loadingState: selectedFile == null
+          ? ComplaintLoadingState.creating
+          : ComplaintLoadingState.uploadingMedia,
+      loadingMessage:
+          selectedFile == null ? 'Creating complaint...' : 'Uploading photo...',
     );
 
-    final result = await _repository.createComplaintWithConversation(
-      complaint: complaint,
-      conversation: convesation,
-    );
+    File? sentFile;
+    String? uploadedUrl;
+    try {
+      var initialConversation = convesation;
+      if (selectedFile != null) {
+        sentFile = await ChatMediaStorageService.instance.saveMedia(
+          selectedFile,
+          ChatMediaType.image,
+          customFileName: 'IMG_${convesation.id}_0',
+          isSent: true,
+        );
+        final uploadResult =
+            await _repository.uploadImage(sentFile, convesation);
+        uploadedUrl = uploadResult.fold<String?>(
+          (url) => url,
+          (_) => null,
+        );
+        if (uploadedUrl == null) {
+          final failure = uploadResult.fold<Failure?>(
+            (_) => null,
+            (error) => error,
+          );
+          throw StateError(failure?.message ?? 'Could not upload the photo');
+        }
 
-    // Send push notification when complaint is created
-    if (result.isLeft()) {
+        initialConversation = convesation.copyWith(
+          imageUrl: uploadedUrl,
+          imageUrls: [uploadedUrl],
+          mediaType: 'photo',
+          localMediaPaths: [sentFile.path],
+          downloadStatus: 'completed',
+          uploadStatus: 'completed',
+          transferProgress: 1,
+          fileSizeBytes: await sentFile.length(),
+        );
+      }
+
+      state = ComplaintState(
+        complaint: const AsyncLoading(),
+        file: selectedFile,
+        loadingState: ComplaintLoadingState.creating,
+        loadingMessage: 'Creating complaint...',
+      );
+
+      final result = await _repository.createComplaintWithConversation(
+        complaint: complaint,
+        conversation: initialConversation,
+      );
+      final failure = result.fold<Failure?>((_) => null, (error) => error);
+      if (failure != null) {
+        if (uploadedUrl != null) {
+          await _repository.deleteUploadedImage(uploadedUrl);
+        }
+        if (!context.mounted) return;
+        _showComplaintCreationError(context, failure.message);
+        return;
+      }
+
       final notificationModel = NotificationModel(
           usersViewed: [],
           estateId: complaint.estateId,
@@ -77,28 +136,53 @@ class ComplaintController extends StateNotifier<ComplaintState> {
 
       await sendNotification(model: notificationModel);
       await sendPushNotification(notificationModel);
+
+      if (sentFile != null) {
+        try {
+          await ChatLocalDbService.instance.insertOrUpdateChatMessage(
+            initialConversation,
+          );
+        } catch (error, stackTrace) {
+          debugPrint('Failed to cache the initial complaint photo: $error');
+          debugPrintStack(stackTrace: stackTrace);
+        }
+      }
+
+      if (!mounted || !context.mounted) return;
+      state = ComplaintState(
+        complaint: AsyncData(complaint),
+        file: null,
+        loadingState: ComplaintLoadingState.success,
+        loadingMessage: 'Complaint created',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      if (!context.mounted) return;
+      state = ComplaintState(
+        complaint: AsyncData(complaint),
+        loadingState: ComplaintLoadingState.idle,
+      );
+      await WidgetsBinding.instance.endOfFrame;
+      if (context.mounted) context.pop();
+    } catch (error, stackTrace) {
+      debugPrint('Failed to create complaint with media: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (uploadedUrl != null) {
+        await _repository.deleteUploadedImage(uploadedUrl);
+      }
+      if (mounted && context.mounted) {
+        _showComplaintCreationError(context, error.toString());
+      }
     }
+  }
 
+  void _showComplaintCreationError(BuildContext context, String message) {
     state = ComplaintState(
-      complaint: result.fold(
-        (_) {
-          if (state.file != null) {
-            uploadImage(
-              file: state.file!,
-              isChatPage: false,
-              conversation: convesation,
-              context: context,
-            );
-          } else {
-            context.pop();
-          }
-
-          return AsyncData(complaint);
-        },
-        (failure) => AsyncError(failure.message, StackTrace.current),
-      ),
+      complaint: AsyncError(message, StackTrace.current),
       file: state.file,
       loadingState: ComplaintLoadingState.idle,
+    );
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text('Failed to create complaint: $message')),
     );
   }
 
@@ -140,7 +224,22 @@ class ComplaintController extends StateNotifier<ComplaintState> {
   }
 
   Future<void> softDeleteComplaint(String complaintId, String uid) async {
-    await _repository.softDeleteComplaint(complaintId, uid);
+    final estateId = _repository.eid;
+    final complaintSnapshot = await FirebaseFirestore.instance
+        .collection(FP.complaints(estateId))
+        .doc(complaintId)
+        .get();
+    if (!complaintSnapshot.exists) {
+      throw StateError('The complaint no longer exists.');
+    }
+    final complaint = Complaint.fromMap({
+      ...complaintSnapshot.data()!,
+      'estate_id': estateId,
+    });
+    final closedNow = await _repository.softDeleteComplaint(complaintId, uid);
+    if (closedNow) {
+      await notifyComplaintClosed(complaint: complaint, closedByUid: uid);
+    }
   }
 
   Future<void> updateComplaintConversation(
@@ -206,41 +305,24 @@ class ComplaintController extends StateNotifier<ComplaintState> {
         } else {
           notifBody = 'Voice note';
         }
-      } else if (conversationConversation.isVideo ||
-          conversationConversation.videoUrls.isNotEmpty) {
-        final videosCount = conversationConversation.videoUrls.length;
-        notifBody = videosCount > 1 ? '$videosCount Videos' : 'Video';
-        if (conversationConversation.imageUrls.isNotEmpty) {
-          final photosCount = conversationConversation.imageUrls.length;
-          notifBody += ', ${photosCount > 1 ? '$photosCount Photos' : 'Photo'}';
-        }
-      } else if (conversationConversation.imageUrls.isNotEmpty ||
-          conversationConversation.imageUrl.isNotEmpty) {
-        final photosCount = conversationConversation.imageUrls.isNotEmpty
-            ? conversationConversation.imageUrls.length
-            : 1;
-        notifBody = photosCount > 1 ? '$photosCount Photos' : 'Photo';
       } else {
-        notifBody = 'New message';
+        notifBody =
+            ComplaintPreviewHelper.mediaSummary(conversationConversation);
+        if (notifBody.isEmpty) notifBody = 'New message';
       }
     }
-
-    final notificationModel = NotificationModel(
-        usersViewed: [],
-        estateId: complaint.estateId,
-        targetUid: [complaint.estateId],
-        id: const Uuid().v4(),
-        title: 'New Message',
-        details: notifBody,
-        notificationType: NotificationType.complaint.name,
-        createdDate: DateTime.now());
 
     final wasCreated = result.fold((created) => created, (_) => false);
     if (wasCreated && notifyOnSuccess) {
       unawaited(() async {
         try {
-          await sendNotification(model: notificationModel);
-          await sendPushNotification(notificationModel);
+          final recipients = await _getComplaintMessageRecipients(complaint);
+          await _dispatchComplaintNotification(
+            estateId: complaint.estateId,
+            targetUids: recipients,
+            title: 'New Message',
+            details: notifBody,
+          );
         } catch (e) {
           debugPrint('Complaint message notification failed: $e');
         }
@@ -462,6 +544,117 @@ class ComplaintController extends StateNotifier<ComplaintState> {
     }
   }
 
+  Future<void> notifyComplaintClosed({
+    required Complaint complaint,
+    required String closedByUid,
+  }) async {
+    final recipients = <String>{};
+    try {
+      recipients.addAll(await _managerUids(complaint.estateId));
+    } catch (e, stackTrace) {
+      debugPrint('Failed to find ticket closure recipients: $e');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+    try {
+      final technicianUid = complaint.assignedTechnicianId;
+      if (technicianUid != null && technicianUid.isNotEmpty) {
+        recipients.add(technicianUid);
+      }
+      recipients.remove(closedByUid);
+      if (recipients.isEmpty) return;
+
+      await _dispatchComplaintNotification(
+        estateId: complaint.estateId,
+        targetUids: recipients,
+        title: 'Ticket Closed',
+        details: 'The resident closed ticket "${complaint.subjectOfMatter}".',
+      );
+    } catch (e, stackTrace) {
+      debugPrint('Ticket closure notification failed: $e');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  Future<Set<String>> _getComplaintMessageRecipients(
+    Complaint complaint,
+  ) async {
+    final recipients = <String>{};
+    try {
+      recipients.addAll(await _managerUids(complaint.estateId));
+    } catch (e, stackTrace) {
+      debugPrint('Failed to find complaint message managers: $e');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+    final technicianUid = complaint.assignedTechnicianId;
+    if (technicianUid != null && technicianUid.isNotEmpty) {
+      recipients.add(technicianUid);
+    }
+    recipients.remove(complaint.userId);
+    return recipients;
+  }
+
+  Future<Set<String>> _managerUids(String estateId) async {
+    final snapshots = await Future.wait([
+      FirebaseFirestore.instance
+          .collection(FP.usersGlobal)
+          .where('user_type', isEqualTo: 'manager')
+          .where('estate_id', isEqualTo: estateId)
+          .get(),
+      FirebaseFirestore.instance
+          .collection(FP.users(estateId))
+          .where('user_type', isEqualTo: 'manager')
+          .get(),
+    ]);
+    return snapshots
+        .expand((snapshot) => snapshot.docs.map((document) => document.id))
+        .toSet();
+  }
+
+  Future<void> _dispatchComplaintNotification({
+    required String estateId,
+    required Iterable<String> targetUids,
+    required String title,
+    required String details,
+  }) async {
+    final recipients =
+        targetUids.where((uid) => uid.isNotEmpty).toSet().toList();
+    if (recipients.isEmpty) return;
+
+    final model = NotificationModel(
+      id: const Uuid().v4(),
+      title: title,
+      details: details,
+      notificationType: NotificationType.complaint.name,
+      createdDate: DateTime.now(),
+      estateId: estateId,
+      targetUid: recipients,
+      usersViewed: [],
+      source: 'estate',
+    );
+    await _repository.createNotification(model);
+    for (final uid in recipients) {
+      try {
+        final registeredUid = await _getRegisteredUid(uid, estateId);
+        if (registeredUid != null) {
+          await _repository.sendPushNotification(registeredUid, model);
+        }
+      } catch (e, stackTrace) {
+        debugPrint('Failed to push complaint notification to $uid: $e');
+        debugPrintStack(stackTrace: stackTrace);
+      }
+    }
+  }
+
+  Future<String?> _getRegisteredUid(String uid, String estateId) async {
+    final tokenDocuments = await FirebaseFirestore.instance
+        .collection(FP.tokens(estateId))
+        .where('uid', isEqualTo: uid)
+        .limit(1)
+        .get();
+    if (tokenDocuments.docs.isEmpty) return null;
+    return TokenModel.fromMap(tokenDocuments.docs.first.data()).uid;
+  }
+
   /// Returns the UID of the manager for the given estateId.
   /// This UID is the OneSignal external_id (set via OneSignal.login(uid)).
   Future<String?> _getManagerUidForEstate(String estateId) async {
@@ -530,18 +723,49 @@ class ComplaintController extends StateNotifier<ComplaintState> {
           final msgId = const Uuid().v4();
           final convoRef = complaintRef.collection('conversations').doc(msgId);
 
-          await SafeFirestore.write(db, (tx) async {
+          final didClose = await SafeFirestore.write(db, (tx) async {
+            final latestComplaint = await tx.get(complaintRef);
+            if (!latestComplaint.exists ||
+                latestComplaint.data()?['status']?.toString().toLowerCase() !=
+                    'open') {
+              return false;
+            }
             tx.update(complaintRef, {'status': 'Closed'});
             tx.set(convoRef, {
               'id': msgId,
               'complaint_id': complaintId,
               'created_at': Timestamp.now(),
-              'message': 'Ticket closed due to inactivity',
+              'message': 'system:closed_inactivity',
               'image_url': '',
               'is_manger': true,
               'uid': FirebaseAuth.instance.currentUser?.uid ?? '',
             });
+            return true;
           });
+          if (didClose) {
+            final residentUid = complaintData['user_id']?.toString() ?? '';
+            final technicianUid =
+                complaintData['assigned_technician_id']?.toString();
+            final recipients = <String>{
+              if (residentUid.isNotEmpty) residentUid,
+            };
+            if (technicianUid != null && technicianUid.isNotEmpty) {
+              recipients.add(technicianUid);
+            }
+            try {
+              recipients.addAll(await _managerUids(estateId));
+            } catch (e, stackTrace) {
+              debugPrint('Failed to find automatic closure managers: $e');
+              debugPrintStack(stackTrace: stackTrace);
+            }
+            await _dispatchComplaintNotification(
+              estateId: estateId,
+              targetUids: recipients,
+              title: 'Ticket Closed',
+              details:
+                  'The system closed ticket "${complaintData['subject_of_matter']?.toString() ?? 'Complaint'}" due to inactivity.',
+            );
+          }
         }
       }
     } catch (e) {

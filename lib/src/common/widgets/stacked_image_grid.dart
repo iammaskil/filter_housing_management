@@ -1,9 +1,8 @@
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_image_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/full_screen_photo_viewer.dart';
@@ -25,6 +24,7 @@ class StackedImageGrid extends StatelessWidget {
   final LocalGalleryFileLoader? loadLocalFile;
   final LocalGalleryFileResolver? resolveLocalFile;
   final bool isDownloaded;
+  final bool blurRemoteMedia;
   final Color loadingColor;
   final double? width;
   final double? height;
@@ -50,6 +50,7 @@ class StackedImageGrid extends StatelessWidget {
     this.loadLocalFile,
     this.resolveLocalFile,
     this.isDownloaded = true,
+    this.blurRemoteMedia = false,
     this.loadingColor = const Color(0xFFDDE1E9),
     this.width,
     this.height,
@@ -72,6 +73,12 @@ class StackedImageGrid extends StatelessWidget {
     FullScreenPhotoViewer.openGallery(
       context,
       imageUrls: imageUrls,
+      thumbnailUrls: List<String?>.generate(
+        imageUrls.length,
+        (index) => ChatMediaStorageService.isVideoPath(imageUrls[index])
+            ? thumbUrl
+            : null,
+      ),
       initialIndex: index,
       description: description,
       timestamp: timestamp,
@@ -94,6 +101,7 @@ class StackedImageGrid extends StatelessWidget {
       return _VideoThumbnailTile(
         videoPath: url,
         thumbUrl: thumbUrl,
+        isBlurred: blurRemoteMedia && !isLocal,
         durationSeconds: videoDurationSeconds,
         onTap: () => _openGallery(context, index),
         remainingCount: remainingCount,
@@ -116,17 +124,26 @@ class StackedImageGrid extends StatelessWidget {
               ),
             )
           else
-            CachedNetworkImage(
-              imageUrl: url,
-              fit: BoxFit.cover,
-              placeholder: (_, __) => Container(
-                color: loadingColor,
-                child: const Center(child: LoadingImage()),
-              ),
-              errorWidget: (_, __, ___) => Container(
-                color: loadingColor,
-                child:
-                    const Icon(Icons.broken_image_outlined, color: Colors.grey),
+            ClipRect(
+              child: ImageFiltered(
+                imageFilter: blurRemoteMedia
+                    ? ImageFilter.blur(sigmaX: 10, sigmaY: 10)
+                    : ImageFilter.blur(sigmaX: 0, sigmaY: 0),
+                child: CachedNetworkImage(
+                  imageUrl: url,
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => Container(
+                    color: loadingColor,
+                    child: const Center(child: LoadingImage()),
+                  ),
+                  errorWidget: (_, __, ___) => Container(
+                    color: loadingColor,
+                    child: const Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ),
               ),
             ),
           if (!isUploading && remainingCount != null && remainingCount > 0)
@@ -463,6 +480,7 @@ class VideoThumbnailPreview extends StatelessWidget {
   final double? size;
   final VoidCallback? onTap;
   final int? remainingCount;
+  final bool isBlurred;
 
   const VideoThumbnailPreview({
     super.key,
@@ -472,6 +490,7 @@ class VideoThumbnailPreview extends StatelessWidget {
     this.size,
     this.onTap,
     this.remainingCount,
+    this.isBlurred = false,
   });
 
   @override
@@ -483,6 +502,7 @@ class VideoThumbnailPreview extends StatelessWidget {
       durationSeconds: durationSeconds,
       onTap: onTap,
       remainingCount: remainingCount,
+      isBlurred: isBlurred,
     );
     return size == null
         ? preview
@@ -499,6 +519,7 @@ class _VideoThumbnailTile extends StatefulWidget {
   final int? durationSeconds;
   final VoidCallback? onTap;
   final int? remainingCount;
+  final bool isBlurred;
 
   const _VideoThumbnailTile({
     super.key,
@@ -507,6 +528,7 @@ class _VideoThumbnailTile extends StatefulWidget {
     this.durationSeconds,
     this.onTap,
     this.remainingCount,
+    this.isBlurred = false,
   });
 
   @override
@@ -587,9 +609,15 @@ class _VideoThumbnailTileState extends State<_VideoThumbnailTile> {
         fit: StackFit.expand,
         children: [
           Container(color: const Color(0xFF1E242B)),
-
           if (effectiveThumb != null)
-            _buildThumbImage(effectiveThumb)
+            ClipRect(
+              child: ImageFiltered(
+                imageFilter: widget.isBlurred
+                    ? ImageFilter.blur(sigmaX: 10, sigmaY: 10)
+                    : ImageFilter.blur(sigmaX: 0, sigmaY: 0),
+                child: _buildThumbImage(effectiveThumb),
+              ),
+            )
           else if (_generating)
             const Center(
               child: SizedBox(
@@ -601,9 +629,7 @@ class _VideoThumbnailTileState extends State<_VideoThumbnailTile> {
                 ),
               ),
             ),
-
           Container(color: Colors.black.withValues(alpha: 0.22)),
-
           Center(
             child: Container(
               width: 44,
@@ -620,14 +646,12 @@ class _VideoThumbnailTileState extends State<_VideoThumbnailTile> {
               ),
             ),
           ),
-
           if (widget.durationSeconds != null || effectiveThumb != null)
             Positioned(
               left: 8,
               bottom: 8,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.65),
                   borderRadius: BorderRadius.circular(4),
@@ -653,7 +677,6 @@ class _VideoThumbnailTileState extends State<_VideoThumbnailTile> {
                 ),
               ),
             ),
-
           if (widget.remainingCount != null && widget.remainingCount! > 0)
             Container(
               color: Colors.black.withValues(alpha: 0.55),
