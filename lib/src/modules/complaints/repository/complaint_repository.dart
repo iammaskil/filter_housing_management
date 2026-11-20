@@ -480,7 +480,7 @@ class ComplaintRepository {
               const GetOptions(source: Source.server),
             );
       if (workOrder?.exists == true) {
-        final status = workOrder.data()?['status']?.toString();
+        final status = workOrder?.data()?['status']?.toString();
         if (status != 'cancelled' && status != 'completed') {
           throw ComplaintHasActiveWorkOrderException();
         }
