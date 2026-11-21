@@ -307,10 +307,10 @@ class UserBubble extends StatelessWidget {
                                     if (conversation.isFailed &&
                                         onRetrySend != null) ...[
                                       Text(
-                                        'Not sent',
+                                        'Retry',
                                         style: AppTextStyles.subtitleRegular
                                             .copyWith(
-                                          fontSize: 9.rf,
+                                          // fontSize: 9.rf,
                                           color: Colors.redAccent,
                                         ),
                                       ),
