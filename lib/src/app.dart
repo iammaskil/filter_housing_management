@@ -54,7 +54,11 @@ class _FilterResidentAppState extends ConsumerState<FilterResidentApp> {
                 child: MaintenanceGuard(
                   child: LockGuard(
                     child: NetworkOverlayWidget(
-                      child: child!,
+                      child: GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onTap: () =>
+                              FocusManager.instance.primaryFocus?.unfocus(),
+                          child: child!),
                     ),
                   ),
                 ),
