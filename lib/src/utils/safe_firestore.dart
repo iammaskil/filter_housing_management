@@ -32,6 +32,37 @@ class SafeFirestore {
   static const Duration defaultTimeout = Duration(seconds: 10);
   static const int defaultMaxAttempts = 1;
 
+  /// Maps a [FirebaseException] error code to a short, user-friendly message.
+  /// All Firestore errors are funnelled through here so callers never see
+  /// raw SDK strings like "[cloud_firestore/unavailable] The service is…".
+  static String _humanize(FirebaseException e) {
+    switch (e.code) {
+      case 'unavailable':
+        return 'No internet. Please check your connection and try again.';
+      case 'deadline-exceeded':
+        return "Couldn't reach the server. Please try again.";
+      case 'permission-denied':
+        return "You don't have permission to do that.";
+      case 'unauthenticated':
+        return "You're not signed in. Please log in and try again.";
+      case 'not-found':
+        return 'The requested item no longer exists.';
+      case 'already-exists':
+        return 'This item already exists.';
+      case 'resource-exhausted':
+        return 'Too many requests. Please wait a moment and try again.';
+      case 'cancelled':
+        return 'The operation was cancelled.';
+      case 'aborted':
+      case 'failed-precondition':
+        return 'Operation failed. Please refresh and try again.';
+      case 'internal':
+        return 'Something went wrong on our end. Please try again.';
+      default:
+        return 'Something went wrong. Please try again.';
+    }
+  }
+
   /// Executes operations inside [runTransaction] with an enforced server [timeout].
   ///
   /// Transactions require a server connection. Offline errors throw
@@ -55,12 +86,11 @@ class SafeFirestore {
       if (e.code == 'deadline-exceeded') {
         throw UnconfirmedWriteException();
       }
-      if (e.code == 'unavailable') {
-        throw NetworkException(
-          'No connection to server. Please check your internet connection.',
-        );
-      }
-      rethrow;
+      // All Firebase errors become a friendly NetworkException so callers
+      // never surface raw SDK strings to the user.
+      throw NetworkException(_humanize(e), e.code);
+    } catch (_) {
+      throw NetworkException('Something went wrong. Please try again.');
     }
   }
 

@@ -6,6 +6,7 @@ class RichChatText extends StatelessWidget {
   final TextStyle defaultStyle;
   final Color linkColor;
   final bool isDeleted;
+  final TextHeightBehavior? textHeightBehavior;
 
   const RichChatText({
     super.key,
@@ -13,6 +14,7 @@ class RichChatText extends StatelessWidget {
     required this.defaultStyle,
     this.linkColor = const Color(0xFF38BDF8), // Distinct light cyan/blue
     this.isDeleted = false,
+    this.textHeightBehavior,
   });
 
   static final RegExp _urlRegex = RegExp(
@@ -24,7 +26,11 @@ class RichChatText extends StatelessWidget {
   Widget build(BuildContext context) {
     final matches = _urlRegex.allMatches(text);
     if (matches.isEmpty) {
-      return Text(text, style: defaultStyle);
+      return Text(
+        text,
+        style: defaultStyle,
+        textHeightBehavior: textHeightBehavior,
+      );
     }
 
     final List<InlineSpan> spans = [];
@@ -89,6 +95,7 @@ class RichChatText extends StatelessWidget {
 
     return RichText(
       text: TextSpan(children: spans),
+      textHeightBehavior: textHeightBehavior,
     );
   }
 }

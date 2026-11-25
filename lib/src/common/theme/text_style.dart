@@ -23,7 +23,7 @@ class AppTextStyles {
   /// Secondary Subtitle Style (FontWeight.w500, base 10.rf, AppColors.textSecondary)
   /// Used for secondary metadata, descriptions, badges, pills, timestamps, inactive tabs.
   static TextStyle subtitleRegular = GoogleFonts.poppins(
-    fontSize: 10.5.rf,
+    fontSize: 10.3.rf,
     fontWeight: FontWeight.w500,
     color: AppColors.textSecondary,
   );

@@ -116,11 +116,13 @@ class ChatLinkPreviewData {
 class ChatLinkPreview extends StatefulWidget {
   final String text;
   final Duration debounce;
+  final EdgeInsetsGeometry padding;
 
   const ChatLinkPreview({
     super.key,
     required this.text,
     this.debounce = Duration.zero,
+    this.padding = EdgeInsets.zero,
   });
 
   @override
@@ -331,7 +333,9 @@ class _ChatLinkPreviewState extends State<ChatLinkPreview> {
     if (link == null) return const SizedBox.shrink();
     final uri = Uri.parse(link);
 
-    return FutureBuilder<ChatLinkPreviewData?>(
+    return Padding(
+      padding: widget.padding,
+      child: FutureBuilder<ChatLinkPreviewData?>(
       future: _preview,
       builder: (context, snapshot) {
         final data = snapshot.data;
@@ -412,6 +416,7 @@ class _ChatLinkPreviewState extends State<ChatLinkPreview> {
           ),
         );
       },
+    ),
     );
   }
 }

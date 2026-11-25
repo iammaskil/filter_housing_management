@@ -275,17 +275,15 @@ class ManagerBubble extends StatelessWidget {
                                 ),
                               ),
                             if (hasMessage)
-                              Padding(
+                              ChatLinkPreview(
+                                text: conversation.message,
                                 padding:
                                     const EdgeInsets.fromLTRB(10, 6, 10, 0),
-                                child: ChatLinkPreview(
-                                  text: conversation.message,
-                                ),
                               ),
 
                             //  Timestamp (inside bubble, right-aligned)
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(18, 3, 10, 6),
+                              padding: const EdgeInsets.fromLTRB(18, 0, 10, 6),
                               child: Align(
                                 alignment: Alignment.centerRight,
                                 child: Row(
@@ -296,7 +294,7 @@ class ManagerBubble extends StatelessWidget {
                                         'edited ',
                                         style: AppTextStyles.subtitleRegular
                                             .copyWith(
-                                                fontSize: 9.rf,
+                                                // fontSize: 9.rf,
                                                 color: const Color(0xFF9CA3AF),
                                                 fontStyle: FontStyle.italic),
                                       ),
@@ -304,7 +302,7 @@ class ManagerBubble extends StatelessWidget {
                                       conversation.createdAt.getTimeInAmAndPm(),
                                       style: AppTextStyles.subtitleRegular
                                           .copyWith(
-                                              fontSize: 9.rf,
+                                              // fontSize: 9.rf,
                                               color: const Color(0xFF9CA3AF)),
                                     ),
                                   ],
@@ -549,6 +547,9 @@ class _MessageTextState extends State<_MessageText> {
 
   @override
   Widget build(BuildContext context) {
+    const heightBehavior =
+        TextHeightBehavior(applyHeightToLastDescent: false);
+    final message = widget.text.trim();
     final style = AppTextStyles.chatRegular(
       color: widget.color,
       height: 1.48,
@@ -559,17 +560,18 @@ class _MessageTextState extends State<_MessageText> {
     final availableWidth = widget.maxTextWidth ?? (bubbleLimit - 30.0);
 
     final textPainter = TextPainter(
-      text: TextSpan(text: widget.text, style: style),
+      text: TextSpan(text: message, style: style),
       maxLines: _collapseThreshold,
       textDirection: ui.TextDirection.ltr,
     )..layout(maxWidth: availableWidth);
 
     if (!textPainter.didExceedMaxLines) {
       return RichChatText(
-        text: widget.text,
+        text: message,
         defaultStyle: style,
         linkColor: AppColors.primary,
         isDeleted: false,
+        textHeightBehavior: heightBehavior,
       );
     }
 
@@ -578,10 +580,11 @@ class _MessageTextState extends State<_MessageText> {
       mainAxisSize: MainAxisSize.min,
       children: [
         RichChatText(
-          text: widget.text,
+          text: message,
           defaultStyle: style,
           linkColor: AppColors.primary,
           isDeleted: false,
+          textHeightBehavior: heightBehavior,
         ),
         const SizedBox(height: 6),
         GestureDetector(
