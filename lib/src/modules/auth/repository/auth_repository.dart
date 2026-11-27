@@ -9,7 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
 import 'package:filter_housing_management_app/src/common/services/device_session_service.dart';
+import 'package:filter_housing_management_app/src/common/services/notifications/local_notification_service.dart';
+import 'package:filter_housing_management_app/src/common/services/passcode_service.dart';
 import 'package:filter_housing_management_app/src/modules/terms/repository/terms_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:filter_housing_management_app/src/utils/safe_firestore.dart';
@@ -221,6 +224,51 @@ class AuthRepository {
     await prefs.setString('user_id', userId);
   }
 
+  static const List<String> _sessionPrefKeys = [
+    'estate_id',
+    'user_id',
+    'dismissed_today_meetings',
+    'dismissed_feature_notifications',
+  ];
+
+  static const List<String> _sessionPrefPrefixes = [
+    'accepted_terms_',
+    'cached_facility_rules_',
+  ];
+
+  Future<void> _clearLocalSessionPrefs(SharedPreferences prefs) async {
+    for (final key in _sessionPrefKeys) {
+      await prefs.remove(key);
+    }
+    for (final key in prefs.getKeys().toList()) {
+      if (_sessionPrefPrefixes.any(key.startsWith)) {
+        await prefs.remove(key);
+      }
+    }
+  }
+
+  Future<void> _clearLocalSession(SharedPreferences prefs) async {
+    try {
+      await PasscodeService()
+          .disablePasscode()
+          .timeout(const Duration(seconds: 2), onTimeout: () {});
+    } catch (_) {}
+
+    try {
+      await BiometricService()
+          .disableBiometrics()
+          .timeout(const Duration(seconds: 2), onTimeout: () {});
+    } catch (_) {}
+
+    try {
+      await LocalNotificationService.instance
+          .cancelAllNotifications()
+          .timeout(const Duration(seconds: 2), onTimeout: () {});
+    } catch (_) {}
+
+    await _clearLocalSessionPrefs(prefs);
+  }
+
   Future<void> removeToken() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
 
@@ -228,19 +276,22 @@ class AuthRepository {
     final estateId = prefs.getString('estate_id');
     final userId = prefs.getString('user_id');
     if (estateId != null && userId != null) {
-      await _db
-          .collection(FP.tokens(estateId))
-          .doc(userId)
-          .delete()
-          .timeout(const Duration(seconds: 4));
+      try {
+        await _db
+            .collection(FP.tokens(estateId))
+            .doc(userId)
+            .delete()
+            .timeout(const Duration(seconds: 4));
+      } catch (e) {
+        debugPrint('Unable to delete notification token on sign-out: $e');
+      }
     }
 
     if (userId != null) {
       await TermsRepository.clearLocalAcceptance(userId);
     }
 
-    await prefs.remove('estate_id');
-    await prefs.remove('user_id');
+    await _clearLocalSessionPrefs(prefs);
   }
 
   /// check the list of numbers if it's there
@@ -262,36 +313,45 @@ class AuthRepository {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('user_id') ?? _auth.currentUser?.uid;
     if (userId != null && clearServerActiveDevice) {
-      final deviceService = DeviceSessionService();
-      final localDeviceId = await deviceService.getDeviceId();
-      final userDoc = await _db
-          .collection('users')
-          .doc(userId)
-          .get()
-          .timeout(const Duration(seconds: 4));
-      final serverActiveDeviceId =
-          userDoc.data()?['active_device_id'] as String?;
+      try {
+        final deviceService = DeviceSessionService();
+        final localDeviceId = await deviceService.getDeviceId();
+        final userDoc = await _db
+            .collection('users')
+            .doc(userId)
+            .get()
+            .timeout(const Duration(seconds: 4));
+        final serverActiveDeviceId =
+            userDoc.data()?['active_device_id'] as String?;
 
-      if (serverActiveDeviceId != null &&
-          serverActiveDeviceId == localDeviceId) {
-        await SafeFirestore.updateDoc(
-          _db,
-          _db.collection('users').doc(userId),
-          {
-            'active_device_id': null,
-            'active_device_name': null,
-          },
-          timeout: const Duration(seconds: 5),
-        );
-        debugPrint('Cleared active device in Firestore for user $userId');
-      } else {
-        debugPrint(
-            'Skipped clearing active device: local ($localDeviceId) != server ($serverActiveDeviceId)');
+        if (serverActiveDeviceId != null &&
+            serverActiveDeviceId == localDeviceId) {
+          await SafeFirestore.updateDoc(
+            _db,
+            _db.collection('users').doc(userId),
+            {
+              'active_device_id': null,
+              'active_device_name': null,
+            },
+            timeout: const Duration(seconds: 5),
+          );
+          debugPrint('Cleared active device in Firestore for user $userId');
+        } else {
+          debugPrint(
+              'Skipped clearing active device: local ($localDeviceId) != server ($serverActiveDeviceId)');
+        }
+      } catch (e) {
+        debugPrint('Unable to clear active device on sign-out: $e');
       }
     }
 
     await removeToken();
-    await _auth.signOut();
+    await _clearLocalSession(prefs);
+    try {
+      await _auth.signOut();
+    } catch (error) {
+      debugPrint('Unable to sign out of Firebase Auth: $error');
+    }
     try {
       OneSignal.logout();
     } catch (error) {

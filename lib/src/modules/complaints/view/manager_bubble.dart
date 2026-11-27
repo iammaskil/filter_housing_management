@@ -303,6 +303,7 @@ class ManagerBubble extends StatelessWidget {
                                       style: AppTextStyles.subtitleRegular
                                           .copyWith(
                                               // fontSize: 9.rf,
+                                              
                                               color: const Color(0xFF9CA3AF)),
                                     ),
                                   ],

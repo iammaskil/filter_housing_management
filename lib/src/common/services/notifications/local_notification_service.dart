@@ -205,4 +205,11 @@ class LocalNotificationService {
       return null;
     }
   }
+
+  /// Cancels all scheduled and active local notifications on sign-out
+  Future<void> cancelAllNotifications() async {
+    try {
+      await _notificationsPlugin.cancelAll();
+    } catch (_) {}
+  }
 }

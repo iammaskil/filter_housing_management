@@ -2,7 +2,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:filter_housing_management_app/src/common/firestore_paths.dart';
 import 'package:filter_housing_management_app/src/common/model/estate_user.dart';
+import 'package:filter_housing_management_app/src/common/services/device_session_monitor.dart';
 import 'package:filter_housing_management_app/src/common/services/device_session_service.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_lock_guard.dart';
 import 'package:filter_housing_management_app/src/modules/auth/repository/auth_repository.dart';
 import 'package:filter_housing_management_app/src/modules/estate/provider/user_provider.dart';
 import 'package:filter_housing_management_app/src/modules/token/controller/token_controller.dart';
@@ -12,7 +14,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:onesignal_flutter/onesignal_flutter.dart';
 
 /// Streams whether the estate is still active.
 final activationStateProvider = StreamProvider<bool>(
@@ -152,10 +153,24 @@ class ActivationController {
     try {
       EstateUser? user = _ref.read(userProvider).user.value;
       if (user != null) {
-        await _ref.read(tokenControllerProvider).removeToken(uid: user.uid);
+        try {
+          await _ref
+              .read(tokenControllerProvider)
+              .removeToken(uid: user.uid)
+              .timeout(const Duration(seconds: 4));
+        } catch (_) {}
       }
+
+      try {
+        _ref.read(deviceSessionMonitorProvider).stopMonitoring();
+      } catch (_) {}
+
       await authRepository.signOut(clearServerActiveDevice: false);
-      OneSignal.logout();
+
+      try {
+        _ref.read(appLockProvider.notifier).state = false;
+      } catch (_) {}
+      _ref.invalidate(userActiveDeviceStreamProvider);
       _ref.read(userProvider.notifier).clearUser();
     } catch (e) {
       debugPrint('[SIGNOUT ERROR] $e');

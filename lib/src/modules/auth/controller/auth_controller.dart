@@ -24,7 +24,7 @@ import 'package:filter_housing_management_app/src/modules/unit/state/unit_state.
 import 'package:filter_housing_management_app/src/modules/payments/state/payment_state.dart';
 import 'package:filter_housing_management_app/src/common/services/device_session_monitor.dart';
 import 'package:filter_housing_management_app/src/common/services/notifications/onesignal_service.dart';
-import 'package:filter_housing_management_app/src/common/services/biometric_service.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_lock_guard.dart';
 import 'package:uuid/uuid.dart';
 
 String _maskEmail(String email) {
@@ -300,32 +300,25 @@ class AuthController extends StateNotifier<AuthState> {
 
       final currentUser = _ref.read(userProvider).user.value;
       if (currentUser != null) {
-        await _ref
-            .read(tokenControllerProvider)
-            .removeToken(uid: currentUser.uid)
-            .timeout(const Duration(seconds: 4));
+        try {
+          await _ref
+              .read(tokenControllerProvider)
+              .removeToken(uid: currentUser.uid)
+              .timeout(const Duration(seconds: 4));
+        } catch (_) {}
       }
 
       try {
         _ref.read(deviceSessionMonitorProvider).stopMonitoring();
       } catch (_) {}
 
-      try {
-        await _authRepository.signOut().timeout(const Duration(seconds: 5));
-      } catch (error) {
-        debugPrint('Sign out failed: $error');
-        rethrow;
-      }
+      await _authRepository.signOut().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {},
+      );
 
       try {
-        OneSignal.logout();
-      } catch (_) {}
-
-      try {
-        await _ref
-            .read(biometricServiceProvider)
-            .disableBiometrics()
-            .timeout(const Duration(seconds: 3), onTimeout: () {});
+        _ref.read(appLockProvider.notifier).state = false;
       } catch (_) {}
 
       // Invalidate all data providers BEFORE clearing the user so any lingering

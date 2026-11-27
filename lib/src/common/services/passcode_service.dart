@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -157,6 +158,7 @@ class PasscodeService {
   }
 
   Future<bool> shouldLockOnStartup() async {
+    if (FirebaseAuth.instance.currentUser == null) return false;
     if (!await isPasscodeEnabled()) return false;
     final duration = await getAutoLockSeconds();
     if (duration == -1) {

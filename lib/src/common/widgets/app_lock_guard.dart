@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:filter_housing_management_app/src/common/colors.dart';
@@ -48,6 +49,13 @@ class _AppLifecycleObserverState extends ConsumerState<AppLifecycleObserver>
 
   Future<void> _handleLifecycleState(AppLifecycleState state) async {
     if (!mounted) return;
+    if (FirebaseAuth.instance.currentUser == null) {
+      _pausedTimestamp = null;
+      if (ref.read(appLockProvider)) {
+        ref.read(appLockProvider.notifier).state = false;
+      }
+      return;
+    }
     final lockService = ref.read(passcodeServiceProvider);
     final isEnabled = await lockService.isPasscodeEnabled();
 

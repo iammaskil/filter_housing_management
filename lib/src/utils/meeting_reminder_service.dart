@@ -99,7 +99,7 @@ class MeetingReminderService {
 
     await _plugin.zonedSchedule(
       notifId,
-      '📅 Meeting Starting Soon',
+      'Meeting Starting Soon',
       '$topic starts in ${_offsetLabel(offset)}',
       tzFireAt,
       details,
