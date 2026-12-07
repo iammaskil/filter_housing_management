@@ -12,7 +12,7 @@ import 'package:filter_housing_management_app/src/modules/complaints/view/user_b
 import 'package:filter_housing_management_app/src/modules/complaints/view/manager_bubble.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/view/technician_bubble.dart';
 import 'package:filter_housing_management_app/src/common/widgets/voice_recording_bar.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:filter_housing_management_app/src/common/services/media_picker_helper.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:io';
 import 'package:filter_housing_management_app/src/utils/utils.dart';
@@ -683,39 +683,16 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
   Future<void> _captureMedia({required bool isVideo}) async {
     try {
-      final picker = ImagePicker();
-      final XFile? file;
-      if (isVideo) {
-        file = await picker.pickVideo(
-          source: ImageSource.camera,
-          maxDuration: const Duration(minutes: 3),
-        );
-      } else {
-        file = await picker.pickImage(
-          source: ImageSource.camera,
-          imageQuality: 85,
-        );
-      }
-
-      if (file == null || !mounted) return;
-
-      final availableSlots = 5 - _selectedImages.length;
-      if (availableSlots <= 0) {
-        showInfoSnack(context: context, message: 'Maximum 5 files allowed');
-        return;
-      }
-
-      final saved = await ChatMediaStorageService.instance.saveMedia(
-        File(file.path),
-        isVideo ? ChatMediaType.video : ChatMediaType.image,
-        isSent: true,
+      final saved = await MediaPickerHelper.captureCameraMedia(
+        context: context,
+        isVideo: isVideo,
+        existingFiles: _selectedImages,
+        imageQuality: 85,
       );
-
-      if (mounted) {
-        setState(() {
-          _selectedImages.add(saved);
-        });
-      }
+      if (saved == null || !mounted) return;
+      setState(() {
+        _selectedImages.add(saved);
+      });
     } catch (e) {
       debugPrint('Error capturing media: $e');
     }
@@ -723,35 +700,14 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
 
   Future<void> _pickFromGallery() async {
     try {
-      final picker = ImagePicker();
-      final picked = await picker.pickMultipleMedia();
-      if (!mounted) return;
-      if (picked.isNotEmpty) {
-        final availableSlots = 5 - _selectedImages.length;
-        if (availableSlots <= 0) {
-          showInfoSnack(context: context, message: 'Maximum 5 files allowed');
-          return;
-        }
-
-        for (final item in picked.take(availableSlots)) {
-          final isVid = ChatMediaStorageService.isVideoPath(item.path);
-          final saved = await ChatMediaStorageService.instance.saveMedia(
-            File(item.path),
-            isVid ? ChatMediaType.video : ChatMediaType.image,
-            isSent: true,
-          );
-          if (mounted) {
-            setState(() {
-              _selectedImages.add(saved);
-            });
-          }
-        }
-
-        if (picked.length > availableSlots) {
-          showInfoSnack(
-              context: context, message: 'Only 5 media items can be attached');
-        }
-      }
+      final savedFiles = await MediaPickerHelper.pickGalleryMedia(
+        context: context,
+        existingFiles: _selectedImages,
+      );
+      if (savedFiles.isEmpty || !mounted) return;
+      setState(() {
+        _selectedImages.addAll(savedFiles);
+      });
     } catch (e) {
       debugPrint('Error picking media from gallery: $e');
     }
@@ -2176,7 +2132,7 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                 MainAxisAlignment.spaceBetween,
                                             children: [
                                               Text(
-                                                '${_selectedImages.length}/5 photos attached',
+                                                '${_selectedImages.length}/${ChatMediaStorageService.maxAttachmentCount} media attached',
                                                 style: AppTextStyles
                                                     .subtitleRegular,
                                               ),
@@ -2283,6 +2239,20 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                                             width: 70,
                                                             height: 70,
                                                             fit: BoxFit.cover,
+                                                            errorBuilder:
+                                                                (_, __, ___) =>
+                                                                    Container(
+                                                              width: 70,
+                                                              height: 70,
+                                                              color: Colors
+                                                                  .grey[800],
+                                                              child: const Icon(
+                                                                Icons
+                                                                    .broken_image,
+                                                                color: Colors
+                                                                    .white54,
+                                                              ),
+                                                            ),
                                                           ),
                                                   ),
                                                   Positioned(
@@ -2716,19 +2686,11 @@ class _ComplaintChatScreenState extends ConsumerState<ComplaintChatScreen> {
                                               if (formKey.currentState!
                                                       .validate() ||
                                                   _selectedImages.isNotEmpty) {
-                                                final attachmentBytes =
-                                                    _selectedImages.fold<int>(
-                                                  0,
-                                                  (total, file) =>
-                                                      total + file.lengthSync(),
-                                                );
-                                                if (attachmentBytes >
-                                                    200 * 1024 * 1024) {
-                                                  showInfoSnack(
-                                                    context: context,
-                                                    message:
-                                                        'Media attachments must total 200 MB or less.',
-                                                  );
+                                                if (!MediaPickerHelper
+                                                    .validateTotalSizeBeforeSend(
+                                                  context: context,
+                                                  files: _selectedImages,
+                                                )) {
                                                   return;
                                                 }
                                                 final messageText =

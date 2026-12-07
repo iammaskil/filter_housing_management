@@ -8,11 +8,82 @@ import 'package:video_thumbnail/video_thumbnail.dart';
 
 enum ChatMediaType { image, video, voiceNote }
 
+class MediaSelectionCandidate {
+  final String path;
+  final String? mimeType;
+  final int sizeBytes;
+
+  const MediaSelectionCandidate({
+    required this.path,
+    required this.sizeBytes,
+    this.mimeType,
+  });
+}
+
+class AcceptedMediaCandidate {
+  final MediaSelectionCandidate candidate;
+  final ChatMediaType type;
+
+  const AcceptedMediaCandidate({
+    required this.candidate,
+    required this.type,
+  });
+}
+
+class MediaSelectionValidationResult {
+  final List<AcceptedMediaCandidate> accepted;
+  final int unsupportedTypeCount;
+  final int oversizedCount;
+  final int skippedOverLimitCount;
+  final int? firstOversizedBytes;
+
+  const MediaSelectionValidationResult({
+    required this.accepted,
+    this.unsupportedTypeCount = 0,
+    this.oversizedCount = 0,
+    this.skippedOverLimitCount = 0,
+    this.firstOversizedBytes,
+  });
+
+  bool get hasErrors => unsupportedTypeCount > 0 || oversizedCount > 0;
+  bool get hasLimitOverflow => skippedOverLimitCount > 0;
+}
+
 class ChatMediaStorageService {
   ChatMediaStorageService._();
   static final ChatMediaStorageService instance = ChatMediaStorageService._();
 
   static const String appFolderName = 'Filter Housing';
+  static const int maxAttachmentCount = 5;
+  static const int maxAttachmentTotalMb = 150;
+  static const int maxAttachmentTotalBytes = maxAttachmentTotalMb * 1024 * 1024;
+
+  static const Set<String> _imageExtensions = {
+    '.bmp',
+    '.gif',
+    '.heic',
+    '.heif',
+    '.jpeg',
+    '.jpg',
+    '.png',
+    '.tif',
+    '.tiff',
+    '.webp',
+  };
+
+  static const Set<String> _videoExtensions = {
+    '.3g2',
+    '.3gp',
+    '.avi',
+    '.m4v',
+    '.mkv',
+    '.mov',
+    '.mp4',
+    '.mpeg',
+    '.mpg',
+    '.ogv',
+    '.webm',
+  };
 
   Directory? _cachedBaseDir;
 
@@ -511,30 +582,148 @@ class ChatMediaStorageService {
     }
   }
 
+  /// Determines if a file extension or mime represents an image.
+  static bool isImagePath(String pathOrUrl) {
+    if (pathOrUrl.isEmpty) return false;
+    final ext = getExtension(pathOrUrl).toLowerCase();
+    return _imageExtensions.contains(ext) ||
+        pathOrUrl.toLowerCase().contains('image/');
+  }
+
   /// Determines if a file extension or mime represents a video.
   static bool isVideoPath(String pathOrUrl) {
     if (pathOrUrl.isEmpty) return false;
-    String clean;
-    try {
-      clean = Uri.parse(pathOrUrl).path.toLowerCase();
-    } catch (_) {
-      clean = pathOrUrl.toLowerCase();
-    }
-    const videoExtensions = {
-      '.3g2',
-      '.3gp',
-      '.avi',
-      '.m4v',
-      '.mkv',
-      '.mov',
-      '.mp4',
-      '.mpeg',
-      '.mpg',
-      '.ogv',
-      '.webm',
-    };
-    return videoExtensions.contains(p.extension(clean)) ||
+    final ext = getExtension(pathOrUrl).toLowerCase();
+    return _videoExtensions.contains(ext) ||
         pathOrUrl.toLowerCase().contains('video/');
+  }
+
+  /// Resolves [path] (and optional [mimeType]) to an allowed gallery media type
+  /// (photo or video), returning null for audio, PDFs, or unknown file types.
+  static ChatMediaType? resolveAllowedGalleryMediaType(
+    String path, {
+    String? mimeType,
+  }) {
+    final normalizedMime = mimeType?.trim().toLowerCase() ?? '';
+    if (normalizedMime.isNotEmpty &&
+        !normalizedMime.startsWith('image/') &&
+        !normalizedMime.startsWith('video/')) {
+      return null;
+    }
+
+    final ext = getExtension(path).toLowerCase();
+    if (ext.isNotEmpty) {
+      if (_videoExtensions.contains(ext)) return ChatMediaType.video;
+      if (_imageExtensions.contains(ext)) return ChatMediaType.image;
+      return null;
+    }
+
+    if (normalizedMime.startsWith('video/')) return ChatMediaType.video;
+    if (normalizedMime.startsWith('image/')) return ChatMediaType.image;
+    return null;
+  }
+
+  /// Computes total byte size across existing attachment files safely.
+  static int totalFileBytes(Iterable<File> files) {
+    var total = 0;
+    for (final file in files) {
+      try {
+        if (file.existsSync()) {
+          total += file.lengthSync();
+        }
+      } catch (_) {}
+    }
+    return total;
+  }
+
+  /// Validates picked media against allowed types (photo/video), the 150 MB
+  /// total message cap, and the 5-item selection limit.
+  static MediaSelectionValidationResult validateMediaCandidates({
+    required List<MediaSelectionCandidate> candidates,
+    required int existingCount,
+    required int existingTotalBytes,
+    int maxCount = maxAttachmentCount,
+    int maxTotalBytes = maxAttachmentTotalBytes,
+  }) {
+    final accepted = <AcceptedMediaCandidate>[];
+    var runningTotalBytes = existingTotalBytes;
+    var unsupportedTypeCount = 0;
+    var oversizedCount = 0;
+    var skippedOverLimitCount = 0;
+    int? firstOversizedBytes;
+
+    for (final candidate in candidates) {
+      final mediaType = resolveAllowedGalleryMediaType(
+        candidate.path,
+        mimeType: candidate.mimeType,
+      );
+      if (mediaType == null) {
+        unsupportedTypeCount++;
+        continue;
+      }
+
+      final safeBytes = candidate.sizeBytes < 0 ? 0 : candidate.sizeBytes;
+      if (runningTotalBytes + safeBytes > maxTotalBytes) {
+        oversizedCount++;
+        firstOversizedBytes ??= safeBytes;
+        continue;
+      }
+
+      if (existingCount + accepted.length >= maxCount) {
+        skippedOverLimitCount++;
+        continue;
+      }
+
+      accepted.add(AcceptedMediaCandidate(candidate: candidate, type: mediaType));
+      runningTotalBytes += safeBytes;
+    }
+
+    return MediaSelectionValidationResult(
+      accepted: accepted,
+      unsupportedTypeCount: unsupportedTypeCount,
+      oversizedCount: oversizedCount,
+      skippedOverLimitCount: skippedOverLimitCount,
+      firstOversizedBytes: firstOversizedBytes,
+    );
+  }
+
+  /// Builds a clear user-facing error message for rejected media selections.
+  static String? buildValidationErrorMessage(
+    MediaSelectionValidationResult result,
+  ) {
+    if (!result.hasErrors) return null;
+
+    if (result.unsupportedTypeCount > 0 && result.oversizedCount > 0) {
+      return 'Some files couldn\'t be attached: '
+          '${result.unsupportedTypeCount} unsupported file type(s) '
+          '(only photos and videos are allowed) and '
+          '${result.oversizedCount} file(s) over the $maxAttachmentTotalMb MB limit.';
+    }
+
+    if (result.unsupportedTypeCount > 0) {
+      if (result.unsupportedTypeCount == 1 && result.accepted.isEmpty) {
+        return 'This file type isn\'t allowed. Only photos and videos can be sent.';
+      }
+      if (result.unsupportedTypeCount == 1) {
+        return '1 file wasn\'t added because only photos and videos are allowed.';
+      }
+      return '${result.unsupportedTypeCount} files weren\'t added because '
+          'only photos and videos are allowed.';
+    }
+
+    final firstBytes = result.firstOversizedBytes;
+    if (result.oversizedCount == 1 &&
+        firstBytes != null &&
+        firstBytes > maxAttachmentTotalBytes) {
+      return 'File is too large (${formatBytes(firstBytes)}). '
+          'Attachments must be $maxAttachmentTotalMb MB or less.';
+    }
+    if (result.oversizedCount == 1) {
+      return '1 file wasn\'t added because total attachments cannot exceed '
+          '$maxAttachmentTotalMb MB.';
+    }
+    return '${result.oversizedCount} files weren\'t added because total '
+        'attachments must be $maxAttachmentTotalMb MB or less.';
   }
 
   /// Generates a JPEG thumbnail from a local video file.
