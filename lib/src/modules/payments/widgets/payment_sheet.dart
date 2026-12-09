@@ -1,6 +1,7 @@
 // ── payment_sheet_widgets.dart ──────────────────────────────────────────────
 import 'package:filter_housing_management_app/src/common/colors.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:filter_housing_management_app/src/common/theme/text_style.dart';
 
@@ -189,53 +190,40 @@ class PaymentDurationDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.bgBase,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
-          value: value,
-          icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.teal),
-          isExpanded: true,
-          borderRadius: BorderRadius.circular(14),
-          items: [1, 2, 3, 4, 6, 8, 12, 18, 24, 36].map((m) {
-            return DropdownMenuItem<int>(
-              value: m,
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.tealLight,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.calendar_month_rounded,
-                      size: 14,
-                      color: AppColors.teal,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      getDurationLabel(m),
-                      style: AppTextStyles.titleRegular,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
+    return AppDropdown<int>(
+      value: value,
+      items: [1, 2, 3, 4, 6, 8, 12, 18, 24, 36].map((m) {
+        return DropdownMenuItem<int>(
+          value: m,
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.tealLight,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.calendar_month_rounded,
+                  size: 14,
+                  color: AppColors.teal,
+                ),
               ),
-            );
-          }).toList(),
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
-        ),
-      ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  getDurationLabel(m),
+                  style: AppTextStyles.titleRegular,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+      onChanged: (v) {
+        if (v != null) onChanged(v);
+      },
     );
   }
 }

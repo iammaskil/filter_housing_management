@@ -6,6 +6,7 @@ import 'package:filter_housing_management_app/src/common/widgets/app_text_form_f
 import 'package:filter_housing_management_app/src/common/widgets/custom_app_bar.dart';
 import 'package:filter_housing_management_app/src/common/widgets/loading_widget.dart';
 import 'package:filter_housing_management_app/src/common/widgets/app_button.dart';
+import 'package:filter_housing_management_app/src/common/widgets/app_dropdown.dart';
 import 'package:filter_housing_management_app/src/modules/complaints/controller/complaint_controller.dart';
 import 'package:filter_housing_management_app/src/modules/payments/widgets/feature_access_guard.dart';
 import 'package:filter_housing_management_app/src/common/model/payment_access_control.dart';
@@ -119,29 +120,16 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                 const SizedBox(height: 20),
 
                                 if (isFMEnabled) ...[
-                                  DropdownButtonFormField<String>(
-                                    decoration: InputDecoration(
-                                      labelText: 'Category',
-                                      labelStyle: AppTextStyles.titleRegular
-                                          .copyWith(letterSpacing: 0.5),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide:
-                                            BorderSide(color: AppColors.border),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide:
-                                            BorderSide(color: AppColors.border),
-                                      ),
-                                    ),
-                                    initialValue: selectedCategory,
+                                  AppDropdown<String>(
+                                    label: 'Category',
+                                    hint: 'Select a category',
+                                    value: selectedCategory,
                                     items: _categories.map((c) {
                                       return DropdownMenuItem(
                                           value: c,
                                           child: Text(c,
-                                              style: AppTextStyles
-                                                  .subtitleRegular));
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTextStyles.titleRegular));
                                     }).toList(),
                                     onChanged: (val) =>
                                         setState(() => selectedCategory = val),
@@ -152,29 +140,16 @@ class _AddComplaintScreenState extends ConsumerState<AddComplaintScreen> {
                                     },
                                   ),
                                   const SizedBox(height: 20),
-                                  DropdownButtonFormField<String>(
-                                    decoration: InputDecoration(
-                                      labelText: 'Priority (Optional)',
-                                      labelStyle: AppTextStyles.titleRegular
-                                          .copyWith(letterSpacing: 0.5),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide:
-                                            BorderSide(color: AppColors.border),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide:
-                                            BorderSide(color: AppColors.border),
-                                      ),
-                                    ),
-                                    initialValue: selectedPriority,
+                                  AppDropdown<String>(
+                                    label: 'Priority (Optional)',
+                                    hint: 'Select a priority',
+                                    value: selectedPriority,
                                     items: _priorities.map((p) {
                                       return DropdownMenuItem(
                                           value: p,
                                           child: Text(p,
-                                              style: AppTextStyles
-                                                  .subtitleRegular));
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTextStyles.titleRegular));
                                     }).toList(),
                                     onChanged: (val) =>
                                         setState(() => selectedPriority = val),
